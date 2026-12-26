@@ -362,6 +362,7 @@ const maps=[
   ladders:[[140,444],[1484,421],[2270,477],[3240,393],[4180,435]],
   stages:[[0,4600,688],[0,382,444],[1090,1600,421],[1710,2110,298],[2170,2590,477],[2760,3400,393],[3510,3890,270],[4060,4520,435]],
   portal:{x:4545,y:688,to:1,at:200,label:'月影沼澤（建議 Lv.5）'},
+  npc:{x:650,name:'梅拉',line:'蜜梨谷的果子都靠你守護了，需要什麼儘管說。',robe:'#5a8f4a',hair:'#e9dcc4'},
   spawn(){
    mob('pear',850,688,1);mob('pear',1075,688,.83);mob('pear',1300,688,1.11);mob('pear',278,444,.79);mob('pear',1195,421,.88)
    for(let a of [1570,1790,1980,2230,2520,2790,2980,3190,3430,3620,3820,4020])mob('pear',a,688,.85+sin(a)*.15)
@@ -372,6 +373,7 @@ const maps=[
   ladders:[[420,450],[1520,470],[2760,455]],
   stages:[[0,4200,688],[260,720,450],[880,1240,300],[1380,1900,470],[2050,2480,330],[2600,3150,455],[3300,3700,300]],
   portal:{x:70,y:688,to:0,at:4470,label:'蜜梨谷'},
+  npc:{x:330,name:'旅商 托比',line:'沼澤裡的好東西多，危險也多。藥水帶夠了沒？',robe:'#6a5a9a',hair:'#3b3350'},
   spawn(){
    for(let a of [620,980,1300,1700,2100,2500,2900,3250])mob(a%2?'wisp':'slime',a,688,.9+sin(a)*.12)
    for(let [l,r,b] of stages.slice(1)){mob('wisp',l+110,b,.85);mob('slime',r-90,b,.9)}
@@ -540,10 +542,10 @@ function enemy(m){
 function hurt(n){
  if(dash>0){focus=clock+.9;damage.push({x,y:y-125,n:'閃避',t:clock});return}
  if(inv>0)return
- hp-=n;inv=.65;hits=0;hitEnd=0
+ hp-=n;inv=.65;hits=0;hitEnd=0;shake=Math.max(shake,8);sfx('hurt')
  damage.push({x,y:y-110,n:'-'+n,t:clock,c:'#ff7a7a'})
  if(hp<=0){
- hp=320;x=maps[mapId].start;y=688;viewOffset=0;climb=null;vel=jumps=0;inv=3
+ hp=maxHP();x=maps[mapId].start;y=688;viewOffset=0;climb=null;vel=jumps=0;inv=3
  back=null;focus=chainUntil=0;motion=null;queued='';spells=[];rocks=[]
  }
 }
@@ -567,7 +569,7 @@ function combat(dt){
  if(cd<=0&&(queued||down('S')||down('F'))){
  let spell=(queued||(down('F')?'F':'S'))==='F';queued=''
  if(!spell)combo=jumps?-1:clock<chainUntil?(combo+1)%4:0
- let kind=spell?5+casts%2:jumps?4:combo
+ let kind=spell?5+casts%2:jumps?4:combo;sfx(spell?'spell':'swing')
  cd=spell?stats().delay:[.23,.25,.20,.37,.29][kind]
  motion={kind,len:cd*1.16,start:clock,from:lastPose,hit:false}
  chainUntil=clock+cd+.45;trail=[]
@@ -620,21 +622,25 @@ try{let v=JSON.parse(localStorage.getItem('blue-links'));if(v&&skills[v.a]&&Numb
 const menu=document.querySelector('#menu'),bar=document.querySelector('#bar')
 function stats(){
  let [name,info,col,power,delay]=skills[active],on=i=>links.includes(i)
- return {col:on(7)?'#92faff':col,power:Math.round((power+level*3)*(on(0)?.55:1)*(on(4)?1.45:1)*(on(5)?.8:1)),delay:delay*(on(4)?1.3:1)/(on(5)?1.8:1)}
+ return {col:on(7)?'#92faff':col,power:Math.round((power+level*3+flatAtk()*.8)*(on(0)?.55:1)*(on(4)?1.45:1)*(on(5)?.8:1)*(1+gearStat('spell')/100)),delay:delay*(on(4)?1.3:1)/(on(5)?1.8:1)}
 }
 function display(){
  let q=stats()
  bar.innerHTML='<strong style="color:'+q.col+'">◆ '+skills[active][0]+'</strong>　'+links.map(i=>gems[i][0].slice(0,2)).join(' · ')+'　⌃'
  bar.hidden=portrait
  menu.hidden=!modal
+ menu.className=panel
  if(!modal)return
+ if(panel!=='skills'){menu.innerHTML=panelHTML();return}
  let cards=(list,chosen,k)=>list.map(([title,sub,c],i)=>'<button data-'+k+'="'+i+'" style="--gem:'+c+'" aria-pressed="'+chosen.includes(i)+'"><b>'+title+'</b><small>'+sub+'</small></button>').join('')
- menu.innerHTML='<header>技能連結 <span>單次 '+q.power+' 傷害　每秒 '+(1/q.delay).toFixed(1)+' 次</span><button id="ok">返回戰鬥 ×</button></header><h4>主動技能　選 1 顆</h4><section>'+cards(skills,[active],'skill')+'</section><h4>輔助符石　'+links.length+' / 3　'+(links.length===3?'再次點選已裝備符石即可卸下':'可自由裝卸')+'</h4><section class="gems">'+cards(gems,links,'gem')+'</section><footer>Z 四連斬　X 翻滾　Q 影步背刺　E 霜環破冰　V 寶石技能　↑ 傳送門<br>第四刀、背刺、破冰及閃避反擊造成 1.8 倍傷害　<button id="reset">清除存檔</button></footer>'
+ menu.innerHTML='<header>技能連結 <span>單次 '+q.power+' 傷害　每秒 '+(1/q.delay).toFixed(1)+' 次</span><button id="ok">返回戰鬥 ×</button></header><h4>主動技能　選 1 顆</h4><section>'+cards(skills,[active],'skill')+'</section><h4>輔助符石　'+links.length+' / 3　'+(links.length===3?'再次點選已裝備符石即可卸下':'可自由裝卸')+'</h4><section class="gems">'+cards(gems,links,'gem')+'</section><footer>Z 四連斬　X 翻滾　Q 影步背刺　E 霜環破冰　V 寶石技能　↑ 傳送門／商店　I 背包　H 藥水　M 靜音<br>第四刀、背刺、破冰及閃避反擊造成 1.8 倍傷害　<button id="reset">清除存檔</button></footer>'
 }
-function manage(){if(portrait)return;modal=!modal;hold={};queued="";display()}
+function manage(){openPanel(modal&&panel==='skills'?'':'skills')}
 bar.onclick=manage;menu.onclick=e=>{
  let b=e.target.closest('button');if(!b)return
- if(b.id==='ok'){manage();return}
+ audio()
+ if(b.id==='ok'){openPanel('');return}
+ if(rpgClick(b))return
  if(b.id==='reset'){if(b.dataset.sure){wiped=true;try{localStorage.removeItem('blue-save')}catch{};location.reload()}else{b.dataset.sure=1;b.textContent='再按一次確認清除';b.style.borderColor='#ff7a7a'}return}
  if(b.dataset.skill!=null)active=+b.dataset.skill
  else{let i=+b.dataset.gem;if(links.includes(i))links=links.filter(n=>n!==i);else if(links.length<3)links.push(i);else{menu.querySelector('h4:last-of-type').style.color='#ffb869';return}}
@@ -664,18 +670,24 @@ function hit(m,s,scale){
  m.ice=0
  rings.push({x:m.x,y:m.y-56,t:clock,r:97,c:'#ffd772'})
  }
- if(s.g.includes(9)&&Math.random()<.25&&!crit){scale*=2;rings.push({x:m.x,y:m.y-m.mid*m.r,t:clock,r:80,c:'#fff27a'})}
+ if(!crit&&s.k!==-2&&(s.g.includes(9)&&Math.random()<.25||Math.random()*100<gearStat('crit'))){scale*=2;rings.push({x:m.x,y:m.y-m.mid*m.r,t:clock,r:80,c:'#fff27a'})}
  hits=clock<hitEnd?hits+1:1;hitEnd=clock+1.38
  let n=Math.round(s.p*scale),actual=Math.min(n,m.h)
  damage.push({x:m.x+R(-15,15),y:m.y-m.top*m.r-R(0,35),n:crit?"✦ "+n:n,t:clock,c:s.k===-2?s.c:null})
  m.h-=n
- if(s.g.includes(6))hp=Math.min(320,hp+actual*.08)
+ if(s.g.includes(6))hp=Math.min(maxHP(),hp+actual*.08)
+ if(s.k!==-2&&gearStat('leech'))hp=Math.min(maxHP(),hp+actual*gearStat('leech')/100)
+ m.flash=clock+.09
+ if(s.k!==-2){shake=Math.max(shake,crit?11:s.k===-1?5:2.5);sfx(crit?'crit':'hit')}
+ if(crit)stop=.07
+ if(s.k===-1&&!m.boss)m.push=(m.push||0)+dir*24
  if(s.g.includes(7)||s.k===2)m.ice=clock+(s.k===2?1.8:1.2)
  if(s.k===6)m.dot={dps:n*.7,until:clock+4,next:clock+.5,c:'#b7ff6a'}
  else if(s.g.includes(8))m.dot={dps:n*.4,until:clock+3,next:clock+.5,c:'#ffa04d'}
  if(m.h>0)return
- m.wind=0;m.ice=0;m.dot=null;if(back===m)back=null;m.wait=clock+(m.boss?14:5);loot.push({x:m.x,y:m.y,t:clock,boss:m.boss,coin:m.coin})
- xp+=m.xp;while(xp>=100){level++;xp-=100;hp=320;display();damage.push({x,y:y-150,n:'升級！',t:clock})}
+ m.wind=0;m.ice=0;m.dot=null;if(back===m)back=null;m.wait=clock+(m.boss?14:5);loot.push({x:m.x,y:m.y,t:clock,boss:m.boss,coin:Math.round(m.coin*(1+gearStat('gold')/100))});dropLoot(m)
+ if(m.boss)advanceStory(m.type==='pear'?1:2)
+ xp+=m.xp;while(xp>=100){level++;xp-=100;hp=maxHP();display();sfx('level');damage.push({x,y:y-150,n:'升級！',t:clock})}
  save()
 }
 function magic(dt){
@@ -718,25 +730,39 @@ function effects(){
 }
 
 let saveAt=0,wiped=false,x=480,y=688,vel=0,dir=1,jumps=0,clock=0,cd=0,damage=[],loot=[],coins=0,hp=320,inv=0,dx=0,dash=0,recharge=0
-const buttons=[[1170,638,59,'Q'],[1320,602,59,'E'],[380,798,52,'U'],[507,798,53,'B'],[1480,590,68,'F'],[104,795,65,'L'],[252,795,65,'R'],[1186,805,56,'D'],[1326,805,56,'J'],[1480,784,78,'S']];
+const buttons=[[1170,638,59,'Q'],[1320,602,59,'E'],[380,798,52,'U'],[507,798,53,'B'],[1480,590,68,'F'],[104,795,65,'L'],[252,795,65,'R'],[1186,805,56,'D'],[1326,805,56,'J'],[1480,784,78,'S'],[452,76,36,'I'],[536,76,36,'H'],[612,76,28,'M']];
 let portrait=false;function toggle(){portrait=!portrait;display();hold={};applyFilter();save();land.style.visibility=portrait?'hidden':'visible';document.querySelector('img').style.visibility=portrait?'hidden':'visible';document.querySelector('main').style.background=portrait?'radial-gradient(ellipse at 28% 40%,#47655f,transparent 45%),radial-gradient(ellipse at 72% 40%,#43535e,transparent 45%),linear-gradient(#13212a,#1c3538 72%,#0b191c)':''};let hold={},mapping={ArrowLeft:'L',ArrowRight:'R',KeyA:'L',KeyD:'R',Space:'J',ArrowUp:'U',ArrowDown:'B',KeyV:'F',KeyQ:'Q',KeyE:'E',KeyX:'D',KeyZ:'S'}
 function press(k){
+ if(k==='I'){openPanel('bag');return}
+ if(k==='H'){drink();return}
+ if(k==='M'){muted=!muted;if(!muted)audio();save();return}
  if((k==='S'||k==='F'||k==='Q'||k==='E')&&!portrait){
  queued=k;expires=clock+Math.max(.21,dash+.05)
  }
- if(k==='U'){let P=maps[mapId].portal;if(Math.abs(P.x-x)<80&&Math.abs(P.y-y)<40){loadMap(P.to,P.at);return}}
+ if(k==='U'){let P=maps[mapId].portal,N=maps[mapId].npc
+  if(Math.abs(P.x-x)<80&&Math.abs(P.y-y)<40){if(P.to===1&&story<1){damage.push({x,y:y-140,n:'傳送門被瘴氣封住了',t:clock,c:'#c9a4ff'});sfx('fail');return}sfx('portal');loadMap(P.to,P.at);return}
+  if(N&&Math.abs(N.x-x)<90&&Math.abs(688-y)<40){openPanel('shop');return}}
  if(k==='U'){let l=ladders.find(([a,b])=>Math.abs(a-x)<72&&y>b+2);if(l){x=l[0];climb=l;vel=0}else k='J'}
  if(k==='B'&&y<688){climb=null;y+=8;vel=250;jumps=1;return}
  if(k==='J'||k==='D')climb=null;if(k==='J'&&jumps<2){vel=-1040;jumps++}if(k==='D'&&recharge<=0){dash=.27;recharge=.72;rollDir=dir;motion=null;trail=[];cd=0;queued='';chainUntil=Math.max(chainUntil,clock+.5)}}
-onkeydown=e=>{if(e.code==='KeyK'||(modal&&e.code==='Escape')){if(!e.repeat)manage();return}if(modal||e.repeat)return;if(e.code==='Digit1'||e.code==='Digit2'){pick=e.code==='Digit1'?0:1;save();if(portrait)toggle();return}if(e.code==='KeyC'&&!e.repeat)toggle();let k=mapping[e.code];if(k){e.preventDefault();if(!e.repeat)press(k);hold[e.code]=k}}
+onkeydown=e=>{audio()
+ if(panel==='talk'){if(!e.repeat&&/Enter|Space|KeyZ|Escape/.test(e.code)){e.preventDefault();rpgClick({id:'next',dataset:{}})}return}
+ if(e.code==='KeyK'){if(!e.repeat)manage();return}
+ if(e.code==='KeyI'){if(!e.repeat)openPanel(panel==='bag'?'':'bag');return}
+ if(modal&&e.code==='Escape'){openPanel('');return}
+ if(modal||e.repeat)return
+ if(e.code==='KeyH'){drink();return}
+ if(e.code==='KeyM'){press('M');return}
+ if(e.code==='Digit1'||e.code==='Digit2'){pick=e.code==='Digit1'?0:1;save();if(portrait)toggle();return}if(e.code==='KeyC'&&!e.repeat)toggle();let k=mapping[e.code];if(k){e.preventDefault();if(!e.repeat)press(k);hold[e.code]=k}}
 onkeyup=e=>delete hold[e.code];onblur=()=>hold={}
-ui.onpointerdown=e=>{let b=ui.getBoundingClientRect();if(portrait){let xx=(e.clientX-b.x)*1600/b.width,yy=(e.clientY-b.y)*900/b.height;if(yy>100)pick=xx>800?1:0;toggle();return}if(((e.clientX-b.x)*1600/b.width<395&&(e.clientY-b.y)*900/b.height<127)){toggle();return}for(let [a,v,r,k] of buttons)if(Math.hypot((e.clientX-b.x)*1600/b.width-a,(e.clientY-b.y)*900/b.height-v)<r+12){ui.setPointerCapture(e.pointerId);hold[e.pointerId]=k;press(k)}}
+ui.onpointerdown=e=>{audio();let b=ui.getBoundingClientRect();if(portrait){let xx=(e.clientX-b.x)*1600/b.width,yy=(e.clientY-b.y)*900/b.height;if(yy>100)pick=xx>800?1:0;toggle();return}if(((e.clientX-b.x)*1600/b.width<395&&(e.clientY-b.y)*900/b.height<127)){toggle();return}for(let [a,v,r,k] of buttons)if(Math.hypot((e.clientX-b.x)*1600/b.width-a,(e.clientY-b.y)*900/b.height-v)<r+12){ui.setPointerCapture(e.pointerId);hold[e.pointerId]=k;press(k)}}
 ui.onpointercancel=ui.onpointerup=e=>delete hold[e.pointerId]
 function down(k){return Object.values(hold).includes(k)}
 function step(dt){
 clock+=dt;cd-=dt;inv-=dt;dash-=dt;recharge-=dt;
 dx=Number(down('R'))-Number(down('L'));if(dash>0)dir=rollDir;else if(dx&&clock>=backEnd-.73)dir=dx
-x=Math.min(width-48,Math.max(48,x+(dash>0?rollDir*875:dx*375)*dt))
+x=Math.min(width-48,Math.max(48,x+(dash>0?rollDir*875:dx*375*(1+gearStat('spd')/100))*dt))
+shake=Math.max(0,shake-dt*45)
 viewOffset=Math.max(0,Math.min(width-1600,x-600))
 if(dx)climb=null
 if(climb){y=Math.max(climb[1],y-dt*380);vel=0;if(y===climb[1]){climb=null;jumps=0}}
@@ -749,20 +775,22 @@ viewOffset=Math.max(0,Math.min(width-1600,x-600))
 for(let m of mobs){
 if(m.wait>clock)continue;
 if(m.h<=0)m.h=m.max
-if(m.ice<clock&&!m.wind)m.phase+=dt*1.5;m.x=m.home+sin(m.phase)*39
+if(m.ice<clock&&!m.wind)m.phase+=dt*1.5;m.push=(m.push||0)*Math.exp(-8*dt);m.x=m.home+sin(m.phase)*39+m.push
 if(m.dot&&m.h>0){if(clock>m.dot.until)m.dot=null;else if(clock>=m.dot.next){m.dot.next+=.5;hit(m,{p:m.dot.dps*.5,k:-2,g:[],c:m.dot.c},1)}}
 if(strike&&(m.x-x)*dir<245&&(m.x-x)*dir>-30&&Math.abs(m.y-y)<80){
-hit(m,{p:R(59,78)+level*4,k:-1,g:[]},[.9,1,.85,1.65,1.18][motion.kind])
+hit(m,{p:(R(59,78)+level*4+flatAtk())*(1+gearStat('atk')/100),k:-1,g:[]},[.9,1,.85,1.65,1.18][motion.kind])
  for(let n=0;n<10;n++)sparks.push({x:m.x,y:m.y-m.mid*m.r,vx:dir*R(-68,108),vy:R(-105,45),t:clock,color:n%2?'#fff':'#ffc550'})
 }
 enemy(m)
 }
-magic(dt);stones(dt);loot=loot.filter(o=>{if(Math.hypot(o.x-x,o.y-y)<74){coins+=o.coin;save();return false}return clock-o.t<35})
+magic(dt);stones(dt);loot=loot.filter(o=>{if(Math.hypot(o.x-x,o.y-y)<74){coins+=o.coin;sfx('coin');save();return false}return clock-o.t<35})
+pickDrops()
 if(clock>saveAt){saveAt=clock+5;save()}
 damage=damage.filter(o=>clock-o.t<.68)
 }
 function draw(){
 ctx.clearRect(0,0,1600,900)
+document.querySelector('main').style.translate=shake>.4?(R(-1,1)*shake).toFixed(1)+'px '+(R(-1,1)*shake).toFixed(1)+'px':''
 for(let o of scene.children)if(o.name==='stand')o.visible=portrait;let t=clock,f=0
 for(let m of mobs){
 m.m.visible=clock>=m.wait&&m.x>viewOffset-110&&m.x<viewOffset+1710;if(!m.m.visible)continue
@@ -807,6 +835,7 @@ if(m.dot&&m.dot.until>clock)for(let i=0;i<3;i++)oval(m.x+sin(t*7+i*2)*20*m.r,m.y
 oval(m.x,m.y,43*m.r,6,'#4e310d66')
 if(m.h<m.max||m.boss){let w=m.boss?120:62;box(m.x-w/2,m.y-m.top*m.r-12,w,10,5,dark);box(m.x-w/2+2,m.y-m.top*m.r-10,(w-4)*m.h/m.max,6,3,'#ff5944')}
 }
+drawNPC(t)
 if(!jumps)oval(x,y,36,5,'#53331e66')
 {let P=maps[mapId].portal;glow(P.x,P.y-70,120,'#8fd2ffaa')
  for(let i=0;i<3;i++)oval(P.x,P.y-70,38-i*10+sin(t*5+i)*3,74-i*20+sin(t*4+i)*4,i?'#d9f6ff44':'#5fb6ff55',0,'#effcff',3)
@@ -820,21 +849,24 @@ effects();slashes()
  for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(p.x,p.y+i*21);ctx.lineTo(p.to,p.y-i*18);fill(null,i?'#a890ff':'white',i?5:10)}
  ctx.restore()
  }
+drawDrops(t)
+for(let m of mobs)if(m.m.visible&&m.flash>clock)glow(m.x,m.y-m.mid*m.r,75*m.r+20,'#ffffffdd')
 for(let o of loot){let a=o.x,b=o.y-4;glow(a,b-30,75,'#ffb600bb');box(a-15,b-160,30,160,0,grad(b-160,160,'#ffba0000','#fff487c9'));oval(a,b,39,7,'#fff7a8','#ffa101',3);let h=b-39+sin(t*4)*5;ctx.save();ctx.translate(a,h);ctx.rotate(.7);box(-13,-18,26,36,5,'#13bad1','#ffcb49',5);box(-6,-12,7,19,3,'#b4fffe');ctx.restore();for(let i=0;i<6;i++)star(a+sin(i*68)*29,b-((t*71+i*23)%124),7,'#fffde2')}
 for(let o of damage){let a=clock-o.t;ctx.globalAlpha=Math.min(1,(.68-a)*4);txt(o.n,o.x,o.y-a*108,o.c?34:42,o.c||'#ffde4a','center','#813b1b',7);ctx.globalAlpha=1}
 ctx.restore();for(let i=0;i<42;i++){let a=(i*271+t*22)%1600,b=(i*127+t*12)%736;oval(a,b,5,2,maps[mapId].dust,i+t)}
 box(26,24,362,103,28,'#212d3de8','#fff0bf',3)
 oval(82,76,43,43,grad(33,83,'#5f9de2','#153469'),0,'#ffda89',4);star(82,76,32,'#ffe799');star(82,76,17,'white')
 txt('Lv. '+level+'  刺客  ⇄',140,50,22,cream,'left',dark,0)
-for(let [a,v,col] of [[73,hp/320,'#fc4a53'],[101,Math.min(1,1-Math.max(0,recharge)),'#26bbfe']]){
+for(let [a,v,col] of [[73,hp/maxHP(),'#fc4a53'],[101,Math.min(1,1-Math.max(0,recharge)),'#26bbfe']]){
 box(137,a-10,230,20,9,'#132134');box(139,a-8,226*v,16,8,col);box(144,a-6,Math.max(0,226*v-10),5,2,'#ffffff55')
 }
-txt(Math.ceil(hp)+' / 320',252,72,15,'white','center','#862831',3)
+txt(Math.ceil(hp)+' / '+maxHP(),252,72,15,'white','center','#862831',3)
 box(1292,25,278,140,22,'#182d40cc','#ffefc4',3);txt(maps[mapId].name+'  ·  '+maps[mapId].sub,1431,51,21,cream,'center',dark,0);let S=234/width
 for(let [l,r,h] of stages)box(1314+l*S,89+(h-270)*.14,(r-l)*S,6,3,'#fff0cf')
 for(let m of mobs)if(m.h>0)oval(1314+m.x*S,83+(m.y-270)*.14,m.boss?7:4,m.boss?7:4,m.boss?'#d67bff':'#ff9576')
 oval(1314+maps[mapId].portal.x*S,83+(maps[mapId].portal.y-270)*.14,6,6,'#8fd2ff')
 oval(1314+x*S,83+(y-270)*.14,7,7,'#faff03',0,dark,2)
+drawQuest()
 box(28,138,119,41,19,'#1d2537cc');oval(52,158,12,12,'#ffb311',0,cream,3);txt(coins,87,158,21,cream)
 box(155,140,217,36,14,'#1b263bca');box(162,166,2.02*xp,5,2,'#ffdc81');txt('EXP  '+xp+'%',259,152,18,cream)
 if(hitEnd>t&&hits>=2){
@@ -851,6 +883,9 @@ if(k==='Q'||k==='E'){
  else for(let i=0;i<6;i++){ctx.save();ctx.translate(0,-12);ctx.rotate(i*pi/3);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-29);ctx.lineTo(7,-20);fill(null,color,4);ctx.restore()}
  txt(q?'影步':'霜環',0,26,22,color)
  }else if(k==='F'){let q=stats();glow(0,0,60,q.col+'de');star(0,0,45,q.col);star(0,0,30,'white');txt(skills[active][0],0,39,19,cream)}
+else if(k==='I'){box(-17,-12,34,28,8,'#a86e3c','#ffd98a',3);box(-9,-20,18,10,4,null,'#ffd98a',3);txt('I',0,30,15,cream)}
+else if(k==='H'){box(-8,-24,16,9,3,'#e6d3b0');oval(0,0,15,16,'#ff5a6e',0,'#ffe4e8',3);oval(-5,-5,4,5,'#ffffffaa');txt(potions,22,22,17,'#fff','center','#8a1e2e',4)}
+else if(k==='M'){txt(muted?'🔇':'♪',0,1,muted?22:28,cream,'center',dark,0)}
 else if(k==='U'){txt('爬',0,-4,35,cream)}else if(k==='B'){txt('↓',0,-3,53,'white')}
 else if(k==='S'){ctx.rotate(.73);box(-8,-52,16,74,7,'#efffff','#81fffe',4);box(-5,17,10,37,4,brown,'#ffd477',3);box(-29,19,58,7,4,'#ffcf59');star(0,21,13,'white')}
 else if(k==='D'&&recharge>0)txt(recharge.toFixed(1),0,0,30,cream)
@@ -858,7 +893,7 @@ else if(k==='D'){for(let i of [-12,10]){ctx.beginPath();ctx.moveTo(i-8,-19);ctx.
 else{ctx.rotate(k==='L'?-pi/2:k==='R'?pi/2:0);ctx.beginPath();ctx.moveTo(0,-25);ctx.lineTo(-25,14);ctx.lineTo(0,6);ctx.lineTo(25,14);ctx.closePath();fill(cream,cream,6)}
 ctx.restore()}
 }
-function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({level,xp,coins,map:mapId,pick}))}catch{}}
+function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({level,xp,coins,map:mapId,pick,gear,bag,potions,story,muted}))}catch{}}
 function applyFilter(){let f=maps[mapId].filter,img=document.querySelector('img');img.style.filter=portrait?'blur(9px) brightness(.89)':maps[mapId].bg||f;land.style.filter=f}
 function loadMap(id,ax){
  for(let m of mobs)scene.remove(m.m);mobs.length=0
@@ -866,12 +901,21 @@ function loadMap(id,ax){
  M.spawn();drawLand()
  x=ax??M.start;y=688;vel=0;jumps=0;climb=null;spells=[];rocks=[];loot=[];rings=[];back=null;motion=null;queued='';inv=Math.max(inv,1.5)
  viewOffset=Math.max(0,Math.min(width-1600,x-600))
+ drops=[]
  applyFilter();save()
 }
 {let v={};try{v=JSON.parse(localStorage.getItem('blue-save'))||{}}catch{}
  const ok=n=>Number.isInteger(n)&&n>=0
  if(ok(v.level)&&v.level>0)level=v.level;if(ok(v.xp)&&v.xp<100)xp=v.xp;if(ok(v.coins))coins=v.coins;if(v.pick===0||v.pick===1)pick=v.pick
- loadMap(maps[v.map]?v.map:0)}
+ for(let [slot] of SLOTS)gear[slot]=validItem(v.gear?.[slot])&&v.gear[slot].slot===slot?v.gear[slot]:null
+ if(Array.isArray(v.bag))bag=v.bag.filter(validItem).slice(0,BAG_MAX)
+ if(ok(v.potions))potions=v.potions;if(v.story===1||v.story===2)story=v.story;muted=v.muted===true
+ if(v.map===1)story=Math.max(story,1)
+ let fresh=!ok(v.level)
+ if(fresh)gear.weapon=starter()
+ loadMap(maps[v.map]?v.map:0);hp=maxHP()
+ if(fresh)say(STORY[0].lines)}
 display();let last=performance.now()
-function frame(now){let d=Math.min(.05,(now-last)/1000);last=now;if(modal){requestAnimationFrame(frame);return}if(!portrait){while(d>0){let h=Math.min(d,1/90);step(h);d-=h}}if(!portrait||!frame.idle)draw();frame.idle=portrait;requestAnimationFrame(frame)}
+function frame(now){let d=Math.min(.05,(now-last)/1000);last=now;if(modal){if(!frame.drawn&&!portrait){frame.drawn=1;draw()}requestAnimationFrame(frame);return}if(stop>0){stop-=d;d=0}
+if(!portrait){while(d>0){let h=Math.min(d,1/90);step(h);d-=h}}if(!portrait||!frame.idle)draw();frame.idle=portrait;requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
