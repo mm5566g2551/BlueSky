@@ -635,7 +635,7 @@ function manage(){if(portrait)return;modal=!modal;hold={};queued="";display()}
 bar.onclick=manage;menu.onclick=e=>{
  let b=e.target.closest('button');if(!b)return
  if(b.id==='ok'){manage();return}
- if(b.id==='reset'){if(confirm('確定清除等級、金幣和所在地圖？')){wiped=true;try{localStorage.removeItem('blue-save')}catch{};location.reload()}return}
+ if(b.id==='reset'){if(b.dataset.sure){wiped=true;try{localStorage.removeItem('blue-save')}catch{};location.reload()}else{b.dataset.sure=1;b.textContent='再按一次確認清除';b.style.borderColor='#ff7a7a'}return}
  if(b.dataset.skill!=null)active=+b.dataset.skill
  else{let i=+b.dataset.gem;if(links.includes(i))links=links.filter(n=>n!==i);else if(links.length<3)links.push(i);else{menu.querySelector('h4:last-of-type').style.color='#ffb869';return}}
  try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{}
