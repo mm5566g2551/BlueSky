@@ -6,7 +6,7 @@
 
 ## 試玩
 
-解壓縮後保留目錄結構，用支援 WebGL 的瀏覽器開啟 index.html。也可以在專案目錄執行 `python3 -m http.server 8000`，開啟 http://localhost:8000。
+解壓縮後保留目錄結構，用瀏覽器開啟 index.html。也可以在專案目錄執行 `python3 -m http.server 8000`，開啟 http://localhost:8000。
 
 手機請橫向操作，點左上角狀態欄可切換刺客。靠近掉落物會自動拾取。
 
