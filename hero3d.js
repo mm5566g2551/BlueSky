@@ -109,6 +109,17 @@ function removeMob3D(o){if(R3&&o&&o.root)R3.scene.remove(o.root)}
 
 // ---------- 每幀同步 ----------
 function npcRigs(){for(let r of R3.npcs)drop3D(r);R3.npcs=(maps[mapId].npcs||[]).map(n=>{let r=rig3D({npc:1,kind:'cream',weapon:'none',...n.look});r.n=n;return r})}
+// 角色欄的全身立繪：用另一個渲染器拍一張，換裝或轉職才重拍
+let prR=null;const prC={}
+function portraitURL(){
+ if(!R3)return ''
+ let o=heroOpt(),k=JSON.stringify(o);if(prC[k])return prC[k]
+ const T=R3.T
+ if(!prR){prR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});prR.setPixelRatio(1);prR.setSize(440,560,false)}
+ const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o);r.ph=0;sc.add(r.root)
+ poseCat(r,pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:r.wk==='staff'?-3.05:-2.5,gl:-2.3,tail:.35,tw:.12,hz:-.04}),1,0,0,1,0,true)
+ const cam=new T.OrthographicCamera(-66,66,152,-16,1,4000);cam.position.z=1500;prR.render(sc,cam)
+ Cat.dispose(r.root);return prC[k]=prR.domElement.toDataURL()}
 function heroRig(){let o=heroOpt(),k=JSON.stringify(o);if(R3.key!==k){drop3D(R3.hero);R3.hero=rig3D(o);R3.key=k}return R3.hero}
 function sync3D(t){
  if(!R3)return
