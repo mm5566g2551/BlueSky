@@ -212,7 +212,7 @@ function orbBtns(it,ref){
 }
 function byRef(r){return r[0]==='e'?gear[r.slice(1)]:bag[+r.slice(1)]}
 function shopHTML(){
- let n=maps[mapId].npc
+ let n=shopNpc&&shopNpc.role==='shop'?shopNpc:(maps[mapId].npcs||[]).find(v=>v.role==='shop')||{name:'商人',line:'歡迎光臨。'}
  let sup='<div class="grid g3"><div class="card"><b>生命藥水</b><small>回復 45% 生命，持有 '+potions+' 瓶，按 H 使用</small><div class=acts><button class="pri" data-buy="1">1 瓶　50</button><button class="pri" data-buy="10">10 瓶　450</button></div></div>'
   +Object.entries(ORB).map(([k,o])=>'<div class="card"><b style="color:'+o.c+'">'+o.n+'</b><small>'+o.d+'。持有 '+orbs[k]+' 顆，在背包的裝備上使用</small><div class=acts><button class="pri" data-orb="'+k+'">買 1 顆　'+(k==='chaos'?300:1200)+'</button></div></div>').join('')+'</div>'
  let up='<div class="grid g3">'+SLOTS.map(([s,nm])=>{let it=gear[s]
@@ -226,7 +226,7 @@ function talkHTML(){
  let [who,line]=talk.lines[talk.i]
  return '<div class="talkbox"><div class="who"><i class="dia"></i>'+who+'</div><p>'+line+'</p><div class="tf"><small>'+(talk.i+1)+' / '+talk.lines.length+'</small><button id="next" class="cta">'+(talk.i<talk.lines.length-1?'繼續 ▸':'出發 ▸')+'</button></div></div>'
 }
-function panelHTML(){return ({job:jobHTML,tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
+function panelHTML(){return ({travel:travelHTML,job:jobHTML,tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
 function rpgClick(b){
  let d=b.dataset
  if(b.id==='next'){talk.i++;if(talk.i>=talk.lines.length){talk=null;openPanel('')}else display();return true}
@@ -251,12 +251,13 @@ function rpgClick(b){
 
 // ---------- 畫面上的 NPC、掉落物、任務欄 ----------
 function drawNPC(t){
- let n=maps[mapId].npc;if(!n)return
- let X=n.x,Y=688
- oval(X,Y,30,5,'#2e1c2c44');drawNPCBody(n,X,t)
- txt(n.name,X,Y-138,19,cream,'center',dark,4)
- if(Math.abs(x-X)<90&&Math.abs(y-Y)<40)txt('↑  商店'+(canAdvance()?'・轉職':''),X,Y-166,21,'#ffe376','center',dark,4)
- else if(canAdvance()||!mapId&&story===0)txt('!',X,Y-168+sin(t*5)*5,40,'#ffe14d','center','#7a4a10',6)
+ for(let n of maps[mapId].npcs||[]){
+  let X=n.x,Y=688,isJob=n.role==='job',want=isJob&&nextJobs().some(k=>k===n.job||JOBS[k].from===n.job&&job===n.job)&&canAdvance()
+  oval(X,Y,30,5,'#2e1c2c44');drawNPCBody(n,X,t)
+  ttl(n.name,X,Y-140,17,isJob?'#ffe27a':UI.ink,'center')
+  if(Math.abs(x-X)<80&&Math.abs(y-Y)<40)txt('↑  '+(isJob?'轉職':'商店'),X,Y-166,21,'#ffe376','center',dark,4)
+  else if(want||!isJob&&!mapId&&story===0)txt('!',X,Y-170+sin(t*5)*5,40,'#ffe14d','center','#7a4a10',6)
+ }
 }
 function drawDrops(t){
  for(let o of drops){

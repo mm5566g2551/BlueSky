@@ -168,7 +168,7 @@ function drawFX(t){
   ctx.globalAlpha=1
  }
  ctx.globalCompositeOperation=maps[mapId].style==='swamp'?'lighter':'source-over'
- for(let p of parts){let a=1-(clock-p.t)/p.life;ctx.globalAlpha=a;oval(p.x,p.y,p.s*a+1,p.s*a+1,p.col)}
+ for(let p of parts){let a=Math.max(0,1-(clock-p.t)/p.life);ctx.globalAlpha=a;oval(p.x,p.y,p.s*a+1,p.s*a+1,p.col)}
  ctx.restore()
 }
 // 螢幕空間：連殺、閃光
@@ -212,6 +212,24 @@ function drawAmbient(t){
   ctx.restore()
   let v=ctx.createRadialGradient(800,450,360,800,450,980);v.addColorStop(0,'#10062000');v.addColorStop(1,'#0a0418bb');box(0,0,1600,900,0,v)
   return
+ }
+ if(M.style==='rock'){
+  ctx.save();ctx.globalCompositeOperation='lighter'
+  for(let i=0;i<40;i++){let a=(i*263+Math.sin(t*.8+i)*40)%1600,b=900-((i*151+t*(40+i%5*12))%900);oval(a,b,2,2,'#ffb050cc');glow(a,b,8,'#ff8a3a66')}
+  ctx.restore();let v=ctx.createRadialGradient(800,450,420,800,450,980);v.addColorStop(0,'#3a140000');v.addColorStop(1,'#2a0a00aa');box(0,0,1600,900,0,v);return
+ }
+ if(M.style==='arcane'){
+  ctx.save();ctx.translate(-viewOffset,0);ctx.globalCompositeOperation='lighter'
+  for(let [lx,ly,s,c] of lamps){if(lx<viewOffset-100||lx>viewOffset+1700)continue;glow(lx,ly,s*3*(.8+.2*Math.sin(t*2+lx)),c+'55')}
+  ctx.restore();ctx.save();ctx.globalCompositeOperation='lighter'
+  for(let i=0;i<50;i++){let a=(i*263+t*(10+i%5*5)+Math.sin(t+i)*40)%1600,b=(i*151+Math.sin(t*.6+i*2)*50+t*4)%820+20,p=.5+.5*Math.sin(t*2.5+i*1.3);glow(a,b,10*p+3,['#9ef0ffcc','#c8a0ffcc','#9affc8cc'][i%3])}
+  ctx.restore();let v=ctx.createRadialGradient(800,450,400,800,450,980);v.addColorStop(0,'#06081a00');v.addColorStop(1,'#06081a99');box(0,0,1600,900,0,v);return
+ }
+ if(M.style==='street'){
+  ctx.save();ctx.globalAlpha=.35;ctx.strokeStyle='#a8b8ff';ctx.lineWidth=1.4;ctx.beginPath()
+  for(let i=0;i<110;i++){let a=(i*197+t*260)%1700-50,b=(i*311+t*1300)%960-40;ctx.moveTo(a,b);ctx.lineTo(a-6,b+26)}
+  ctx.stroke();ctx.restore()
+  let v=ctx.createRadialGradient(800,450,380,800,450,980);v.addColorStop(0,'#0a061400');v.addColorStop(1,'#0a0614bb');box(0,0,1600,900,0,v);return
  }
  if(M.style==='swamp'){
   ctx.save();ctx.translate(-viewOffset,0);ctx.globalCompositeOperation='lighter'
