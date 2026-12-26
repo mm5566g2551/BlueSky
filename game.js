@@ -306,6 +306,11 @@ function makePlayer(girl){
  const dip=show?0:force*[10,2,14,17,5,3,5][kind]+wind*7+run*3+d*13
  const height=98-dip+1.6*breathe+run*(3-4*cos(cycle*2))
  waist.position.set(0,height,0);waist.rotation.z=-lean
+ if(!show&&dash>0){
+ const phase=1-dash/.27
+ waist.rotation.z-=2*pi*ease(phase)
+ waist.position.y+=32*sin(pi*phase)
+ }
  head.rotation.z=(girl?.035:-.04)+lean*.59+.018*breathe-.055*wind
  head.rotation.y=(girl?.27:.18)+force*.18-wind*.09
  face.material.map=(!show&&t%4.5>4.36)?closed:open
@@ -314,7 +319,7 @@ function makePlayer(girl){
  legs.forEach((leg,i)=>{
   const s=i?1:-1,travel=s*sin(cycle)*run, lift=Math.max(0,s*cos(cycle))*run
   const footX=s*(20+force*12+d*13)+travel*35+air*s*12
-  const footY=Math.max(38,height-10-lift*26-air*(i?39:17)-s*12*sin(lean))
+  const footY=Math.max(38,height-(!show&&dash>0?40*sin(pi*dash/.27):0)-10-lift*26-air*(i?39:17)-s*12*sin(lean))
   let knee=show?0:Math.acos(Math.max(-1,Math.min(1,(footX*footX+footY*footY-45*45-43*43)/(2*45*43))))
   const thigh=show?s*.21:Math.atan2(footX,footY)+Math.atan2(43*sin(knee),45+43*cos(knee))
   leg.rotation.z=thigh+lean;shins[i].rotation.z=-knee
@@ -369,7 +374,7 @@ mob(850,688,1);mob(1075,688,.83);mob(1300,688,1.11);mob(278,444,.79);mob(1195,42
 for(let a of [1570,1790,1980,2230,2520,2790,2980,3190,3430,3620,3820,4020])mob(a,688,.85+sin(a)*.15)
 for(let [l,r,b] of stages.slice(3)){mob(l+100,b,.83);mob(r-83,b,.88)}
 mob(4380,688,1.88)
-for(let m of mobs){m.boss=m.r>1.7;m.max=m.h=m.boss?2100:m.x>1600?235:125;m.phase=m.home;m.ice=0;if(m.boss)m.m.children[0].material=new T.MeshStandardMaterial({color:0x9439ce})}
+for(let m of mobs){m.boss=m.r>1.7;m.max=m.h=m.boss?2100:m.x>1600?325:155;m.phase=m.home;m.ice=0;if(m.boss)m.m.children[0].material=new T.MeshStandardMaterial({color:0x9439ce})}
 let ctx=land.getContext('2d'),seed=7942
 function R(a=0,b=1){seed=seed*16807%2147483647;return a+(b-a)*seed/2147483647}
 function fill(c,s,w){if(c){ctx.fillStyle=c;ctx.fill()}if(s){ctx.strokeStyle=s;ctx.lineWidth=w;ctx.stroke()}}
@@ -431,19 +436,68 @@ const tracks=[
  [[.13,.3,-.93],[1.15,.25,-.23],[1.59,.78,.82]]
 ]
 let motion=null,lastPose=null,combo=-1,chainUntil=-1,queued='',expires=0,gait=0,airMix=0,dashMix=0,stride=0,trail=[],sparks=[],waves=[]
+let cooldown={Q:0,E:0},rollDir=1,back=null,backEnd=0,hits=0,hitEnd=0,focus=0,echoes=[]
+function skill(k){
+ if(cooldown[k]>clock)return
+ climb=null
+ if(k==='Q'){
+ let target=mobs.filter(m=>m.h>0&&Math.abs(m.y-y)<105&&(m.x-x)*dir>=-15&&Math.abs(m.x-x)<490).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0]
+ if(!target)return
+ const origin=x
+ x=Math.max(48,Math.min(width-48,target.x+dir*89))
+ echoes.push({x:origin,to:x,y:y-74,t:clock})
+ dir=-dir;back=target;backEnd=clock+1.05;inv=Math.max(inv,.2)
+ cooldown.Q=clock+3
+ }else{
+ cooldown.E=clock+5
+ rings.push({x,y:y-70,t:clock,r:319,c:'#79efff'})
+ for(const m of mobs)if(m.h>0&&Math.hypot(m.x-x,m.y-y)<319){
+ hit(m,{p:27+level*2,k:2,g:[]},1);m.wind=0
+ }
+ }
+ cd=.12;motion={kind:k==='Q'?2:6,len:.33,start:clock,from:lastPose,hit:true}
+ trail=[];chainUntil=clock+.65
+}
+function enemy(m){
+ const reach=m.boss?260:142
+ if(m.ice>clock){m.wind=0;return}
+ if(!m.wind){
+ if((m.next||0)<=clock&&Math.abs(m.x-x)<reach&&Math.abs(m.y-y)<90){
+ m.aim=Math.sign(x-m.x)||1;m.wind=clock+(m.boss?.62:.46)
+ }
+ return
+ }
+ if(clock<m.wind)return
+ m.wind=0;m.next=clock+(m.boss?.85:1.2)
+ let center=m.x+m.aim*reach*.46
+ rings.push({x:center,y:m.y-48,t:clock,r:reach*.62,c:'#ff634b'})
+ if(Math.abs(center-x)>reach*.62||Math.abs(m.y-y)>92)return
+ if(dash>0){focus=clock+.9;damage.push({x,y:y-177,n:'閃避',t:clock});return}
+ if(inv>0)return
+ hp-=m.boss?48:16;inv=.65;hits=0;hitEnd=0
+ if(hp<=0){
+ hp=320;x=480;y=688;viewOffset=0;climb=null;vel=jumps=0;inv=3
+ back=null;focus=chainUntil=0;motion=null;queued='';spells=[]
+ }
+}
 function combat(dt){
  gait=mix(gait,dx&&!jumps?1:0,1-Math.exp(-17*dt))
  airMix=mix(airMix,jumps?1:0,1-Math.exp(-18*dt))
  dashMix=mix(dashMix,dash>0?1:0,1-Math.exp(-24*dt))
  stride+=dt*(13+3*gait)
  if(clock>expires)queued=''
+ if(dash>0)return false
+ if(queued==='Q'||queued==='E'){
+ const key=queued;queued='';skill(key);return false
+ }
+ if(queued&&motion?.hit&&clock-motion.start>motion.len*.48&&((queued==='F')!==(motion.kind>=5)))cd=0
  if(cd<=0&&(queued||down('S')||down('F'))){
  let spell=(queued||(down('F')?'F':'S'))==='F';queued=''
- combo=spell||jumps?-1:clock<chainUntil?(combo+1)%4:0
+ if(!spell)combo=jumps?-1:clock<chainUntil?(combo+1)%4:0
  let kind=spell?5+casts%2:jumps?4:combo
- cd=spell?stats().delay:[.29,.31,.24,.46,.34][kind]
+ cd=spell?stats().delay:[.23,.25,.20,.37,.29][kind]
  motion={kind,len:cd*1.16,start:clock,from:lastPose,hit:false}
- chainUntil=clock+cd+.32;trail=[]
+ chainUntil=clock+cd+.45;trail=[]
  }
  if(!motion)return false
  let a=motion
@@ -502,9 +556,9 @@ function display(){
  menu.hidden=!modal
  if(!modal)return
  let cards=(list,chosen,k)=>list.map(([title,sub,c],i)=>'<button data-'+k+'="'+i+'" style="--gem:'+c+'" aria-pressed="'+chosen.includes(i)+'"><b>'+title+'</b><small>'+sub+'</small></button>').join('')
- menu.innerHTML='<header>技能連結 <span>單次 '+q.power+' 傷害　每秒 '+(1/q.delay).toFixed(1)+' 次</span><button id="ok">返回戰鬥 ×</button></header><h4>主動技能　選 1 顆</h4><section>'+cards(skills,[active],'skill')+'</section><h4>輔助符石　'+links.length+' / 3　'+(links.length===3?'再次點選已裝備符石即可卸下':'可自由裝卸')+'</h4><section class="gems">'+cards(gems,links,'gem')+'</section><footer>長按星形鍵施放　·　靠近梯子按 ↑ 攀爬　·　↓ 落下平台</footer>'
+ menu.innerHTML='<header>技能連結 <span>單次 '+q.power+' 傷害　每秒 '+(1/q.delay).toFixed(1)+' 次</span><button id="ok">返回戰鬥 ×</button></header><h4>主動技能　選 1 顆</h4><section>'+cards(skills,[active],'skill')+'</section><h4>輔助符石　'+links.length+' / 3　'+(links.length===3?'再次點選已裝備符石即可卸下':'可自由裝卸')+'</h4><section class="gems">'+cards(gems,links,'gem')+'</section><footer>Z 四連斬　X 翻滾　Q 影步背刺　E 霜環破冰　V 寶石技能<br>第四刀、背刺、破冰及閃避反擊造成 1.8 倍傷害</footer>'
 }
-function manage(){if(portrait)return;modal=!modal;hold={};display()}
+function manage(){if(portrait)return;modal=!modal;hold={};queued="";display()}
 bar.onclick=manage;menu.onclick=e=>{
  let b=e.target.closest('button');if(!b)return
  if(b.id==='ok'){manage();return}
@@ -529,13 +583,21 @@ function fire(){
 }
 function hit(m,s,scale){
  if(m.h<=0)return
+ const crit=s.k===-1&&(m.ice>clock||back===m&&backEnd>clock||focus>clock||motion.kind===3)
+ if(crit){
+ scale*=1.8;focus=0
+ if(m===back)back=null
+ m.ice=0
+ rings.push({x:m.x,y:m.y-56,t:clock,r:97,c:'#ffd772'})
+ }
+ hits=clock<hitEnd?hits+1:1;hitEnd=clock+1.38
  let n=Math.round(s.p*scale),actual=Math.min(n,m.h)
- damage.push({x:m.x+R(-15,15),y:m.y-119*m.r-R(0,35),n,t:clock})
+ damage.push({x:m.x+R(-15,15),y:m.y-119*m.r-R(0,35),n:crit?"✦ "+n:n,t:clock})
  m.h-=n
  if(s.g.includes(6))hp=Math.min(320,hp+actual*.08)
  if(s.g.includes(7)||s.k===2)m.ice=clock+(s.k===2?1.8:1.2)
  if(m.h>0)return
- m.wait=clock+(m.boss?14:5);loot.push({x:m.x,y:m.y,t:clock,boss:m.boss})
+ m.wind=0;m.ice=0;if(back===m)back=null;m.wait=clock+(m.boss?14:5);loot.push({x:m.x,y:m.y,t:clock,boss:m.boss})
  xp+=m.boss?60:20;if(xp>=100){level++;xp-=100;hp=320;display();damage.push({x,y:y-210,n:'升級！',t:clock})}
 }
 function magic(dt){
@@ -575,13 +637,15 @@ function effects(){
 }
 
 let x=480,y=688,vel=0,dir=1,jumps=0,clock=0,cd=0,damage=[],loot=[],coins=0,hp=320,inv=0,dx=0,dash=0,recharge=0
-const buttons=[[380,798,52,'U'],[507,798,53,'B'],[1480,590,68,'F'],[104,795,65,'L'],[252,795,65,'R'],[1186,805,56,'D'],[1326,805,56,'J'],[1480,784,78,'S']];
-let portrait=false;function toggle(){portrait=!portrait;display();hold={};document.querySelector('img').style.filter=portrait?'blur(9px) brightness(.89)':'';land.style.visibility=portrait?'hidden':'visible';document.querySelector('img').style.visibility=portrait?'hidden':'visible';document.querySelector('main').style.background=portrait?'radial-gradient(ellipse at 28% 40%,#47655f,transparent 45%),radial-gradient(ellipse at 72% 40%,#43535e,transparent 45%),linear-gradient(#13212a,#1c3538 72%,#0b191c)':''};let hold={},mapping={ArrowLeft:'L',ArrowRight:'R',KeyA:'L',KeyD:'R',Space:'J',ArrowUp:'U',ArrowDown:'B',KeyV:'F',KeyX:'D',KeyZ:'S'}
+const buttons=[[1170,638,59,'Q'],[1320,602,59,'E'],[380,798,52,'U'],[507,798,53,'B'],[1480,590,68,'F'],[104,795,65,'L'],[252,795,65,'R'],[1186,805,56,'D'],[1326,805,56,'J'],[1480,784,78,'S']];
+let portrait=false;function toggle(){portrait=!portrait;display();hold={};document.querySelector('img').style.filter=portrait?'blur(9px) brightness(.89)':'';land.style.visibility=portrait?'hidden':'visible';document.querySelector('img').style.visibility=portrait?'hidden':'visible';document.querySelector('main').style.background=portrait?'radial-gradient(ellipse at 28% 40%,#47655f,transparent 45%),radial-gradient(ellipse at 72% 40%,#43535e,transparent 45%),linear-gradient(#13212a,#1c3538 72%,#0b191c)':''};let hold={},mapping={ArrowLeft:'L',ArrowRight:'R',KeyA:'L',KeyD:'R',Space:'J',ArrowUp:'U',ArrowDown:'B',KeyV:'F',KeyQ:'Q',KeyE:'E',KeyX:'D',KeyZ:'S'}
 function press(k){
- if((k==='S'||k==='F')&&!portrait){queued=k;expires=clock+.19}
+ if((k==='S'||k==='F'||k==='Q'||k==='E')&&!portrait){
+ queued=k;expires=clock+Math.max(.21,dash+.05)
+ }
  if(k==='U'){let l=ladders.find(([a,b])=>Math.abs(a-x)<72&&y>b+2);if(l){x=l[0];climb=l;vel=0}else k='J'}
  if(k==='B'&&y<688){climb=null;y+=8;vel=250;jumps=1;return}
- if(k==='J'||k==='D')climb=null;if(k==='J'&&jumps<2){vel=-1040;jumps++}if(k==='D'&&recharge<=0){dash=.16;recharge=.7}}
+ if(k==='J'||k==='D')climb=null;if(k==='J'&&jumps<2){vel=-1040;jumps++}if(k==='D'&&recharge<=0){dash=.27;recharge=.72;rollDir=dir;motion=null;trail=[];cd=0;queued='';chainUntil=Math.max(chainUntil,clock+.5)}}
 onkeydown=e=>{if(e.code==='KeyK'||(modal&&e.code==='Escape')){if(!e.repeat)manage();return}if(modal||e.repeat)return;if(e.code==='Digit1'||e.code==='Digit2'){pick=e.code==='Digit1'?0:1;if(portrait)toggle();return}if(e.code==='KeyC'&&!e.repeat)toggle();let k=mapping[e.code];if(k){e.preventDefault();if(!e.repeat)press(k);hold[e.code]=k}}
 onkeyup=e=>delete hold[e.code];onblur=()=>hold={}
 ui.onpointerdown=e=>{let b=ui.getBoundingClientRect();if(portrait){let xx=(e.clientX-b.x)*1600/b.width,yy=(e.clientY-b.y)*900/b.height;if(yy>100)pick=xx>800?1:0;toggle();return}if(((e.clientX-b.x)*1600/b.width<395&&(e.clientY-b.y)*900/b.height<127)){toggle();return}for(let [a,v,r,k] of buttons)if(Math.hypot((e.clientX-b.x)*1600/b.width-a,(e.clientY-b.y)*900/b.height-v)<r+12){ui.setPointerCapture(e.pointerId);hold[e.pointerId]=k;press(k)}}
@@ -589,8 +653,8 @@ ui.onpointercancel=ui.onpointerup=e=>delete hold[e.pointerId]
 function down(k){return Object.values(hold).includes(k)}
 function step(dt){
 clock+=dt;cd-=dt;inv-=dt;dash-=dt;recharge-=dt;
-dx=Number(down('R'))-Number(down('L'));if(dx)dir=dx
-x=Math.min(width-48,Math.max(48,x+(dash>0?dir*1170:dx*375)*dt))
+dx=Number(down('R'))-Number(down('L'));if(dash>0)dir=rollDir;else if(dx&&clock>=backEnd-.73)dir=dx
+x=Math.min(width-48,Math.max(48,x+(dash>0?rollDir*875:dx*375)*dt))
 viewOffset=Math.max(0,Math.min(width-1600,x-600))
 if(dx)climb=null
 if(climb){y=Math.max(climb[1],y-dt*380);vel=0;if(y===climb[1]){climb=null;jumps=0}}
@@ -599,15 +663,16 @@ let prev=y;vel+=1770*dt;y+=vel*dt
 for(let [l,r,a] of stages)if(x>=l&&x<=r&&prev<=a&&y>=a){vel=0;y=a;jumps=0}
 }
 let strike=combat(dt)
+viewOffset=Math.max(0,Math.min(width-1600,x-600))
 for(let m of mobs){
 if(m.wait>clock)continue;
 if(m.h<=0)m.h=m.max
-if(m.ice<clock)m.phase+=dt*1.5;m.x=m.home+sin(m.phase)*39
+if(m.ice<clock&&!m.wind)m.phase+=dt*1.5;m.x=m.home+sin(m.phase)*39
 if(strike&&(m.x-x)*dir<338&&(m.x-x)*dir>-42&&Math.abs(m.y-y)<106){
 hit(m,{p:R(59,78)+level*4,k:-1,g:[]},[.9,1,.85,1.65,1.18][motion.kind])
  for(let n=0;n<10;n++)sparks.push({x:m.x,y:m.y-54*m.r,vx:dir*R(-68,108),vy:R(-105,45),t:clock,color:n%2?'#fff':'#ffc550'})
 }
-if(Math.abs(m.x-x)<65&&Math.abs(m.y-y)<60&&inv<0&&dash<=0&&m.ice<clock){hp-=m.boss?48:16;inv=1.2;if(hp<=0){hp=320;x=480;y=688;viewOffset=0;climb=null;vel=0;inv=3}}
+enemy(m)
 }
 magic(dt);loot=loot.filter(o=>{if(Math.hypot(o.x-x,o.y-y)<74){coins+=o.boss?150:10;return false}return clock-o.t<35})
 damage=damage.filter(o=>clock-o.t<.68)
@@ -646,13 +711,25 @@ land.style.transform='translateX('+(-viewOffset/width*100)+'%)'
 document.querySelector('img').style.transform='translateX('+(-viewOffset/230)+'%)'
 ctx.save();ctx.translate(-viewOffset,0)
 for(let m of mobs)if(m.m.visible){
-if(m.ice>clock)oval(m.x,m.y-55*m.r,55*m.r,65*m.r,'#82efff77',0,'#cbffff',3)
+if(m.wind){
+ const reach=m.boss?260:142
+ box(m.x+m.aim*reach*.46-reach*.62,m.y-14,reach*1.24,14,6,'#fd3439ac','#ffe6ae',2)
+ txt('!',m.x,m.y-155*m.r,45+6*sin(t*38),'#fff59e','center','#ba2329',8)
+ }
+ if(m===back&&backEnd>clock)txt('背刺',m.x,m.y-103*m.r,23,'#ffe88d')
+ if(m.ice>clock)oval(m.x,m.y-55*m.r,55*m.r,65*m.r,'#82efff77',0,'#cbffff',3)
 if(m.boss)txt('蜜梨谷守衛',m.x,m.y-279,25,cream)
 oval(m.x,m.y,43*m.r,6,'#4e310d66')
 if(m.h<m.max||m.boss){box(m.x-39,m.y-128*m.r,78,10,5,dark);box(m.x-37,m.y-128*m.r+2,74*m.h/m.max,6,3,'#ff5944')}
 }
 if(!jumps)oval(x,y,55,7,'#53331e66')
 effects();slashes()
+ echoes=echoes.filter(p=>t-p.t<.27)
+ for(const p of echoes){
+ ctx.save();ctx.globalAlpha=1-(t-p.t)/.27
+ for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(p.x,p.y+i*21);ctx.lineTo(p.to,p.y-i*18);fill(null,i?'#a890ff':'white',i?5:10)}
+ ctx.restore()
+ }
 for(let o of loot){let a=o.x,b=o.y-4;glow(a,b-30,75,'#ffb600bb');box(a-15,b-160,30,160,0,grad(b-160,160,'#ffba0000','#fff487c9'));oval(a,b,39,7,'#fff7a8','#ffa101',3);let h=b-39+sin(t*4)*5;ctx.save();ctx.translate(a,h);ctx.rotate(.7);box(-13,-18,26,36,5,'#13bad1','#ffcb49',5);box(-6,-12,7,19,3,'#b4fffe');ctx.restore();for(let i=0;i<6;i++)star(a+sin(i*68)*29,b-((t*71+i*23)%124),7,'#fffde2')}
 for(let o of damage){let a=clock-o.t;ctx.globalAlpha=Math.min(1,(.68-a)*4);txt(o.n,o.x,o.y-a*108,47,'#ffde4a','center','#813b1b',8);ctx.globalAlpha=1}
 ctx.restore();for(let i=0;i<42;i++){let a=(i*271+t*22)%1600,b=(i*127+t*12)%736;oval(a,b,5,2,'#fffcdac9',i+t)}
@@ -669,10 +746,23 @@ for(let m of mobs)if(m.h>0)oval(1314+m.x*.0508,83+(m.y-270)*.14,4,4,'#ff9576')
 oval(1314+x*.0508,83+(y-270)*.14,7,7,'#faff03',0,dark,2)
 box(28,138,119,41,19,'#1d2537cc');oval(52,158,12,12,'#ffb311',0,cream,3);txt(coins,87,158,21,cream)
 box(155,140,217,36,14,'#1b263bca');box(162,166,2.02*xp,5,2,'#ffdc81');txt('EXP  '+xp+'%',259,152,18,cream)
-for(let [a,b,r,k] of buttons){ctx.save();ctx.translate(a,b);oval(0,3,r+2,r+2,'#1c1b2677');oval(0,0,r,r,down(k)?'#f79e32bb':k==='S'?grad(-r,r*2,'#b13cd5','#301255'):'#172841b5',0,cream,4);oval(0,0,r-7,r-7,null,0,'#ffe9af6b',2)
-if(k==='F'){let q=stats();glow(0,0,60,q.col+'de');star(0,0,45,q.col);star(0,0,30,'white');txt(skills[active][0],0,39,19,cream)}
+if(hitEnd>t&&hits>=2){
+ txt(hits+' HIT',136,237,44,'#ffdc65','center','#5a2948',7)
+ box(52,267,168*(hitEnd-t)/1.38,5,2,'#ffe494')
+ }
+ if(focus>t)txt('反擊',x-viewOffset,y-202,30,'#ffe376')
+ for(let [a,b,r,k] of buttons){ctx.save();ctx.translate(a,b);oval(0,3,r+2,r+2,'#1c1b2677');oval(0,0,r,r,down(k)?'#f79e32bb':k==='S'?grad(-r,r*2,'#b13cd5','#301255'):'#172841b5',0,cream,4);oval(0,0,r-7,r-7,null,0,'#ffe9af6b',2)
+if(k==='Q'||k==='E'){
+ let q=k==='Q',left=Math.max(0,cooldown[k]-clock),color=q?'#c8a4ff':'#91f8ff'
+ glow(0,-8,54,q?'#763dfabb':'#00c6fabb')
+ if(left)txt(left.toFixed(1),0,-12,32,cream)
+ else if(q){for(let i of [-1,0,1]){ctx.beginPath();ctx.moveTo(-29,-14+14*i);ctx.lineTo(25,-25+10*i);fill(null,color,6)}}
+ else for(let i=0;i<6;i++){ctx.save();ctx.translate(0,-12);ctx.rotate(i*pi/3);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-29);ctx.lineTo(7,-20);fill(null,color,4);ctx.restore()}
+ txt(q?'影步':'霜環',0,26,22,color)
+ }else if(k==='F'){let q=stats();glow(0,0,60,q.col+'de');star(0,0,45,q.col);star(0,0,30,'white');txt(skills[active][0],0,39,19,cream)}
 else if(k==='U'){txt('爬',0,-4,35,cream)}else if(k==='B'){txt('↓',0,-3,53,'white')}
 else if(k==='S'){ctx.rotate(.73);box(-8,-52,16,74,7,'#efffff','#81fffe',4);box(-5,17,10,37,4,brown,'#ffd477',3);box(-29,19,58,7,4,'#ffcf59');star(0,21,13,'white')}
+else if(k==='D'&&recharge>0)txt(recharge.toFixed(1),0,0,30,cream)
 else if(k==='D'){for(let i of [-12,10]){ctx.beginPath();ctx.moveTo(i-8,-19);ctx.lineTo(i+8,0);ctx.lineTo(i-8,19);fill(null,'white',9)}}
 else{ctx.rotate(k==='L'?-pi/2:k==='R'?pi/2:0);ctx.beginPath();ctx.moveTo(0,-25);ctx.lineTo(-25,14);ctx.lineTo(0,6);ctx.lineTo(25,14);ctx.closePath();fill(cream,cream,6)}
 ctx.restore()}
