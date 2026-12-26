@@ -129,15 +129,17 @@ button.ghost.danger{color:#ff9a9a}
 .rew{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7cqw}
 .rres h4{margin-top:.4cqw}
 </style>
-<main><img src="assets/valley.png"><canvas id=land width=1600 height=900></canvas><canvas id=ui width=1600 height=900></canvas>
+<main><img src="assets/valley.png"><canvas id=land width=1600 height=900></canvas><canvas id=actors></canvas><canvas id=ui width=1600 height=900></canvas>
 <button id="bar" aria-label="技能連結"></button><div id="menu" hidden></div>
 </main>
+<script src="vendor/three.min.js"></script>
 <script src="ui.js"></script>
 <script src="rpg.js"></script>
 <script src="jobs.js"></script>
 <script src="rift.js"></script>
 <script src="fx.js"></script>
 <script src="hero.js"></script>
+<script src="hero3d.js"></script>
 <script src="move.js"></script>
 <script src="towns.js"></script>
 <script src="game.js"></script></html>

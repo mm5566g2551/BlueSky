@@ -253,7 +253,7 @@ function rpgClick(b){
 function drawNPC(t){
  for(let n of maps[mapId].npcs||[]){
   let X=n.x,Y=688,isJob=n.role==='job',want=isJob&&nextJobs().some(k=>k===n.job||JOBS[k].from===n.job&&job===n.job)&&canAdvance()
-  oval(X,Y,30,5,'#2e1c2c44');drawNPCBody(n,X,t)
+  if(!R3){oval(X,Y,30,5,'#2e1c2c44');drawNPCBody(n,X,t)}
   ttl(n.name,X,Y-140,17,isJob?'#ffe27a':UI.ink,'center')
   if(Math.abs(x-X)<80&&Math.abs(y-Y)<40)txt('↑  '+(isJob?'轉職':'商店'),X,Y-166,21,'#ffe376','center',dark,4)
   else if(want||!isJob&&!mapId&&story===0)txt('!',X,Y-170+sin(t*5)*5,40,'#ffe14d','center','#7a4a10',6)

@@ -1,6 +1,6 @@
 // 角色與怪物改為 2D Q 版繪製（hero.js），不再使用 3D 場景
 const pi=Math.PI,sin=Math.sin,cos=Math.cos
-const scene={remove(){}}
+const scene={remove(o){removeMob3D(o)}}
 let pick=0
 
 // 楓之谷/RO 式小比例：角色與怪物的畫面縮放
@@ -67,7 +67,7 @@ let width=0,ladders=[],stages=[],mapId=0,rocks=[]
 const mobs=[]
 const kindName={pear:'蜜梨怪',wisp:'螢火幽靈',slime:'沼澤史萊姆',golem:'沼澤石像王'},speeds={pear:95,wisp:125,slime:125,golem:55}
 function mob(type,x,y,r,boss=false,mini=false){
- let m={visible:true},k=kinds[type]
+ let m=R3?mob3D(type,boss):{visible:true},k=kinds[type]
  let st=stages.find(([l,h,a])=>a===y&&x>=l&&x<=h)||[0,width]
  let o={m,x,y,hy:y,r0:r*MS,r:r*MS,type,boss,home:x,wait:0,ice:0,dot:null,mid:k.mid,top:k.top,reach:k.reach,dmg:k.dmg,xp:k.xp,coin:k.coin,max:k.hp,ranged:type==='golem',fly:type==='wisp',speed:speeds[type],lo:st[0]+30,hi:st[1]-30}
  if(type==='pear'){if(boss)Object.assign(o,{max:2100,dmg:48,reach:190,xp:60,coin:150,speed:75});else if(x>1600)o.max=325}
@@ -517,7 +517,7 @@ let t=clock
 for(let m of mobs)m.m.visible=clock>=m.wait&&!m.dead&&m.x>viewOffset-160&&m.x<viewOffset+1760
 
 if(portrait){
-drawPortrait(t)
+if(R3)sync3D(t);else drawPortrait(t)
 hudPanel(30,26,150,54,10);lbl('‹  返回',105,54,20,UI.ink,'center',800)
 ttl('BlueSky  ·  選擇角色',800,60,34,UI.ink,'center')
 for(let i=0;i<2;i++){
@@ -527,13 +527,13 @@ for(let i=0;i<2;i++){
 }
 return
 }
-land.style.transform='translateX('+(-viewOffset/width*100)+'%)';scrollBackdrop()
+land.style.transform='translateX('+(-viewOffset/width*100)+'%)';scrollBackdrop();sync3D(t)
 document.querySelector('img').style.transform='translateX('+(-viewOffset/230)+'%)'
 ctx.save();ctx.translate(-viewOffset,0)
 drawTownProps(t);drawStone(t);drawRiftGate(t);drawPortals(t);drawNPC(t)
-for(let m of mobs)if(m.m.visible){oval(m.x,m.y,40*m.r,6,'#2e1c2c44');drawMob(m,t)}
+if(!R3){for(let m of mobs)if(m.m.visible){oval(m.x,m.y,40*m.r,6,'#2e1c2c44');drawMob(m,t)}
 if(!jumps)oval(x,y,30,5,'#2e1c2c55')
-drawHero(t)
+drawHero(t)}
 for(let m of mobs)if(m.m.visible){
 if(m.wind){
  const reach=m.reach
@@ -581,9 +581,10 @@ function loadMap(id,ax){
  viewOffset=Math.max(0,Math.min(width-1600,x-600))
  drops=[];chests=(M.chests||[]).map(([cx,cy])=>({x:cx,y:cy,hp:3,wait:0}))
  vx=0;plunge=false;if(M.town)lastTown=id
- drawBackdrop();camera(0,true)
+ drawBackdrop();camera(0,true);if(R3)npcRigs()
  applyFilter();save()
 }
+init3D()
 {let v={};try{v=JSON.parse(localStorage.getItem('blue-save'))||{}}catch{}
  const ok=n=>Number.isInteger(n)&&n>=0
  if(ok(v.level)&&v.level>0)level=v.level;if(ok(v.xp))xp=v.xp;if(ok(v.coins))coins=v.coins;if(v.pick===0||v.pick===1)pick=v.pick
