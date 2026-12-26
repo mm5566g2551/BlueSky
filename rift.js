@@ -61,7 +61,7 @@ function endRift(win){
   let c=Math.round((60+r.tier*45)*(r.rank==='S'?2:r.rank==='A'?1.5:1));coins+=c;r.coins=c
   if(Math.random()<.6)orbs.chaos++,r.chaos=1
   if(Math.random()<.15+r.tier*.02)orbs.exalt++,r.exalt=1
-  riftPick=Math.min(r.tier+1,riftBest+1)
+  riftPick=Math.min(r.tier+1,riftBest+1);rkSubmit(r.tier,left)
  }
  r.rew=rew
  for(let m of mobs){scene.remove(m.m)}mobs.length=0
@@ -102,6 +102,7 @@ function riftHTML(){
   +'<li><span>經驗</span><b class="g">×2</b></li><li><span>裝備等級</span><b>Lv.'+M.ilvl+'</b></li><li><span>最佳評價</span><b class="rk">'+(riftRank[t]||'—')+'</b></li></ul>'
   +'<p class="note">擊殺 '+(28+t*4)+' 隻怪物召喚貓洞守衛，打倒它就通關。剩餘時間越多評價越高：S 評價開 3 件裝備，有機會出珍藏裝備。</p>'
   +'<button class="cta" data-go="'+t+'">進入貓洞</button></div></div>'
+  +rkHTML()
  return win('時光貓洞','最高通關 第 '+riftBest+' 層',body)
 }
 function riftEndHTML(){

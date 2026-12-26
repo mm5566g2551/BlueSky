@@ -96,6 +96,9 @@ function goals(){
  let nj=nextJobs().map(k=>JOBS[k].lv)[0];if(nj&&level<nj)g.push([['一','二','三','四'][JOBS[job].tier]+'轉：Lv.'+nj,level/nj,'#ff8fa3'])
  g.sort((a,b)=>b[1]-a[1])
  if(freePts())g.unshift(['分配天賦點 ×'+freePts(),1,'#5ab8e8'])
+ if(level>=120&&pFree())g.unshift(['分配巔峰點 ×'+pFree(),1,'#ffc83a'])
+ {let b=(bountyCheck(),bounty.list.find(b=>!b.got));if(b)g.push([b.done?'懸賞完成，去領獎':bName(b),b.done?1:b.n/b.need,'#7dd8ff'])}
+ {let w=wbGoal();if(w)g.unshift(w)}
  if(canAdvance())g.unshift(['可以轉職了！去找貓師父',1,'#ff8fa3'])
  return g.slice(0,touchUI?2:3)
 }
@@ -110,7 +113,7 @@ function drawHUD(t){
  ctx.save();ctx.translate(20,touchUI?18:30);ctx.scale(HK,HK)
  hudPanel(0,0,372,118,18,'f4',true)
  oval(56,59,40,40,'#ffe4c0',0,UI.edge,3);{let c=kindOf(job),f={human:'#ffdcc0',warrior:'#f7a03e',mage:'#fbf0e0',archer:'#ee9a3e',thief:'#2c2834'}[c];if(c==='human')pawShape(56,62,24,UI.or);else{for(let s of [-1,1]){ctx.beginPath();ctx.moveTo(56+s*25,52);ctx.lineTo(56+s*23,26);ctx.lineTo(56+s*5,38);ctx.closePath();fill(c==='mage'?'#8a6a62':c==='archer'&&s>0?'#4a3634':f,OLC,2.4)}oval(56,62,27,22,c==='archer'?'#fffaf0':f,0,OLC,2.4);if(c==='thief')oval(56,72,13,9,'#fff');for(let s of [-1,1]){oval(56+s*10,60,5,7,c==='thief'?'#ffe27a':OLC);oval(56+s*10,60,2.4,5,OLC)}oval(56,70,2.6,1.8,'#f0808c')}}
- lbl('Lv.'+level,112,31,24,UI.ink,'left',900);lbl(JOBS[job].n,186,33,16,UI.mute,'left',800);if(!touchUI)lbl('C 角色',352,33,12,UI.mute,'right')
+ lbl('Lv.'+level,112,31,24,UI.ink,'left',900);lbl(JOBS[job].n+(level>=120?'　✦巔峰 '+plv:''),level>=100?198:186,33,16,level>=120?'#c88a00':UI.mute,'left',800);if(!touchUI)lbl('C 角色',352,33,12,UI.mute,'right')
  hudBar(110,49,244,23,hp/maxHP(),UI.hp,UI.hp2);lbl(Math.ceil(hp)+' / '+maxHP(),232,61.5,14,'#fff','center',900)
  hudBar(110,80,244,13,xp/needXp(),'#ffe08a','#f5a62a');lbl('EXP '+Math.floor(xp*100/needXp())+'%',352,104,11,UI.mute,'right',800)
  oval(118,104,7,7,'#ffb92e',0,UI.edge,2);lbl(coins.toLocaleString(),130,105,14,UI.ink,'left',900)

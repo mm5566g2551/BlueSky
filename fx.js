@@ -83,7 +83,7 @@ function onKill(m){
  burst(m.x,m.y-m.mid*m.r,m.boss?70:m.elite?40:18,kindCol[m.type],m.boss?520:360,.7,6)
  burst(m.x,m.y-m.mid*m.r,8,'#ffffff',240,.4,4)
  rings.push({x:m.x,y:m.y-m.mid*m.r,t:clock,r:m.boss?260:110,c:kindCol[m.type]})
- streak=clock<streakT?streak+1:1;streakT=clock+3;if(streak>bestStreak)bestStreak=streak
+ bountyKill(m);streak=clock<streakT?streak+1:1;streakT=clock+3;if(streak>bestStreak)bestStreak=streak
  if(uHas('sporeCap')&&Math.random()<.2){rings.push({x:m.x,y:m.y-40,t:clock,r:220,c:'#b7ff6a'});burst(m.x,m.y-40,20,'#b7ff6a',300,.6,5,0);for(let o of mobs)if(o!==m&&o.h>0&&!o.dead&&o.wait<=clock&&Math.hypot(o.x-m.x,o.y-m.y)<220)o.dot={dps:Math.round(stats().power*.3),until:clock+4,next:clock+.5,c:'#b7ff6a'}}
  if(uHas('boneBlade'))explode(m.x,m.y-m.mid*m.r,Math.round(stats().power*.6),'#fff0d8',150)
  if(uHas('pearHeart')&&Math.random()<.2){hp=Math.min(maxHP(),hp+maxHP()*.1);burst(x,y-60,10,'#7dff9a',200,.5,4,-100)}

@@ -81,10 +81,10 @@ function gearStat(k){
  return s}
 // 裝備 + 天賦 + 天賦核心
 const CAP={spd:60,crit:75,leech:12,aoe:90,cast:100}
-function stat(k){let v=statRaw(k)+unionStat(k);return CAP[k]?Math.min(CAP[k],v):v}
+function stat(k){let v=statRaw(k)+unionStat(k)+paraStat(k);return CAP[k]?Math.min(CAP[k],v):v}
 function statRaw(k){return gearStat(k)+setStat(k)+tstat(k)+jstat(k)+(k==='atk'&&tstat('keyStr')?40:0)+(k==='spell'&&tstat('keyInt')?40:0)+(k==='aoe'&&tstat('keyInt')?30:0)}
 function flatAtk(){return gear.weapon?baseOf(gear.weapon):0}
-function maxHP(){return 300+level*20+unionStat('hp')+gearStat('hp')+tstat('hp')+jstat('hp')+setStat('hp')+(gear.hat?baseOf(gear.hat):0)+(gear.armor?baseOf(gear.armor):0)}
+function maxHP(){return 300+level*20+unionStat('hp')+paraStat('hp')+gearStat('hp')+tstat('hp')+jstat('hp')+setStat('hp')+(gear.hat?baseOf(gear.hat):0)+(gear.armor?baseOf(gear.armor):0)}
 const needXp=()=>needAt(level)
 const sellPrice=it=>Math.round([5,20,60,200,400][it.r]*(1+it.ilvl*.15)*(1+it.up*.3))
 const upCost=it=>Math.round(80*(it.up+1)**1.5*(1+it.ilvl*.12))
@@ -172,7 +172,8 @@ function treeHTML(){
  let body='<div class="tgrid">'+Object.entries(TREE).map(([b,T])=>'<div class="branch" style="--c:'+T.c+'"><div class="bn"><i class="dia"></i>'+T.n+'<small>'+tree[b]+' / 6</small></div>'
   +T.nodes.map(([t],i)=>{let on=i<tree[b],nx=i===tree[b]&&freePts()>0,key=i===5
    return (i?'<i class="link'+(on?' on':'')+'"></i>':'')+'<button class="node'+(on?' on':'')+(nx?' next':'')+(key?' key':'')+'" data-node="'+b+'" '+(nx?'':'disabled')+'>'+t+'</button>'}).join('')+'</div>').join('')+'</div>'
- return win('角色','天賦樹　可用點數 <b class="pts">'+freePts()+'</b>'+(note?'　<em>'+note+'</em>':''),body,'<span class="keys">每升 1 級得 1 點，依分支順序點亮，立刻生效</span><button class="ghost" data-respec>重置天賦　'+respecCost()+' 金</button>',CHAR_TABS)
+ body+=paraHTML()
+ return win('角色','天賦樹　可用點數 <b class="pts">'+freePts()+'</b>'+(level>=120?'　巔峰點 <b class="pts">'+pFree()+'</b>':'')+(note?'　<em>'+note+'</em>':''),body,'<span class="keys">每升 1 級得 1 點，依分支順序點亮，立刻生效</span><button class="ghost" data-respec>重置天賦　'+respecCost()+' 金</button>',CHAR_TABS)
 }
 // 技能寶石等級：用哪個技能擊殺，哪個技能就升級（最高 20）
 function gemGain(xpv){
@@ -278,6 +279,7 @@ function rpgClick(b){
  let d=b.dataset
  if(d.sel!=null){invSel=invSel===d.sel?null:d.sel;note='';sfx('ok');display();return true}
  if(d.itab){invTab=d.itab;invSel=null;display();return true}
+ if(d.para){let k=d.para,cap=PARA[k][3];if(pFree()>0&&(!cap||ppts[k]<cap)){ppts[k]++;hp=Math.min(hp,maxHP());sfx('ok');save()}display();return true}
  if(d.put!=null){stashPut(+d.put);display();return true}
  if(d.take!=null){stashTake(+d.take);display();return true}
  if(d.usepot!=null){openPanel('');press('H');return true}
