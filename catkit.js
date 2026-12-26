@@ -1,0 +1,253 @@
+// 角色模型工具：人類初心者與四隻職業貓、五套貓咪裝備、裝備圖示
+// 只負責「長出模型」；動作與每幀同步在 hero3d.js。
+const Cat=(()=>{
+ let T,PI=Math.PI,grad,OLM,OLD,S1,S2
+ const W='#fff8ee',INK=0x3a2430
+ function init(){T=THREE;const g=new Uint8Array([150,150,150,255,215,215,215,255,255,255,255,255]);grad=new T.DataTexture(g,3,1,T.RGBAFormat);grad.minFilter=grad.magFilter=T.NearestFilter;grad.needsUpdate=true
+  OLM=new T.MeshBasicMaterial({color:INK,side:T.BackSide});OLD=new T.MeshBasicMaterial({color:INK,side:T.DoubleSide});S1=new T.SphereGeometry(1,30,22);S2=new T.SphereGeometry(1,18,12)
+  VC=new T.MeshToonMaterial({vertexColors:true,gradientMap:grad,side:T.DoubleSide})}
+ let VC
+ const grp=(p,x=0,y=0,z=0)=>{let g=new T.Group;g.position.set(x,y,z);p.add(g);return g}
+ // 加零件：顏色先記著，最後 bake() 會把同一關節的零件合併成一個網格
+ function add(p,geo,c,x=0,y=0,z=0,ol=1,o={}){
+  if(o.s)geo=geo.clone().scale(...o.s)
+  let m=new T.Mesh(geo,c.isMaterial?c:VC);m.userData.c=c.isMaterial?null:c;m.position.set(x,y,z);if(o.r)m.rotation.set(...o.r);p.add(m)
+  if(ol){let h=geo.clone(),P=h.attributes.position,N=h.attributes.normal,hard=/Box|Extrude|Cone|Cylinder/.test(geo.type)&&geo.type!=='LatheGeometry'
+   if(hard){let acc={},K=[];for(let i=0;i<P.count;i++){let k=Math.round(P.getX(i)*50)+'_'+Math.round(P.getY(i)*50)+'_'+Math.round(P.getZ(i)*50);K.push(k);(acc[k]??=new T.Vector3).add(new T.Vector3().fromBufferAttribute(N,i))}
+    for(let i=0;i<P.count;i++){let n=acc[K[i]].clone().normalize();P.setXYZ(i,P.getX(i)+n.x*ol,P.getY(i)+n.y*ol,P.getZ(i)+n.z*ol)}}
+   else for(let i=0;i<P.count;i++)P.setXYZ(i,P.getX(i)+N.getX(i)*ol,P.getY(i)+N.getY(i)*ol,P.getZ(i)+N.getZ(i)*ol)
+   let q=new T.Mesh(h,OLM);q.userData.ol=1;m.add(q)}
+  return m}
+ const ball=(p,c,x,y,z,a,b=a,d=a,ol=1,r)=>add(p,Math.max(a,b,d)>9?S1:S2,c,x,y,z,ol,{s:[a,b,d],r})
+ const caps=(r,l)=>new T.CapsuleGeometry(r,l,5,14)
+ const V2=p=>new T.Vector2(...p)
+ const lathe=pts=>new T.LatheGeometry(pts.map(V2),30)
+ const sm=(pts,n=14)=>new T.LatheGeometry(new T.SplineCurve(pts.map(V2)).getPoints(n).map(v=>new T.Vector2(Math.max(.01,v.x),v.y)),28)
+ const tor=(r,t,n=26)=>new T.TorusGeometry(r,t,7,n)
+ const tube=(pts,r,seg=20)=>new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),seg,r,9,false)
+ function taper(geo,f){let P=geo.attributes.position,u=geo.attributes.uv,c=geo.parameters.path;for(let i=0;i<P.count;i++){let t=u.getX(i),o=c.getPointAt(Math.min(1,t)),k=f(t);P.setXYZ(i,o.x+(P.getX(i)-o.x)*k,o.y+(P.getY(i)-o.y)*k,o.z+(P.getZ(i)-o.z)*k)}return geo}
+ function starG(r,k=.45,n=5){let s=new T.Shape;for(let i=0;i<n*2;i++){let a=PI/2+i*PI/n,q=i%2?r*k:r;s[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)}s.closePath();return new T.ExtrudeGeometry(s,{depth:1.4,bevelEnabled:false})}
+ // 合併每個 Group 直屬的零件，描邊另外合一個
+ function bake(root){
+  const gs=[];root.traverse(o=>{if(o.isGroup)gs.push(o)})
+  const v=new T.Vector3,n=new T.Vector3,nm=new T.Matrix3,col=new T.Color
+  for(let g of gs){let A={p:[],n:[],c:[]},B={p:[]}
+   for(let m of g.children.filter(o=>o.isMesh&&o.userData.c&&!o.userData.keep)){
+    m.updateMatrix();nm.getNormalMatrix(m.matrix);col.set(m.userData.c)
+    const put=(geo,out,full)=>{let I=geo.index,P=geo.attributes.position,N=geo.attributes.normal,c=I?I.count:P.count;for(let i=0;i<c;i++){let j=I?I.getX(i):i;v.fromBufferAttribute(P,j).applyMatrix4(m.matrix);out.p.push(v.x,v.y,v.z);if(full){n.fromBufferAttribute(N,j).applyMatrix3(nm).normalize();out.n.push(n.x,n.y,n.z);out.c.push(col.r,col.g,col.b)}}}
+    put(m.geometry,A,1);for(let q of m.children)if(q.userData.ol)put(q.geometry,B,0)
+    g.remove(m)}
+   const F=(a,k)=>new T.Float32BufferAttribute(a,k)
+   if(A.p.length){let q=new T.BufferGeometry;q.setAttribute('position',F(A.p,3));q.setAttribute('normal',F(A.n,3));q.setAttribute('color',F(A.c,3));g.add(new T.Mesh(q,VC))}
+   if(B.p.length){let q=new T.BufferGeometry;q.setAttribute('position',F(B.p,3));g.add(new T.Mesh(q,OLM))}}
+  return root}
+ function dispose(root){root.traverse(o=>{if(o.isMesh)o.geometry.dispose()})}
+
+ // ---------- 臉 ----------
+ const texC={}
+ function faceTex(key,d,blink){
+  let id=key+(blink?'_b':'');if(texC[id])return texC[id]
+  const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');g.scale(.5,.5)
+  g.fillStyle=d.fur;g.fillRect(0,0,2048,1024)
+  const X=v=>512+v*512,Y=v=>512-v*512
+  const el=(x,y,w,h,f,r=0)=>{g.beginPath();g.ellipse(X(x),Y(y),w*512,h*512,r,0,7);g.fillStyle=f;g.fill()}
+  const path=(p,f,w)=>{g.beginPath();p.forEach((q,i)=>i?g.quadraticCurveTo(X(q[0]),Y(q[1]),X(q[2]),Y(q[3])):g.moveTo(X(q[0]),Y(q[1])));if(w){g.lineWidth=w;g.strokeStyle=f;g.lineCap='round';g.stroke()}else{g.closePath();g.fillStyle=f;g.fill()}}
+  g.save();g.beginPath();g.rect(0,0,1024,1024);g.clip();d.paint(el,path)
+  for(let s of [-1,1]){let ex=s*.4,ey=-.08
+   if(blink)path([[ex-.17,ey-.04],[ex,ey-.17,ex+.17,ey-.04]],d.lid==='#2c2834'?'#fff8ee':'#2c1822',20)
+   else{el(ex,ey,.178,.232,'#2c1822');let q=g.createLinearGradient(0,Y(ey+.2),0,Y(ey-.2));q.addColorStop(0,d.eye[0]);q.addColorStop(1,d.eye[1]);el(ex,ey-.012,.15,.2,q)
+    el(ex,ey,.078,.15,'#1d0f18');el(ex-.055,ey+.085,.052,.064,'#fff');el(ex+.06,ey-.1,.026,.03,'#ffffffdd')
+    if(d.sly){g.save();g.beginPath();g.ellipse(X(ex),Y(ey),.186*512,.24*512,0,0,7);g.clip();g.beginPath();g.moveTo(X(ex-.22),Y(ey+(s<0?.2:.1)));g.lineTo(X(ex+.22),Y(ey+(s<0?.1:.2)));g.lineTo(X(ex+.22),Y(ey+.32));g.lineTo(X(ex-.22),Y(ey+.32));g.fillStyle=d.lid;g.fill();g.restore();path([[ex-.17,ey+(s<0?.19:.105)],[ex,ey+.17,ex+.17,ey+(s<0?.105:.19)]],'#2c1822',17)}
+    else{g.beginPath();g.ellipse(X(ex),Y(ey),.176*512,.23*512,0,PI*1.06,PI*1.94);g.lineWidth=20;g.lineCap='round';g.strokeStyle='#2c1822';g.stroke();path([[ex+s*.165,ey+.09],[ex+s*.2,ey+.12,ex+s*.235,ey+.17]],'#2c1822',12)}}
+   el(s*.63,-.36,.1,.055,'#ff7d8c66')}
+  if(d.human){el(0,-.33,.026,.016,'#e8987c');path([[-.085,-.45],[0,-.53,.085,-.45]],'#9a4440',11);for(let s of [-1,1])path([[s*.27,.24],[s*.4,.31,s*.53,.23]],d.hair,15)}
+  else{path([[-.05,-.27],[0,-.25,.05,-.27],[.03,-.33,0,-.335],[-.03,-.33,-.05,-.27]],d.nose||'#f0808c');path([[0,-.335],[0,-.37,0,-.385]],'#5a3038',9);path([[-.13,-.38],[-.07,-.47,0,-.385],[.07,-.47,.13,-.38]],'#5a3038',10);if(d.sly)path([[.05,-.42],[.06,-.42,.095,-.42],[.08,-.46,.07,-.49]],'#fff')}
+  g.restore()
+  let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
+  return texC[id]=new T.MeshToonMaterial({map:t,gradientMap:grad})}
+ function headGeo(a,b,d){
+  let q=new T.SphereGeometry(1,44,30),P=q.attributes.position
+  for(let i=0;i<P.count;i++){let px=P.getX(i),py=P.getY(i),k=1+.075*Math.exp(-((py+.32)**2)/.09)*Math.abs(px);P.setXYZ(i,px*k*a,py*b*(py<0?.93:1),P.getZ(i)*d)}
+  q.computeVertexNormals();let ol=q.clone();q=q.toNonIndexed();P=q.attributes.position;let U=q.attributes.uv
+  for(let i=0;i<P.count;i+=3){let fr=(P.getZ(i)+P.getZ(i+1)+P.getZ(i+2))>0;for(let j=i;j<i+3;j++){let u=Math.min(.998,Math.max(.002,.5+P.getX(j)/a*.5));U.setXY(j,u*.5+(fr?0:.5),.5+P.getY(j)/b*.5)}}
+  let N=ol.attributes.normal,O=ol.attributes.position;for(let i=0;i<O.count;i++)O.setXYZ(i,O.getX(i)+N.getX(i)*1.1,O.getY(i)+N.getY(i)*1.1,O.getZ(i)+N.getZ(i)*1.1)
+  return [q,ol]}
+
+ // ---------- 五隻角色 ----------
+ const muzzle=(el,c=W)=>{el(-.13,-.37,.2,.17,c);el(.13,-.37,.2,.17,c);el(0,-.5,.22,.15,c)}
+ const stripes=(path,c)=>{for(let s of [-1,0,1])path([[s*.17-.045,.98],[s*.15,.7,s*.12,s?.5:.42],[s*.17+.03,.7,s*.17+.05,.98]],c)
+  for(let s of [-1,1])for(let k of [0,1])path([[s,-.08-k*.2],[s*.84,-.1-k*.2,s*.72,-.13-k*.17],[s*.84,-.17-k*.2,s,-.17-k*.2]],c)}
+ const KIND={
+  human:{human:1,fur:'#ffdcc0',belly:'#ffdcc0',paw:'#ffdcc0',eye:['#2a5cb8','#86d8ff'],hair:'#8a5230',paint(){}},
+  warrior:{ts:-1,tx:12,fur:'#f7a03e',fur2:'#d9741f',belly:W,eye:['#b8741c','#ffe470'],paw:W,tip:W,big:1,sly:1,lid:'#f7a03e',paint(el,path){muzzle(el);path([[-.1,-.3],[-.02,-.05,0,.12],[.02,-.05,.1,-.3]],W);stripes(path,'#d46c1a')}},
+  mage:{tx:9,fur:'#fbf0e0',belly:'#fff',eye:['#2456c8','#8ae0ff'],paw:'#fff',tip:'#7a5c56',ear:'#8a6a62',tailC:'#8a6a62',nose:'#e88a94',fluffy:1,
+   paint(el,path){for(let s of [-1,1]){el(s*.5,.02,.36,.42,'#b8968a',s*.35);el(s*.44,-.02,.27,.33,'#9a786e',s*.3)}path([[-.13,-.35],[-.07,.2,0,.62],[.07,.2,.13,-.35]],'#fbf0e0');muzzle(el,'#fff')}},
+  archer:{ts:-1,tx:9,fur:'#fffaf0',belly:'#fff',eye:['#3a8a3a','#d4f070'],paw:'#fff',tip:'#4a3634',ear:'#ee9a3e',ear2:'#4a3634',tailC:'#ee9a3e',
+   paint(el,path){path([[-1,.1],[-.7,-.1,-.42,.24],[-.12,.4,-.1,1],[-.7,1.2,-1,.1]],'#ee9a3e');path([[1,.0],[.72,-.02,.5,.2],[.14,.32,.12,1],[.7,1.2,1,0]],'#4a3634');muzzle(el,'#fff')}},
+  thief:{tx:6,fur:'#fffaf4',belly:'#fff',eye:['#d88a10','#fff07a'],paw:'#fff',tip:'#fffaf4',ear:'#2c2834',tailC:'#2c2834',sly:1,lid:'#2c2834',
+   paint(el,path){const K='#2c2834';path([[-1.05,-.3],[-.78,-.42,-.56,-.36],[-.2,-.3,-.17,0],[-.13,.3,-.03,1.05],[-.8,1.2,-1.05,-.3]],K);path([[1.05,-.16],[.8,-.34,.6,-.35],[.22,-.32,.18,0],[.14,.3,.05,1.05],[.8,1.2,1.05,-.16]],K);muzzle(el,'#fffaf4');el(.2,-.5,.075,.05,K)}}}
+ // 村民貓：每隻不同品種，穿村民服
+ const V=(o,paint)=>({vil:1,tx:8,belly:W,paw:W,tip:W,...o,paint(el,path){if(paint)paint(el,path);muzzle(el,o.mz||W)}})
+ KIND.elder=V({fur:'#f6f2ea',eye:['#4a7ab8','#b8e4ff'],fluffy:1,tip:'#e4dccf',tailC:'#f6f2ea',sly:1,lid:'#e8e0d2'})
+ KIND.persian=V({fur:'#fff8ee',eye:['#d8902a','#ffe08a'],fluffy:1,tip:'#ffe8cc',tailC:'#fff8ee',ear:'#ffecd4'})
+ KIND.british=V({fur:'#8fa0b8',eye:['#c8801a','#ffd860'],tip:'#7688a4',paw:'#8fa0b8',belly:'#b4c2d4',big:1,mz:'#b4c2d4'})
+ KIND.siamese=V({fur:'#f8ead4',eye:['#2a78d8','#9ae4ff'],ear:'#5a4038',tip:'#5a4038',tailC:'#5a4038',paw:'#5a4038',mz:'#8a6a5a',nose:'#4a3030'},el=>{el(0,-.2,.5,.52,'#c8a68c');el(0,-.28,.36,.4,'#8a6a5a')})
+ KIND.black=V({fur:'#35303e',eye:['#e0a010','#fff07a'],tip:'#35303e',paw:'#35303e',belly:'#4a4456',mz:'#4a4456',sly:1,lid:'#35303e',nose:'#c88a98'})
+ KIND.tabby=V({fur:'#b88a5a',eye:['#4a9a3a','#d4f47a'],tip:'#6a4a30',fur2:'#6a4a30'},(el,path)=>stripes(path,'#6a4a30'))
+ KIND.cream=V({fur:'#ffd9a0',eye:['#3a9a6a','#b0f0c0'],tip:W},(el,path)=>path([[-.1,-.3],[-.03,-.05,0,.14],[.03,-.05,.1,-.3]],W))
+ // 職業配色：c 主布、c2 副色、m 金屬或寶石
+ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
+  warrior:{c:'#a4342e',c2:'#c23a34',m:'#c9d0dd'},berserker:{c:'#3a2a30',c2:'#8a1a22',m:'#77666e'},paladin:{c:'#34509e',c2:'#4a78d8',m:'#eef2fa'},
+  mage:{c:'#4550b4',c2:'#7a6ae0',m:'#7af0ff'},pyro:{c:'#b8402a',c2:'#f08a3a',m:'#ffc23a'},cryo:{c:'#3a86c4',c2:'#8ad8f8',m:'#d8faff'},
+  archer:{c:'#3f8a4c',c2:'#2c6a48',m:'#f06a4a'},hunter:{c:'#8a6a3a',c2:'#5a4426',m:'#e8c04a'},ranger:{c:'#2f8a8a',c2:'#1f6068',m:'#c8ff9a'},
+  thief:{c:'#2d2942',c2:'#8a5ae0'},assassin:{c:'#2a2430',c2:'#d83a56'},shadow:{c:'#33266a',c2:'#5ab8e8'}}
+ const SC=[['#ff8fa3','#ffd0d8'],['#6fbfe4','#e8f6ff'],['#ffc52e','#fff0b0'],['#a58bf0','#e6dcff'],['#ff6a4a','#ffd24a']]
+ // 套裝小吊飾：毛線球、小魚、鈴鐺、月亮、皇冠
+ function charm(p,set,s=1,x=0,y=0,z=0){let g=grp(p,x,y,z);g.scale.setScalar(s);const [a,b]=SC[set]
+  if(set===0){ball(g,a,0,0,0,4.6);for(let i of [0,1,2])add(g,tor(4.5,.55,16),b,0,0,0,0,{r:[i*.9,i*.7,0]})}
+  else if(set===1){ball(g,a,-.6,0,0,4.8,3.1,2);add(g,new T.ConeGeometry(3,4.4,4),a,5,0,0,.9,{r:[0,0,PI/2],s:[1,1,.5]});ball(g,'#2a1a28',-2.6,.7,1.7,.7,.7,.5,0)}
+  else if(set===2){ball(g,a,0,0,0,4.6);add(g,tor(4.6,.7,18),b,0,0,0,0,{r:[PI/2,0,0]});ball(g,'#6b4426',0,-2.4,3.6,1,1,.7,0)}
+  else if(set===3){add(g,new T.TorusGeometry(3.6,1.5,8,18,PI*1.35),a,0,0,0,.9,{r:[0,0,PI*.8]});add(g,starG(2.2),b,2.4,0,0,.5)}
+  else{add(g,lathe([[4.2,-2.4],[4.6,1]]),b,0,0,0,.9,{dbl:1});for(let i=0;i<5;i++){let q=i*PI*.4;add(g,new T.ConeGeometry(1.5,4.4,6),b,Math.sin(q)*4,2.6,Math.cos(q)*4,.7)}ball(g,a,0,-.6,4.4,1.3,1.3,.9,.4)}
+  return g}
+ // 頭飾（以頭中心為原點，頭頂在 y≈24）
+ function hat(p,set){let h=grp(p,0,20,-1);h.rotation.x=-.08;const [a,b]=SC[set]
+  if(set===0){add(h,sm([[21,-2],[20.6,5],[15,14],[.01,18.5]]),a,0,0,0,1,{s:[1,1,.95]});add(h,tor(20.6,3.4),b,0,-1,0,1,{r:[PI/2,0,0],s:[1,.95,1]});ball(h,b,0,21,0,6.2)}
+  else if(set===1){let g=grp(h,0,9,0);ball(g,a,0,0,2,9,8,17);add(g,new T.ConeGeometry(8,12,4),a,0,3,-20,1,{r:[-PI/2-.4,PI/4,0],s:[1,1,.5]});add(g,new T.ConeGeometry(4,12,4),b,0,9,-2,1,{r:[-.5,0,0],s:[.4,1,1.3]});for(let s of [-1,1]){ball(g,'#fff',s*6.6,2,11,3.2,3.2,3.2);ball(g,'#2a1a28',s*7.6,2.2,13.4,1.5,1.7,1.4,0)}}
+  else if(set===2){for(let s of [-1,1])ball(h,'#e8504a',s*9,8,6,9.4,6.6,3.6,1,[0,0,s*.35]);let c=charm(h,2,1.25,0,7,9)}
+  else if(set===3){add(h,tor(24,2),b,0,-2,1,.9,{r:[PI/2-.25,0,0]});let g=grp(h,0,9,17);add(g,new T.TorusGeometry(8,2.6,9,24,PI*1.2),a,0,0,0,1,{r:[0,0,PI*.9]});add(g,starG(4.4),b,0,4,0,.8)}
+  else{add(h,lathe([[13.5,0],[14.4,6]]),b,0,0,0,1,{dbl:1});add(h,tor(13.8,1.7),b,0,0,0,.9,{r:[PI/2,0,0]});for(let i=0;i<6;i++){let q=i*PI/3;add(h,new T.ConeGeometry(4,11,8),b,Math.sin(q)*13.6,9.5,Math.cos(q)*13.6,.9);ball(h,i%2?a:'#6fbfe4',Math.sin(q)*14.6,2.6,Math.cos(q)*14.6,2,2,2,.6)}}
+  return h}
+ // 武器：握把在原點，刃朝 +y
+ function weapon(w,kind,set,rar=0){const t=set==null?null:SC[set],gd=t?t[0]:'#f2cf6a',bl=rar>=3?'#ffe9b0':t?t[1]:'#eaf1fb'
+  if(kind==='wood'){add(w,caps(1.9,8),'#8a5a32',0,0,0,.9);add(w,caps(1.9,9),gd,0,7.5,0,.9,{r:[0,0,PI/2]});add(w,caps(3.6,27),'#d9a66a',0,25,0,1,{s:[1,1,.5]});w.userData.len=46}
+  else if(kind==='sword'){add(w,caps(2.1,9),'#6b3f25',0,0,0,.9);ball(w,gd,0,-7.5,0,3.2);add(w,caps(2.5,17),gd,0,8,0,1,{r:[0,0,PI/2]})
+   if(set===1){add(w,caps(1.7,42),'#fff',0,32,0,1);for(let i=0;i<5;i++)add(w,caps(1.2,15-i*2.2),'#fff',0,17+i*7,0,.9,{r:[0,0,PI/2]});add(w,new T.ConeGeometry(6,12,4),'#fff',0,60,0,1,{s:[1,1,.4]})}
+   else{let b=new T.Shape;b.moveTo(-5,0);b.lineTo(5,0);b.lineTo(5.8,40);b.lineTo(0,51);b.lineTo(-5.8,40);b.closePath();add(w,new T.ExtrudeGeometry(b,{depth:2.4,bevelEnabled:false}),bl,0,10,-1.2,1);add(w,new T.BoxGeometry(1.8,34,4),t?t[0]:'#aebcd4',0,29,0,0)}w.userData.len=62}
+  else if(kind==='staff'){add(w,caps(1.9,66),'#8a5a3a',0,14,0,.9)
+   if(set==null||set===0&&!t){}
+   add(w,taper(tube([[0,46,0],[-7,51,0],[-9,60,0],[-3,67,0],[4,65,0]],2,20),t=>1.1-.4*t),'#8a5a3a',0,0,0,.9);if(set==null)ball(w,'#7af0ff',0,57,0,5.6);else charm(w,set,1.35,0,57,0);w.userData.len=62}
+  else if(kind==='bow'){let b=[[0,30,-5],[0,25,3],[0,10,7],[0,0,5],[0,-10,7],[0,-25,3],[0,-30,-5]];add(w,taper(tube(b,2.3,34),t=>.6+.6*Math.sin(PI*t)),t?t[0]:'#a8642e',0,0,0,.9);add(w,caps(2.7,6),'#5a3420',0,0,5,.7);add(w,tube([[0,30,-5],[0,0,-5],[0,-30,-5]],.45,2),'#fff8e0',0,0,0,.3);if(set!=null)for(let s of [-1,1])charm(w,set,.6,0,s*31,-4);w.userData.len=10}
+  else{add(w,caps(1.8,7),'#4a3a5a',0,0,0,.9);add(w,caps(1.8,7),gd,0,6.5,0,.9,{r:[0,0,PI/2]});let b=new T.Shape;b.moveTo(-3,0);b.lineTo(3,0);b.quadraticCurveTo(5,13,-2,25);b.quadraticCurveTo(-2,12,-3,0);add(w,new T.ExtrudeGeometry(b,{depth:1.6,bevelEnabled:false}),bl,0,8,-.8,.9);w.userData.len=33}
+  if(set!=null&&kind!=='staff'&&kind!=='bow')charm(w,set,.55,kind==='claw'?0:0,-9.5,2)
+  return w}
+ const WK={dagger:'wood',sword:'sword',staff:'staff',bow:'bow',claw:'claw'}
+
+ // ---------- 組裝 ----------
+ // o:{kind,job,girl,hair,cloth,eq:{hat,armor,boots,amulet,ring,weapon},rar}
+ function build(o){
+  const d=o.kind==='human'?{...KIND.human,hair:o.hair||(o.girl?'#e8825a':'#8a5230'),eye:o.eye||(o.girl?['#2f8f5a','#a8ec9a']:KIND.human.eye)}:KIND[o.kind],H=d.human,id=H||d.vil?'novice':o.kind
+  const pal={...PAL[o.job]||PAL.novice};if(o.cloth)pal.c=o.cloth;if(o.scarf)pal.c2=o.scarf
+  const E=o.eq||{},trim=E.armor!=null?SC[E.armor][0]:'#f2cf6a',dk=c=>shade(c,-.22)
+  const root=new T.Group,yaw=grp(root),spin=grp(yaw,0,40,0),body=grp(spin,0,-40,0),R={root,yaw,spin,body,d,H,id}
+  // 腿
+  R.leg=[];const bt=E.boots!=null?SC[E.boots][0]:{warrior:'#6d727f',archer:'#7a4c2a',thief:shade(pal.c,-.15),mage:shade(pal.c,-.2),novice:'#8a5632'}[id]
+  for(let s of [-1,1]){let l=grp(body,s*8,24,0);R.leg.push(l)
+   add(l,caps(6.6,9),{warrior:'#5a4a48',thief:shade(pal.c,.12),archer:'#8a6a42',mage:d.fur,novice:o.girl?'#fff4e4':'#c9a878'}[id],0,-8,0,1)
+   add(l,lathe([[7,-19],[7.6,-14],[8.4,-9],[8.9,-8]]),bt,0,0,0,1);ball(l,bt,0,-19,3.6,8,5.2,10.5)
+   if(E.boots!=null){add(l,tor(8.6,1.6,20),SC[E.boots][1],0,-8.4,0,.7,{r:[PI/2,0,0]});for(let k of [-1,0,1])ball(l,'#ffb0b8',k*3,-17.2+(k?0:.8),12.6,1.5,1.5,1,.3)}}
+  const to=grp(body,0,24,0);R.to=to
+  // 尾巴
+  if(!H){const tg=grp(to,0,3,-11);R.tail=tg;const tl=d.fluffy?7:4.6,ts=d.ts||1,tx=d.tx||0,tp=[[0,0,0],[ts*6,-6,-8],[ts*(21+tx),-4,-11],[ts*(35+tx),8,-10],[ts*(34+tx),22,-8],[ts*(42+tx),32,-7]]
+   add(tg,taper(tube(tp,tl,34),t=>d.fluffy?(.45+1.05*Math.sin(PI*Math.min(1,t*.86+.12))):(1-.18*t)),d.tailC||d.fur,0,0,0,1);let e=tp[5];ball(tg,d.tip,...e,d.fluffy?5.5:4.8,d.fluffy?7:5.6,d.fluffy?5.5:4.8,1,[0,0,-.5*ts])
+   const cv=new T.CatmullRomCurve3(tp.map(p=>new T.Vector3(...p))),band=(t,r,w,c,ol)=>{let q=cv.getPointAt(t),n=cv.getTangentAt(t),m=add(tg,tor(r,w,20),c,q.x,q.y,q.z,ol);m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),n);return q}
+   if(id==='warrior')for(let t of [.42,.58,.74,.88])band(t,tl*(1-.18*t)-.3,1.5,d.fur2,0)
+   if(E.ring!=null){let q=band(.66,tl*(d.fluffy?1.42:.95),1.9,SC[E.ring][0],.9);charm(tg,E.ring,.7,q.x+ts*2,q.y,q.z+(d.fluffy?12:8))}}
+  ball(to,d.fur,0,10,0,15.5,17,13.5);if(!H)ball(to,d.belly,0,9,2.6,11.5,13.5,11.6,0)
+  let pc={novice:'#c9a878',archer:'#8a6a42',thief:shade(pal.c,.12),warrior:'#5a4a48'}[id];if(pc)ball(to,pc,0,1.5,0,16.2,9.5,14.2,0)
+  // 手
+  R.arm=[];R.w=[];const hand=[]
+  for(let s of [-1,1]){let sh=grp(to,s*(d.big?14.5:13),20,1);sh.rotation.order='ZXY';R.arm.push(sh);const sl=id==='novice'?'#fdf3dc':pal.c
+   add(sh,caps(5.2,9),d.fur,0,-8,0,1)
+   if(id==='mage')add(sh,lathe([[5,2],[6.4,-4],[9.6,-13],[9.8,-14]]),sl,0,0,0,1),add(sh,tor(9.6,1.1),trim,0,-13.6,0,0,{r:[PI/2,0,0]})
+   else add(sh,lathe([[4.6,3.5],[6.6,0],[7.2,-6],[7.1,-7]]),sl,0,0,0,1)
+   if(id==='warrior'){ball(sh,pal.m,0,1.5,0,9.6,7.4,9.6);add(sh,tor(9.2,1.1),trim,0,-1,0,0,{r:[PI/2,0,0]});add(sh,lathe([[6,-15],[6.8,-9]]),shade(pal.m,-.12),0,0,0,1)}
+   if(id==='archer'||id==='thief')add(sh,lathe([[5.9,-14.5],[6.4,-9]]),id==='archer'?'#7a4c2a':pal.c2,0,0,0,.9)
+   ball(sh,d.paw,0,-17,0,6.6,6.2,6.8);hand.push(grp(sh,0,-18,0))}
+  // 服裝
+  const belt=(r=16.8,c='#7a4c2a')=>add(to,tor(r,2,30),c,0,7,0,.7,{r:[PI/2,0,0]})
+  if(id==='novice'){add(to,lathe([[8,27],[14.6,20],[17,10],[18.4,0],[18.6,-1]]),pal.c,0,0,0,1,{s:[1,1,.9]});belt(17,'#8a5a32');add(to,new T.BoxGeometry(6,5,2),trim,0,7,16,.8)
+   if(o.girl)add(to,sm([[16.4,6],[19,0],[23.6,-9],[23.8,-10]]),dk(pal.c),0,0,0,1,{s:[1,1,.92]}),add(to,tor(23.6,1.2,30),'#fff4e4',0,-9.4,0,0,{r:[PI/2,0,0],s:[1,.92,1]})
+   if(!o.npc){ball(to,'#a8693a',0,14,-15,11,12,7);add(to,caps(4,13),'#e9d3a4',0,27,-16,1,{r:[0,0,PI/2]})}
+   add(to,tor(11,4.2,28),pal.c2,0,26,1,1,{r:[PI/2,0,0]});R.scarf=grp(to,7,25,13);add(R.scarf,new T.BoxGeometry(6.5,14,2.6),pal.c2,0,-7,1.5,1,{r:[-.12,0,.28]})}
+  if(id==='warrior'){add(to,lathe([[8,28],[15.4,21],[17.2,12],[16,6]]),pal.m,0,0,0,1,{s:[1.04,1,.95]});add(to,lathe([[16.6,7],[19.4,-3],[19.8,-4]]),pal.c,0,0,0,1);for(let k of [-1,0,1])add(to,new T.BoxGeometry(9.4,11,2),shade(pal.m,-.12),Math.sin(k*.62)*19,1,Math.cos(k*.62)*18.6,1,{r:[-.2,k*.62,0]})
+   belt(16.8,'#6b3f25');if(E.armor==null)add(to,starG(4.6),trim,0,17,15.6,.8,{r:[-.2,0,0]});add(to,tor(10.5,3.6,28),pal.c2,0,27,0,1,{r:[PI/2,0,0]})
+   const cg0=grp(to,0,24,-12);R.cape=cg0;let cg=new T.PlaneGeometry(1,1,14,14),Q=cg.attributes.position;for(let i=0;i<Q.count;i++){let u=Q.getX(i)*2,v=.5-Q.getY(i),wd=14+15*v;Q.setXYZ(i,u*wd+v*v*5,-v*43,-1-v*13-4*v*v+6*Math.abs(u)*(1-v)+2.2*v*Math.sin(u*7))}cg.computeVertexNormals();add(cg0,cg,pal.c2,0,0,0,0)
+   let h=cg.clone(),q=h.attributes.position;for(let i=0;i<q.count;i++)q.setXYZ(i,(q.getX(i)-2)*1.045+2,(q.getY(i)+21)*1.03-21,q.getZ(i)-1.2);cg0.add(new T.Mesh(h,OLD))
+   let sg=grp(hand[1]);R.shield=sg;let s2=grp(sg,1,3,9);add(s2,new T.CylinderGeometry(15,15,3.4,30),pal.c2,0,0,0,1,{r:[PI/2,0,0]});add(s2,tor(14.6,2,32),trim,0,0,1,.8);if(E.armor!=null)charm(s2,E.armor,1.7,0,0,4);else add(s2,starG(8),trim,0,0,2,.7)}
+  if(id==='mage'){add(to,lathe([[8,28],[14,20],[16.6,8],[20.5,-9],[23,-18],[23.2,-19]]),pal.c,0,0,0,1,{s:[1,1,.94]});add(to,tor(23,1.7,32),trim,0,-18,0,.6,{r:[PI/2,0,0],s:[1,.94,1]});add(to,tor(16.6,1.8,28),trim,0,8,0,.6,{r:[PI/2,0,0]});add(to,lathe([[7,29],[13,25],[17.5,16.5],[17.7,16]]),pal.c2,0,0,0,1);if(E.armor==null)ball(to,pal.m,0,21,16,3.4,3.4,2.4,.9)
+   for(let [a,h] of [[-.7,-8],[.05,-12],[.75,-7]])add(to,starG(3.2),trim,Math.sin(a)*21.4,h,Math.cos(a)*20.3,0,{r:[-.2,a,0]})}
+  if(id==='archer'){add(to,lathe([[8,28],[14.6,20],[16.6,9],[19.4,-2],[19.6,-3]]),pal.c,0,0,0,1,{s:[1,1,.92]});belt();add(to,new T.BoxGeometry(5.6,5,2),trim,0,7,16.6,.8);add(to,tube([[-12,24,9],[-3,17,16],[7,9,17],[14,4,10]],1.5),'#7a4c2a',0,0,0,.6)
+   add(to,lathe([[7.4,30],[13.5,26],[18.4,18],[18.6,17]]),pal.c2,0,0,0,1);let q=grp(to,11,20,-15);q.rotation.z=-.42;add(q,new T.CylinderGeometry(5.4,4.6,27,16),'#8a5a32',0,0,0,1);add(q,tor(5.4,1.2,18),trim,0,13,0,.5,{r:[PI/2,0,0]});for(let [a,b] of [[-2,0],[2,-1.6],[0,2]]){add(q,caps(.7,12),'#d9b98a',a,19,b,.6);add(q,new T.BoxGeometry(4,6,.8),a?'#fff4e0':'#f06a4a',a,26,b,.7)}}
+  if(id==='thief'){add(to,lathe([[8,28],[14.4,20],[16.4,9],[18.4,1],[18.6,0]]),pal.c,0,0,0,1,{s:[1,1,.92]});belt(16.8,dk(pal.c2));add(to,tube([[-13,22,8],[-3,16,15.6],[7,10,16.4],[14,6,9]],1.4),dk(pal.c2),0,0,0,.6);add(to,tor(11.5,4.8,28),pal.c2,0,26.5,1,1,{r:[PI/2,0,0]})
+   R.scarf=grp(to,-6,27,-9);R.back=1;for(let k of [0,1]){let sc=taper(tube([[0,0,-2],[-10,3-k*5,-10],[-22,-2-k*8,-14],[-34,4-k*13,-16]],3.4,24),t=>.7+.9*t);sc.scale(1,1,.45);add(R.scarf,sc,k?dk(pal.c2):pal.c2,0,0,0,1)}}
+  if(E.armor!=null)charm(to,E.armor,.95,id==='novice'?-6:0,id==='mage'?21:17,id==='mage'?18:17)
+  // 項圈
+  if(E.amulet!=null){add(to,tor(12.6,1.9,28),SC[E.amulet][1],0,29.5,2,.9,{r:[PI/2-.16,0,0]});charm(to,E.amulet,1,0,25,16)}
+  // 武器
+  const wk=o.weapon||{novice:'wood',warrior:'sword',mage:'staff',archer:'bow',thief:'claw'}[id]
+  if(wk!=='none')for(let i of wk==='claw'?[0,1]:wk==='bow'?[1]:[0]){let w=grp(hand[i]);w.userData.hand=i;weapon(w,wk,E.weapon,o.rar);let tip=new T.Object3D;tip.position.y=w.userData.len;w.add(tip);w.userData.tip=tip;R.w[i]=w}
+  R.wk=wk
+  if(wk==='bow'){let a=grp(R.w[1]);R.arrow=a;add(a,caps(.9,36),'#d9b98a',0,0,-4,.6,{r:[PI/2,0,0]});add(a,new T.ConeGeometry(2.6,7,8),'#e8f0fa',0,0,18,.7,{r:[PI/2,0,0]})}
+  // 頭
+  const hd=grp(to,0,27,1),hc=grp(hd,0,20,0);R.hd=hd;const a=d.big?32.5:H?29.5:31,b=26,z=26.5,[hg,ho]=headGeo(a,b,z),tk=H?'h'+d.hair+d.eye[0]:o.kind
+  const f0=faceTex(tk,d,0),f1=faceTex(tk,d,1),fm=new T.Mesh(hg,f0);hc.add(fm);hc.add(new T.Mesh(ho,OLM));R.blink=on=>{fm.material=on?f1:f0}
+  if(H)hair(hc,d,o,a,b,z)
+  else for(let s of [-1,1]){let eg=grp(hc,s*19,19,-1);eg.rotation.set(-.08,0,-s*.36);let ec=s<0?(d.ear||d.fur):(d.ear2||d.ear||d.fur)
+   add(eg,sm([[11.5,-6],[11.4,-2],[9.8,5],[7,12],[3.4,17.6],[.01,19]]),ec,0,0,0,1.1,{s:[1,1,.58]});add(eg,sm([[8,-4],[6.9,3],[4.6,9],[2,13],[.01,14]]),id==='thief'||o.kind==='black'?'#a878a0':'#f8a8a4',0,0,4.1,0,{s:[1,1,.36]})
+   for(let k of [0,1,2])add(hc,tube([[s*21,-9.5-k*2.4,17.5],[s*29,-8.4-k*3.3,17.6],[s*36.5,-7.6-k*4.6,15]],.5,6),'#5a4048',0,0,0,0)
+   if(d.fluffy||d.big)for(let k of [0,1])add(hc,new T.ConeGeometry(4.6,12,10),d.fur,s*(a*.93),-9-k*6.5,2,1,{r:[0,0,-s*(1.9+k*.28)]})}
+  // 頭上：裝備頭飾優先，否則職業頭飾
+  if(o.acc)for(let k of o.acc.split(' ')){
+   if(k==='beard'){for(let s of [-1,1]){ball(hc,'#fff',s*9,-13,24,10,5,5,1,[0,0,-s*.35]);ball(hc,'#fff',s*12,7,24.5,7,2.6,3,.8,[0,0,s*.3])}ball(hc,'#fff',0,-24,16,10,13,7,1)}
+   if(k==='glasses')for(let s of [-1,1]){add(hc,tor(7.4,1,24),'#6a4426',s*12.6,-2,27,.4);if(s>0)add(hc,caps(.7,6),'#6a4426',0,-1,29,.3,{r:[0,0,PI/2]})}
+   if(k==='bow'){let g=grp(hc,15,23,8);g.rotation.z=-.4;for(let s of [-1,1])ball(g,pal.c2,s*7,0,0,7.4,5.4,3.2,1,[0,0,s*.3]);ball(g,trim,0,0,2,3,3,2.6,.8)}
+   if(k==='straw'){let g=grp(hc,0,19,-1);g.rotation.x=-.12;add(g,lathe([[14,3],[30,-1],[33,1],[29,2.6],[14,6]]),'#f0cc78',0,0,0,1);add(g,sm([[16,2],[15,10],[10,15],[.01,16]]),'#f0cc78',0,0,0,1);add(g,tor(15.8,2),pal.c2,0,5,0,.5,{r:[PI/2,0,0]})}
+   if(k==='band'){add(hc,tor(29.5,2.8,34),pal.c2,0,13,0,.9,{r:[PI/2-.1,0,0],s:[1,.86,1]})}
+   if(k==='hood'){add(hc,sm([[30,-4],[29,8],[20,20],[8,27],[.01,28]]),pal.c,0,3,-5,1,{s:[1,1,.92]});for(let s of [-1,1])add(hc,sm([[10,-5],[8,5],[4,13],[.01,17]]),pal.c,s*19,22,-3,1.1,{r:[-.08,0,-s*.36],s:[1,1,.6]})}
+   if(k==='apron'){add(to,lathe([[15.4,18],[17.6,9],[20.4,-4],[21,-8]]),'#fff6e6',0,0,1.6,.8,{s:[.72,1,1]});ball(to,pal.c2,0,2,21,3.6,3,1.4,.4);for(let i of [-1,0,1])ball(to,pal.c2,i*3.4,6-Math.abs(i)*1,21,1.3,1.6,1,.2)}
+   if(k==='fish'){let g=grp(hand[0],2,2,10);g.rotation.set(0,.4,.5);ball(g,'#6fbfe4',0,0,0,10,5.6,3.6,1);add(g,new T.ConeGeometry(6,8,4),'#6fbfe4',11,0,0,1,{r:[0,0,PI/2],s:[1,1,.5]});ball(g,'#2a1a28',-5.6,1.2,3,1.2,1.2,.8,0)}
+   if(k==='can'){let g=grp(hand[0],0,0,9);add(g,new T.CylinderGeometry(7,7,8,22),'#ff8fa3',0,0,0,1);add(g,tor(6.8,1,22),'#f2f4f8',0,4,0,.5,{r:[PI/2,0,0]})}
+   if(k==='potion'){let g=grp(hand[0],0,2,8);ball(g,'#a58bf0',0,0,0,6.6);add(g,caps(2.2,4),'#e8dcff',0,7,0,.8);ball(g,'#8a5a3a',0,11,0,2.6)}
+   if(k==='hammer'){let g=grp(hand[0],0,0,3);g.rotation.z=-.3;add(g,caps(1.8,26),'#8a5a32',0,8,0,.9);add(g,new T.BoxGeometry(20,11,11),'#9aa6b8',0,24,0,1.1)}}
+  if(E.hat!=null)hat(hc,E.hat)
+  else if(id==='novice'){if(!o.npc){let lf=grp(hc,0,27.5,2);lf.rotation.z=-.15;add(lf,caps(.9,5),'#5a9a3a',0,2,0,.7);ball(lf,'#8ed04a',6,7,0,7,2.4,3.6,.9,[0,0,.45]);ball(lf,'#6eb83a',-5,6.4,0,5.6,2.2,3.2,.9,[0,0,-.5])}}
+  else if(id==='warrior'){add(hc,tube([[-31,8,6],[-20,12,20],[0,14.5,26.4],[20,12,20],[31,8,6]],2.6),pal.c2,0,0,0,.9);ball(hc,trim,0,14.6,27.4,4.4,4.4,2,.9)}
+  else if(id==='mage'){let h=grp(hc,0,20.5,-1);h.rotation.set(-.1,0,-.1);add(h,lathe([[13,3],[26,-1.5],[29.5,.6],[26,1.8],[13,6]]),pal.c,0,0,0,1,{s:[1,1,.86]});add(h,taper(tube([[0,2,0],[0,14,0],[2,27,-1],[9,38,-3],[19,42,-4]],16,30),t=>1-.93*t),pal.c,0,0,0,1);add(h,tor(15.6,2.4,28),trim,0,6,0,.8,{r:[PI/2,0,0]});add(h,starG(5.4),trim,0,15,13.6,.8,{r:[-.32,0,0]});ball(h,trim,20.5,42,-4,3.4)}
+  else if(id==='archer'){let h=grp(hc,1,22,0);h.rotation.set(-.1,0,-.14);add(h,sm([[15.4,0],[14.8,7],[10.4,12.6],[.01,14.4]]),pal.c,0,0,0,1,{s:[1,1,1.05]});add(h,lathe([[13.6,1.6],[19.6,-.6],[19.8,1],[14,3.4]]),pal.c2,0,0,0,1,{s:[1,1,1.12]});ball(h,pal.m,15,13,-6,3.4,14,1.6,1,[-.5,0,-.7])}
+  else{add(hc,tube([[-31.5,10,5],[-20,14,19],[0,16,25],[20,14,19],[31.5,10,5]],2.9),pal.c2,0,0,0,.9);for(let k of [0,1])add(hc,taper(tube([[27,10,-8],[36,8-k*4,-14],[46,11-k*10,-17]],2.6,12),t=>.7+.6*t),pal.c2,0,0,0,.9)}
+  bake(root);return R}
+ function hair(hc,d,o,a,b,z){
+  const c2=shade(d.hair,.2),pt=(az,el,k)=>[a*Math.sin(az)*Math.cos(el)*k,b*Math.sin(el)*k,z*Math.cos(az)*Math.cos(el)*k]
+  let q=new T.SphereGeometry(1,40,28),Q=q.attributes.position,I=q.index.array,keep=[]
+  const cov=i=>{let u=Q.getX(i),v=Q.getY(i);return Q.getZ(i)<.12?v>-.62:v>.36+(Math.abs(u)>.86?-.5:0)}
+  for(let i=0;i<I.length;i+=3)if(cov(I[i])&&cov(I[i+1])&&cov(I[i+2]))keep.push(I[i],I[i+1],I[i+2])
+  q.setIndex(keep);q.scale(a*1.07,b*1.09,z*1.08);add(hc,q,d.hair,0,.6,-.6,1)
+  const lk=(ps,w,c=d.hair)=>add(hc,taper(tube(ps.map(p=>pt(p[0],p[1],p[2]||1.07)),w,18),t=>Math.pow(Math.sin(PI*Math.min(1,.28+t*.72)),.8)+.02),c,0,0,0,.95)
+  if(o.girl){for(let [x0,x1,e,w] of [[.1,-.12,.3,5.4],[.1,-.42,.24,5.8],[.1,-.74,.12,5.8],[.1,.22,.28,5.4],[.1,.52,.22,5.8],[.1,.82,.1,5.6]])lk([[x0,1.25],[x1*.6+x0*.4,.8,1.1],[x1,.5,1.1],[x1*1.06,e,1.07]],w,x1===-.42||x1===.52?c2:d.hair)
+   for(let s of [-1,1]){lk([[s,.8],[s*1.16,.3,1.1],[s*1.2,-.25,1.08],[s*1.06,-.72,1.06]],5.2)
+    if(o.bun)ball(hc,d.hair,s*20,24,-8,9.5);else{add(hc,taper(tube([[s*27,6,-12],[s*38,6,-15],[s*43,-8,-14],[s*41,-24,-11],[s*46,-35,-9]],8.6,24),t=>.42+.75*Math.sin(PI*Math.min(1,t*.92+.1))*(t>.8?1-(t-.8)*3.4:1)),d.hair,0,0,0,1);for(let k of [-1,1])ball(hc,'#e8504a',s*30,8+k*4.4,-10,4.6,3.4,2.8,.9,[0,0,k*.5]);ball(hc,'#f2cf6a',s*30,8,-7.6,2.1,2.1,2.1,.7)}}}
+  else{for(let [x0,x1,e,w,x2] of [[.35,-.1,.26,5.8,-.26],[.35,-.45,.2,6,-.64],[.35,-.8,.08,5.8,-.98],[.35,.28,.3,5.4,.14],[.35,.62,.2,5.8,.56],[.35,.92,.04,5.4,.96]])lk([[x0,1.25],[x1*.6+x0*.4,.85,1.12],[x1,.5,1.12],[x2,e,1.1]],w,x1===-.45||x1===.62?c2:d.hair)
+   for(let s of [-1,1])for(let [u,e] of [[1.25,-.3],[1.7,-.42],[2.2,-.5]])lk([[s*(u-.1),.75],[s*u,.3,1.1],[s*(u+.04),-.1,1.14],[s*(u+.12),e,1.2]],5.6)
+   for(let [az,tz] of [[-.9,-1.5],[.9,1.5],[-2.3,-2.5],[2.3,2.5],[PI,PI]])lk([[az,1.2,1.02],[tz,.95,1.16],[tz,.78,1.32],[tz,.72,1.46]],6)
+   if(o.beard)ball(hc,shade(d.hair,.1),0,-17,16,15,12,9)}
+  for(let s of [-1,1])ball(hc,d.fur,s*(a*.99),-5,1,4,6,4,1)}
+
+ // ---------- 裝備圖示（3D 模型拍照，結果快取） ----------
+ let icr=null;const icC={}
+ function icon(slot,set,wk){
+  let k=slot+set+(slot==='weapon'?wk:'');if(icC[k])return icC[k]
+  if(!T)return ''
+  if(!icr){icr=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});icr.setSize(128,128,false)}
+  const sc=new T.Scene;light(sc);const g=grp(sc),[a,b]=SC[set];let f=40
+  if(slot==='weapon'){let w=grp(g);weapon(w,wk,set);w.position.y={wood:-20,sword:-25,staff:-20,bow:0,claw:-14}[wk];g.rotation.z=wk==='bow'?-.5:-.7;if(wk==='bow')w.rotation.y=1.3;f=wk==='claw'?46:wk==='wood'?62:wk==='bow'?70:86}
+  else if(slot==='hat'){hat(g,set);g.position.y=-29;g.rotation.y=.35;f=56}
+  else if(slot==='armor'){add(g,lathe([[9,17],[15,11],[17.6,0],[19.4,-13],[19.6,-14]]),a,0,0,0,1.2);for(let s of [-1,1])ball(g,a,s*17,9,0,7,8.5,7,1.2);add(g,tor(9.4,2.6),b,0,16,0,1,{r:[PI/2,0,0]});add(g,tor(19.4,1.8),b,0,-13.4,0,.9,{r:[PI/2,0,0]});charm(g,set,1.5,0,0,19);g.rotation.set(.12,.35,0);f=54}
+  else if(slot==='boots'){for(let s of [-1,1]){let q=grp(g,s*10,2,s*2);add(q,lathe([[7,-11],[7.8,-2],[9,6]]),a,0,0,0,1);ball(q,a,0,-10,4,8.4,6,11);add(q,tor(9,2.2),b,0,6,0,.9,{r:[PI/2,0,0]});for(let k of [-1,0,1])ball(q,'#ffb0b8',k*3.4,-8,14,1.8,1.8,1.2,.4)}g.rotation.set(.35,.45,0);f=46}
+  else if(slot==='ring'){add(g,tor(13,3.4,34),a,0,-3,0,1.2);add(g,tor(13,1.2,34),b,0,-3,3,0);charm(g,set,1.6,0,12,2);g.rotation.y=.4;f=50}
+  else{add(g,tor(15,2.8,34),b,0,4,0,1.2,{r:[PI/2-.55,0,0]});charm(g,set,2,0,-7,12);g.rotation.y=.25;f=48}
+  bake(g);let cam=new T.OrthographicCamera(-f/2,f/2,f/2,-f/2,1,600);cam.position.set(0,0,300);icr.render(sc,cam)
+  icC[k]=icr.domElement.toDataURL();dispose(sc);return icC[k]}
+ function light(sc){sc.add(new T.HemisphereLight(0xfffaf2,0xc8b8d8,1.75));let k=new T.DirectionalLight(0xfff4e4,2.1);k.position.set(-.55,1,1.15);sc.add(k)}
+ return {init,build,icon,light,dispose,bake,grp,add,ball,caps,lathe,sm,tor,tube,taper,starG,charm,WK,SC,get T(){return T}}
+})()

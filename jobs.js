@@ -1,6 +1,6 @@
 // 職業轉職：初心者 → 一轉（Lv.10，4 職）→ 二轉（Lv.25，8 支線）
-// 主動技能與輔助符石依職業路線解鎖；輔助符石欄位 1 → 2 → 3。
-// skills / gems 是 game.js 技能表與 game.js 符石表的編號。
+// 主動技能與輔助毛球依職業路線解鎖；輔助毛球欄位 1 → 2 → 3。
+// skills / gems 是 game.js 技能表與 game.js 毛球表的編號。
 const JOBS={
  novice:{n:'初心者',tier:0,lv:1,from:null,skills:[0],gems:[6],slots:1,bonus:{},d:'冒險的起點，什麼都能學一點',
   style:{top:'#7fb2e0',trim:'#f3e9cf',pants:'#5a4a6a',cape:'#c04a5a',weapon:'dagger'}},
@@ -37,29 +37,29 @@ const jstat=k=>jobPath().reduce((s,j)=>s+(JOBS[j].bonus[k]||0),0)
 const nextJobs=()=>Object.keys(JOBS).filter(k=>JOBS[k].from===job)
 const canAdvance=()=>nextJobs().some(k=>level>=JOBS[k].lv)
 const unlockBy=(list,i)=>Object.values(JOBS).find(J=>J[list].includes(i))
-// 確保技能與符石都屬於目前職業路線
+// 確保技能與毛球都屬於目前職業路線
 function fixLoadout(){
  if(!skillOK(active))active=JOBS[job].skills[0]
  links=links.filter(gemOK).slice(0,gemSlots())
 }
 function advance(k){
  let J=JOBS[k];if(!J||J.from!==job||level<J.lv||mapId!==TOWN_OF[J.tier===1?k:J.from])return
- job=k;active=J.skills[0];fixLoadout();hp=maxHP()
+ job=k;active=J.skills[0];fixLoadout();renameAll();hp=maxHP()
  sfx('level');flash('#fff3b0',.5);shake=10;burst(x,y-60,60,'#ffe27a',480,1,7,100);rings.push({x,y:y-60,t:clock,r:220,c:'#ffe27a'})
- damage.push({x,y:y-170,n:'轉職成功：'+J.n,t:clock,c:'#ffe27a'})
+ damage.push({x,y:y-170,n:(J.tier===1?'變成'+{warrior:'橘貓',mage:'布偶貓',archer:'三花貓',thief:'乳牛貓'}[k]+J.n+'了！':'轉職成功：'+J.n),t:clock,c:'#ffe27a'})
  try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{}
  save();openPanel('')
 }
 function jobCard(k){
  let J=JOBS[k],path=jobPath(),on=path.includes(k),cur=k===job,avail=J.from===job,base=J.tier===1?k:J.from,town=TOWN_OF[base],here=mapId===town,ready=avail&&level>=J.lv&&here,need=avail&&level>=J.lv&&!here
- let unl=J.skills.map(i=>'<span class=sk style="--c:'+skills[i][2]+'"><i class=gem></i>'+skills[i][0]+'</span>').join('')+J.gems.map(i=>'<span class=gm style="--c:'+gems[i][2]+'"><i class=gem></i>'+gems[i][0]+'</span>').join('')
- let btn=cur?'<b class=cur>目前職業</b>':ready?'<button class="cta" data-job="'+k+'">'+(jobSure===k?'確定轉職？再按一次':'轉職')+'</button>':need?'<small class=lock>前往 '+maps[town].name+' 找教官</small>':avail?'<small class=lock>Lv.'+J.lv+' 可轉職</small>':on?'<b class=done>已完成</b>':''
+ let unl=J.skills.map(i=>'<span class=sk style="--c:'+skills[i][2]+'"><img src="'+artURL('s',i)+'" alt="">'+skills[i][0]+'</span>').join('')+J.gems.map(i=>'<span class=gm style="--c:'+gems[i][2]+'"><img src="'+artURL('g',i)+'" alt="">'+gems[i][0]+'</span>').join('')
+ let btn=cur?'<b class=cur>目前職業</b>':ready?'<button class="cta" data-job="'+k+'">'+(jobSure===k?'確定轉職？再按一次':'轉職')+'</button>':need?'<small class=lock>前往 '+maps[town].name+' 找貓師父</small>':avail?'<small class=lock>Lv.'+J.lv+' 可轉職</small>':on?'<b class=done>已完成</b>':''
  return '<div class="jcard t'+J.tier+(on?' on':'')+(cur?' cur':'')+(ready?' ready':'')+'" style="--jc:'+J.style.top+'"><div class=jh><b>'+J.n+'</b><small>'+(J.tier?J.tier+' 轉・Lv.'+J.lv:'起點')+'</small></div><small class=jd>'+J.d+'</small><div class=unl>'+unl+'</div><small class=slots>輔助欄位 '+J.slots+'</small>'+btn+'</div>'
 }
 function jobHTML(){
  let t1=nextJobsOf('novice')
  let body='<div class="jtree"><div class="jrow r0">'+jobCard('novice')+'</div><div class="jrow r1">'+t1.map(jobCard).join('')+'</div><div class="jrow r2">'+t1.map(p=>'<div class=pair>'+nextJobsOf(p).map(jobCard).join('')+'</div>').join('')+'</div></div>'
- return win('角色','職業　目前 <b>'+JOBS[job].n+'</b>'+(canAdvance()?'　<em>可以轉職了！</em>':''),body,'<span class="keys">到該職業的主城找教官轉職：劍士 鋼岩要塞・法師 星語之森・弓箭手 風語原・盜賊 霓影巷（傳送石可直達）</span>',CHAR_TABS)
+ return win('角色','職業　目前 <b>'+JOBS[job].n+'</b>'+(canAdvance()?'　<em>可以轉職了！</em>':''),body,'<span class="keys">轉職後會變成貓！到該職業的主城找貓師父：劍士 鋼岩要塞・法師 星語之森・弓箭手 風語原・盜賊 霓影巷（用世界地圖直達）</span>',CHAR_TABS)
 }
 const nextJobsOf=p=>Object.keys(JOBS).filter(k=>JOBS[k].from===p)
 function jobClick(b){

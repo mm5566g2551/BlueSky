@@ -82,7 +82,7 @@ function movePlayer(dt){
 // 平滑鏡頭：跟著角色，並往面向的方向預留視野
 function camera(dt,snap){
  camLook+=(dir*170-camLook)*Math.min(1,dt*2.2)
- let target=Math.max(0,Math.min(width-1600,x-800+camLook+vx*.12))
+ let target=Math.max(0,Math.min(width-VW,x-VW/2+camLook+vx*.12))
  viewOffset=snap?target:viewOffset+(target-viewOffset)*Math.min(1,dt*7)
- viewOffset=Math.max(0,Math.min(width-1600,viewOffset))
+ viewOffset=Math.max(0,Math.min(width-VW,viewOffset))
 }

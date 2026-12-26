@@ -158,7 +158,8 @@ function drawHero(t){
   if(!trail.length||Math.hypot(tx-trail.at(-1).x,ty-trail.at(-1).y)>1)trail.push({x:tx,y:ty,t})
  }
 }
-function drawNPCBody(n,X,t){
+function drawNPCBody(n0,X,t){
+ let l=n0.look||{},n={...n0,girl:!!l.girl,hair:l.hair,top:l.cloth||'#c87a4a',weapon:'none'}
  ctx.save();ctx.translate(X,688);ctx.scale(x<X?-1:1,1)
  let P=P_({hy:-44+Math.sin(t*2.2+X)*.8,aF:[-.5,-.9],aB:[.25,-.3]})
  drawChibi({girl:n.girl??true,hair:n.hair,robe:n.robe!==undefined,trim:'#f6e7c4',look:{top:n.top||n.robe,trim:n.trim||'#f6e7c4',pants:shade(n.top||n.robe,-.3),cape:shade(n.top||n.robe,-.35),weapon:n.weapon||'staff'},wcol:n.wcol||'#9ef0ff',P,blink:(t+X)%4.6>4.45})
@@ -169,7 +170,7 @@ function drawNPCBody(n,X,t){
 function eyes(ex,ey,sx=20){for(let i of [0,1]){ov(ex+i*sx,ey,4.6,7,'#2a1a30',0,null);ov(ex+i*sx-1.4,ey-2.6,1.7,2.2,'#fff',0,null)}}
 function drawMob(m,t){
  let face=x<m.x?-1:1,bob=m.type==='slime'?0:Math.abs(Math.sin(t*3+m.home))*6,sq=1+.04*Math.sin(t*6+m.home)
- if(m.type==='wisp')bob=8+Math.sin(t*2.4+m.home)*8
+ if(kinds[m.type].fly)bob=8+Math.sin(t*2.4+m.home)*8
  ctx.save();ctx.translate(m.x,m.y-bob);ctx.scale(face*m.r,m.r)
  if(m.type==='pear'){
   ctx.scale(1/sq,sq);let c=m.boss?'#9a4ad6':'#f58830'
@@ -190,6 +191,7 @@ function drawMob(m,t){
   ov(0,-30,50,32,'#3f8f5a');ov(0,-34,42,24,'#7fd38a',0,null);ov(-18,-48,9,5,'#e8ffe8',0,null)
   rr(-2,-72,4,12,2,'#6a4a2a');ov(10,-74,10,4,'#9be06a',.5);ov(-8,-72,8,4,'#9be06a',-.5)
   eyes(-6,-34,22)
+ }else if(m.type!=='golem'){let K=kinds[m.type];ov(0,-K.mid,42,K.mid*.92,K.c);ov(6,-K.mid*.8,28,K.mid*.55,shade(K.c,.45),0,null);eyes(-2,-K.mid)
  }else{
   ov(-26,-14,22,18,'#585f53');ov(26,-14,22,18,'#585f53')
   ov(-66,-72,24,38,'#666f60',.3);ov(0,-70,58,56,'#5e6658');ov(66,-72,24,38,'#666f60',-.3)
@@ -205,7 +207,7 @@ function drawMob(m,t){
 // ---------- 角色選擇畫面 ----------
 function drawPortrait(t){
  for(let i=0;i<2;i++){
-  let X=i?1155:445
+  let X=VW/2+(i?355:-355)
   ctx.save();ctx.globalCompositeOperation='lighter';glow(X,700,240,i===pick?'#ffd86a44':'#7fd4ff22');ctx.restore()
   ov(X,760,200,26,'#1a2540','#d8b46a',2)
   ctx.save();ctx.translate(X,752);ctx.scale(i?-3:3,3)

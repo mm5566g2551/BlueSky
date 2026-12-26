@@ -1,205 +1,138 @@
-// 3D Q 版角色（楓之谷 2／RO Origin 風格）：卡通三階光影 + 黑色描邊
-// 3D 骨架直接吃 hero.js 的姿勢 P（同一套關鍵影格），所以 2D 與 3D 的動作完全一致。
-// 角度對應：2D 的角度 a（0 朝下、負值往前）= 3D 關節繞自身 X 軸的旋轉。
+// 3D 角色與怪物：動作、裝備外觀、每幀同步。模型在 catkit.js。
+// 角度慣例：手腳 0 = 朝下，負值 = 往前；武器 gw 是「刃尖的方向」，-π/2 = 正前方，-π = 正上方。
 let R3=null
-const FACE=.95            // 3/4 側面：面向右時模型轉 0.95 弧度，看得到臉
+const FACE=.82,HS=1.06
 function init3D(){
  try{
-  const T=THREE,cv=document.querySelector('#actors')
-  const ren=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true})
-  ren.setPixelRatio(Math.min(2,window.devicePixelRatio||1));ren.setSize(1600,900,false)
-  const scene=new T.Scene(),cam=new T.OrthographicCamera(0,1600,900,0,1,4000);cam.position.z=1500
-  scene.add(new T.HemisphereLight(0xfff6ea,0x9aa0c8,1.25))
-  let key=new T.DirectionalLight(0xffffff,2.1);key.position.set(-.5,1,1.2);scene.add(key)
-  let rim=new T.DirectionalLight(0xbfd8ff,.7);rim.position.set(1,.4,-1);scene.add(rim)
-  const g=new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]),grad=new T.DataTexture(g,3,1,T.RGBAFormat)
-  grad.minFilter=grad.magFilter=T.NearestFilter;grad.needsUpdate=true
-  R3={T,ren,scene,cam,grad,mats:{},ol:new T.MeshBasicMaterial({color:0x2a1828,side:T.BackSide}),heroes:[],npcs:[],shadowMat:new T.MeshBasicMaterial({color:0x1a0e1a,transparent:true,opacity:.28,depthWrite:false})}
-  R3.heroes=[buildRig(false),buildRig(true)]
+  const T=THREE,cv=document.querySelector('#actors'),ren=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true})
+  Cat.init()
+  const scene=new T.Scene(),cam=new T.OrthographicCamera(0,1600,900,0,1,4000);cam.position.z=1500;Cat.light(scene)
+  R3={T,ren,scene,cam,hero:null,key:'',duo:null,npcs:[],mobT:{},shadowMat:new T.MeshBasicMaterial({color:0x3a2430,transparent:true,opacity:.22,depthWrite:false})}
+  size3D()
  }catch(e){R3=null;console.warn('WebGL 無法使用，改用 2D 角色',e)}
 }
-const hexN=c=>typeof c==='number'?c:parseInt(c.slice(1,7),16)
-function tmat(c){let k=hexN(c);return R3.mats[k]??=new R3.T.MeshToonMaterial({color:k,gradientMap:R3.grad})}
-// 加一個零件；outline>0 時加一層反向外殼做描邊
-function part(parent,geo,c,x=0,y=0,z=0,outline=1.6){
- if(geo.type==='CapsuleGeometry'&&outline){let m=limbAt(parent,geo,c,outline);m.position.set(x,y,z);return m}
- const T=R3.T,m=new T.Mesh(geo,tmat(c));m.position.set(x,y,z);parent.add(m)
- if(outline){geo.computeBoundingSphere();let r=geo.boundingSphere.radius||1,o=new T.Mesh(geo,R3.ol);o.scale.setScalar(1+outline/r);m.add(o)}
- return m
-}
-function grp(parent,x=0,y=0,z=0){let g=new R3.T.Group;g.position.set(x,y,z);parent.add(g);return g}
-const geoC={}
-function sph(r,ws=20,hs=14){return geoC['s'+r+ws]??=new R3.T.SphereGeometry(r,ws,hs)}
-function cap(r,l){return geoC['c'+r+'_'+l]??=new R3.T.CapsuleGeometry(r,l,6,12)}
-function ell(p,c,x,y,z,sx,sy,sz,ol=1.4){let m=part(p,sph(1,18,12),c,x,y,z,0);m.scale.set(sx,sy,sz);if(ol){let o=new R3.T.Mesh(sph(1,18,12),R3.ol);o.scale.setScalar(1+ol/Math.max(sx,sy,sz));m.add(o)}return m}
-function limbAt(parent,geo,c,ol){let p=geo.parameters,m=new R3.T.Mesh(geo,tmat(c)),o=new R3.T.Mesh(geo,R3.ol);o.scale.set(1+ol/p.radius,1+ol/(p.length/2+p.radius),1+ol/p.radius);m.add(o);parent.add(m);return m}
-// 從關節往下長的肢段
-function limb(parent,r,l,c,ol=1.5){let m=part(parent,cap(r,l),c,0,-l/2,0,0),o=new R3.T.Mesh(cap(r,l),R3.ol);o.scale.set(1+ol/r,1+ol/(l/2+r),1+ol/r);m.add(o);return m}
+function size3D(){if(!R3)return;R3.ren.setPixelRatio(1);let k=Math.min(2,Math.max(1,stageScale*(window.devicePixelRatio||1)));R3.ren.setSize(Math.round(VW*k),Math.round(900*k),false);R3.cam.right=VW;R3.cam.updateProjectionMatrix()}
+function rig3D(o){let r=Cat.build(o),s=new R3.T.Mesh(new R3.T.CircleGeometry(27,24),R3.shadowMat);s.scale.y=.24;s.position.set(0,2,-160);r.root.add(s);r.sh=s;r.ph=Math.random()*9;R3.scene.add(r.root);return r}
+function drop3D(r){if(r){R3.scene.remove(r.root);Cat.dispose(r.root)}}
+const kindOf=j=>{let p=jobPath(j);return p[1]||'human'}
+function gearSets(){let e={};for(let [s] of SLOTS)if(gear[s])e[s]=setOf(gear[s]);return e}
+function heroOpt(){return {kind:kindOf(job),job,girl:pick===1,eq:gearSets(),rar:gear.weapon?gear.weapon.r:0}}
 
-function weapon3D(p,w,col){
- const T=R3.T
- if(w==='sword'){part(p,cap(2.8,8),'#6b4426',0,-3,0,1.2);let gd=part(p,new T.BoxGeometry(18,3.5,5),col,0,-10,0,1.2)
-  let bl=part(p,new T.BoxGeometry(6,46,2.4),'#eef4ff',0,-35,0,1.2);part(p,new T.ConeGeometry(3.4,10,4),'#eef4ff',0,-63,0,1.2).rotation.z=pi}
- else if(w==='staff'){part(p,cap(2.4,86),'#8a5a32',0,-8,0,1.2);part(p,sph(7),col,0,-58,0,1.4);let ring=part(p,new T.TorusGeometry(9,1.6,8,20),'#d8b46a',0,-58,0,0)}
- else if(w==='bow'){let a=part(p,new T.TorusGeometry(34,2.4,8,24,pi*.9),col,0,-4,0,1.2);a.rotation.set(pi/2,0,pi*.55);a.rotation.order='YXZ';a.rotation.y=pi/2}
- else if(w==='claw'){part(p,new T.BoxGeometry(10,8,8),col,0,-2,0,1.2);for(let i of [-3.5,0,3.5]){let b=part(p,new T.ConeGeometry(1.6,18,4),'#eef4ff',i,-14,2,1);b.rotation.z=pi}}
- else{part(p,cap(2.4,6),'#6b4426',0,-3,0,1.2);let b=part(p,new T.ConeGeometry(3.4,26,4),'#eef4ff',0,-20,0,1.2);b.rotation.z=pi}
-}
-function hat3D(head,it){
- let c=['#8a6a4a','#4a7ad0','#d8a830','#e07030','#b07a3a'][it.r],t=Math.min(3,Math.floor(it.ilvl/3)),T=R3.T,h=grp(head,0,6,-2)
- if(t<2){let cp=part(h,new T.SphereGeometry(27.5,22,12,0,pi*2,0,pi*.42),c,0,0,0,1.4);part(h,new T.TorusGeometry(25,3,8,26),shade(c,-.25),0,10,0,1.2).rotation.x=pi/2;part(h,sph(5),shade(c,.4),0,29,0,1.2)}
- else{let cp=part(h,new T.ConeGeometry(28,40,22),c,0,30,0,1.4);part(h,new T.TorusGeometry(28,3.4,8,26),shade(c,-.25),0,12,0,1.2).rotation.x=pi/2;let f=ell(h,'#fff4d0',14,40,-6,4,16,3);f.rotation.z=-.6}
- h.rotation.x=-.12;return h
-}
-// 建一個角色骨架
-function buildRig(girl,o={}){
- const T=R3.T,root=new T.Group,body=grp(root),spin=grp(body,0,36,0),off=grp(spin,0,-36,0)
- R3.scene.add(root)
- let sh=new T.Mesh(new T.CircleGeometry(26,24),R3.shadowMat);sh.scale.y=.26;sh.position.set(0,2,-200);root.add(sh)
- const rig={root,body,spin,girl,key:'',o,sh}
- rig.hip=grp(off,0,44,0)
- return rig
-}
-// 依職業外觀（重新）長出身體；外觀變了才重建
-function dressRig(rig,look,hair,hat){
- const T=R3.T,key=[look.top,look.trim,look.pants,look.cape,look.weapon,hair,hat?hat.r+'_'+hat.ilvl:'',rig.o.robe?1:0].join()
- if(rig.key===key)return
- rig.key=key
- for(let c of [...rig.hip.children])rig.hip.remove(c)
- const girl=rig.girl,skin='#ffe0c8',top=look.top,pants=look.pants,boot=shade(pants,-.45),glove=shade(look.trim,-.15)
- hair=hair||(girl?'#4a3470':'#f0c060')
- // 腳（右腳在 -x，靠近鏡頭）
- for(let [k,sx] of [['F',-5.5],['B',5.5]]){
-  let th=grp(rig.hip,sx,0,0);limb(th,5.8,12,k==='F'?pants:shade(pants,-.15))
-  let kn=grp(th,0,-22,0);limb(kn,5.4,12,boot);part(kn,new T.TorusGeometry(5.8,1.5,6,14),shade(look.trim,-.2),0,-4,0,0).rotation.x=pi/2
-  ell(kn,boot,0,-22,3.5,6,4.4,9)
-  rig['th'+k]=th;rig['kn'+k]=kn
- }
- // 軀幹
- let to=grp(rig.hip);rig.torso=to
- part(to,cap(11,9),top,0,15,0,1.6)
- let skirt=part(to,new T.CylinderGeometry(11.5,(girl||rig.o.robe)?17:14,(girl||rig.o.robe)?16:10,16),shade(top,-.2),0,(girl||rig.o.robe)?-2:2,0,1.5)
- part(to,new T.TorusGeometry(11.6,2.2,8,22),shade(look.trim,-.4),0,6,0,0).rotation.x=pi/2
- part(to,new T.BoxGeometry(5,5,3),look.trim,0,6,11.5,1)
- part(to,new T.TorusGeometry(7,2,8,18),look.trim,0,26,1,0).rotation.x=pi/2
- // 披風
- let cp=grp(to,0,26,-9);rig.cape=cp
- let s=new T.Shape();s.moveTo(-10,0);s.lineTo(10,0);s.quadraticCurveTo(13,-20,9,-36);s.quadraticCurveTo(0,-40,-9,-36);s.quadraticCurveTo(-13,-20,-10,0)
- let cg=new T.ExtrudeGeometry(s,{depth:1.6,bevelEnabled:false});part(cp,cg,look.cape,0,0,-1,1.2)
- // 手（右手 -x 拿武器）
- for(let [k,sx] of [['F',-14],['B',14]]){
-  let a=grp(to,sx,24,0);limb(a,4.6,8,k==='F'?top:shade(top,-.15))
-  let e=grp(a,0,-15,0);limb(e,4.1,7,skin);ell(e,glove,0,-14,0,5,5,5)
-  rig['a'+k]=a;rig['e'+k]=e
- }
- let wp=grp(rig.eF,0,-14,0);rig.wp=wp;if(look.weapon)weapon3D(wp,look.weapon,rig.o.wcol||look.trim)
- // 頭
- let hd=grp(to,0,28,0);rig.head=hd
- let hc=grp(hd,0,24,0);rig.hc=hc
- part(hc,sph(25,28,20),skin,0,0,0,1.8)
- ell(hc,skin,-24,0,0,4,6,4,1.2);ell(hc,skin,24,0,0,4,6,4,1.2)
- let iris=girl?'#8a4ac8':'#3a7ad0';rig.eyes=[]
- for(let ex of [-8.5,8.5]){
-  let eg=grp(hc,ex,-1,22.6);rig.eyes.push(eg)
-  ell(eg,'#ffffff',0,0,0,4.4,6.4,1.6,1.1);ell(eg,iris,0,-.6,.9,3.4,5,1.2,0);ell(eg,'#1a0f22',0,-.2,1.5,2,3.2,1,0);ell(eg,'#ffffff',-1.2,2,2.2,1.3,1.6,.6,0);ell(eg,'#ffffff',1.4,-2.6,2.2,.6,.7,.4,0)
-  let br=ell(hc,shade(hair,-.4),ex,8.5,22.4,4.6,.9,.8,0);br.rotation.z=ex<0?.12:-.12
- }
- ell(hc,'#ff8a9a',-14,-8,19.5,4.2,2.2,1,0);ell(hc,'#ff8a9a',14,-8,19.5,4.2,2.2,1,0)
- let mo=part(hc,new T.TorusGeometry(2.6,.8,6,12,pi),'#9a4040',0,-10.5,23.8,0);mo.rotation.z=pi
- // 頭髮
- let hairCap=part(hc,new T.SphereGeometry(27.5,26,16,0,pi*2,0,pi*.56),hair,0,1,-1.5,1.6);hairCap.rotation.x=-.32
- if(girl){
-  let back=ell(hc,shade(hair,-.15),0,-14,-14,22,26,12,1.6)
-  for(let sx of [-21,21]){let l=part(hc,cap(5.5,22),hair,sx,-12,6,1.4);l.rotation.z=sx<0?.08:-.08}
-  for(let i=-2;i<=2;i++){let b=part(hc,new T.ConeGeometry(5,14,6),hair,i*7,13,19,1.2);b.rotation.x=pi+.5;b.rotation.z=i*.12}
-  for(let sx of [-6,6]){let r=ell(hc,look.trim,sx-10,22,-4,6,4.4,3,1.2);r.rotation.z=sx<0?.5:-.5}
- }else{
-   // 刺蝟頭：沿頭皮法線往外長的尖刺
-  const up=new T.Vector3(0,1,0),spikes=[[0,80,26],[-40,62,24],[40,62,24],[-80,40,24],[80,40,24],[-125,45,23],[125,45,23],[180,45,24],[-160,20,20],[160,20,20],[0,40,24],[-25,30,20],[25,30,20]]
-  for(let [az,el,len] of spikes){let A=az*pi/180,E=el*pi/180,n=new T.Vector3(Math.sin(A)*Math.cos(E),Math.sin(E),-Math.cos(A)*Math.cos(E)).normalize()
-   if(az===0&&el===40)n.set(0,.55,-.84).normalize()
-   let sp=part(hc,new T.ConeGeometry(7.5,len,7),shade(hair,(az%80===0)?.12:0),n.x*24,n.y*24+3,n.z*24,1.3);sp.quaternion.setFromUnitVectors(up,n);sp.translateY(len*.32)}
-  for(let i=-2;i<=2;i++){let b=part(hc,new T.ConeGeometry(5.5,15,6),hair,i*7.5,13,18.5,1.2);b.rotation.x=pi+.55;b.rotation.z=i*.15}
- }
- if(hat)hat3D(hc,hat)
-}
-// 套用姿勢
-function poseRig(rig,P,face,px,py,s=1,pz=0){
- rig.root.position.set(px,py,pz);rig.root.scale.setScalar(s)
- rig.body.rotation.y=face*FACE
- rig.hip.position.y=-P.hy
- rig.torso.rotation.x=P.tr;rig.head.rotation.x=P.hr
- rig.aF.rotation.x=P.aF[0]-P.tr;rig.eF.rotation.x=P.aF[1]
- rig.aB.rotation.x=P.aB[0]-P.tr;rig.eB.rotation.x=P.aB[1]
- rig.thF.rotation.x=P.lF[0];rig.knF.rotation.x=P.lF[1];rig.thB.rotation.x=P.lB[0];rig.knB.rotation.x=P.lB[1]
- rig.cape.rotation.x=Math.max(-.3,P.cape??.3)*.9;rig.wp.rotation.x=P.w||0
-}
-function blinkRig(rig,on){for(let e of rig.eyes)e.scale.y=on?.12:1}
-
-// ---------- 怪物 3D ----------
-function mob3D(type,boss){
- const T=R3.T,root=new T.Group,b=grp(root);R3.scene.add(root)
- let sh=new T.Mesh(new T.CircleGeometry(42,24),R3.shadowMat);sh.scale.y=.22;sh.position.set(0,2,-300);root.add(sh)
- const E=(x,y,z,s=1)=>{ell(b,'#2a1a30',x,y,z,4.4*s,6.6*s,2.4*s,1);ell(b,'#ffffff',x-1.3*s,y+2.4*s,z+1.8*s,1.6*s,2*s,.8*s,0)}
- if(type==='pear'){let c=boss?'#9a4ad6':'#f58830'
-  ell(b,c,0,45,0,51,45,45,2);ell(b,'#ffdd93',0,36,16,42,30,30,0)
-  for(let s of [-1,1]){ell(b,'#81402a',24*s,8,14,14,9,14);ell(b,shade(c,.15),46*s,31,6,10,14,9);E(17*s,46,42);ell(b,'#ff8a70',28*s,34,38,6,3,3,0)
-   let lf=ell(b,s<0?'#70ae13':'#a3d921',15*s,99,0,12,26,8,1.4);lf.rotation.z=-s*1.0}
-  ell(b,'#7e4e2a',0,86,0,4.5,13,4.5,1.2)}
- else if(type==='wisp'){
-  ell(b,'#a9b4ff',8,4,0,6,6,6);ell(b,'#8d9bff',4,15,0,11,10,10);ell(b,'#6f7dff',0,31,0,20,18,18);ell(b,'#5b6cff',0,62,0,36,38,34,2);ell(b,'#bfe9ff',0,58,14,26,26,22,0)
-  for(let s of [-1,1]){E(11*s,62,33);ell(b,'#9fdcff',37*s,52,4,9,6,7)}
-  let f=part(b,new T.ConeGeometry(8,24,10),'#8affff',0,106,0,1.2);ell(b,'#ffffff',0,101,4,4,7,4,0)}
- else if(type==='slime'){
-  ell(b,'#3f8f5a',0,30,0,50,32,42,2);ell(b,'#7fd38a',0,34,10,42,24,34,0);ell(b,'#e8ffe8',-18,48,30,9,5,4,0)
-  for(let s of [-1,1])E(14*s,36,40)
-  ell(b,'#6a4a2a',0,68,0,3,10,3,1);let l1=ell(b,'#9be06a',9,78,0,10,4,5,1);l1.rotation.z=.5;let l2=ell(b,'#9be06a',-8,76,0,8,4,5,1);l2.rotation.z=-.5}
+// ---------- 動作 ----------
+const A0={aR:-.4,zR:.3,aL:-.12,zL:.42,lR:0,lL:0,lean:0,y:0,hx:0,hz:0,tw:0,gw:-2.35,gl:-2.2,tail:0,cape:0,draw:0,back:0}
+const pz=o=>Object.assign({},A0,o)
+function lp(a,b,f){let o={};for(let k in a)o[k]=a[k]+(b[k]-a[k])*f;return o}
+function kf(K,u){for(let i=1;i<K.length;i++)if(u<=K[i][0])return lp(K[i-1][1],K[i][1],ease((u-K[i-1][0])/(K[i][0]-K[i-1][0])));return K[K.length-1][1]}
+// 劍與木劍：下劈、上挑、突刺、跳步重砸、空中斬
+const SW=[
+ [[0,pz({})],[.18,pz({aR:-2.9,zR:.15,gw:-3.9,aL:-.9,lean:-.16,lR:.35,lL:-.25,tw:-.4,hx:-.08})],[.42,pz({aR:-.75,zR:.05,gw:-.95,aL:.7,lean:.36,lR:.7,lL:-.85,tw:.45,tail:.5,cape:.7})],[1,pz({})]],
+ [[0,pz({})],[.16,pz({aR:.55,gw:.5,aL:-1.1,lean:.3,lR:.6,lL:-.6,tw:-.55})],[.42,pz({aR:-2.7,gw:-3.1,aL:.8,lean:-.2,y:5,lR:.35,lL:-.45,tw:.4,tail:-.4,cape:.4})],[1,pz({})]],
+ [[0,pz({})],[.18,pz({aR:.7,gw:-1.5,aL:-1.3,lean:-.08,lR:.5,lL:-.2,tw:-.7})],[.4,pz({aR:-1.5,zR:0,gw:-1.57,aL:.9,lean:.34,lR:.95,lL:-1,tw:.55,tail:.7,cape:.9})],[1,pz({})]],
+ [[0,pz({})],[.26,pz({aR:-3.1,zR:.1,gw:-4.2,aL:-2.8,zL:.2,lean:-.32,y:13,lR:.6,lL:-.7,hx:-.15,tw:-.25})],[.46,pz({aR:-.55,zR:0,gw:-.8,aL:-.5,lean:.58,lR:.95,lL:-1.05,tw:.35,hx:-.3,tail:.9,cape:1.1})],[1,pz({})]],
+ [[0,pz({lR:.6,lL:-.8})],[.2,pz({aR:-2.9,gw:-4,lR:.7,lL:-.9,tw:-.5})],[.46,pz({aR:-.3,gw:-.5,aL:.9,lean:.45,lR:.8,lL:-1.1,tw:.6,tail:.8})],[1,pz({lR:.6,lL:-.8})]]]
+// 雙爪：左右交替
+const CL=[
+ [[0,pz({})],[.2,pz({aR:-2.6,zR:.6,gw:-2.9,aL:.6,gl:-.4,lean:-.1,tw:-.5})],[.42,pz({aR:-.7,zR:-.2,gw:-1,aL:.9,gl:.1,lean:.42,lR:.8,lL:-.9,tw:.6,tail:.6})],[1,pz({})]],
+ [[0,pz({})],[.2,pz({aL:-2.6,zL:.6,gl:-2.9,aR:.6,gw:-.4,lean:-.1,tw:.5})],[.42,pz({aL:-.7,zL:-.2,gl:-1,aR:.9,gw:.1,lean:.42,lL:.8,lR:-.9,tw:-.5,tail:.6})],[1,pz({})]],
+ [[0,pz({})],[.2,pz({aR:.7,aL:.7,gw:-1.4,gl:-1.4,lean:-.05,tw:0})],[.4,pz({aR:-1.5,aL:-1.5,zR:0,zL:0,gw:-1.57,gl:-1.57,lean:.5,lR:1,lL:-1,tail:.8})],[1,pz({})]],
+ [[0,pz({})],[.26,pz({aR:-2.9,aL:-2.9,zR:.6,zL:.6,gw:-3.2,gl:-3.2,y:16,lean:-.25,lR:.7,lL:.5,hx:-.1})],[.46,pz({aR:-.6,aL:-.6,zR:-.3,zL:-.3,gw:-.9,gl:-.9,lean:.62,lR:1,lL:-1,hx:-.3,tail:1})],[1,pz({})]],SW[4]]
+// 弓：舉弓、拉弦、放箭後仰
+const BW=[0,1,2,3,4].map(i=>[[0,pz({})],[.28,pz({aL:-1.6,zL:-.02,aR:-1.45,zR:.35,draw:1,lean:i===3?-.16:-.04,lR:.45,lL:-.45,y:i===3?7:0,tw:.2,hx:0})],[.33,pz({aL:-1.6,zL:-.02,aR:-.9,zR:.75,draw:0,lean:-.1,lR:.45,lL:-.45,y:i===3?7:0,tw:.25,tail:.6})],[1,pz({})]])
+const ST=[SW[1],SW[0],SW[2],SW[3],SW[4]]
+const CS=[[0,pz({})],[.28,pz({aR:-2.7,zR:.45,gw:-3.4,aL:-2.2,zL:.7,gl:-2.8,lean:-.14,y:5,lR:.25,lL:-.2,hx:-.12,tail:.4})],[.5,pz({aR:-1.5,zR:.1,gw:-2.1,aL:-1.6,zL:.1,gl:-1.7,lean:.24,lR:.6,lL:-.7,tw:.2,tail:.8,cape:.8})],[1,pz({})]]
+const SETS_A={wood:SW,sword:SW,staff:ST,bow:BW,claw:CL}
+function catPose(t,wk){
+ let m=motion,u=m?(clock-m.start)/m.len:1,P,k=Math.min(1,Math.abs(vx)/maxRun())
+ const rest=wk==='staff'?{gw:-3.05,zR:.42,aR:-.55}:wk==='bow'?{aL:-.45,zL:.35,aR:-.1}:wk==='claw'?{aR:-.75,aL:-.7,gw:-2.1,gl:-2.1,zR:.5,zL:.5,lean:.07}:{}
+ if(climb){let p=y*.07;P=pz({aR:-2.9+.45*Math.sin(p),aL:-2.9-.45*Math.sin(p),zR:.12,zL:.12,lR:-.35+.5*Math.sin(p),lL:-.35-.5*Math.sin(p),back:1,tail:.3*Math.sin(p),gw:0,gl:0})}
+ else if(dash>0)P=pz({aR:-1.4,aL:-1.4,lR:-1.35,lL:-1.35,lean:.7,hx:.3,gw:-1.2,gl:-1.2,tail:1})
+ else if(plunge)P=pz({aR:-.5,zR:0,aL:-2.5,gw:-.1,gl:-.1,lean:.22,lR:-.9,lL:-.5,tail:-1,cape:-.6})
+ else if(jumps)P=vel<0?pz({...rest,aR:-1.9,zR:.6,aL:-2.3,zL:.6,lR:.45,lL:-.95,lean:.06,tail:-.6,hx:-.1,cape:-.3}):pz({...rest,aR:-2.3,zR:.95,aL:-2.4,zL:.95,lR:-.35,lL:.3,lean:.1,tail:.8,hx:.1,cape:1.1})
  else{
-  for(let s of [-1,1]){ell(b,'#585f53',26*s,14,0,22,18,22,2);let ar=ell(b,'#666f60',66*s,72,6,24,38,22,2);ar.rotation.z=s*.3;ell(b,'#7b8574',76*s,36,10,22,18,20,2)}
-  ell(b,'#5e6658',0,70,0,58,56,46,2.4);ell(b,'#7b8574',0,128,4,34,30,30,2);ell(b,'#4f8a3a',-20,112,18,30,10,26,0);ell(b,'#67a84a',22,100,22,22,9,20,0);ell(b,'#4f8a3a',-8,152,6,22,8,18,0)
-  for(let s of [-1,1])ell(b,'#7dfff0',12*s,132,31,6,4,3,0);ell(b,'#7dfff0',0,80,44,12,12,5,0)}
- return {root,b,isObject3D:true}
+  let s=Math.sin(stride),b=Math.sin(t*2.6)
+  P=lp(pz({...rest,y:b*.5,hz:b*.02,aL:(rest.aL??A0.aL)+b*.05,tail:Math.sin(t*1.7)*.3}),pz({...rest,lR:-1.0*s,lL:1.0*s,aR:.75*s-.35,aL:-.75*s-.35,zR:.22,zL:.22,lean:.26,y:Math.abs(Math.cos(stride))*5,hx:-.12,hz:s*.05,tw:s*.12,gw:wk==='staff'?-2.7:-2.2+.5*s,gl:-2.2-.5*s,tail:.6+Math.sin(stride*2)*.25,cape:.9}),k)
+  let L=clock-landT;if(L<.17){let d=Math.min(1,landV/1200)*(1-L/.17);P.lean+=.3*d;P.sq=.2*d;P.aR-=.5*d;P.aL-=.5*d}
+ }
+ if(m&&u<1&&!plunge){
+  let A=m.kind>=5?kf(CS,u):kf(SETS_A[wk][Math.min(4,m.kind)],u),w=u<.12?ease(u/.12):u>.75?1-ease((u-.75)/.25):1
+  let legs=[P.lR,P.lL];P=Object.assign({sq:P.sq},lp(P,Object.assign({},A),w));if(jumps||(k>.5&&m.kind>=5))[P.lR,P.lL]=legs
+ }
+ if(inv>.45&&inv<.65)P=lp(P,pz({lean:-.36,aR:-1.6,aL:-1.8,zR:.9,zL:.9,hx:-.25}),.8)
+ return P}
+function poseCat(r,P,face,px,py,s,z,grounded=true){
+ const t=performance.now()/1000+r.ph,q=P.sq||0
+ r.root.position.set(px,py,z);r.root.scale.setScalar(s)
+ let want=P.back?Math.PI:face*(FACE+P.tw);if(r.fy==null)r.fy=want;r.fy+=(want-r.fy)*.38;r.yaw.rotation.y=r.fy
+ r.leg[0].rotation.x=P.lR;r.leg[1].rotation.x=P.lL
+ let lift=grounded?24-24*Math.max(Math.cos(P.lR),Math.cos(P.lL)):0
+ r.body.position.y=-40-lift*.9+P.y;r.body.scale.set(1+q*.5,1-q,1+q*.5)
+ r.to.rotation.x=P.lean;r.hd.rotation.set(P.hx-P.lean*.6,0,P.hz)
+ r.arm[0].rotation.set(P.aR,0,-P.zR);r.arm[1].rotation.set(P.aL,0,P.zL)
+ for(let i of [0,1]){let w=r.w[i];if(!w)continue;let a=i?P.aL:P.aR
+  if(r.wk==='bow')w.rotation.set(-a-P.lean,P.draw>.05||P.lR>.3?0:.7,0);else w.rotation.set(Math.PI+(i?P.gl:P.gw)-a,0,0)}
+ if(r.arrow)r.arrow.visible=P.draw>.3
+ if(r.shield)r.shield.rotation.set(-P.aL*.9,.25,0)
+ if(r.tail)r.tail.rotation.set(-.12-P.tail*.32+Math.sin(t*2.1)*.05,Math.sin(t*2.3)*.16,Math.sin(t*1.8)*.1+P.tail*.12)
+ if(r.cape)r.cape.rotation.x=P.cape*.75+Math.sin(t*5)*.05*(1+P.cape)
+ if(r.scarf){if(r.back)r.scarf.rotation.set(0,Math.sin(t*4)*.18,-P.cape*.25+Math.sin(t*5.5)*.14);else r.scarf.rotation.set(-P.cape*.35,0,Math.sin(t*4)*.08)}
 }
+
+// ---------- 怪物 ----------
+const MOBEAR={pear:[30,84,'#f58830'],wisp:[20,96,'#5b6cff'],slime:[27,58,'#3f9f5e'],shroom:[24,70,'#f0605a'],bee:[13,68,'#ffc93a'],crab:[28,54,'#f0654a'],fish:[13,72,'#58a8e0'],button:[17,76,'#6fc0d8']}
+function mobModel(type,boss){
+ const g=new R3.T.Group,B=(c,...a)=>Cat.ball(g,c,...a),add=(...a)=>Cat.add(g,...a),T=R3.T,PI=Math.PI
+ const E=(ex,ey,ez,s=1)=>{for(let k of [-1,1]){B('#2a1a28',k*ex,ey,ez,4.6*s,6.6*s,2.4*s,0);B('#ffffff',k*ex-1.5*s,ey+2.5*s,ez+1.9*s,1.8*s,2.2*s,.9*s,0)}},blush=(bx,by,bz)=>{for(let k of [-1,1])B('#ff8a90',k*bx,by,bz,4.4,2.4,1.4,0)}
+ if(type==='pear'){let c=boss?'#9a4ad6':'#f58830';B(c,0,45,0,51,45,45,1.6);B('#ffdd93',0,36,16,42,30,30,0);E(17,46,42);blush(29,34,37);for(let s of [-1,1]){B('#81402a',24*s,8,14,14,9,14,1.4);B(c,46*s,31,6,10,14,9,1.4);B(s<0?'#70ae13':'#a3d921',15*s,99,0,12,26,8,1.4,[0,0,-s])}B('#7e4e2a',0,88,0,4.5,13,4.5,1.2)}
+ else if(type==='wisp'){B('#a9b4ff',8,4,0,6);B('#8d9bff',4,15,0,11,10,10);B('#6f7dff',0,31,0,20,18,18,1.3);B('#5b6cff',0,62,0,36,38,34,1.6);B('#bfe9ff',0,58,14,26,26,22,0);E(11,62,34);for(let s of [-1,1])B('#9fdcff',37*s,52,4,9,6,7);add(new T.ConeGeometry(8,24,10),'#8affff',0,106,0,1.2)}
+ else if(type==='slime'){B('#3f9f5e',0,30,0,50,32,42,1.6);B('#86dc92',0,34,9,43,25,35,0);B('#ffffff',-20,50,26,8,5,4,0);E(14,36,41);blush(27,26,36);B('#6a4a2a',0,66,0,3,10,3);B('#a6ea74',10,78,0,11,4,5,1,[0,0,.5]);B('#a6ea74',-9,76,0,9,4,5,1,[0,0,-.5])}
+ else if(type==='golem'){for(let s of [-1,1]){B('#585f53',26*s,14,0,22,18,22,1.6);B('#666f60',66*s,72,6,24,38,22,1.6,[0,0,s*.3]);B('#7b8574',76*s,36,10,22,18,20,1.6)}B('#5e6658',0,70,0,58,56,46,1.8);B('#7b8574',0,128,4,34,30,30,1.6);for(let s of [-1,1])add(new T.ConeGeometry(10,18,4),'#7b8574',22*s,156,2,1.4,{r:[0,0,-s*.35]});B('#4f8a3a',-20,112,18,30,10,26,0);B('#67a84a',22,100,22,22,9,20,0);for(let s of [-1,1])B('#7dfff0',12*s,132,31,6,4,3,0);B('#7dfff0',0,80,44,12,12,5,0)}
+ else if(type==='shroom'){B('#fff1d6',0,28,0,27,28,25,1.6);add(Cat.sm([[42,-3],[43,4],[33,24],[15,34],[.01,36]]),boss?'#c94a8a':'#f0605a',0,46,0,1.6);B('#ffe2b8',0,45,0,40,5,38,0);for(let [a,h,r] of [[0,16,8],[1.3,10,7],[-1.3,10,7],[2.6,12,7],[-2.6,12,7]])B('#fff',Math.sin(a)*(41-h*.62),46+h,Math.cos(a)*(41-h*.62),r,r*.8,r*.7,0);E(10,30,23,.85);blush(18,21,20);for(let s of [-1,1])B('#d9a878',13*s,4,6,10,6,12)}
+ else if(type==='bee'){B('#ffc93a',0,46,0,27,25,30,1.6);for(let z of [-12,-22])B('#4a3228',0,46,z,24-(z<-15?7:0),23-(z<-15?6:0),4.5,0);add(new T.ConeGeometry(5,14,8),'#4a3228',0,44,-34,1,{r:[-PI/2,0,0]});E(10,48,27,.9);blush(18,40,23);for(let s of [-1,1]){B('#e8f8ff',26*s,72,-4,20,11,3.4,1,[0,0,s*.7]);add(Cat.caps(1.4,14),'#4a3228',9*s,76,14,.7,{r:[.3,0,-s*.3]});B('#4a3228',12*s,85,16,3.4)}}
+ else if(type==='yarn'){let c=boss?'#ff6a8a':'#f58aa8',c2=boss?'#ffc0d0':'#ffc4d4';B(c,0,40,0,40,40,40,1.8);for(let i=0;i<4;i++)for(let k of [-1,0,1])add(Cat.tor(Math.sqrt(1600-(k*13)**2)+.4,1.3,32),i%2?c2:shade(c,-.14),0,40,0,0,{r:[i*.78,i*.6+k*.32,0]});B('#fff6ee',0,38,30,25,19,13,0);E(11,41,41);blush(19,32,38);add(Cat.tube([[30,10,10],[48,3,14],[62,7,4],[78,2,8]],2.6),c,0,0,0,1);for(let s of [-1,1]){add(new T.ConeGeometry(10,17,4),c,22*s,78,0,1.4,{r:[0,0,-s*.4]})}}
+ else if(type==='button'){add(new T.CylinderGeometry(34,34,13,28),'#6fc0d8',0,42,0,1.8,{r:[PI/2,0,0]});add(Cat.tor(32,4,32),'#a8e4f0',0,42,6,.8);E(12,46,8);blush(22,35,9);for(let s of [-1,1]){B('#fff4c8',9*s,24,8,3,3,1.5,.5);B('#ffb84a',46*s,46,-2,16,8,4,1.3,[0,0,s*.6]);add(Cat.caps(2,7),'#ffb84a',10*s,6,0,.9)}add(new T.ConeGeometry(6,10,8),'#ffb84a',0,38,14,1,{r:[PI/2,0,0]})}
+ else if(type==='crab'){let c=boss?'#d83a4a':'#f0654a';B(c,0,32,0,46,26,34,1.8);B('#ffc8a0',0,24,14,36,16,24,0);for(let s of [-1,1]){add(Cat.caps(3,14),c,13*s,62,14,1);B('#fff',13*s,74,15,9,9,9,1.2);B('#2a1a28',13*s,74,22,4.6,5.6,2.6,0);B(c,60*s,48,16,17,14,11,1.6,[0,0,s*.5]);add(new T.ConeGeometry(7,20,8),c,58*s,68,16,1.3,{r:[0,0,s*.35]});add(new T.ConeGeometry(6,17,8),c,72*s,63,16,1.3,{r:[0,0,-s*.4]});for(let k of [0,1,2])add(Cat.caps(3,14),shade(c,-.15),(30+k*8)*s,10,6-k*12,1,{r:[0,0,s*.6]})}B('#8a3a30',0,26,37,7,3,2,0);blush(24,28,30)}
+ else if(type==='fish'){B('#58a8e0',0,48,0,28,26,42,1.7);B('#e8f8ff',0,40,6,22,17,34,0);add(new T.ConeGeometry(20,26,4),'#3a86c8',0,52,-50,1.4,{r:[PI/2,PI/4,0],s:[.35,1,1]});add(new T.ConeGeometry(12,20,4),'#3a86c8',0,76,-6,1.3,{r:[-.5,0,0],s:[.3,1,1.2]});for(let s of [-1,1]){B('#9fe0ff',34*s,52,-4,24,6,13,1.2,[0,-s*.4,s*.35]);B('#fff',16*s,54,30,8,9,7,1);B('#2a1a28',18*s,54,35,4,5.4,3,0)}B('#e88a90',0,38,40,6,3.6,3,.6)}
+ else if(type==='rat'){let c=boss?'#8a7aa0':'#a89a90';B(c,0,30,0,28,30,25,1.6);B('#fff0dc',0,26,9,20,22,18,0);B(c,0,72,4,29,25,27,1.6);B('#fff0dc',0,64,24,13,10,10,0);B('#ff8a90',0,69,35,4,3,3,.5);E(12,76,27,.85);for(let s of [-1,1]){B(c,25*s,96,-2,15,15,5,1.4);B('#ffb8c0',25*s,96,3,10,10,3,0);B('#ffc8b0',12*s,3,8,9,5,12);B(c,27*s,40,6,7,13,7,1.2,[0,0,s*.5])}add(Cat.taper(Cat.tube([[0,10,-20],[14,6,-38],[34,16,-42],[46,34,-36]],3.4),t=>1-.6*t),'#ffb8b0',0,0,0,1)
+  if(!boss){add(Cat.sm([[27,-1],[26,8],[14,18],[.01,20]]),'#ffc83a',0,88,2,1.4);B('#fff8c0',0,98,25,6,6,4,1)}add(Cat.caps(2.4,40),'#8a5a32',38,46,14,1,{r:[0,0,-.3]});add(new T.TorusGeometry(18,3.4,6,14,PI*.8),'#c8d0dc',44,56,14,1.2,{r:[0,0,.35]})}
+ else if(type==='bat'){B('#7a5ac0',0,52,0,29,27,25,1.7);B('#c8b0ff',0,46,11,20,18,16,0);E(11,56,23);for(let s of [-1,1]){add(new T.ConeGeometry(10,22,4),'#7a5ac0',17*s,82,0,1.4,{r:[0,0,-s*.25]});let w=new T.Shape;w.moveTo(0,0);w.quadraticCurveTo(20,26,48,20);w.quadraticCurveTo(44,6,46,-8);w.quadraticCurveTo(34,0,30,-14);w.quadraticCurveTo(18,-4,10,-18);w.closePath();add(new T.ExtrudeGeometry(w,{depth:2,bevelEnabled:false}),'#5a3aa0',s>0?22:-22,54,-4,1.4,{s:[s,1,1]});add(new T.ConeGeometry(2.4,7,5),'#fff',5*s,38,23,.6,{r:[PI,0,0]})}add(new T.ConeGeometry(6,16,5),'#7af0ff',0,86,6,1.2)}
+ else if(type==='snow'){B('#fff',0,30,0,38,32,36,1.7);B('#e8f4ff',0,24,12,28,20,24,0);B('#fff',0,78,2,29,27,27,1.6);E(10,82,25,.85);add(new T.ConeGeometry(4,16,8),'#ff9a3a',0,73,34,1,{r:[PI/2,0,0]});blush(19,73,22);add(Cat.tor(24,5.4,28),boss?'#8a4ad8':'#4aa0e8',0,55,2,1.2,{r:[PI/2,0,0]});for(let s of [-1,1]){add(new T.ConeGeometry(10,18,4),'#fff',19*s,105,0,1.4,{r:[0,0,-s*.35]});add(Cat.caps(2.2,26),'#7a5236',46*s,46,0,1,{r:[0,0,-s*1.05]})}for(let k of [0,1])B('#4a3a4a',0,38-k*13,35,3,3,2,0)}
+ else{B('#f4fbff',0,30,0,28,28,30,1.6);B('#fff',0,64,10,26,23,24,1.6);E(10,66,31,.9);blush(18,57,28);B('#ff9aa8',0,59,34,3.4,2.4,2,.4);for(let s of [-1,1]){B('#f4fbff',11*s,104,2,8,26,6,1.4,[0,0,-s*.16]);B('#a8d8ff',11*s,102,7,4.6,18,3,0,[0,0,-s*.16]);B('#e0f0ff',16*s,6,14,9,7,14,1.2)}B('#a8d8ff',0,28,-30,12,12,12,1.3);for(let s of [-1,0,1])add(new T.ConeGeometry(4,13,5),'#8adfff',s*9,58-Math.abs(s)*4,-14,1,{r:[-.7,0,-s*.3]})}
+ // 貓耳與貓鬚：每種怪都是貓咪世界的居民
+ let me=MOBEAR[type];if(me)for(let s of [-1,1]){let c=boss?{pear:'#9a4ad6',shroom:'#c94a8a',crab:'#d83a4a'}[type]||me[2]:me[2],k=me[0]>20?1:.72;add(new T.ConeGeometry(12*k,24*k,4),c,s*me[0],me[1],0,1.4,{r:[0,0,-s*.36]});add(new T.ConeGeometry(6.5*k,14*k,4),'#ffb8b8',s*me[0],me[1]-2*k,6*k,0,{r:[0,0,-s*.36]})}
+ if(boss&&type!=='golem'){let h={pear:88,shroom:80,yarn:80,crab:56,rat:96,snow:104}[type]||80,c=Cat.grp(g,0,h,0);Cat.add(c,Cat.lathe([[15,0],[16.4,9]]),'#ffd24a',0,0,0,1.4);for(let i=0;i<6;i++){let q=i*PI/3;Cat.add(c,new T.ConeGeometry(4.6,13,8),'#ffd24a',Math.sin(q)*15.4,14,Math.cos(q)*15.4,1.2);Cat.ball(c,i%2?'#ff5a6a':'#5ac8ff',Math.sin(q)*16.6,4,Math.cos(q)*16.6,2.4,2.4,2.4,.6)}}
+ return Cat.bake(g)}
+function mob3D(type,boss){
+ const T=R3.T,k=type+(boss?1:0),root=new T.Group,b=(R3.mobT[k]??=mobModel(type,boss)).clone();root.add(b)
+ let sh=new T.Mesh(R3.mobS??=new T.CircleGeometry(42,20),R3.shadowMat);sh.scale.y=.2;sh.position.set(0,2,-160);root.add(sh);R3.scene.add(root)
+ return {root,b,sh}}
 function removeMob3D(o){if(R3&&o&&o.root)R3.scene.remove(o.root)}
 
 // ---------- 每幀同步 ----------
-function npcRigs(){
- for(let r of R3.npcs)R3.scene.remove(r.root)
- R3.npcs=(maps[mapId].npcs||[]).map(n=>{let r=buildRig(n.girl??true,{robe:!n.top,wcol:n.wcol});r.n=n;return r})
-}
+function npcRigs(){for(let r of R3.npcs)drop3D(r);R3.npcs=(maps[mapId].npcs||[]).map(n=>{let r=rig3D({npc:1,kind:'cream',weapon:'none',...n.look});r.n=n;return r})}
+function heroRig(){let o=heroOpt(),k=JSON.stringify(o);if(R3.key!==k){drop3D(R3.hero);R3.hero=rig3D(o);R3.key=k}return R3.hero}
 function sync3D(t){
  if(!R3)return
- for(let r of R3.heroes)r.root.visible=false
  if(portrait){
   for(let m of mobs)if(m.m.root)m.m.root.visible=false
   for(let r of R3.npcs)r.root.visible=false
-  R3.heroes.forEach((r,i)=>{r.root.visible=true;dressRig(r,JOBS[job].style,null,gear.hat);poseRig(r,P_({hy:-44+Math.sin(t*2.4)*.8,aF:[-.4,-.8],aB:[.3,-.3]}),i?-1:1,i?1155:445,148,3);blinkRig(r,t%4>3.85)})
-  R3.ren.render(R3.scene,R3.cam);return
- }
- // 主角
- let r=R3.heroes[pick],P=heroPose(t)
+  let e=gearSets(),nov=kindOf(job)==='human',key=JSON.stringify([e,nov])
+  if(R3.duoK!==key){(R3.duo||[]).forEach(drop3D);R3.duo=nov?[0,1].map(g=>rig3D({...heroOpt(),girl:!!g})):[];R3.duoK=key}
+  let h=heroRig();h.root.visible=!nov
+  let b=Math.sin(t*2.6);R3.duo.forEach((r,i)=>{r.root.visible=true;poseCat(r,pz({y:b*.5,tail:b*.3,aR:-.7,zR:.7,gw:-2.7,tw:-.42}),i?-1:1,VW/2+(i?355:-355),160,3.6,0);r.blink(t%4>3.85)})
+  if(!nov)poseCat(h,Object.assign(pz({y:b*.5,tail:b*.3,aR:-.7,zR:.7,gw:-2.7,gl:-2.7,aL:-.7,zL:.6,tw:-.42})),1,VW/2,160,3.8,0),h.blink(t%4>3.85),h.sh.visible=true
+  R3.ren.render(R3.scene,R3.cam);return}
+ (R3.duo||[]).forEach(r=>r.root.visible=false)
+ let r=heroRig(),P=catPose(t,r.wk)
  r.root.visible=!(inv>0&&inv<.65&&Math.floor(t*20)%2)
- let it=gear.weapon;r.o.wcol=it?['#c8c8d8','#6fb2ff','#ffd84a','#ff9a3c','#e0a35a'][it.r]:null
- dressRig(r,JOBS[job].style,null,gear.hat);poseRig(r,P,dir,x-viewOffset,900-y,1,120)
- r.spin.rotation.x=dash>0?2*pi*ease(1-dash/.27):0
- r.sh.visible=!jumps;blinkRig(r,t%4.2>4.05)
- heroTrail(t,P)
- // NPC
- for(let n of R3.npcs){let N=n.n;n.root.visible=true;dressRig(n,{top:N.top||N.robe,trim:N.trim||'#f6e7c4',pants:shade(N.top||N.robe,-.3),cape:shade(N.top||N.robe,-.35),weapon:N.weapon||'staff'},N.hair,null)
-  poseRig(n,P_({hy:-44+Math.sin(t*2.2+N.x)*.8,aF:[-.5,-.9],aB:[.25,-.3]}),x<N.x?-1:1,N.x-viewOffset,900-688,1,-120);blinkRig(n,(t+N.x)%4.6>4.45)}
- // 怪物
- for(let m of mobs){let o=m.m;if(!o.root)continue;o.root.visible=m.m.visible
-  if(!o.root.visible)continue
-  let face=x<m.x?-1:1,bob=m.type==='wisp'?8+Math.sin(t*2.4+m.home)*8:m.type==='slime'?Math.max(0,Math.sin(m.hop||0))*34:Math.abs(Math.sin(t*3+m.home))*6,sq=1+.04*Math.sin(t*6+m.home)
-  o.root.position.set(m.x-viewOffset,900-m.y,0);o.b.position.y=bob;o.root.scale.setScalar(m.r);o.b.scale.set(1/sq,sq,1/sq);o.b.rotation.y=face*.45
- }
- R3.ren.render(R3.scene,R3.cam)
-}
-// 刀光：用 2D 前向運動學估算武器尖端（3/4 側面在畫面上的前後距離約縮成 0.82）
-function heroTrail(t,P){
+ poseCat(r,P,dir,x-viewOffset,900-y,HS,160,!jumps&&!climb&&dash<=0)
+ r.spin.rotation.x=dash>0?2*pi*ease(1-dash/.27):0;r.sh.visible=!jumps&&!climb;r.blink(t%4.2>4.05)
  let m=motion,u=m?(clock-m.start)/m.len:1
- if(!(m&&m.kind<5&&u>.15&&u<.6))return
- let J=fk(P),W=JOBS[job].style.weapon,len=W==='sword'?66:W==='staff'?58:30,a=J.faF+(P.w||0)
- let tx=x+dir*.82*(J.handF[0]+(-Math.sin(a))*len),ty=y+J.handF[1]+Math.cos(a)*len
- if(!trail.length||Math.hypot(tx-trail.at(-1).x,ty-trail.at(-1).y)>1)trail.push({x:tx,y:ty,t})
-}
+ if(m&&m.kind<5&&u>.15&&u<.6&&r.wk!=='bow')for(let i of r.wk==='claw'&&m.kind===1?[1]:[0]){let v=new R3.T.Vector3;r.root.updateMatrixWorld(true);r.w[i].userData.tip.getWorldPosition(v);let tx=v.x+viewOffset,ty=900-v.y;if(!trail.length||Math.hypot(tx-trail.at(-1).x,ty-trail.at(-1).y)>1)trail.push({x:tx,y:ty,t})}
+ for(let n of R3.npcs){let N=n.n,vis=N.x>viewOffset-150&&N.x<viewOffset+VW+150;n.root.visible=vis;if(!vis)continue
+  let s=Math.sin(t*2.2+N.x),near=Math.abs(N.x-x)<120;poseCat(n,pz({y:s*.5,hz:s*.03,aR:near?-2.5+Math.sin(t*9)*.25:-.35,zR:near?.75:.35,aL:-.3,gw:n.wk==='staff'?-3.05:-2.4,gl:-2.3,tail:s*.4,tw:-.15}),x<N.x?-1:1,N.x-viewOffset,212,N.sc||1,-160);n.blink((t+N.x)%4.6>4.45)}
+ for(let m of mobs){let o=m.m;if(!o.root)continue;o.root.visible=o.visible;if(!o.visible)continue
+  let face=x<m.x?-1:1,K=kinds[m.type],hop=K.hop?Math.max(0,Math.sin(m.hop||0)):0,bob=K.fly?10+Math.sin(t*3+m.home)*9:K.hop?hop*34:Math.abs(Math.sin(t*4+m.home))*5,sq=1+(K.hop?.12*(hop-.4):.035*Math.sin(t*6+m.home))+(m.wind?.1*Math.sin(t*30):0)
+  o.root.position.set(m.x-viewOffset,900-m.y,0);o.b.position.y=bob;o.root.scale.setScalar(m.r);o.b.scale.set(1/sq,sq,1/sq)
+  o.b.rotation.set(m.type==='yarn'&&!m.wind?Math.sin(t*3+m.home)*.12:0,face*(m.type==='fish'||m.type==='bee'?.95:.5),K.fly?Math.sin(t*4+m.home)*.08:Math.sin(t*4+m.home)*.04);o.sh.visible=!K.fly||Math.abs(m.y-m.hy)<20
+ }
+ R3.ren.render(R3.scene,R3.cam)}
