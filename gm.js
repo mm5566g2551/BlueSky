@@ -1,0 +1,43 @@
+// GM 工具列：直接改等級、職業，以及測試用的小功能。按 F2（或 ` 鍵）或點「GM」按鈕打開
+let gmGod=false,gmLv=1
+const KIND_N={human:'人類',warrior:'橘貓',mage:'布偶貓',archer:'三花貓',thief:'乳牛貓'}
+function gmSetLevel(L){
+ L=Math.max(1,Math.min(99,Math.round(L)))
+ level=L;xp=0
+ if(tree.str+tree.dex+tree.int>level-1)tree={str:0,dex:0,int:0}
+ hp=maxHP();note='等級改成 Lv.'+L;save()
+}
+function gmSetJob(k){
+ job=k;active=JOBS[k].skills[0];fixLoadout();renameAll();hp=maxHP()
+ try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{}
+ note='職業改成 '+JOBS[k].n;save()
+}
+function gmGear(){
+ for(let [s] of SLOTS){let it;do{it=makeItem(level,2,.3)}while(it.slot!==s);gear[s]=it}
+ renameAll();hp=maxHP();note='換上一整套 Lv.'+level+' 的'+SETS[setAt(level)].n+'套裝';save()
+}
+function gmHTML(){
+ gmLv=level
+ const tiers=[['初心者',['novice']],['一轉',['warrior','mage','archer','thief']],['二轉',Object.keys(JOBS).filter(k=>JOBS[k].tier===2)]]
+ let jobs=tiers.map(([n,ks])=>'<div class=gmrow><span class=gml>'+n+'</span><div class=gmjobs>'+ks.map(k=>'<button class="gmj'+(k===job?' on':'')+'" data-gmjob="'+k+'"><b>'+JOBS[k].n+'</b><small>'+KIND_N[kindOf(k)]+'</small></button>').join('')+'</div></div>').join('')
+ let lv='<div class=gmrow><span class=gml>等級</span><div class=gmlv>'+[-10,-1].map(d=>'<button class=ghost data-gmlv="'+d+'">'+d+'</button>').join('')+'<b class=gmnow>Lv.'+level+'</b>'+[1,10].map(d=>'<button class=ghost data-gmlv="+'+d+'">+'+d+'</button>').join('')+'</div></div>'
+  +'<div class=gmrow><span class=gml>快速</span><div class=gmlv>'+[1,10,15,20,25,30,50].map(L=>'<button class="gmq'+(L===level?' on':'')+'" data-gmset="'+L+'">'+L+'</button>').join('')+'</div></div>'
+ let misc='<div class=gmrow><span class=gml>其他</span><div class=gmlv><button class=ghost data-gm="gear">換一整套目前等級的裝備</button><button class=ghost data-gm="coin">金幣 +10000</button><button class=ghost data-gm="orb">毛線球、鈴鐺 +10</button><button class=ghost data-gm="heal">補滿血、罐頭 +10</button><button class="ghost'+(gmGod?' gmon':'')+'" data-gm="god">無敵 '+(gmGod?'開':'關')+'</button><button class=ghost data-gm="boss">所有王標為已打倒</button></div></div>'
+ return win('GM 工具','只在這台裝置有效，會寫進存檔','<div class=gm>'+(note?'<p class=inote>'+note+'</p>':'')+lv+jobs+misc+'</div>','<span class="keys">F2 或 ` 開關這個視窗</span>')
+}
+function gmClick(b){
+ let d=b.dataset
+ if(d.gmlv){gmSetLevel(level+(+d.gmlv))}
+ else if(d.gmset){gmSetLevel(+d.gmset)}
+ else if(d.gmjob){gmSetJob(d.gmjob)}
+ else if(d.gm){let k=d.gm
+  if(k==='gear')gmGear()
+  else if(k==='coin'){coins+=10000;note='金幣 +10000'}
+  else if(k==='orb'){orbs.chaos+=10;orbs.exalt+=10;note='混沌毛線球、金色鈴鐺各 +10'}
+  else if(k==='heal'){hp=maxHP();potions+=10;note='血補滿，貓罐頭 +10'}
+  else if(k==='god'){gmGod=!gmGod;note='無敵'+(gmGod?'開啟':'關閉')}
+  else if(k==='boss'){for(let S of STORY)bosses[S.map]=1;note='所有王都標為已打倒'}
+  save()}
+ else return false
+ sfx('ok');display();return true
+}

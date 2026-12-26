@@ -103,6 +103,14 @@ button.ghost{padding:calc(.5*var(--u)) calc(1.2*var(--u));font-weight:800;font-s
 .igrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(.55*var(--u))}
 .ift{display:flex;justify-content:flex-end;gap:calc(.5*var(--u))}
 .touch .doll{--t:calc(5.4*var(--u));gap:calc(.6*var(--u)) calc(.7*var(--u))}.touch .eqv{gap:calc(.8*var(--u))}.touch .stats{grid-template-columns:repeat(5,minmax(0,1fr))}.touch .stats div{flex-direction:column;align-items:center;gap:0;padding:calc(.15*var(--u)) calc(.2*var(--u))}.touch .stats dt{font-size:calc(.8*var(--u))}.touch .stats dd{font-size:calc(.9*var(--u))}.touch .pow b{font-size:calc(1.8*var(--u))}.touch .igrid{gap:calc(.4*var(--u))}.touch .inv{padding:calc(.55*var(--u))}.touch .tile .lv,.touch .tile .sd{display:none}.touch .idet{padding:calc(.7*var(--u)) calc(.8*var(--u))}
+
+.gm{display:flex;flex-direction:column;gap:calc(.9*var(--u))}.gmrow{display:grid;grid-template-columns:calc(5*var(--u)) minmax(0,1fr);gap:calc(.8*var(--u));align-items:start}
+.gml{padding-top:calc(.5*var(--u));font-weight:900;font-size:calc(1.15*var(--u));color:#b85a22}.gmlv,.gmjobs{display:flex;flex-wrap:wrap;gap:calc(.5*var(--u));align-items:center}
+.gmnow{min-width:calc(7*var(--u));text-align:center;font:900 calc(2*var(--u)) var(--f);color:#ff8a3a;-webkit-text-stroke:calc(.14*var(--u)) #6a3a22;paint-order:stroke fill}
+.gmq{min-width:calc(3.6*var(--u));padding:calc(.45*var(--u)) calc(.6*var(--u));font-weight:900;background:#fff;border:calc(.15*var(--u)) solid #ecd0b0;border-radius:calc(9*var(--u))}.gmq.on{color:#fff;background:#c8743a;border-color:#8a5640}
+.gmj{display:flex;flex-direction:column;align-items:center;min-width:calc(8.5*var(--u));padding:calc(.45*var(--u)) calc(.8*var(--u));background:#fff;border:calc(.16*var(--u)) solid #ecd0b0;border-radius:calc(1*var(--u))}.gmj b{font-weight:900;font-size:calc(1.12*var(--u))}.gmj small{font-size:calc(.9*var(--u));color:#8a6656}.gmj.on{background:#ffe2b8;border-color:#f08a3a;box-shadow:0 0 0 calc(.14*var(--u)) #8a5640}
+.ghost.gmon{color:#fff;background:#2f9a3a;border-color:#1f6a28}
+.touch .gmj{min-width:calc(7*var(--u));padding:calc(.35*var(--u)) calc(.5*var(--u))}
 </style></head><body>
 <main><img src="assets/valley.png" alt=""><canvas id=land width=1600 height=900></canvas><canvas id=actors></canvas><canvas id=ui width=1600 height=900></canvas>
 <button id="bar" aria-label="技能連結"></button><div id="menu" hidden></div></main>
@@ -118,5 +126,6 @@ button.ghost{padding:calc(.5*var(--u)) calc(1.2*var(--u));font-weight:800;font-s
 <script src="hero3d.js"></script>
 <script src="move.js"></script>
 <script src="towns.js"></script>
+<script src="gm.js"></script>
 <script src="game.js"></script>
 </body></html>

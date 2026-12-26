@@ -9,8 +9,8 @@ function layoutButtons(){
  HK=touchUI?1.34:1
  buttons=touchUI?[[108,772,84,'L'],[298,772,84,'R'],[203,596,58,'U'],[452,806,56,'B'],
   [VW-128,754,100,'S'],[VW-330,806,70,'J'],[VW-352,640,62,'D'],[VW-214,582,64,'F'],[VW-76,560,54,'Q'],[VW-342,506,52,'E'],[VW-68,436,46,'H'],
-  ...['I','K','P','J2','G','M'].map((k,i)=>[566+i*104,64,44,k])]
- :[...['S','F','Q','E','D','H'].map((k,i)=>[VW-62-(5-i)*92,838,40,k]),...['I','K','P','J2','G','M'].map((k,i)=>[58+i*78,842,32,k])]
+  ...['I','K','P','J2','G','M','GM'].map((k,i)=>[566+i*104,64,44,k])]
+ :[...['S','F','Q','E','D','H'].map((k,i)=>[VW-62-(5-i)*92,838,40,k]),...['I','K','P','J2','G','M','GM'].map((k,i)=>[58+i*78,842,32,k])]
 }
 function resizeStage(){
  let w=innerWidth,h=innerHeight;turned=touchUI&&h>w*1.05;if(turned)[w,h]=[h,w]
@@ -103,7 +103,7 @@ const sessionStart=performance.now();let playHour=1,toast=null
 function checkPlaytime(){let h=(performance.now()-sessionStart)/3.6e6;if(h>=playHour){toast={text:'已經連續玩了 '+playHour+' 小時，起來伸個懶腰、喝口水吧',t:clock};playHour++}}
 
 // ---------- 整個 HUD ----------
-const KEYN={S:'Z',F:'V',Q:'Q',E:'E',D:'X',H:'H',I:'I',K:'K',P:'P',J2:'J',G:'G',M:'M'}
+const KEYN={GM:'F2',S:'Z',F:'V',Q:'Q',E:'E',D:'X',H:'H',I:'I',K:'K',P:'P',J2:'J',G:'G',M:'M'}
 function drawHUD(t){
  checkPlaytime()
  // 角色框
@@ -143,7 +143,7 @@ function drawHUD(t){
  for(let b of buttons)drawButton(b,t)
 }
 function drawButton([a,b,r,k],t){
- ctx.save();ctx.translate(a,b);let on=down(k),util='IKPJ2GM'.includes(k),main=k==='S',f=r/40
+ ctx.save();ctx.translate(a,b);let on=down(k),util=['I','K','P','J2','G','M','GM'].includes(k),main=k==='S',f=r/40
  if(on)ctx.scale(.94,.94)
  ctx.globalAlpha=touchUI&&!util?.86:1
  oval(0,4,r+1,r+1,'#4a2e2844');oval(0,0,r,r,main?'#ff9a5a':on?'#ffd8a8':'#fff7ea',0,UI.edge,touchUI?4:3);oval(0,0,r*.86,r*.86,null,0,main?'#ffd0a8':'#f0d0b0',2);ctx.globalAlpha=1
@@ -160,6 +160,7 @@ function drawButton([a,b,r,k],t){
  else if(k==='P'){star(0,0,r*.76,freePts()?'#ffb92e':'#e0b080');oval(0,0,r*.16,r*.16,'#fff')}
  else if(k==='J2'){oval(0,r*.1,r*.5,r*.42,canAdvance()?'#ff8fa3':'#e8a868',0,OLC,2.2);for(let s of [-1,1]){ctx.beginPath();ctx.moveTo(s*r*.48,0);ctx.lineTo(s*r*.42,-r*.56);ctx.lineTo(s*r*.1,-r*.28);ctx.closePath();fill(canAdvance()?'#ff8fa3':'#e8a868',OLC,2.2);oval(s*r*.19,r*.06,r*.07,r*.1,OLC)}}
  else if(k==='G'){box(-r*.5,-r*.36,r,r*.76,r*.08,'#c4e8a4',OLC,2.4);for(let i of [-1,1]){ctx.beginPath();ctx.moveTo(i*r*.17,-r*.34);ctx.lineTo(i*r*.17,r*.38);fill(null,'#7ab068',2)}ctx.beginPath();ctx.moveTo(-r*.34,r*.18);ctx.quadraticCurveTo(0,-r*.3,r*.26,0);fill(null,'#d8602a',r*.09);oval(r*.28,-r*.06,r*.11,r*.11,'#e8485e')}
+ else if(k==='GM'){box(-r*.62,-r*.36,r*1.24,r*.72,r*.2,'#4a2e28',0);lbl('GM',0,1,r*.56,'#ffd24a','center',900)}
  else if(k==='M'){lbl(muted?'✕':'♪',0,1,r*.9,muted?'#d83a4a':UI.ink,'center',900)}
  else if(k==='U')lbl('▲',0,-2,r*.8,UI.or,'center',900)
  else if(k==='B')lbl('▼',0,3,r*.8,UI.or,'center',900)

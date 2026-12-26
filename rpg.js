@@ -95,7 +95,7 @@ function dropLoot(m){
  let ch=m.boss?.6:m.elite?.1:m.mini?.004:.01,ex=m.boss?.2:m.elite?.025:m.mini?.001:.003
  if(Math.random()<ch)drops.push({x:m.x-30,y:m.y,t:clock,cur:'chaos'})
  if(Math.random()<ex)drops.push({x:m.x+30,y:m.y,t:clock,cur:'exalt'})
- let n=m.boss?(Math.random()<.4?2:1):m.elite?(Math.random()<.35?1:0):Math.random()<(m.mini?.012:.03)?1:0
+ let n=m.boss?(Math.random()<.15?2:1):m.elite?(Math.random()<.1?1:0):Math.random()<(m.mini?.002:.006)?1:0
  for(let i=0;i<n;i++){
   let it=Math.random()<(m.boss?.1:m.elite?.01:.0008)?makeUnique(ilvl+1):makeItem(ilvl+(m.elite?1:0),m.boss?2:m.elite?1:0,m.boss?.15:m.elite?.04:.01)
   drops.push({x:m.x+(n>1?(i?45:-45):0),y:m.y,t:clock,it});sfx('drop',it.r)
@@ -268,7 +268,7 @@ function talkHTML(){
  if(touchUI)for(let [a,b] of [['按 G 可以打開世界地圖','點上方的地圖按鈕可以打開世界地圖'],['按 G 打開世界地圖','點上方的地圖按鈕打開世界地圖'],['Z 是連續揮砍，空中按住 ↓ 再按 Z 可以往下砸。X 翻滾時不會受傷。','大貓掌是連續揮砍，空中按住 ▼ 再按大貓掌可以往下砸。旋轉箭頭是翻滾，翻滾時不會受傷。']])line=line.replace(a,b)
  return '<div class="talkbox"><div class="who">'+pawIc('#fff7ea')+who+'</div><p>'+line+'</p><div class="tf"><small>'+(talk.i+1)+' / '+talk.lines.length+'</small><button id="next" class="cta">'+(talk.i<talk.lines.length-1?'繼續 ▸':'出發 ▸')+'</button></div></div>'
 }
-function panelHTML(){return ({travel:travelHTML,job:jobHTML,tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
+function panelHTML(){return ({gm:gmHTML,travel:travelHTML,job:jobHTML,tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
 function rpgClick(b){
  let d=b.dataset
  if(d.sel!=null){invSel=invSel===d.sel?null:d.sel;note='';sfx('ok');display();return true}
@@ -327,10 +327,11 @@ function hitChests(){
   if(c.wait>clock||(c.x-x)*dir>(isShooter()?520:220)||(c.x-x)*dir<-30||Math.abs(c.y-y)>80)continue
   c.hp--;c.shook=clock+.2;sfx('hit');shake=Math.max(shake,4)
   if(c.hp>0)continue
-  c.wait=clock+60;c.hp=3
-  let it=makeItem((maps[mapId].lv||[1,3])[1],1,.05)
-  drops.push({x:c.x,y:c.y,t:clock,it});loot.push({x:c.x+50,y:c.y,t:clock,coin:40+12*(maps[mapId].lv||[1,3])[1]})
-  sfx('drop',it.r);damage.push({x:c.x,y:c.y-100,n:'寶箱！',t:clock,c:'#ffd84a'})
+  c.wait=clock+120;c.hp=3
+  let it=Math.random()<.3?makeItem((maps[mapId].lv||[1,3])[1],1,.05):null
+  if(it)drops.push({x:c.x,y:c.y,t:clock,it});else drops.push({x:c.x,y:c.y,t:clock,cur:Math.random()<.2?'exalt':'chaos'})
+  loot.push({x:c.x+50,y:c.y,t:clock,coin:40+12*(maps[mapId].lv||[1,3])[1]})
+  sfx('drop',it?it.r:1);damage.push({x:c.x,y:c.y-100,n:'寶箱！',t:clock,c:'#ffd84a'})
  }
 }
 function drawChests(t){

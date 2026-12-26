@@ -232,7 +232,7 @@ function enemy(m){
  if(Math.abs(center-x)>reach*.62||Math.abs(m.y-y)>72)return
  hurt(m.dmg)
 }
-function hurt(n){
+function hurt(n){if(gmGod)return;
  if(dash>0){focus=clock+.9;damage.push({x,y:y-125,n:'閃避',t:clock});return}
  if(inv>0)return
  hp-=n;inv=.65;hits=0;hitEnd=0;shake=Math.max(shake,8);sfx('hurt')
@@ -326,7 +326,7 @@ bar.onclick=manage;menu.onclick=e=>{
  audio()
  if(b.id==='ok'){openPanel('');return}
  if(b.dataset.tab){openPanel(b.dataset.tab);return}
- if(rpgClick(b)||riftClick(b)||jobClick(b)||travelClick(b))return
+ if(gmClick(b)||rpgClick(b)||riftClick(b)||jobClick(b)||travelClick(b))return
  if(b.id==='reset'){if(b.dataset.sure){wiped=true;try{localStorage.removeItem('blue-save')}catch{};location.reload()}else{b.dataset.sure=1;b.textContent='再按一次確認清除'}return}
  if(b.dataset.skill!=null){let i=+b.dataset.skill;if(!skillOK(i))return;active=i;note=''}
  else if(b.dataset.gem!=null){let i=+b.dataset.gem;if(!gemOK(i))return;note='';if(links.includes(i))links=links.filter(n=>n!==i);else if(links.length<gemSlots())links.push(i);else note=JOBS[job].n+'最多裝 '+gemSlots()+' 顆，先卸下一顆'}
@@ -437,6 +437,7 @@ function press(k){
  if(k==='I'){openPanel('bag');return}
  if(k==='K'){openPanel('skills');return}
  if(k==='J2'){openPanel('job');return}
+ if(k==='GM'){openPanel(panel==='gm'?'':'gm');return}
  if(k==='G'){openMap();return}
  if(k==='H'){drink();return}
  if(k==='P'){openPanel('tree');return}
@@ -461,6 +462,7 @@ onkeydown=e=>{audio();if(touchUI)setTouch(false)
  if(e.code==='KeyK'){if(!e.repeat)manage();return}
  if(e.code==='KeyI'){if(!e.repeat)openPanel(panel==='bag'?'':'bag');return}
  if(e.code==='KeyP'){if(!e.repeat)openPanel(panel==='tree'?'':'tree');return}
+ if(e.code==='F2'||e.code==='Backquote'){e.preventDefault();if(!e.repeat)openPanel(panel==='gm'?'':'gm');return}
  if(e.code==='KeyJ'){if(!e.repeat)openPanel(panel==='job'?'':'job');return}
  if(e.code==='KeyG'){if(!e.repeat){if(panel==='travel')openPanel('');else openMap()}return}
  if(modal&&e.code==='Escape'){openPanel('');return}
