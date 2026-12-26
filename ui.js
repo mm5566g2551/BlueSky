@@ -176,4 +176,4 @@ function win(title,sub,body,foot='',tabs=null){
  let tb=tabs?'<nav class="tabs">'+tabs.map(([k,n])=>'<button data-tab="'+k+'" class="'+(panel===k||panel==='travel'&&k==='w'+(wreg||(HUNT2.includes(mapId)||level>=30&&!TOWNS.includes(mapId)&&!R1.includes(mapId)?2:1))?'on':'')+'">'+n+'</button>').join('')+'</nav>':''
  return '<div class="win"><div class="wh"><div class="wt">'+pawIc()+'<h2>'+title+'</h2>'+(sub?'<span>'+sub+'</span>':'')+'</div>'+tb+'<button id="ok" class="x" aria-label="關閉">✕</button></div><div class="wb">'+body+'</div>'+(foot?'<div class="wf">'+foot+'</div>':'')+'</div>'
 }
-const CHAR_TABS=[['bag','裝備'],['skills','技能'],['tree','天賦'],['job','職業']]
+const CHAR_TABS=[['bag','裝備'],['skills','技能'],['tree','天賦'],['job','職業'],['union','聯盟']]

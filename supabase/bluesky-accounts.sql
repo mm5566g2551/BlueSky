@@ -100,3 +100,7 @@ $$;
 revoke all on function public.bs_session(uuid) from public, anon, authenticated;
 revoke all on function public.bs_register(text,text), public.bs_login(text,text), public.bs_load(uuid), public.bs_save(uuid,jsonb,jsonb), public.bs_logout(uuid) from public;
 grant execute on function public.bs_register(text,text), public.bs_login(text,text), public.bs_load(uuid), public.bs_save(uuid,jsonb,jsonb), public.bs_logout(uuid) to anon, authenticated;
+
+-- ===== 第二版：一個帳號多個角色（最多 8 個）＋帳號共用倉庫 =====
+-- 建立語法與函式內容同 Supabase 上的 bs_chars、bs_chars_list、bs_char_new、bs_char_load、
+-- bs_char_save、bs_char_delete、bs_stash_save；舊的 bs_save 會同時寫進第 1 個角色。

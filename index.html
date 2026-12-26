@@ -119,6 +119,13 @@ button.ghost{padding:calc(.5*var(--u)) calc(1.2*var(--u));font-weight:800;font-s
 .jcol{display:flex;flex-direction:column;align-items:stretch}.jarr{align-self:center;font-style:normal;color:#c8a080;font-size:calc(1*var(--u));line-height:1.2}
 .jcard.t3{background:linear-gradient(180deg,#fff7e0,#fffdf8)}.jcard.t4{background:linear-gradient(180deg,#ffeec8,#fff8ec);border-color:#e8b040}
 .jcard .jd{display:block}.touch .jcols{gap:calc(.6*var(--u))}
+
+.ugrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(.7*var(--u));margin:calc(.6*var(--u)) 0}
+.ub{padding:calc(.7*var(--u)) calc(.9*var(--u));background:#fff;border:calc(.18*var(--u)) solid color-mix(in srgb,var(--uc,#e8b040) 45%,#ecd0b0);border-radius:calc(1.2*var(--u))}.ub.big{--uc:#e8b040;background:#fff7e0}
+.ubh{display:flex;justify-content:space-between;align-items:baseline}.ubh b{font-weight:900;font-size:calc(1.2*var(--u));color:var(--uc,#b85a22)}.ubh span{font-weight:900;color:#4a2e28}
+.ubar{height:calc(.6*var(--u));margin:calc(.4*var(--u)) 0;background:#ecd2b8;border-radius:calc(9*var(--u));overflow:hidden}.ubar i{display:block;height:100%;background:var(--uc,#e8b040)}
+.ubeff{font-size:calc(1.02*var(--u));color:#6a4a3e}.ubeff b{color:#2f8a3a}.ub small{display:block;margin-top:calc(.25*var(--u));font-size:calc(.92*var(--u));color:#94705f}
+.touch .ugrid{gap:calc(.5*var(--u))}
 </style></head><body>
 <main><img src="assets/valley.png" alt=""><canvas id=land width=1600 height=900></canvas><canvas id=actors></canvas><canvas id=ui width=1600 height=900></canvas>
 <button id="bar" aria-label="技能連結"></button><div id="menu" hidden></div></main>

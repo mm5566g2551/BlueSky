@@ -328,6 +328,7 @@ bar.onclick=manage;menu.onclick=e=>{
  if(b.id==='ok'){openPanel('');return}
  if(b.dataset.tab&&b.dataset.tab[0]!=='w'){openPanel(b.dataset.tab);return}
  if(b.dataset.logout!=null){b.textContent='登出中…';logout();return}
+ if(b.dataset.switch!=null){b.textContent='儲存中…';switchChar();return}
  if(gmClick(b)||rpgClick(b)||riftClick(b)||jobClick(b)||travelClick(b))return
  if(b.id==='reset'){if(b.dataset.sure){wiped=true;try{localStorage.removeItem('blue-save')}catch{};(typeof cloudWipe==='function'?cloudWipe():Promise.resolve()).finally(()=>location.reload())}else{b.dataset.sure=1;b.textContent='再按一次確認清除'}return}
  if(b.dataset.skill!=null){let i=+b.dataset.skill;if(!skillOK(i))return;active=i;note=''}

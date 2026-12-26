@@ -1,0 +1,28 @@
+// 職業聯盟：帳號裡「其他角色」練到 Lv.30／70／120，給目前角色永久加成（像楓之谷聯盟）。
+// 共用倉庫：帳號內所有角色共用，只有在城鎮裡才能存取。
+const UNI={warrior:{n:'劍士系',c:'#e8584a',e:[['生命','hp',60,''],['近戰傷害','atk',3,'%']]},
+ mage:{n:'法師系',c:'#4a6ad8',e:[['技能傷害','spell',4,'%']]},
+ archer:{n:'弓箭手系',c:'#3fa85a',e:[['暴擊率','crit',1.5,'%']]},
+ thief:{n:'盜賊系',c:'#8a5ae0',e:[['移動速度','spd',2,'%'],['吸血','leech',.3,'%']]}}
+const T4=Object.keys(JOBS).filter(k=>JOBS[k].tier===4)
+function charsNow(){let me=BS.chars.find(c=>c.id===BS.char);return BS.chars.map(c=>c.id===BS.char?{...c,level,job}:c).concat(me||!BS.char?[]:[{id:'me',level,job}])}
+function unionPts(){let p={warrior:0,mage:0,archer:0,thief:0}
+ for(let c of BS.chars){if(c.id===BS.char)continue;let b=jobPath(JOBS[c.job]?c.job:'novice')[1];if(!b)continue;p[b]=Math.min(6,p[b]+(c.level>=30)+(c.level>=70)+(c.level>=120))}
+ return p}
+const allT4=()=>T4.every(j=>charsNow().some(c=>c.job===j&&c.level>=120))
+let uniCache=null,uniAt=-1
+function unionStat(k){if(clock!==uniAt){uniAt=clock;uniCache=null}
+ if(!uniCache){uniCache={};let p=unionPts();for(let b in UNI)for(let [,kk,v] of UNI[b].e)uniCache[kk]=(uniCache[kk]||0)+v*p[b];if(allT4()){uniCache.atk=(uniCache.atk||0)+20;uniCache.spell=(uniCache.spell||0)+20}}
+ return uniCache[k]||0}
+function unionHTML(){
+ let p=unionPts(),rows=Object.entries(UNI).map(([b,U])=>{let n=p[b],cs=BS.chars.filter(c=>c.id!==BS.char&&jobPath(JOBS[c.job]?c.job:'novice')[1]===b)
+  return '<div class=ub style="--uc:'+U.c+'"><div class=ubh><b>'+U.n+'</b><span>'+n+' / 6 點</span></div><div class=ubar><i style="width:'+n/6*100+'%"></i></div><div class=ubeff>'+U.e.map(([t,,v,u])=>t+' <b>+'+Math.round(v*n*10)/10+u+'</b>').join('　')+'</div><small>'+(cs.length?cs.map(c=>JOBS[c.job].n+' Lv.'+c.level).join('、'):'還沒有這一系的其他角色')+'</small></div>'}).join('')
+ let done=T4.filter(j=>charsNow().some(c=>c.job===j&&c.level>=120)).length
+ let body=(BS.offline?'<p class=note>離線時看不到其他角色，聯盟加成要登入才有。</p>':'')+'<p class=note>帳號裡的「其他角色」每練到 Lv.30、70、120 各給 1 點，同一系最多 6 點。點數會加在目前這個角色身上，練分身就是在幫主角變強。</p><div class=ugrid>'+rows+'</div>'
+  +'<div class="ub big"><div class=ubh><b>大師獎勵：八條四轉全部練到 Lv.120</b><span>'+done+' / 8</span></div><div class=ubar><i style="width:'+done/8*100+'%"></i></div><div class=ubeff>全部角色 近戰傷害與技能傷害 <b>+20%</b></div></div>'
+ return win('角色','聯盟　帳號角色 <b>'+BS.chars.length+'</b> / 8',body,'<span class="keys">換角色：在「裝備」分頁底下按「換角色」</span>',CHAR_TABS)}
+// ---------- 倉庫 ----------
+const STASH_MAX=48
+const inTown=()=>!!maps[mapId].town
+function stashPut(i){if(!inTown()){note='回到城鎮才能用倉庫';return}if(BS.stash.length>=STASH_MAX){note='倉庫滿了';return}let it=bag.splice(i,1)[0];if(!it)return;BS.stash.push(it);invSel='s_'+(BS.stash.length-1);note='已存入倉庫';sfx('ok');save();stashSave()}
+function stashTake(i){if(!inTown()){note='回到城鎮才能用倉庫';return}if(bag.length>=BAG_MAX){note='背包滿了';return}let it=BS.stash.splice(i,1)[0];if(!it)return;it.name=nameOf(it);bag.push(it);invSel='b'+(bag.length-1);note='已拿到背包';sfx('ok');save();stashSave()}

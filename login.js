@@ -1,8 +1,8 @@
 // 登入畫面：帳號＋密碼（不用 email），雲端存檔放在 Supabase 的 bs_ 函式裡。
 // 登入成功才依序載入遊戲程式；沒網路時可以先離線玩，進度只存在這台裝置。
-const BS={user:null,ukey:null,token:null,gm:false,offline:false}
+const BS={user:null,ukey:null,token:null,gm:false,offline:false,char:null,chars:[],stash:[]}
 const SB_URL='https://loppsqagbgtclziidpnw.supabase.co',SB_KEY='sb_publishable_7WDQ1q0u53a3yMnF0wcxNw_gDmdr2_i'
-const GAME_JS=['vendor/three.min.js','ui.js','world.js','rpg.js','jobs.js','rift.js','fx.js','hero.js','catkit.js','hero3d.js','move.js','towns.js','world2.js','skills2.js','gm.js','game.js']
+const GAME_JS=['vendor/three.min.js','ui.js','world.js','rpg.js','jobs.js','union.js','rift.js','fx.js','hero.js','catkit.js','hero3d.js','move.js','towns.js','world2.js','skills2.js','gm.js','game.js']
 async function rpc(fn,args,keep){
  let r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',keepalive:!!keep,headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)})
  if(!r.ok)throw new Error('伺服器回應 '+r.status)
@@ -12,15 +12,19 @@ const LS={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,
 // ---------- 雲端存檔 ----------
 let cloudDirty=false,cloudT=0,cloudBusy=false
 function cloudSave(){if(BS.offline||!BS.token)return;LS.set('blue-saved-at',Date.now());cloudDirty=true;if(!cloudT)cloudT=setTimeout(cloudFlush,12000)}
+let stashDirty=false
+function stashSave(){LS.set('blue-stash',JSON.stringify(BS.stash));if(BS.offline||!BS.token)return;stashDirty=true;cloudDirty=true;clearTimeout(cloudT);cloudT=setTimeout(cloudFlush,3000)}
 async function cloudFlush(keep){
- clearTimeout(cloudT);cloudT=0;if(!cloudDirty||!BS.token||cloudBusy&&!keep)return
+ clearTimeout(cloudT);cloudT=0;if(!cloudDirty||!BS.token||!BS.char||cloudBusy&&!keep)return
  cloudDirty=false;cloudBusy=true
- try{let d=JSON.parse(LS.get('blue-save')||'null'),l=JSON.parse(LS.get('blue-links')||'null'),r=await rpc('bs_save',{p_token:BS.token,p_data:d,p_links:l},keep);if(r&&r.error)cloudDirty=true}
+ try{let d=JSON.parse(LS.get('blue-save')||'null'),l=JSON.parse(LS.get('blue-links')||'null'),r=await rpc('bs_char_save',{p_token:BS.token,p_id:BS.char,p_data:d,p_links:l},keep);if(r&&r.error)cloudDirty=true
+  if(stashDirty){stashDirty=false;let q=await rpc('bs_stash_save',{p_token:BS.token,p_stash:BS.stash},keep);if(q&&q.error)stashDirty=cloudDirty=true}}
  catch{cloudDirty=true}
  cloudBusy=false;if(cloudDirty&&!cloudT)cloudT=setTimeout(cloudFlush,20000)}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')cloudFlush(true)})
 addEventListener('pagehide',()=>cloudFlush(true))
-async function cloudWipe(){if(BS.offline||!BS.token)return;try{await rpc('bs_save',{p_token:BS.token,p_data:null,p_links:null})}catch{}}
+async function cloudWipe(){if(BS.offline||!BS.token||!BS.char)return;try{await rpc('bs_char_save',{p_token:BS.token,p_id:BS.char,p_data:null,p_links:null})}catch{}}
+async function switchChar(){await cloudFlush();LS.set('blue-select','1');location.reload()}
 async function logout(){await cloudFlush();try{if(BS.token)await rpc('bs_logout',{p_token:BS.token})}catch{};LS.del('blue-session');location.reload()}
 
 // ---------- 畫面 ----------
@@ -52,11 +56,27 @@ const LCSS=`
 .lgo svg{width:22px;height:22px}
 .lsub{display:flex;justify-content:center;gap:16px;margin-top:12px}.lsub button{font:800 14px inherit;font-family:inherit;color:#8a6656;background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .lwho{text-align:center;margin-bottom:12px}.lwho small{display:block;color:#94705f;font-weight:700}.lwho b{font-size:26px;font-weight:900}
+.lwrap.sel{width:min(100%,760px)}.lwrap.sel .lhero{display:none}.lwrap.sel .lcard{max-width:760px}
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.sn{font-size:24px;font-weight:900}.sh small{display:block;color:#94705f;font-weight:700}
+.lout{padding:6px 16px;font:800 14px inherit;font-family:inherit;color:#8a6656;background:#fff;border:3px solid #e4c8a8;border-radius:99px;cursor:pointer}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cc{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 10px;font-family:inherit;color:#4a2e28;background:radial-gradient(circle at 50% 35%,#fff 0 40%,#ffecd4 80%);border:3px solid #e4c8a8;border-radius:18px;cursor:pointer}
+.cc img{height:110px;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 4px 0 #0000001a)}.cc b{font-size:17px;font-weight:900}.cc span{font-size:13.5px;font-weight:800;color:#8a6656}
+.cc i{position:absolute;top:6px;right:6px;padding:1px 7px;font-style:normal;font-weight:900;font-size:11px;color:#fff;background:#c8743a;border-radius:99px}
+.cc.on{border-color:#f08a3a;background:radial-gradient(circle at 50% 35%,#fff 0 40%,#ffd8b0 85%);box-shadow:0 0 0 4px #ffd8b0}
+.cc.add{justify-content:center;border-style:dashed;background:#fff7ea;min-height:170px}.cc.add b{font-size:44px;color:#c8a080}
+.uni{margin:12px 4px 0;font-size:13.5px;font-weight:800;color:#2f8a3a;text-align:center}
+.sacts{display:flex;gap:10px;align-items:center}.sacts .lgo{flex:1}.ldel{padding:12px 16px;font:800 14px inherit;font-family:inherit;color:#d03a4a;background:#fff;border:3px solid #f0c0c0;border-radius:99px;cursor:pointer}
+@media (max-width:620px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (orientation:landscape) and (max-height:560px){.lwrap.sel{margin-top:0}.lwrap.sel .lcard{padding:12px 14px}.cgrid{gap:6px}.cc img{height:62px}.cc.add{min-height:104px}.cc b{font-size:15px}.sh{margin-bottom:6px}.uni{margin-top:6px}}
 .lnote{margin-top:10px;font-size:12.5px;line-height:1.5;color:#94705f;text-align:center}
 @media (orientation:landscape) and (max-height:560px){
  .lwrap{flex-direction:row;align-items:center;width:min(100%,900px);gap:18px;margin-top:22px}.lhero{width:48%;margin:0}.lcard{padding:16px 18px 12px}.llogo{margin:-6px 0 8px}.llogo b{font-size:30px}.ltabs{margin-bottom:8px}.lf{margin-bottom:6px}.lf input{padding:9px 14px}.lgo{padding:10px 0}.lnote{display:none}}`
 const paw='<svg viewBox="-50 -50 100 100"><g fill="#fff"><ellipse cx="-30" cy="-12" rx="11" ry="15" transform="rotate(-20 -30 -12)"/><ellipse cx="-11" cy="-32" rx="11" ry="15" transform="rotate(-6 -11 -32)"/><ellipse cx="11" cy="-32" rx="11" ry="15" transform="rotate(6 11 -32)"/><ellipse cx="30" cy="-12" rx="11" ry="15" transform="rotate(20 30 -12)"/><path d="M0 -6C18 -6 30 12 24 26C18 36 8 28 0 28C-8 28-18 36-24 26C-30 12-18-6 0-6Z"/></g></svg>'
 let lmode='login'
+const JOBN={novice:['初心者',0,'human'],warrior:['劍士',1,'warrior'],mage:['法師',1,'mage'],archer:['弓箭手',1,'archer'],thief:['盜賊',1,'thief'],berserker:['狂戰士',2,'warrior'],paladin:['聖騎士',2,'warrior'],pyro:['火毒法師',2,'mage'],cryo:['冰雷法師',2,'mage'],hunter:['獵人',2,'archer'],ranger:['遊俠',2,'archer'],assassin:['刺客',2,'thief'],shadow:['暗影舞者',2,'thief'],lionheart:['獅心貓將',3,'warrior'],guardian:['守護聖貓',3,'warrior'],lava:['熔岩貓術士',3,'mage'],aurora:['極光貓賢者',3,'mage'],forest:['森羅貓獵手',3,'archer'],gale:['疾風貓遊俠',3,'archer'],moonfang:['月影貓刺客',3,'thief'],phantom:['幻影貓舞者',3,'thief'],beastking:['萬獸貓王',4,'warrior'],skyknight:['天堂貓騎士',4,'warrior'],inferno:['炎獄魔導貓',4,'mage'],astral:['星界大魔導貓',4,'mage'],starshot:['神射貓王',4,'archer'],skyrider:['天穹風行貓',4,'archer'],nightking:['冥夜貓皇',4,'thief'],voidcat:['虛空魅影貓',4,'thief']}
+const jn=j=>JOBN[j]||JOBN.novice
+let selId=null,delSure=false
 function loginUI(){
  let st=document.createElement('style');st.textContent=LCSS;document.head.appendChild(st)
  let d=document.createElement('div');d.id='login'
@@ -64,6 +84,36 @@ function loginUI(){
   +'<div class=lwrap><img class=lhero src="assets/cats.png" alt="人類初心者與四隻職業貓"><div class=lcard id=lcard></div></div>'
  document.body.appendChild(d);draw()
 }
+function drawSelect(msg=''){
+ let w=document.querySelector('.lwrap');w.classList.add('sel');let c=document.getElementById('lcard'),L=BS.chars
+ if(!selId&&L.length)selId=(L.slice().sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at))[0]).id
+ let cards=L.map(ch=>{let [n,t,k]=jn(ch.job),img=k==='human'?(ch.pick?'girl':'boy'):k
+  return '<button class="cc'+(ch.id===selId?' on':'')+'" data-cid="'+ch.id+'"><img src="assets/c-'+img+'.png" alt=""><b>Lv.'+ch.level+'</b><span>'+n+'</span>'+(t?'<i>'+['','一','二','三','四'][t]+'轉</i>':'')+'</button>'}).join('')
+  +(L.length<8?'<button class="cc add" data-new><b>＋</b><span>建立新角色</span></button>':'')
+ let u=unionPreview()
+ c.innerHTML='<div class=sh><div><b class=sn>'+esc0(BS.user)+'</b><small>選擇角色　'+L.length+' / 8</small></div><button class=lout id=lout>登出</button></div><div class=cgrid>'+cards+'</div>'
+  +(u?'<p class=uni>聯盟加成：'+u+'</p>':'<p class=uni>每個角色練到 Lv.30、70、120，都會給其他角色永久加成。</p>')
+  +'<p class=lmsg id=lmsg>'+msg+'</p><div class=sacts>'+(selId?'<button class=ldel id=ldel>'+(delSure?'再按一次確定刪除':'刪除角色')+'</button>':'')+'<button class=lgo id=lgo '+(selId?'':'disabled')+'>'+paw+'開始冒險</button></div>'
+ c.querySelectorAll('[data-cid]').forEach(b=>b.onclick=()=>{selId=b.dataset.cid;delSure=false;drawSelect()})
+ let nb=c.querySelector('[data-new]');if(nb)nb.onclick=()=>newChar()
+ c.querySelector('#lout').onclick=()=>{LS.del('blue-session');location.reload()}
+ let db=c.querySelector('#ldel');if(db)db.onclick=()=>delChar()
+ c.querySelector('#lgo').onclick=()=>playChar(selId)
+}
+function unionPreview(){let p={},out=[];for(let ch of BS.chars){let k=jn(ch.job)[2],v=(ch.level>=30)+(ch.level>=70)+(ch.level>=120);if(k!=='human'&&v)p[k]=Math.min(6,(p[k]||0)+v)}
+ const N={warrior:'劍士系',mage:'法師系',archer:'弓箭手系',thief:'盜賊系'};for(let k in p)out.push(N[k]+' '+p[k]+' 點');return out.join('、')}
+async function newChar(){busy(true,'建立中…');try{let r=await rpc('bs_char_new',{p_token:BS.token,p_data:null});if(r.error){drawSelect(r.error);return}
+ await refreshChars();selId=r.id;await playChar(r.id)}catch{drawSelect('連不上伺服器')}}
+async function delChar(){if(!delSure){delSure=true;drawSelect('刪除後這個角色的等級和裝備都會消失，沒辦法復原。');return}
+ delSure=false;try{let r=await rpc('bs_char_delete',{p_token:BS.token,p_id:selId});selId=null;await refreshChars();drawSelect(r.error||'角色已刪除')}catch{drawSelect('連不上伺服器')}}
+async function refreshChars(){let r=await rpc('bs_chars_list',{p_token:BS.token});if(r.error)throw new Error(r.error);BS.user=r.username;BS.ukey=r.username.toLowerCase();BS.gm=!!r.gm;BS.chars=r.chars||[];BS.stash=Array.isArray(r.stash)?r.stash:[];return r}
+async function playChar(id){busy(true,'讀取中…')
+ try{let r=await rpc('bs_char_load',{p_token:BS.token,p_id:id});if(r.error){drawSelect(r.error);return}
+  BS.char=id;let key=BS.ukey+':'+id,owner=LS.get('blue-owner'),local=LS.get('blue-save'),localAt=+LS.get('blue-saved-at')||0,cloudAt=r.updated_at?Date.parse(r.updated_at):0
+  let keepLocal=local&&owner===key&&localAt>cloudAt+5000
+  if(!keepLocal){if(r.data){LS.set('blue-save',JSON.stringify(r.data));if(r.links)LS.set('blue-links',JSON.stringify(r.links));else LS.del('blue-links')}else{LS.del('blue-save');LS.del('blue-links')}}
+  LS.set('blue-owner',key);LS.set('blue-stash',JSON.stringify(BS.stash));if(keepLocal){cloudDirty=true;cloudFlush()}
+  start()}catch{lmode='offline';document.querySelector('.lwrap').classList.remove('sel');draw('連不上伺服器，請檢查網路')}}
 function draw(msg='',ok=false){
  let c=document.getElementById('lcard'),sess=JSON.parse(LS.get('blue-session')||'null')
  let logo='<div class=llogo><b>BlueSky</b><span>貓咪大冒險</span></div>'
@@ -96,23 +146,22 @@ async function submit(reg){
   await enter(r.token,r.username)}
  catch(e){lmode='offline';draw('連不上伺服器，請檢查網路')}
 }
-async function resume(s){busy(true,'讀取中…');try{await enter(s.token,s.user)}catch(e){lmode='offline';draw('連不上伺服器，請檢查網路')}}
+async function resume(s){busy(true,'讀取中…');BS.user=s.user;try{await enter(s.token,s.user)}catch(e){lmode='offline';draw('連不上伺服器，請檢查網路')}}
 async function enter(token,user){
- let r=await rpc('bs_load',{p_token:token})
- if(r.error){LS.del('blue-session');lmode='login';draw(r.error);return}
- BS.token=token;BS.user=r.username;BS.ukey=r.username.toLowerCase();BS.gm=!!r.gm
- LS.set('blue-session',JSON.stringify({token,user:r.username}))
- let owner=LS.get('blue-owner'),local=LS.get('blue-save'),localAt=+LS.get('blue-saved-at')||0,cloudAt=r.updated_at?Date.parse(r.updated_at):0
- let keepLocal=local&&(owner===BS.ukey&&localAt>cloudAt+5000||!owner&&!r.data)
- if(!keepLocal){if(r.data){LS.set('blue-save',JSON.stringify(r.data));if(r.links)LS.set('blue-links',JSON.stringify(r.links));else LS.del('blue-links')}else{LS.del('blue-save');LS.del('blue-links')}}
- LS.set('blue-owner',BS.ukey)
- if(keepLocal){cloudDirty=true;cloudFlush()}
- start()
+ BS.token=token;let r
+ try{r=await refreshChars()}catch(e){if(/過期/.test(e.message)){LS.del('blue-session');lmode='login';draw(e.message);return}throw e}
+ LS.set('blue-session',JSON.stringify({token,user:BS.user}))
+ // 登入前在這台裝置玩的進度：帳號還沒有角色時，自動變成第一個角色
+ let local=LS.get('blue-save'),owner=LS.get('blue-owner')
+ if(!BS.chars.length&&local&&!owner){let n=await rpc('bs_char_new',{p_token:token,p_data:JSON.parse(local)});if(!n.error){await refreshChars();selId=n.id}}
+ LS.del('blue-select');drawSelect()
 }
 function start(){
+ if(BS.offline)try{BS.stash=JSON.parse(LS.get('blue-stash')||'[]')}catch{BS.stash=[]}
  let d=document.getElementById('login');if(d)d.remove()
  let i=0;const next=()=>{if(i>=GAME_JS.length)return;let s=document.createElement('script');s.src=GAME_JS[i++];s.onload=next;document.body.appendChild(s)};next()
 }
 // 有登入過就直接顯示「歡迎回來」
 lmode=LS.get('blue-session')?'resume':'login'
-if(document.readyState==='loading')addEventListener('DOMContentLoaded',loginUI);else loginUI()
+function boot(){loginUI();let s=JSON.parse(LS.get('blue-session')||'null');if(s)resume(s)}
+if(document.readyState==='loading')addEventListener('DOMContentLoaded',boot);else boot()
