@@ -326,8 +326,9 @@ bar.onclick=manage;menu.onclick=e=>{
  audio()
  if(b.id==='ok'){openPanel('');return}
  if(b.dataset.tab){openPanel(b.dataset.tab);return}
+ if(b.dataset.logout!=null){b.textContent='登出中…';logout();return}
  if(gmClick(b)||rpgClick(b)||riftClick(b)||jobClick(b)||travelClick(b))return
- if(b.id==='reset'){if(b.dataset.sure){wiped=true;try{localStorage.removeItem('blue-save')}catch{};location.reload()}else{b.dataset.sure=1;b.textContent='再按一次確認清除'}return}
+ if(b.id==='reset'){if(b.dataset.sure){wiped=true;try{localStorage.removeItem('blue-save')}catch{};(typeof cloudWipe==='function'?cloudWipe():Promise.resolve()).finally(()=>location.reload())}else{b.dataset.sure=1;b.textContent='再按一次確認清除'}return}
  if(b.dataset.skill!=null){let i=+b.dataset.skill;if(!skillOK(i))return;active=i;note=''}
  else if(b.dataset.gem!=null){let i=+b.dataset.gem;if(!gemOK(i))return;note='';if(links.includes(i))links=links.filter(n=>n!==i);else if(links.length<gemSlots())links.push(i);else note=JOBS[job].n+'最多裝 '+gemSlots()+' 顆，先卸下一顆'}
  else return
@@ -437,7 +438,7 @@ function press(k){
  if(k==='I'){openPanel('bag');return}
  if(k==='K'){openPanel('skills');return}
  if(k==='J2'){openPanel('job');return}
- if(k==='GM'){openPanel(panel==='gm'?'':'gm');return}
+ if(k==='GM'&&BS.gm){openPanel(panel==='gm'?'':'gm');return}
  if(k==='G'){openMap();return}
  if(k==='H'){drink();return}
  if(k==='P'){openPanel('tree');return}
@@ -462,7 +463,7 @@ onkeydown=e=>{audio();if(touchUI)setTouch(false)
  if(e.code==='KeyK'){if(!e.repeat)manage();return}
  if(e.code==='KeyI'){if(!e.repeat)openPanel(panel==='bag'?'':'bag');return}
  if(e.code==='KeyP'){if(!e.repeat)openPanel(panel==='tree'?'':'tree');return}
- if(e.code==='F2'||e.code==='Backquote'){e.preventDefault();if(!e.repeat)openPanel(panel==='gm'?'':'gm');return}
+ if((e.code==='F2'||e.code==='Backquote')&&BS.gm){e.preventDefault();if(!e.repeat)openPanel(panel==='gm'?'':'gm');return}
  if(e.code==='KeyJ'){if(!e.repeat)openPanel(panel==='job'?'':'job');return}
  if(e.code==='KeyG'){if(!e.repeat){if(panel==='travel')openPanel('');else openMap()}return}
  if(modal&&e.code==='Escape'){openPanel('');return}
@@ -579,7 +580,7 @@ function drawPortals(t){
   for(let i=0;i<5;i++)star(P.x+sin(t*2+i*1.3)*34,Y-20-((t*50+i*28)%130),6,'#fff')
   if(Math.abs(P.x-x)<140)txt((touchUI?'▲ ':'↑  ')+P.label,P.x+(P.x<400?90:-90),Y-170,22,cream)}
 }
-function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,level,xp,coins,map:mapId===2?riftPrev.map:mapId,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,muted,orbs,tree,gemLv,gemXp}))}catch{}}
+function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,level,xp,coins,map:mapId===2?riftPrev.map:mapId,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,muted,orbs,tree,gemLv,gemXp}))}catch{};if(typeof cloudSave==='function')cloudSave()}
 function applyFilter(){let f=maps[mapId].filter,img=document.querySelector('img');img.style.filter=portrait?'blur(9px) brightness(.89)':maps[mapId].bg||f;land.style.filter=f;if(!portrait)img.style.visibility=maps[mapId].town||maps[mapId].art?'hidden':'visible';far.style.visibility=mid.style.visibility=portrait?'hidden':'visible'}
 function loadMap(id,ax){
  for(let m of mobs)scene.remove(m.m);mobs.length=0

@@ -17,6 +17,7 @@ function gmGear(){
  renameAll();hp=maxHP();note='換上一整套 Lv.'+level+' 的'+SETS[setAt(level)].n+'套裝';save()
 }
 function gmHTML(){
+ if(!BS.gm)return ''
  gmLv=level
  const tiers=[['初心者',['novice']],['一轉',['warrior','mage','archer','thief']],['二轉',Object.keys(JOBS).filter(k=>JOBS[k].tier===2)]]
  let jobs=tiers.map(([n,ks])=>'<div class=gmrow><span class=gml>'+n+'</span><div class=gmjobs>'+ks.map(k=>'<button class="gmj'+(k===job?' on':'')+'" data-gmjob="'+k+'"><b>'+JOBS[k].n+'</b><small>'+KIND_N[kindOf(k)]+'</small></button>').join('')+'</div></div>').join('')
@@ -27,6 +28,7 @@ function gmHTML(){
 }
 function gmClick(b){
  let d=b.dataset
+ if(!BS.gm)return false
  if(d.gmlv){gmSetLevel(level+(+d.gmlv))}
  else if(d.gmset){gmSetLevel(+d.gmset)}
  else if(d.gmjob){gmSetJob(d.gmjob)}
