@@ -62,7 +62,7 @@ addWorld(maps);addWorld2(maps);addThemes2();addArt2()
 let width=0,ladders=[],stages=[],mapId=0,rocks=[]
 const mobs=[]
 function mob(type,x,y,r,boss=false,mini=false){
- let m=R3?mob3D(type,boss):{visible:true},k=kinds[type],M=maps[mapId],V=M.lv||[6,6],lv=boss?V[1]+1:Math.round(V[0]+(V[1]-V[0])*Math.min(1,x/(width-500))),s=mobStat(type,lv,boss,mini)
+ let m=R3?mob3D(type,boss):{visible:true},k=kinds[type],M=maps[mapId],V=M.lv||[6,6],lv=(boss?V[1]+1:Math.round(V[0]+(V[1]-V[0])*Math.min(1,x/(width-500))))+(M.lv?D().lv:0),s=mobStat(type,lv,boss,mini)
  let st=stages.find(([l,h,a])=>a===y&&x>=l&&x<=h)||[0,width]
  let o={m,x,y,hy:k.fly&&!boss?y-26:y,r0:r*MS,r:r*MS,type,boss,lv,home:x,wait:0,ice:0,dot:null,mid:k.mid,top:k.top,reach:k.reach*(boss?1.8:1),ranged:type==='golem'||boss&&!!M.ranged,fly:!!k.fly,speed:k.sp*(boss?.8:1),lo:st[0]+30,hi:st[1]-30,mini,...s}
  o.name=boss?(M.boss?M.boss[1]:k.n):''
@@ -234,6 +234,8 @@ function enemy(m){
  hurt(m.dmg)
 }
 function hurt(n){if(gmGod)return;
+ if(uHas('golemHeart'))n=Math.round(n*.8);if(uHas('nightmareCrown'))n=Math.round(n*1.15)
+ if(uHas('pearGuard')&&dash<=0&&inv<=0&&hp-n<maxHP()*.3&&clock>shieldCd){shieldCd=clock+30;inv=3;damage.push({x,y:y-150,n:'守衛護盾！',t:clock,c:'#ffe27a'});return}
  if(dash>0){focus=clock+.9;damage.push({x,y:y-125,n:'閃避',t:clock});return}
  if(inv>0)return
  hp-=n;inv=.65;hits=0;hitEnd=0;shake=Math.max(shake,8);sfx('hurt')
@@ -343,7 +345,7 @@ function nearest(a,b,seen,range,front=0){
  let d=Math.hypot(m.x-a,m.y-m.mid*m.r-b);if(d<range){best=m;range=d}}
  return best
 }
-function fire(){fire0();if(links.includes(10))echoQ.push(clock+.35)}
+function fire(){fire0();if(links.includes(10))echoQ.push(clock+.35);else if(uHas('catnipCrown')&&Math.random()<.2)echoQ.push(clock+.3)}
 function fire0(){
  let q=stats();casts++
  if(active>=14){cast2(active,q);return}
@@ -370,8 +372,12 @@ function hit(m,s,scale){
  m.ice=0
  rings.push({x:m.x,y:m.y-56,t:clock,r:97,c:'#ffd772'})
  }
- if(!crit&&s.k!==-2&&(s.g.includes(9)&&Math.random()<.25||Math.random()*100<stat('crit'))){scale*=tstat('keyDex')?2.4:2;rings.push({x:m.x,y:m.y-m.mid*m.r,t:clock,r:80,c:'#fff27a'})}
+ if(!crit&&s.k!==-2&&(s.g.includes(9)&&Math.random()<.25||Math.random()*100<stat('crit'))){scale*=tstat('keyDex')?2.4:2;if(uHas('thunderRing')&&!s.nc)chainFrom(m.x,m.y-m.mid*m.r,3,s.p*.5,'#ffe04a');rings.push({x:m.x,y:m.y-m.mid*m.r,t:clock,r:80,c:'#fff27a'})}
  if(tstat('keyDex')&&clock<dashBuff)scale*=1.3
+ if(m.boss&&uHas('crabClaw'))scale*=1.4
+ if(uHas('snowPaw'))scale*=1+stat('spd')/100
+ if(uHas('nightmareCrown'))scale*=1.3
+ if(clock<potBuff)scale*=1.3
  if(uHas('streakDmg')&&s.k!==-2&&streakT>clock)scale*=1+Math.min(.5,Math.floor(streak/10)*.05)
  hits=clock<hitEnd?hits+1:1;hitEnd=clock+1.38
  let n=Math.round(s.p*scale),actual=Math.min(n,m.h)
@@ -391,10 +397,10 @@ function hit(m,s,scale){
  if(s.k===6)m.dot={dps:n*.7,until:clock+4,next:clock+.5,c:'#b7ff6a'}
  else if(s.g.includes(8))m.dot={dps:n*.4,until:clock+3,next:clock+.5,c:'#ffa04d'}
  if(m.h>0)return
- m.wind=0;m.ice=0;m.dot=null;if(back===m)back=null;m.wait=clock+(m.boss?14:3);loot.push({x:m.x,y:m.y,t:clock,boss:m.boss,coin:Math.round(m.coin*(1+stat('gold')/100))});dropLoot(m)
+ m.wind=0;m.ice=0;m.dot=null;if(back===m)back=null;m.wait=clock+(m.boss?14:3);loot.push({x:m.x,y:m.y,t:clock,boss:m.boss,coin:Math.round(m.coin*(m.rift?1:D().coin)*(uHas('ratLamp')?2:1)*(1+stat('gold')/100))});dropLoot(m);if(uHas('ratLamp')&&Math.random()<.05){potions++;damage.push({x:m.x,y:m.y-150,n:'貓罐頭 +1',t:clock,c:'#ff9ab0'})}
  if(m.boss&&!m.rift)bossKill()
  if(m.rift)onRiftKill(m)
- m.xp=m.rift?m.xp:Math.max(1,Math.round(m.xp*xpK()));onKill(m);gemGain(m.xp);if(tstat('keyStr'))hp=Math.min(maxHP(),hp+maxHP()*.03)
+ m.xp=m.rift?m.xp:Math.max(1,Math.round(m.xp*xpK()*D().xp));onKill(m);gemGain(m.xp);if(tstat('keyStr'))hp=Math.min(maxHP(),hp+maxHP()*.03)
  xp+=m.xp;if(level>=120)xp=0;while(level<120&&xp>=needXp()){xp-=needXp();level++;hp=maxHP();display();sfx('level');flash('#fff3b0',.3);burst(x,y-60,40,'#ffe27a',420,.9,6,200);damage.push({x,y:y-150,n:'升級！天賦點 +1（P）',t:clock,c:'#ffe27a'});if(canAdvance())damage.push({x,y:y-195,n:'可以轉職了！按 J',t:clock,c:'#7fd4ff'})}
  save()
 }
@@ -601,7 +607,7 @@ function drawPortals(t){
   for(let i=0;i<5;i++)star(P.x+sin(t*2+i*1.3)*34,Y-20-((t*50+i*28)%130),6,'#fff')
   if(Math.abs(P.x-x)<140)txt((touchUI?'▲ ':'↑  ')+P.label,P.x+(P.x<400?90:-90),Y-170,22,cream)}
 }
-function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,level,xp,coins,map:mapId===2?riftPrev.map:mapId,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,muted,orbs,tree,gemLv,gemXp}))}catch{};if(typeof cloudSave==='function')cloudSave()}
+function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,level,xp,coins,map:mapId===2?riftPrev.map:mapId,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,muted,orbs,tree,gemLv,gemXp}))}catch{};if(typeof cloudSave==='function')cloudSave()}
 function applyFilter(){let f=maps[mapId].filter,img=document.querySelector('img');img.style.filter=portrait?'blur(9px) brightness(.89)':maps[mapId].bg||f;land.style.filter=f;if(!portrait)img.style.visibility=maps[mapId].town||maps[mapId].art?'hidden':'visible';far.style.visibility=mid.style.visibility=portrait?'hidden':'visible'}
 function loadMap(id,ax){
  for(let m of mobs)scene.remove(m.m);mobs.length=0
@@ -622,7 +628,9 @@ init3D()
  for(let [slot] of SLOTS)gear[slot]=validItem(v.gear?.[slot])&&v.gear[slot].slot===slot?v.gear[slot]:null
  if(Array.isArray(v.bag))bag=v.bag.filter(validItem).slice(0,BAG_MAX)
  if(ok(v.potions))potions=v.potions;muted=v.muted===true
+ if(v.dwin&&typeof v.dwin==='object')for(let k of [1,2])if(v.dwin[k])dwin[k]=1
  if(v.bosses&&typeof v.bosses==='object')for(let S of STORY)if(v.bosses[S.map])bosses[S.map]=1
+ if([1,2].includes(v.diff))diff=v.diff
  if(v.story>=1)bosses[0]=1;if(v.story>=2)bosses[1]=1
  if(v.orbs&&ok(v.orbs.chaos)&&ok(v.orbs.exalt))orbs={chaos:v.orbs.chaos,exalt:v.orbs.exalt}
  if(v.tree&&['str','dex','int'].every(b=>ok(v.tree[b])&&v.tree[b]<=6))tree={str:v.tree.str,dex:v.tree.dex,int:v.tree.int}

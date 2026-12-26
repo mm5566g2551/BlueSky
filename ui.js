@@ -119,7 +119,7 @@ function drawHUD(t){
  ctx.save();ctx.translate(VW-20-286*HK,touchUI?18:30);ctx.scale(HK,HK)
  let M=maps[mapId],S=250/width
  hudPanel(0,0,286,touchUI?100:122,18,'f4',true)
- lbl(M.name,20,24,18,UI.ink,'left',900);lbl(rift&&rift.state==='run'?'第 '+rift.tier+' 層':M.lv?'Lv.'+M.lv.join('–'):'安全區',266,25,14,M.lv?{fit:'#3a9a4a',ok:'#c8781a',hard:'#d83a4a',easy:'#94705f'}[fitOf(M)[0]]:UI.mute,'right',900)
+ lbl(M.name,20,24,18,UI.ink,'left',900);if(diff&&M.lv&&mapId!==2){ctx.font='900 18px '+UI.sans;let wn=ctx.measureText(M.name).width;box(26+wn,13,46,22,11,D().c);lbl(D().n,49+wn,24.5,13,'#fff','center',900)}lbl(rift&&rift.state==='run'?'第 '+rift.tier+' 層':M.lv?'Lv.'+lvOf(M).join('–'):'安全區',266,25,14,M.lv?{fit:'#3a9a4a',ok:'#c8781a',hard:'#d83a4a',easy:'#94705f'}[fitOf(M)[0]]:UI.mute,'right',900)
  ctx.save();cut(16,38,254,touchUI?50:68,8);ctx.fillStyle='#d8ecf0';ctx.fill();ctx.clip()
  let my=h=>44+(h-180)*(touchUI?.078:.108)
  for(let [l,r,h] of stages)box(18+l*S,my(h)+3,(r-l)*S,4,2,'#a8784e')
@@ -138,7 +138,7 @@ function drawHUD(t){
  drawRiftHUD(t)
  let boss=mobs.find(m=>m.boss&&m.h>0&&m.wait<=clock&&!m.dead&&Math.abs(m.x-x)<950)
  if(boss){let bw=560,bx=VW/2-bw/2,by=(touchUI?136:36)+(rift&&rift.state==='run'?106:0);hudPanel(bx-18,by-8,bw+36,60,16,'f0',true);lbl(boss.name+'　Lv.'+boss.lv,VW/2,by+11,18,UI.ink,'center',900);hudBar(bx,by+26,bw,16,boss.h/boss.max,'#d88aff','#9a4ad8')}
- drawFXScreen(t)
+ diffTint();drawFXScreen(t)
  if(toast&&clock-toast.t<6){ctx.globalAlpha=Math.min(1,(6-(clock-toast.t))*2,(clock-toast.t)*3);hudPanel(VW/2-300,700,600,50,14);lbl(toast.text,VW/2,726,17,UI.ink,'center',800);ctx.globalAlpha=1}
  for(let b of buttons)drawButton(b,t)
 }

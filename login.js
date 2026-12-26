@@ -2,7 +2,7 @@
 // 登入成功才依序載入遊戲程式；沒網路時可以先離線玩，進度只存在這台裝置。
 const BS={user:null,ukey:null,token:null,gm:false,offline:false,char:null,chars:[],stash:[]}
 const SB_URL='https://loppsqagbgtclziidpnw.supabase.co',SB_KEY='sb_publishable_7WDQ1q0u53a3yMnF0wcxNw_gDmdr2_i'
-const GAME_JS=['vendor/three.min.js','ui.js','world.js','rpg.js','jobs.js','union.js','rift.js','fx.js','hero.js','catkit.js','hero3d.js','move.js','towns.js','world2.js','skills2.js','gm.js','game.js']
+const GAME_JS=['vendor/three.min.js','ui.js','world.js','rpg.js','jobs.js','union.js','diff.js','rift.js','fx.js','hero.js','catkit.js','hero3d.js','move.js','towns.js','world2.js','skills2.js','gm.js','game.js']
 async function rpc(fn,args,keep){
  let r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',keepalive:!!keep,headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)})
  if(!r.ok)throw new Error('伺服器回應 '+r.status)

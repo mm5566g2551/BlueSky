@@ -105,15 +105,15 @@ let novaQ=[],skRain=[],skOrb=[],pets=[],zones=[],beams=[],echoQ=[],echoMul=1
 const more=()=>links.includes(13)?1:0
 function cast2(i,q){
  const d=skDef(i),P=q.power,col=q.col,el=d.el,g=links.slice()
- if(d.t==='nova'){for(let w=0;w<(d.w||1);w++)novaQ.push({t:clock+w*.2,i,p:P*(w?.75:1),r:d.r*q.aoe*(1+w*.22),el,col,g,kb:d.kb,gl:d.g});sfx(el==='fire'?'boom':'vortex')}
+ if(d.t==='nova'){for(let w=0;w<(d.w||1)+(uHas('iceHeart')?1:0);w++)novaQ.push({t:clock+w*.2,i,p:P*(w?.75:1),r:d.r*q.aoe*(1+w*.22),el,col,g,kb:d.kb,gl:d.g});sfx(el==='fire'?'boom':'vortex')}
  else if(d.t==='proj'){let tg=nearest(x,y-52,new Set,880,dir),a0=tg?Math.atan2(tg.y-tg.mid*tg.r-y+52,tg.x-x):dir>0?0:pi,n=(d.n||1)+more()*(d.ring?4:d.n>1?2:1)
   for(let k=0;k<n;k++){let a=d.ring?k*2*pi/n:a0+(k-(n-1)/2)*(d.sp||.12)
    spells.push({x:x+dir*32,y:y-52,a,p:P,color:col,k:i,g,r:15*(d.sz||1)*Math.sqrt(q.aoe),life:d.life||1.15,seen:new Set,chain:links.includes(3)?3:0,pierce:d.pierce??(links.includes(1)?3:0),split:links.includes(2),v:d.v||820,home:d.home,boom:d.boom?d.boom*q.aoe:0,ret:d.ret,ret0:d.life||1.15,el,gl:d.g,spin:d.spin,delay:d.seq?k*.1:0})}
   sfx('vortex')}
- else if(d.t==='rain'){let n=(d.n||1)+more()*Math.max(1,Math.round((d.n||1)*.3)),seen=new Set
+ else if(d.t==='rain'){let n=Math.round(((d.n||1)+more()*Math.max(1,Math.round((d.n||1)*.3)))*(uHas('pharaoh')?1.5:1)),seen=new Set
   for(let k=0;k<n;k++){let m=d.target&&nearest(x,y-52,seen,800*q.aoe);if(m)seen.add(m);let tx=m?m.x:x+dir*300+(Math.random()*2-1)*(d.spread||260)*q.aoe,ty=m?m.y:y
    skRain.push({sx:tx-dir*(d.fast?120:60),sy:-80,x:tx,y:ty,t0:clock+k*(d.fast?.035:.09),dur:d.fast?.3:.42,p:P,r:d.r*q.aoe,el,col,g,gl:d.g,big:d.big||0,i,done:false})}}
- else if(d.t==='orbit'){let n=(d.n||3)+more()*2;for(let k=0;k<n;k++)skOrb.push({until:clock+(d.dur||5),a:k*2*pi/n,p:P,g,col,r:q.aoe,hit:new Map,gl:d.g,el,i,rad:d.rad||110});skOrb=skOrb.slice(-20);sfx('vortex')}
+ else if(d.t==='orbit'){let n=((d.n||3)+more()*2)*(uHas('yarnKing')?2:1);for(let k=0;k<n;k++)skOrb.push({until:clock+(d.dur||5),a:k*2*pi/n,p:P,g,col,r:q.aoe,hit:new Map,gl:d.g,el,i,rad:d.rad||110});skOrb=skOrb.slice(-32);sfx('vortex')}
  else if(d.t==='dash'){let x0=x,x1=Math.max(48,Math.min(width-48,x+dir*d.dist*Math.min(1.6,q.aoe))),hits=d.hits||1
   for(let h=0;h<hits;h++)novaQ.push({t:clock+h*.09,line:[Math.min(x0,x1)-30,Math.max(x0,x1)+30,y],i,p:P,el,col,g,gl:d.g})
   echoes.push({x:x0,to:x1,y:y-50,t:clock});for(let k=0;k<8;k++)burst(x0+(x1-x0)*k/8,y-50,4,col,160,.5,4,0)
@@ -122,7 +122,7 @@ function cast2(i,q){
   if(!cur)bolts.push({a:[fx,fy],b:[fx+dir*420,fy+Math.random()*60-30],t:clock,col})
   while(cur&&n-->0){seen.add(cur);let tx=cur.x,ty=cur.y-cur.mid*cur.r;bolts.push({a:[fx,fy],b:[tx,ty],t:clock,col});hit(cur,{p,k:i,g,color:col,el},1);burst(tx,ty,12,col,380,.35,4,200);fx=tx;fy=ty;cur=nearest(fx,fy,seen,400*q.aoe)}
   flash('#fff6c0',.1);sfx('zap')}
- else if(d.t==='summon'){let n=(d.n||1)+more();pets=pets.filter(p=>p.i!==i||p.until>clock+1);for(let k=0;k<n;k++)pets.push({x:x-dir*(50+k*56),y:y-120-k*24,hx:50+k*56,hy:-120-k*24,until:clock+d.dur,next:clock+.15+k*.12,rate:d.rate,p:P,i,el,g,col,pg:d.pg,boom:d.boom,dark:d.dark});pets=pets.slice(-6);sfx('ok')}
+ else if(d.t==='summon'){let n=(d.n||1)+more()+(uHas('mechCore')?2:0);pets=pets.filter(p=>p.i!==i||p.until>clock+1);for(let k=0;k<n;k++)pets.push({x:x-dir*(50+k*56),y:y-120-k*24,hx:50+k*56,hy:-120-k*24,until:clock+d.dur*(uHas('mechCore')?1.5:1),next:clock+.15+k*.12,rate:d.rate,p:P,i,el,g,col,pg:d.pg,boom:d.boom,dark:d.dark});pets=pets.slice(-8);sfx('ok')}
  else if(d.t==='field'){zones.push({x:d.self?x:Math.max(40,Math.min(width-40,x+dir*(d.fwd||220)*Math.min(1.4,q.aoe))),y,r:d.r*q.aoe,until:clock+d.dur,dur:d.dur,next:clock,tick:d.tick||.4,p:P,el,col,g,gl:d.g,pull:d.pull,i});zones=zones.slice(-8);sfx('vortex')}
  else if(d.t==='beam'){let len=d.len*q.aoe,h=(d.h||70)*Math.sqrt(q.aoe),x0=x,x1=x+dir*len,yy=y-52
   for(let m of mobs)if(m.h>0&&!m.dead&&m.wait<=clock&&(m.x-Math.min(x0,x1))>=-30&&(m.x-Math.max(x0,x1))<=30&&Math.abs(m.y-m.mid*m.r-yy)<h+30*m.r)hit(m,{p:P,k:i,g,color:col,el},1)

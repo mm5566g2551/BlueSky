@@ -23,7 +23,7 @@ function setStat(k){let v=0;setCount().forEach((c,i)=>SETS[i].b.forEach(([,kk,n]
 const WNOUN={wood:'木劍',sword:'長劍',staff:'法杖',bow:'長弓',claw:'貓爪'}
 const PARTN=[{hat:'毛線帽',armor:'毛線背心',boots:'毛線襪靴',ring:'毛線尾環',amulet:'毛線項圈'},{hat:'小魚頭飾',armor:'魚鱗甲',boots:'魚鱗靴',ring:'魚骨尾環',amulet:'小魚項圈'},{hat:'鈴鐺蝴蝶結',armor:'鈴鐺禮服',boots:'鈴鐺軟靴',ring:'鈴鐺尾環',amulet:'鈴鐺項圈'},{hat:'月光髮飾',armor:'月光披衣',boots:'月光貓步靴',ring:'月光尾環',amulet:'月光項圈'},{hat:'貓王皇冠',armor:'貓王戰袍',boots:'貓王肉球靴',ring:'貓王尾環',amulet:'貓王項圈'},{hat:'星辰魔帽',armor:'星辰長袍',boots:'星辰肉球靴',ring:'星辰尾環',amulet:'星辰項圈'},{hat:'極光冠冕',armor:'極光鎧甲',boots:'極光貓步靴',ring:'極光尾環',amulet:'極光項圈'},{hat:'神貓光環',armor:'神貓聖衣',boots:'神貓肉球靴',ring:'神貓尾環',amulet:'神貓項圈'}]
 const wkNow=()=>Cat.WK[JOBS[job].style.weapon]
-function nameOf(it){if(it.r===4)return UNIQUES.find(u=>u.k===it.u).name;let s=setOf(it);return (it.r===3?'傳說 ':'')+(it.slot==='weapon'?SETS[s].n+WNOUN[wkNow()]:PARTN[s][it.slot])}
+function nameOf(it){let A=it.anc?'遠古 ':'';if(it.r===4)return A+UNIQUES.find(u=>u.k===it.u).name;let s=setOf(it);return A+(it.r===3?'傳說 ':'')+(it.slot==='weapon'?SETS[s].n+WNOUN[wkNow()]:PARTN[s][it.slot])}
 function renameAll(){for(let it of [...Object.values(gear),...bag])if(it)it.name=nameOf(it)}
 // 每個欄位的基礎屬性：[代碼, 名稱, 單位]
 const BASESTAT={weapon:['flat','攻擊',''],hat:['hp','生命',''],armor:['hp','生命',''],boots:['spd','移動速度','%'],ring:['spell','技能傷害','%'],amulet:['atk','近戰傷害','%']}
@@ -43,7 +43,7 @@ const UNIQUES=[
  {k:'bladeBoom',slot:'amulet',name:'旋風鈴鐺',mods:{aoe:15,spell:12},d:'旋風貓爪上限 18 把，擊殺時爆炸'},
  {k:'riftTime',slot:'amulet',name:'時光懷錶',mods:{gold:30,cast:10},d:'時光貓洞時間 +30 秒'}]
 function makeUnique(ilvl){
- let U=UNIQUES[Math.floor(Math.random()*UNIQUES.length)],it=makeItem(ilvl)
+ let P=UNIQUES.filter(u=>!u.boss),U=P[Math.floor(Math.random()*P.length)],it=makeItem(ilvl)
  Object.assign(it,{slot:U.slot,r:4,name:U.name,u:U.k,mods:{}})
  let bk=BASESTAT[U.slot][0];it.base=Math.round(bk==='flat'?6+ilvl*2.2:bk==='hp'?20+ilvl*7:bk==='spd'?4+ilvl*.4:6+ilvl)
  for(let k in U.mods)it.mods[k]=Math.round(U.mods[k]*(1+ilvl*.05))
@@ -58,7 +58,7 @@ let panel='',note='',talk=null,shake=0,stop=0,drops=[],chests=[]
 function rollMods(it){
  let n=[0,1+(Math.random()<.5?1:0),3+(Math.random()<.4?1:0),4][it.r];it.mods={}
  for(let [k,,lo,hi] of AFFIX.slice().sort(()=>Math.random()-.5).slice(0,n))
-  it.mods[k]=Math.round((lo+Math.random()*(hi-lo))*(1+it.ilvl*(k==='hp'?.07:.022))*(it.r===3?1.5:1))
+  it.mods[k]=Math.round((lo+Math.random()*(hi-lo))*(1+it.ilvl*(k==='hp'?.07:.022))*(it.r===3?1.5:1)*(it.anc?ANC:1))
 }
 function makeItem(ilvl,minR=0,legend=.01){
  let roll=Math.random(),r=roll<legend?3:roll<legend+.09?2:roll<legend+.39?1:0
@@ -99,11 +99,12 @@ function dropLoot(m){
  let ch=m.boss?.6:m.elite?.1:m.mini?.004:.01,ex=m.boss?.2:m.elite?.025:m.mini?.001:.003
  if(Math.random()<ch)drops.push({x:m.x-30,y:m.y,t:clock,cur:'chaos'})
  if(Math.random()<ex)drops.push({x:m.x+30,y:m.y,t:clock,cur:'exalt'})
- let n=m.boss?(Math.random()<.15?2:1):m.elite?(Math.random()<.1?1:0):Math.random()<(m.mini?.002:.006)?1:0
+ let n=m.boss?(Math.random()<.15*D().drop?2:1):m.elite?(Math.random()<.1?1:0):Math.random()<(m.mini?.002:.006)?1:0
  for(let i=0;i<n;i++){
   let it=Math.random()<(m.boss?.1:m.elite?.01:.0008)?makeUnique(ilvl+1):makeItem(ilvl+(m.elite?1:0),m.boss?2:m.elite?1:0,m.boss?.15:m.elite?.04:.01)
   drops.push({x:m.x+(n>1?(i?45:-45):0),y:m.y,t:clock,it});sfx('drop',it.r)
  }
+ dropExtra(m)
 }
 function pickDrops(){
  drops=drops.filter(o=>{
@@ -116,7 +117,7 @@ function pickDrops(){
 }
 function drink(){
  if(potions<=0||potCd>clock||hp>=maxHP())return
- potions--;hp=Math.min(maxHP(),hp+maxHP()*.45);potCd=clock+1
+ potions--;hp=Math.min(maxHP(),hp+maxHP()*(uHas('octoAmulet')?1:.45));potCd=clock+1;if(uHas('octoAmulet'))potBuff=clock+6
  sfx('potion');damage.push({x,y:y-130,n:'+HP',t:clock,c:'#7dff9a'});save()
 }
 
@@ -204,7 +205,7 @@ function orbArt(k){let id='orb'+k;if(artC[id])return artC[id];let c=document.cre
  paintOn(c,()=>{ctx.translate(48,50);if(k==='chaos')yarnBall(0,0,32,'#ff8a5a');else{oval(0,0,30,30,'#ffc52e',0,'#8a5a14',4);box(-32,-4,64,8,4,'#fff0b0','#8a5a14',3);oval(0,13,5,5,'#6b4426');oval(-10,-14,7,5,'#fff6d0')}})
  return artC[id]=c.toDataURL()}
 function tile(it,sel,extra=''){
- return '<button class="tile r'+it.r+(invSel===sel?' on':'')+'" data-sel="'+sel+'" aria-label="'+esc(it.name)+'"><img src="'+Cat.icon(it.slot,setOf(it),wkNow())+'" alt="">'+(it.up?'<i class=up>+'+it.up+'</i>':'')+'<i class=lv>'+Math.round(it.ilvl)+'</i><i class=sd style="background:'+SETS[setOf(it)].c+'"></i>'+extra+'</button>'}
+ return '<button class="tile r'+it.r+(it.anc?' anc':'')+(invSel===sel?' on':'')+'" data-sel="'+sel+'" aria-label="'+esc(it.name)+'"><img src="'+Cat.icon(it.slot,setOf(it),wkNow())+'" alt="">'+(it.up?'<i class=up>+'+it.up+'</i>':'')+'<i class=lv>'+Math.round(it.ilvl)+'</i><i class=sd style="background:'+SETS[setOf(it)].c+'"></i>'+extra+'</button>'}
 function slotTile(s){let it=gear[s],n=SLOTS.find(q=>q[0]===s)[1]
  return it?tile(it,'e'+s):'<button class="tile none'+(invSel==='e'+s?' on':'')+'" data-sel="e'+s+'"><img src="'+Cat.icon(s,0,wkNow())+'" alt=""><b>'+n+'</b></button>'}
 function itemDetail(it,ref){
@@ -215,7 +216,7 @@ function itemDetail(it,ref){
   let d=keys.map(k=>[k,(A[k]||0)-(C[k]||0)]).filter(q=>q[1]).sort((a,b)=>b[1]-a[1])
   cmp='<div class=cmp><small>'+(cur?'和身上的 '+esc(cur.name)+' 比':'這個欄位目前是空的')+'</small>'+(d.length?d.map(([k,v])=>'<span class="'+(v>0?'gd':'bd')+'">'+STATN[k][0]+' '+(v>0?'▲ +':'▼ ')+v+STATN[k][1]+'</span>').join(''):'<span>屬性一樣</span>')+'</div>'}
  let acts=ref.startsWith('s_')?'<button class="cta" data-take="'+ref.slice(2)+'" '+(inTown()?'':'disabled')+'>拿到背包</button>':ref[0]==='b'?'<button class="cta" data-equip="'+ref.slice(1)+'">裝備</button><button class="ghost" data-sell="'+ref.slice(1)+'">賣 '+sellPrice(it)+' 金</button>'+(inTown()&&!BS.offline||inTown()?'<button class="ghost" data-put="'+ref.slice(1)+'">存入倉庫</button>':''):'<button class="ghost" data-unequip="'+ref.slice(1)+'">卸下</button>'
- return '<div class="idet r'+it.r+'"><button class="x sm" data-sel="'+ref+'" aria-label="關閉">✕</button><div class=ih><img class=ic src="'+Cat.icon(it.slot,setOf(it),wkNow())+'" alt=""><div><b class=nm>'+esc(it.name)+(it.up?' +'+it.up:'')+'</b><small class=meta>'+RARITY[it.r].n+'・'+SLOTS.find(s=>s[0]===it.slot)[1]+'・Lv.'+it.ilvl+'</small><small class=setn style="color:'+S.c+'">'+S.n+'套裝 '+setCount()[setOf(it)]+' / 6</small></div></div><ul>'+lines+'</ul>'+(U?'<i class=ueff>'+U.d+'</i>':'')+cmp+'<div class=dacts>'+acts+orbBtns(it,ref)+'</div></div>'}
+ return '<div class="idet r'+it.r+'"><button class="x sm" data-sel="'+ref+'" aria-label="關閉">✕</button><div class=ih><img class=ic src="'+Cat.icon(it.slot,setOf(it),wkNow())+'" alt=""><div><b class=nm>'+esc(it.name)+(it.up?' +'+it.up:'')+'</b><small class=meta>'+RARITY[it.r].n+'・'+SLOTS.find(s=>s[0]===it.slot)[1]+'・Lv.'+it.ilvl+'</small>'+(it.anc?'<small class=ancb>遠古：所有數值 +30%</small>':'')+'<small class=setn style="color:'+S.c+'">'+S.n+'套裝 '+setCount()[setOf(it)]+' / 6</small></div></div><ul>'+lines+'</ul>'+(U?'<i class=ueff>'+U.d+'</i>':'')+cmp+'<div class=dacts>'+acts+orbBtns(it,ref)+'</div></div>'}
 function consDetail(k){
  let D={pot:['貓罐頭',artURL('can',0),'回復 45% 生命。'+(touchUI?'點右下角的罐頭按鈕使用。':'按 H 使用。'),potions,'<button class="cta" data-usepot>吃一罐</button>'],
   chaos:['混沌毛線球',orbArt('chaos'),'重洗魔法以上裝備的所有詞綴。先點一件裝備，再按「重洗詞綴」。',orbs.chaos,''],
@@ -285,7 +286,7 @@ function rpgClick(b){
  if(d.respec!=null){let c=respecCost();if(coins<c){note='金幣不夠';sfx('fail')}else{coins-=c;tree={str:0,dex:0,int:0};hp=Math.min(hp,maxHP());note='天賦已重置';sfx('ok');save()}display();return true}
  if(d.chaos){let it=byRef(d.chaos);if(it&&orbs.chaos>0&&it.r>=1&&it.r<4){orbs.chaos--;rollMods(it);hp=Math.min(hp,maxHP());note='混沌毛線球：'+esc(it.name)+' 詞綴已重洗';sfx('drop',it.r);save()}display();return true}
  if(d.exalt){let it=byRef(d.exalt);if(it&&orbs.exalt>0&&it.r>=1&&it.r<4){let have=Object.keys(it.mods),pool=AFFIX.filter(a=>!have.includes(a[0]))
-   if(have.length<5&&pool.length){orbs.exalt--;if(it.r===1)it.r=2;let [k,,lo,hi]=pool[Math.floor(Math.random()*pool.length)];it.mods[k]=Math.round((lo+Math.random()*(hi-lo))*(1+it.ilvl*(k==='hp'?.07:.022))*(it.r===3?1.5:1));note='金色鈴鐺：'+esc(it.name)+' 多了一條詞綴';sfx('drop',3);save()}}
+   if(have.length<5&&pool.length){orbs.exalt--;if(it.r===1)it.r=2;let [k,,lo,hi]=pool[Math.floor(Math.random()*pool.length)];it.mods[k]=Math.round((lo+Math.random()*(hi-lo))*(1+it.ilvl*(k==='hp'?.07:.022))*(it.r===3?1.5:1)*(it.anc?ANC:1));note='金色鈴鐺：'+esc(it.name)+' 多了一條詞綴';sfx('drop',3);save()}}
   display();return true}
  if(d.orb){let k=d.orb,c=k==='chaos'?300:1200;if(coins<c){note='金幣不夠';sfx('fail')}else{coins-=c;orbs[k]++;note='買了 1 顆'+ORB[k].n;sfx('coin')}save();display();return true}
  if(d.equip!=null){let i=+d.equip,it=bag[i];if(it){invSel='e'+it.slot;let old=gear[it.slot];gear[it.slot]=it;bag.splice(i,1);if(old)bag.push(old);hp=Math.min(hp,maxHP());sfx('ok');save()}display();return true}
@@ -317,8 +318,9 @@ function drawDrops(t){
    glow(a,h,46,O.c+'aa');if(o.cur==='chaos')yarnBall(a,h,15,O.c);else{oval(a,h,14,14,O.c,0,'#8a5a14',2.6);box(a-15,h-2,30,4,2,'#fff0b0','#8a5a14',1.6);oval(a,h+7,2.4,2.4,'#6b4426')}
    ctx.font='900 15px "Noto Sans CJK TC",sans-serif';let w=ctx.measureText(O.n).width+22
    box(a-w/2,b+8,w,24,10,'#141b28dd',O.c,1.5);txt(O.n,a,b+20,15,O.c,'center',dark,0);continue}
-  let c=RARITY[o.it.r].c,a=o.x,b=o.y-4
-  if(o.it.r>=1)box(a-6,b-190,12,190,0,grad(b-190,190,c+'00',c+'aa'))
+  let c=o.it.anc?'#ffd23a':RARITY[o.it.r].c,a=o.x,b=o.y-4
+  if(o.it.anc||o.it.r>=4){ctx.save();ctx.globalCompositeOperation='lighter';box(a-22,b-520,44,520,0,grad(b-520,520,c+'00',c+'99'));box(a-7,b-520,14,520,0,grad(b-520,520,'#ffffff00','#ffffffcc'));ctx.restore()}
+  else if(o.it.r>=1)box(a-6,b-190,12,190,0,grad(b-190,190,c+'00',c+'aa'))
   glow(a,b-26,o.it.r>=2?78:42,c+'99')
   let im=dropImg(o.it);if(im.complete&&im.naturalWidth)ctx.drawImage(im,a-32,b-66+sin(t*4+a)*5,64,64)
   ctx.font='900 15px "Noto Sans CJK TC",sans-serif'

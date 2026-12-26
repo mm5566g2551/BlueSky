@@ -23,7 +23,7 @@ function gmHTML(){
  let jobs=tiers.map(([n,ks])=>'<div class=gmrow><span class=gml>'+n+'</span><div class=gmjobs>'+ks.map(k=>'<button class="gmj'+(k===job?' on':'')+'" data-gmjob="'+k+'"><b>'+JOBS[k].n+'</b><small>'+KIND_N[kindOf(k)]+'</small></button>').join('')+'</div></div>').join('')
  let lv='<div class=gmrow><span class=gml>等級</span><div class=gmlv>'+[-10,-1].map(d=>'<button class=ghost data-gmlv="'+d+'">'+d+'</button>').join('')+'<b class=gmnow>Lv.'+level+'</b>'+[1,10].map(d=>'<button class=ghost data-gmlv="+'+d+'">+'+d+'</button>').join('')+'</div></div>'
   +'<div class=gmrow><span class=gml>快速</span><div class=gmlv>'+[1,10,30,50,70,90,120].map(L=>'<button class="gmq'+(L===level?' on':'')+'" data-gmset="'+L+'">'+L+'</button>').join('')+'</div></div>'
- let misc='<div class=gmrow><span class=gml>其他</span><div class=gmlv><button class=ghost data-gm="gear">換一整套目前等級的裝備</button><button class=ghost data-gm="coin">金幣 +10000</button><button class=ghost data-gm="orb">毛線球、鈴鐺 +10</button><button class=ghost data-gm="heal">補滿血、罐頭 +10</button><button class="ghost'+(gmGod?' gmon':'')+'" data-gm="god">無敵 '+(gmGod?'開':'關')+'</button><button class=ghost data-gm="boss">所有王標為已打倒</button></div></div>'
+ let misc='<div class=gmrow><span class=gml>其他</span><div class=gmlv><button class=ghost data-gm="gear">換一整套目前等級的裝備</button><button class=ghost data-gm="coin">金幣 +10000</button><button class=ghost data-gm="orb">毛線球、鈴鐺 +10</button><button class=ghost data-gm="heal">補滿血、罐頭 +10</button><button class="ghost'+(gmGod?' gmon':'')+'" data-gm="god">無敵 '+(gmGod?'開':'關')+'</button><button class=ghost data-gm="boss">所有王標為已打倒</button><button class=ghost data-gm="diff">解鎖惡夢、地獄</button><button class=ghost data-gm="anc">拿一件遠古裝</button><button class=ghost data-gm="bu">拿這張地圖的王專屬裝</button></div></div>'
  return win('GM 工具','只在這台裝置有效，會寫進存檔','<div class=gm>'+(note?'<p class=inote>'+note+'</p>':'')+lv+jobs+misc+'</div>','<span class="keys">F2 或 ` 開關這個視窗</span>')
 }
 function gmClick(b){
@@ -39,6 +39,9 @@ function gmClick(b){
   else if(k==='heal'){hp=maxHP();potions+=10;note='血補滿，貓罐頭 +10'}
   else if(k==='god'){gmGod=!gmGod;note='無敵'+(gmGod?'開啟':'關閉')}
   else if(k==='boss'){for(let S of STORY)bosses[S.map]=1;note='所有王都標為已打倒'}
+  else if(k==='diff'){bosses[21]=1;dwin[1]=1;note='惡夢、地獄都解鎖了，到世界地圖選難度'}
+  else if(k==='anc'){if(bag.length<BAG_MAX){bag.push(makeAnc(makeItem(level+D().lv,2,.3)));note='背包多了一件遠古裝'}else note='背包滿了'}
+  else if(k==='bu'){let it=makeBossUnique(mapId,level+3);if(!it)note='這張地圖沒有王';else if(bag.length>=BAG_MAX)note='背包滿了';else{bag.push(it);note='拿到 '+it.name}}
   save()}
  else return false
  sfx('ok');display();return true

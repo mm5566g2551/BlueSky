@@ -15,9 +15,9 @@ function flash(c,a){flashC=c;flashA=Math.max(flashA,Math.min(a,.1))}
 // ---------- 刀刃風暴：環繞飛刃，碰到就砍 ----------
 let blades=[]
 function castVortex(q){
- let n=(links.includes(0)?5:3)+more()*2
+ let n=((links.includes(0)?5:3)+more()*2)*(uHas('yarnKing')?2:1)
  for(let i=0;i<n;i++)blades.push({until:clock+5,a:Math.random()*6.283,p:q.power,g:links.slice(),col:q.col,r:q.aoe,hit:new Map})
- blades=blades.slice(uHas('bladeBoom')?-18:-12);sfx('vortex')
+ blades=blades.slice(uHas('bladeBoom')||uHas('yarnKing')?-24:-12);sfx('vortex')
 }
 // ---------- 連鎖閃電：瞬間在敵人之間彈跳 ----------
 let bolts=[]
@@ -36,7 +36,7 @@ function castArc(q){
 // ---------- 隕石雨：前方降下多顆隕石 ----------
 let meteors=[]
 function castMeteor(q){
- let n=5+(links.includes(0)?3:0)+more()*2,cx=x+dir*320
+ let n=Math.round((5+(links.includes(0)?3:0)+more()*2)*(uHas('pharaoh')?1.5:1)),cx=x+dir*320
  for(let i=0;i<n;i++){
   let tx=cx+(Math.random()*2-1)*220*q.aoe
   meteors.push({sx:tx-dir*220,sy:-80,x:tx,y,t0:clock+i*.13,dur:.42,p:q.power,g:links.slice(),r:125*q.aoe,col:q.col,done:false})
@@ -50,7 +50,7 @@ function explode(x0,y0,p,col,r=120){
 }
 function chainFrom(x0,y0,n,p,col){
  let seen=new Set,cur=nearest(x0,y0,seen,420)
- while(cur&&n-->0){seen.add(cur);let tx=cur.x,ty=cur.y-cur.mid*cur.r;bolts.push({a:[x0,y0],b:[tx,ty],t:clock,col});hit(cur,{p,k:8,g:[],color:col},1);x0=tx;y0=ty;cur=nearest(x0,y0,seen,380)}
+ while(cur&&n-->0){seen.add(cur);let tx=cur.x,ty=cur.y-cur.mid*cur.r;bolts.push({a:[x0,y0],b:[tx,ty],t:clock,col});hit(cur,{p,k:8,g:[],color:col,nc:1},1);x0=tx;y0=ty;cur=nearest(x0,y0,seen,380)}
 }
 let trails=[],trailT=0
 function spawnCrescent(){
@@ -66,7 +66,7 @@ function castHoly(q){
  list.forEach((m,i)=>meteors.push({sx:m.x,sy:-60,x:m.x,y:m.y,t0:clock+i*.08,dur:.22,p:q.power,g:links.slice(),r:85*q.aoe,col:q.col,done:false,beam:true}))
 }
 function castRain(q){
- let n=14+(links.includes(0)?8:0)+more()*5,cx=x+dir*300
+ let n=Math.round((14+(links.includes(0)?8:0)+more()*5)*(uHas('pharaoh')?1.5:1)),cx=x+dir*300
  for(let i=0;i<n;i++){let tx=cx+(Math.random()*2-1)*260*q.aoe;meteors.push({sx:tx-dir*80,sy:-40,x:tx,y,t0:clock+i*.05,dur:.32,p:q.power,g:links.slice(),r:55*q.aoe,col:q.col,done:false,arrow:true})}
  sfx('vortex')
 }
@@ -84,6 +84,8 @@ function onKill(m){
  burst(m.x,m.y-m.mid*m.r,8,'#ffffff',240,.4,4)
  rings.push({x:m.x,y:m.y-m.mid*m.r,t:clock,r:m.boss?260:110,c:kindCol[m.type]})
  streak=clock<streakT?streak+1:1;streakT=clock+3;if(streak>bestStreak)bestStreak=streak
+ if(uHas('sporeCap')&&Math.random()<.2){rings.push({x:m.x,y:m.y-40,t:clock,r:220,c:'#b7ff6a'});burst(m.x,m.y-40,20,'#b7ff6a',300,.6,5,0);for(let o of mobs)if(o!==m&&o.h>0&&!o.dead&&o.wait<=clock&&Math.hypot(o.x-m.x,o.y-m.y)<220)o.dot={dps:Math.round(stats().power*.3),until:clock+4,next:clock+.5,c:'#b7ff6a'}}
+ if(uHas('boneBlade'))explode(m.x,m.y-m.mid*m.r,Math.round(stats().power*.6),'#fff0d8',150)
  if(uHas('pearHeart')&&Math.random()<.2){hp=Math.min(maxHP(),hp+maxHP()*.1);burst(x,y-60,10,'#7dff9a',200,.5,4,-100)}
  if(uHas('plague')&&m.dot&&m.dot.c==='#b7ff6a'){let d=m.dot;rings.push({x:m.x,y:m.y-40,t:clock,r:200,c:'#b7ff6a'});burst(m.x,m.y-40,24,'#b7ff6a',300,.7,6,0)
   for(let o of mobs)if(o!==m&&o.h>0&&!o.dead&&o.wait<=clock&&Math.hypot(o.x-m.x,o.y-m.y)<200)o.dot={dps:d.dps,until:clock+4,next:clock+.5,c:d.c}}
@@ -120,7 +122,8 @@ function updFX(dt){
  meteors=meteors.filter(mt=>clock<mt.t0+mt.dur+1.2)
  // 冰痕足跡、灼日之靴
  if(clock>trailT){
-  if(uHas('frostTrail')&&dash>0){trails.push({x,y,t:clock,ice:true,hit:new Map});trailT=clock+.04}
+  if(uHas('magmaBoots')&&dash>0){trails.push({x,y,t:clock,ice:false,hit:new Map});trailT=clock+.04}
+  else if(uHas('frostTrail')&&dash>0){trails.push({x,y,t:clock,ice:true,hit:new Map});trailT=clock+.04}
   else if(uHas('fireTrail')&&dx&&!jumps){trails.push({x:x-dir*20,y,t:clock,ice:false,hit:new Map});trailT=clock+.09}
  }
  trails=trails.filter(p=>clock-p.t<2.2)

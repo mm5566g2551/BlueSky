@@ -126,6 +126,14 @@ button.ghost{padding:calc(.5*var(--u)) calc(1.2*var(--u));font-weight:800;font-s
 .ubar{height:calc(.6*var(--u));margin:calc(.4*var(--u)) 0;background:#ecd2b8;border-radius:calc(9*var(--u));overflow:hidden}.ubar i{display:block;height:100%;background:var(--uc,#e8b040)}
 .ubeff{font-size:calc(1.02*var(--u));color:#6a4a3e}.ubeff b{color:#2f8a3a}.ub small{display:block;margin-top:calc(.25*var(--u));font-size:calc(.92*var(--u));color:#94705f}
 .touch .ugrid{gap:calc(.5*var(--u))}
+
+.dsel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(.35*var(--u));margin:calc(.3*var(--u)) 0 calc(.5*var(--u))}
+.dp{display:flex;flex-direction:column;align-items:center;padding:calc(.3*var(--u)) calc(.2*var(--u));background:#fff;border:calc(.16*var(--u)) solid #ecd0b0;border-radius:calc(.9*var(--u))}.dp b{font-weight:900;font-size:calc(1.05*var(--u));color:var(--dc)}.dp small{font-size:calc(.72*var(--u));color:#94705f;line-height:1.25;text-align:center}
+.dp.on{background:var(--dc);border-color:#4a2e28}.dp.on b,.dp.on small{color:#fff}.dp:disabled{opacity:.5;cursor:default}
+.bu{color:#c8781a}
+.tile.anc{--rc:#ffb800;background:radial-gradient(circle at 50% 38%,#fff 0 30%,#fff2c0 70%);box-shadow:0 calc(.25*var(--u)) 0 #b07a00,0 0 0 calc(.18*var(--u)) #fff6d0 inset,0 0 calc(1.2*var(--u)) #ffcc33aa}
+.tile.anc::after{content:"遠古";position:absolute;left:calc(.25*var(--u));top:calc(.25*var(--u));padding:0 calc(.3*var(--u));font-size:calc(.7*var(--u));font-weight:900;color:#fff;background:#e0a000;border-radius:calc(.4*var(--u))}
+.ancb{font-weight:900;color:#c88a00!important}
 </style></head><body>
 <main><img src="assets/valley.png" alt=""><canvas id=land width=1600 height=900></canvas><canvas id=actors></canvas><canvas id=ui width=1600 height=900></canvas>
 <button id="bar" aria-label="技能連結"></button><div id="menu" hidden></div></main>
