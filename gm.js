@@ -19,7 +19,7 @@ function gmGear(){
 function gmHTML(){
  if(!BS.gm)return ''
  gmLv=level
- const tiers=[['初心者',['novice']],['一轉',['warrior','mage','archer','thief']],['二轉',Object.keys(JOBS).filter(k=>JOBS[k].tier===2)]]
+ const tiers=[['初心者',['novice']],['一轉',['warrior','mage','archer','thief']],['二轉',Object.keys(JOBS).filter(k=>JOBS[k].tier===2)],['三轉',Object.keys(JOBS).filter(k=>JOBS[k].tier===3)],['四轉',Object.keys(JOBS).filter(k=>JOBS[k].tier===4)]]
  let jobs=tiers.map(([n,ks])=>'<div class=gmrow><span class=gml>'+n+'</span><div class=gmjobs>'+ks.map(k=>'<button class="gmj'+(k===job?' on':'')+'" data-gmjob="'+k+'"><b>'+JOBS[k].n+'</b><small>'+KIND_N[kindOf(k)]+'</small></button>').join('')+'</div></div>').join('')
  let lv='<div class=gmrow><span class=gml>等級</span><div class=gmlv>'+[-10,-1].map(d=>'<button class=ghost data-gmlv="'+d+'">'+d+'</button>').join('')+'<b class=gmnow>Lv.'+level+'</b>'+[1,10].map(d=>'<button class=ghost data-gmlv="+'+d+'">+'+d+'</button>').join('')+'</div></div>'
   +'<div class=gmrow><span class=gml>快速</span><div class=gmlv>'+[1,10,30,50,70,90,120].map(L=>'<button class="gmq'+(L===level?' on':'')+'" data-gmset="'+L+'">'+L+'</button>').join('')+'</div></div>'
