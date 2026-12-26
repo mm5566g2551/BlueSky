@@ -17,18 +17,18 @@ let blades=[]
 function castVortex(q){
  let n=links.includes(0)?5:3
  for(let i=0;i<n;i++)blades.push({until:clock+5,a:Math.random()*6.283,p:q.power,g:links.slice(),col:q.col,r:q.aoe,hit:new Map})
- blades=blades.slice(-12);sfx('vortex')
+ blades=blades.slice(uHas('bladeBoom')?-18:-12);sfx('vortex')
 }
 // ---------- 連鎖閃電：瞬間在敵人之間彈跳 ----------
 let bolts=[]
 function castArc(q){
- let n=5+(links.includes(3)?3:0)+(links.includes(0)?2:0),seen=new Set,fx=x+dir*30,fy=y-55
+ let n=5+(links.includes(3)?3:0)+(links.includes(0)?2:0)+(uHas('arcPlus')?4:0),seen=new Set,fx=x+dir*30,fy=y-55,p=q.power
  let cur=nearest(x,y-52,seen,650*q.aoe,dir)||nearest(x,y-52,seen,650*q.aoe)
  if(!cur){bolts.push({a:[fx,fy],b:[fx+dir*420,fy+Math.random()*60-30],t:clock,col:q.col})}
  while(cur&&n-->0){
   seen.add(cur);let tx=cur.x,ty=cur.y-cur.mid*cur.r
   bolts.push({a:[fx,fy],b:[tx,ty],t:clock,col:q.col})
-  hit(cur,{p:q.power,k:8,g:links.slice(),color:q.col},1);burst(tx,ty,12,q.col,380,.35,4,200)
+  hit(cur,{p,k:8,g:links.slice(),color:q.col},1);burst(tx,ty,12,q.col,380,.35,4,200);if(uHas('arcPlus'))p*=1.1
   fx=tx;fy=ty;cur=nearest(fx,fy,seen,380*q.aoe)
  }
  flash('#bfefff',.12);sfx('zap')
@@ -43,6 +43,21 @@ function castMeteor(q){
  }
 }
 
+// ---------- 暗金裝用的小工具 ----------
+function explode(x0,y0,p,col,r=120){
+ for(let m of mobs)if(m.h>0&&!m.dead&&m.wait<=clock&&Math.hypot(m.x-x0,m.y-m.mid*m.r-y0)<r+30*m.r)hit(m,{p,k:12,g:[],color:col},1)
+ rings.push({x:x0,y:y0,t:clock,r,c:col});burst(x0,y0,22,col,380,.5,5,200);shake=Math.max(shake,5)
+}
+function chainFrom(x0,y0,n,p,col){
+ let seen=new Set,cur=nearest(x0,y0,seen,420)
+ while(cur&&n-->0){seen.add(cur);let tx=cur.x,ty=cur.y-cur.mid*cur.r;bolts.push({a:[x0,y0],b:[tx,ty],t:clock,col});hit(cur,{p,k:8,g:[],color:col},1);x0=tx;y0=ty;cur=nearest(x0,y0,seen,380)}
+}
+let trails=[],trailT=0
+function spawnCrescent(){
+ spells.push({x:x+dir*40,y:y-52,a:dir>0?0:pi,p:Math.round((80+level*5+flatAtk())*1.3*(1+stat('atk')/100)),color:'#c8a4ff',k:10,g:[],r:28,life:.85,seen:new Set,chain:0,pierce:99,split:false})
+ sfx('vortex')
+}
+
 // ---------- 連殺 ----------
 let streak=0,streakT=0
 const kindCol={pear:'#ffb04a',wisp:'#8fa0ff',slime:'#7fe08a',golem:'#9aa88a'}
@@ -50,7 +65,10 @@ function onKill(m){
  burst(m.x,m.y-m.mid*m.r,m.boss?70:m.elite?40:18,kindCol[m.type],m.boss?520:360,.7,6)
  burst(m.x,m.y-m.mid*m.r,8,'#ffffff',240,.4,4)
  rings.push({x:m.x,y:m.y-m.mid*m.r,t:clock,r:m.boss?260:110,c:kindCol[m.type]})
- streak=clock<streakT?streak+1:1;streakT=clock+3
+ streak=clock<streakT?streak+1:1;streakT=clock+3;if(streak>bestStreak)bestStreak=streak
+ if(uHas('pearHeart')&&Math.random()<.2){hp=Math.min(maxHP(),hp+maxHP()*.1);burst(x,y-60,10,'#7dff9a',200,.5,4,-100)}
+ if(uHas('plague')&&m.dot&&m.dot.c==='#b7ff6a'){let d=m.dot;rings.push({x:m.x,y:m.y-40,t:clock,r:200,c:'#b7ff6a'});burst(m.x,m.y-40,24,'#b7ff6a',300,.7,6,0)
+  for(let o of mobs)if(o!==m&&o.h>0&&!o.dead&&o.wait<=clock&&Math.hypot(o.x-m.x,o.y-m.y)<200)o.dot={dps:d.dps,until:clock+4,next:clock+.5,c:d.c}}
  if(streak%25===0){flash('#ffe9a0',.25);sfx('level');damage.push({x,y:y-190,n:'連殺 ×'+streak+'！',t:clock,c:'#ffd84a'})}
  if(m.boss){flash('#ffffff',.5);shake=Math.max(shake,18);stop=.15}
 }
@@ -66,7 +84,7 @@ function updFX(dt){
   b.x=bx;b.y=by
   for(let m of mobs){
    if(m.h<=0||m.wait>clock||(b.hit.get(m)||0)>clock)continue
-   if(Math.hypot(m.x-bx,m.y-m.mid*m.r-by)<42*m.r+20){b.hit.set(m,clock+.35);hit(m,{p:b.p,k:7,g:b.g,color:b.col},1);burst(bx,by,6,b.col,260,.3,3,100)}
+   if(Math.hypot(m.x-bx,m.y-m.mid*m.r-by)<42*m.r+20){b.hit.set(m,clock+.35);hit(m,{p:b.p,k:7,g:b.g,color:b.col},1);burst(bx,by,6,b.col,260,.3,3,100);if(m.h<=0&&uHas('bladeBoom'))explode(m.x,m.y-m.mid*m.r,b.p*.7,b.col)}
   }
  })
  bolts=bolts.filter(b=>clock-b.t<.2)
@@ -77,13 +95,27 @@ function updFX(dt){
   rings.push({x:mt.x,y:mt.y-20,t:clock,r:mt.r,c:mt.col})
   burst(mt.x,mt.y-10,34,mt.col,520,.7,7,700);burst(mt.x,mt.y-10,14,'#fff3c0',300,.45,5,300)
   shake=Math.max(shake,13);flash('#ffb070',.16);sfx('boom')
+  if(uHas('meteorArc'))chainFrom(mt.x,mt.y-30,3,mt.p*.6,'#9fe8ff')
  }
  meteors=meteors.filter(mt=>clock<mt.t0+mt.dur+1.2)
+ // 冰痕足跡、灼日之靴
+ if(clock>trailT){
+  if(uHas('frostTrail')&&dash>0){trails.push({x,y,t:clock,ice:true,hit:new Map});trailT=clock+.04}
+  else if(uHas('fireTrail')&&dx&&!jumps){trails.push({x:x-dir*20,y,t:clock,ice:false,hit:new Map});trailT=clock+.09}
+ }
+ trails=trails.filter(p=>clock-p.t<2.2)
+ for(let p of trails)for(let m of mobs){
+  if(m.h<=0||m.dead||m.wait>clock||(p.hit.get(m)||0)>clock||Math.abs(m.x-p.x)>44||Math.abs(m.y-p.y)>50)continue
+  p.hit.set(m,clock+.5);hit(m,{p:Math.round((26+level*3)*(1+stat('spell')/100)),k:11,g:p.ice?[7]:[8],color:p.ice?'#9fe8ff':'#ff8a3d'},1)
+ }
 }
 
 // ---------- 繪製（世界座標，在 game.js 的 translate 之內） ----------
 function drawFX(t){
  ctx.save();ctx.globalCompositeOperation='lighter'
+ for(let p of trails){let a=1-(clock-p.t)/2.2
+  if(p.ice){ctx.globalAlpha=a*.7;oval(p.x,p.y-3,30,8,'#9fe8ff');ctx.globalAlpha=1}
+  else{ctx.globalAlpha=a;for(let i=0;i<3;i++){let h=18+10*Math.sin(t*20+p.x+i*2);ctx.beginPath();ctx.moveTo(p.x-14+i*10,p.y);ctx.quadraticCurveTo(p.x-10+i*10,p.y-h,p.x-6+i*10+Math.sin(t*9+i)*4,p.y-h*1.4);ctx.quadraticCurveTo(p.x-2+i*10,p.y-h*.6,p.x-2+i*10,p.y);fill(i%2?'#ffb03a':'#ff6a2a')}ctx.globalAlpha=1}}
  for(let mt of meteors){
   let u=(clock-mt.t0)/mt.dur
   if(u<0)continue
@@ -136,8 +168,28 @@ function mushroom(x0,y0,s,hue){
  for(let i=0;i<3;i++)oval(x0+(i-1)*s*.45,y0-s*1.35+Math.abs(i-1)*s*.15,s*.13,s*.1,'#ffffffcc')
  lamps.push([x0,y0-s,s,hue])
 }
+function crystal(x0,y0,s,hue){
+ ctx.beginPath();ctx.moveTo(x0,y0-s*2.2);ctx.lineTo(x0+s*.6,y0-s*.6);ctx.lineTo(x0,y0);ctx.lineTo(x0-s*.6,y0-s*.6);ctx.closePath();fill(hue,'#2a1650',1.5)
+ ctx.beginPath();ctx.moveTo(x0,y0-s*2.2);ctx.lineTo(x0+s*.6,y0-s*.6);ctx.lineTo(x0,y0-s*.9);ctx.closePath();fill('#ffffff55')
+ lamps.push([x0,y0-s,s*1.1,hue])
+}
 function drawAmbient(t){
  let M=maps[mapId]
+ if(M.style==='rift'){
+  ctx.save();ctx.globalCompositeOperation='lighter'
+  for(let i=0;i<70;i++){let a=(i*389)%1600,b=(i*211)%640,p=.5+.5*Math.sin(t*2+i*1.3);oval(a,b,1.6*p+.5,1.6*p+.5,'#f1e4ffcc')}
+  ctx.translate(800,330);ctx.rotate(t*.08);ctx.globalAlpha=.16
+  for(let r of [250,205,160]){oval(0,0,r,r,null,0,'#c9a0ff',2)}
+  for(let i=0;i<12;i++){ctx.save();ctx.rotate(i*pi/6);diamond(0,-228,9,null,'#e2ccff');ctx.restore()}
+  ctx.rotate(-t*.2);for(let i=0;i<6;i++){ctx.save();ctx.rotate(i*pi/3);ctx.beginPath();ctx.moveTo(0,-160);ctx.lineTo(138,80);ctx.lineTo(-138,80);ctx.closePath();fill(null,'#c9a0ff',1.5);ctx.restore()}
+  ctx.restore();ctx.globalAlpha=1
+  ctx.save();ctx.globalCompositeOperation='lighter'
+  for(let [lx,ly,s,c] of lamps)glow(lx,ly,s*3*(.8+.2*Math.sin(t*2.5+lx)),c+'66')
+  for(let i=0;i<24;i++){let a=(i*263+t*(20+i%4*8))%1600,b=900-((i*151+t*(30+i%3*10))%900);glow(a,b,8,'#d9b4ffaa')}
+  ctx.restore()
+  let v=ctx.createRadialGradient(800,450,360,800,450,980);v.addColorStop(0,'#10062000');v.addColorStop(1,'#0a0418bb');box(0,0,1600,900,0,v)
+  return
+ }
  if(M.style==='swamp'){
   ctx.save();ctx.translate(-viewOffset,0);ctx.globalCompositeOperation='lighter'
   for(let [lx,ly,s,c] of lamps){if(lx<viewOffset-100||lx>viewOffset+1700)continue;glow(lx,ly,s*3.2*(.8+.2*Math.sin(t*2+lx)),c+'55')}

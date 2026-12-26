@@ -2,7 +2,7 @@
 // 這個檔案在 game.js 之前載入，只放資料與函式；執行時才會用到 game.js 的變數。
 
 // ---------- 裝備 ----------
-const RARITY=[{n:'普通',c:'#f4f1e8'},{n:'魔法',c:'#6fb2ff'},{n:'稀有',c:'#ffd84a'},{n:'傳說',c:'#ff9a3c'}]
+const RARITY=[{n:'普通',c:'#eae4d6'},{n:'魔法',c:'#6fb2ff'},{n:'稀有',c:'#ffd84a'},{n:'傳說',c:'#ff9a3c'},{n:'暗金',c:'#e0a35a'}]
 const SLOTS=[['weapon','武器'],['hat','帽子'],['armor','衣服'],['boots','鞋子'],['ring','戒指'],['amulet','項鍊']]
 const BASES={weapon:['短刀','匕首','月刃','影牙'],hat:['皮帽','兜帽','羽冠','面罩'],armor:['旅行皮甲','夜行衣','鎖甲','影紗'],boots:['布鞋','皮靴','疾風靴','影步靴'],ring:['銅戒','銀戒','月光戒','星辰戒'],amulet:['木墜','骨墜','琥珀墜','月石墜']}
 // 每個欄位的基礎屬性：[代碼, 名稱, 單位]
@@ -11,6 +11,26 @@ const LEGEND={weapon:'月影獠牙',hat:'霧行者兜帽',armor:'石像王苔甲
 // [代碼, 名稱, 最小值, 最大值, 單位]
 const AFFIX=[['atk','近戰傷害',4,12,'%'],['spell','技能傷害',5,14,'%'],['hp','最大生命',15,45,''],['spd','移動速度',3,8,'%'],['crit','暴擊率',2,6,'%'],['gold','金幣掉落',8,25,'%'],['leech','吸血',1,3,'%'],['aoe','技能範圍',5,12,'%'],['cast','施法速度',4,10,'%']]
 const ORB={chaos:{n:'混沌石',c:'#ffcf5a',d:'重洗魔法以上裝備的所有詞綴'},exalt:{n:'崇高石',c:'#e8f0ff',d:'加 1 條詞綴（魔法會升為稀有，最多 5 條）'}}
+// 暗金裝：會改變技能玩法的 build 核心
+const UNIQUES=[
+ {k:'crescent',slot:'weapon',name:'影襲雙月',mods:{atk:18,crit:5},d:'四連斬的第四刀放出穿透一切的月牙劍氣'},
+ {k:'meteorArc',slot:'hat',name:'星墜冠冕',mods:{spell:20,hp:40},d:'隕石落地時放出 3 道連鎖閃電'},
+ {k:'pearHeart',slot:'armor',name:'蜜梨守衛之心',mods:{hp:90,leech:2},d:'擊殺時 20% 機率回復 10% 生命'},
+ {k:'plague',slot:'armor',name:'毒沼之息',mods:{spell:15,hp:50},d:'中毒的敵人死亡時爆出毒霧，傳染給附近敵人'},
+ {k:'frostTrail',slot:'boots',name:'冰痕足跡',mods:{spd:6,aoe:10},d:'翻滾時留下冰霜路徑，凍結並傷害敵人'},
+ {k:'fireTrail',slot:'boots',name:'灼日之靴',mods:{spd:8,spell:10},d:'移動時身後留下火焰，點燃踩到的敵人'},
+ {k:'arcPlus',slot:'ring',name:'雷鳴指環',mods:{spell:14,cast:8},d:'連鎖閃電多彈跳 4 次，每次彈跳傷害 +10%'},
+ {k:'streakDmg',slot:'ring',name:'無盡連殺',mods:{atk:10,crit:4},d:'連殺每 10 次傷害 +5%，最多 +50%'},
+ {k:'bladeBoom',slot:'amulet',name:'霧刃之舞',mods:{aoe:15,spell:12},d:'刀刃風暴上限 18 把，飛刃擊殺時爆炸'},
+ {k:'riftTime',slot:'amulet',name:'時之沙漏',mods:{gold:30,cast:10},d:'時光裂隙時間 +30 秒'}]
+function makeUnique(ilvl){
+ let U=UNIQUES[Math.floor(Math.random()*UNIQUES.length)],it=makeItem(ilvl)
+ Object.assign(it,{slot:U.slot,r:4,name:U.name,u:U.k,mods:{}})
+ let bk=BASESTAT[U.slot][0];it.base=Math.round(bk==='flat'?6+ilvl*2.2:bk==='hp'?20+ilvl*7:bk==='spd'?4+ilvl*.4:6+ilvl)
+ for(let k in U.mods)it.mods[k]=Math.round(U.mods[k]*(1+ilvl*.05))
+ return it
+}
+const uHas=k=>SLOTS.some(([s])=>gear[s]?.u===k)
 const UPCHANCE=[100,95,90,80,70,60,50,40,30,25]
 const BAG_MAX=24
 let gear={weapon:null,hat:null,armor:null,boots:null,ring:null,amulet:null},orbs={chaos:0,exalt:0},tree={str:0,dex:0,int:0},gemLv=Array(10).fill(1),gemXp=Array(10).fill(0),dashBuff=0,bag=[],potions=3,story=0,muted=false,potCd=0
@@ -31,7 +51,7 @@ function makeItem(ilvl,minR=0,legend=.01){
 }
 function starter(){return {slot:'weapon',r:0,ilvl:1,up:0,name:'短刀',base:8,mods:{}}}
 function validItem(it){
- return !!it&&typeof it==='object'&&SLOTS.some(s=>s[0]===it.slot)&&[0,1,2,3].includes(it.r)&&Number.isFinite(it.base)&&Number.isInteger(it.ilvl)
+ return !!it&&typeof it==='object'&&SLOTS.some(s=>s[0]===it.slot)&&[0,1,2,3,4].includes(it.r)&&Number.isFinite(it.base)&&Number.isInteger(it.ilvl)&&(it.r!==4||UNIQUES.some(u=>u.k===it.u))
   &&Number.isInteger(it.up)&&it.up>=0&&it.up<=10&&typeof it.name==='string'&&!!it.mods&&typeof it.mods==='object'
   &&Object.entries(it.mods).every(([k,v])=>AFFIX.some(a=>a[0]===k)&&Number.isFinite(v))
 }
@@ -45,12 +65,13 @@ function stat(k){return gearStat(k)+tstat(k)+(k==='atk'&&tstat('keyStr')?40:0)+(
 function flatAtk(){return gear.weapon?baseOf(gear.weapon):0}
 function maxHP(){return 300+level*20+gearStat('hp')+tstat('hp')+(gear.hat?baseOf(gear.hat):0)+(gear.armor?baseOf(gear.armor):0)}
 const needXp=()=>100+(level-1)*40
-const sellPrice=it=>Math.round([5,20,60,200][it.r]*(1+it.ilvl*.15)*(1+it.up*.3))
+const sellPrice=it=>Math.round([5,20,60,200,400][it.r]*(1+it.ilvl*.15)*(1+it.up*.3))
 const upCost=it=>Math.round(80*(it.up+1)**1.5*(1+it.ilvl*.12))
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 function itemHTML(it){
  let B=BASESTAT[it.slot],lines=[B[1]+' +'+baseOf(it)+B[2]].concat(Object.entries(it.mods).map(([k,v])=>{let a=AFFIX.find(a=>a[0]===k);return a[1]+' +'+v+a[4]}))
- return '<b style="color:'+RARITY[it.r].c+'">'+esc(it.name)+(it.up?' +'+it.up:'')+'</b><small>'+RARITY[it.r].n+'・'+SLOTS.find(s=>s[0]===it.slot)[1]+'・Lv.'+it.ilvl+'<br>'+lines.join('<br>')+'</small>'
+ let U=it.r===4&&UNIQUES.find(u=>u.k===it.u)
+ return '<b style="color:'+RARITY[it.r].c+'">'+esc(it.name)+(it.up?' +'+it.up:'')+'</b><small class=meta>'+RARITY[it.r].n+'・'+SLOTS.find(s=>s[0]===it.slot)[1]+'・Lv.'+it.ilvl+'</small><small>'+lines.join('<br>')+'</small>'+(U?'<i class=ueff>'+U.d+'</i>':'')
 }
 function dropLoot(m){
  let ilvl=(mapId?7:2)+(!mapId&&m.x>1600?2:0)+(m.boss?3:0)
@@ -59,7 +80,7 @@ function dropLoot(m){
  if(Math.random()<ex)drops.push({x:m.x+30,y:m.y,t:clock,cur:'exalt'})
  let n=m.boss?2:m.elite?1:Math.random()<.14?1:0
  for(let i=0;i<n;i++){
-  let it=makeItem(ilvl+(m.elite?1:0),m.boss?2:m.elite?1:0,m.boss?.15:m.elite?.04:.01)
+  let it=Math.random()<(m.boss?.15:m.elite?.015:.0015)?makeUnique(ilvl+1):makeItem(ilvl+(m.elite?1:0),m.boss?2:m.elite?1:0,m.boss?.15:m.elite?.04:.01)
   drops.push({x:m.x+(n>1?(i?45:-45):0),y:m.y,t:clock,it});sfx('drop',it.r)
  }
 }
@@ -101,7 +122,7 @@ const SFX={
  spell:()=>tone(560,980,.12,'triangle',.05),
  hurt:()=>tone(260,90,.2,'sawtooth',.09),
  coin:()=>{tone(1320,0,.07,'sine',.07);tone(1760,0,.1,'sine',.07,.06)},
- drop:r=>{let f=[660,780,990,1180][r];for(let i=0;i<=r;i++)tone(f*(1+i*.25),0,.18+r*.06,'triangle',.08,i*.07)},
+ drop:r=>{let f=[660,780,990,1180,1320][r];for(let i=0;i<=r;i++)tone(f*(1+i*.25),0,.18+r*.06,'triangle',.08,i*.07)},
  level:()=>[523,659,784,1047].forEach((f,i)=>tone(f,0,.25,'triangle',.09,i*.09)),
  portal:()=>tone(300,1200,.5,'sine',.08),
  ok:()=>{tone(880,0,.08,'triangle',.08);tone(1320,0,.15,'triangle',.08,.08)},
@@ -126,11 +147,10 @@ const freePts=()=>Math.max(0,level-1-tree.str-tree.dex-tree.int)
 function tstat(k){let s=0;for(let b in TREE)TREE[b].nodes.slice(0,tree[b]).forEach(([,kk,v])=>{if(kk===k)s+=v});return s}
 const respecCost=()=>level*60
 function treeHTML(){
- return '<header>天賦樹 <span>可用點數 '+freePts()+'　每升 1 級得 1 點</span><button id="ok">返回戰鬥 ×</button></header>'+(note?'<p class=note><em>'+note+'</em></p>':'')
- +'<section class="tgrid">'+Object.entries(TREE).map(([b,T])=>'<div class="branch" style="--c:'+T.c+'"><b class="bn">'+T.n+'</b>'
+ let body='<div class="tgrid">'+Object.entries(TREE).map(([b,T])=>'<div class="branch" style="--c:'+T.c+'"><div class="bn"><i class="dia"></i>'+T.n+'<small>'+tree[b]+' / 6</small></div>'
   +T.nodes.map(([t],i)=>{let on=i<tree[b],nx=i===tree[b]&&freePts()>0,key=i===5
-   return (i?'<i class="link'+(on?' on':'')+'"></i>':'')+'<button class="node'+(on?' on':'')+(nx?' next':'')+(key?' key':'')+'" data-node="'+b+'" '+(nx?'':'disabled')+'>'+t+'</button>'}).join('')+'</div>').join('')
- +'</section><footer>點亮的天賦立刻生效　<button data-respec>重置天賦　'+respecCost()+' 金</button></footer>'
+   return (i?'<i class="link'+(on?' on':'')+'"></i>':'')+'<button class="node'+(on?' on':'')+(nx?' next':'')+(key?' key':'')+'" data-node="'+b+'" '+(nx?'':'disabled')+'>'+t+'</button>'}).join('')+'</div>').join('')+'</div>'
+ return win('角色','天賦樹　可用點數 <b class="pts">'+freePts()+'</b>'+(note?'　<em>'+note+'</em>':''),body,'<span class="keys">每升 1 級得 1 點，依分支順序點亮，立刻生效</span><button class="ghost" data-respec>重置天賦　'+respecCost()+' 金</button>',CHAR_TABS)
 }
 // 技能寶石等級：用哪個技能擊殺，哪個技能就升級（最高 20）
 function gemGain(xpv){
@@ -160,46 +180,56 @@ function advanceStory(to){if(story>=to)return;story=to;save();setTimeout(()=>say
 // ---------- 面板 ----------
 function openPanel(name){
  if(portrait)return
- modal=!!name;panel=name;note='';hold={};queued='';display()
+ let was=panel
+ modal=!!name;panel=name;
+ if(was==='riftEnd'&&name!=='riftEnd'&&rift&&rift.state==='end'){panel=name;leaveRift()}
+note='';hold={};queued='';display()
 }
 function bagHTML(){
- let st=[['近戰','atk','%'],['技能','spell','%'],['暴擊','crit','%'],['移速','spd','%'],['範圍','aoe','%'],['施法','cast','%'],['吸血','leech','%'],['金幣','gold','%']].map(([n,k,u])=>n+' +'+stat(k)+u).join('　')+'　（含天賦）'
- return '<header>背包 <span>攻擊 +'+flatAtk()+'　生命上限 '+maxHP()+'　<b style="color:#ffcf5a">混沌石 '+orbs.chaos+'</b>　<b style="color:#e8f0ff">崇高石 '+orbs.exalt+'</b></span><button id="ok">返回戰鬥 ×</button></header><p class=note>'+st+'</p>'
- +'<h4>裝備中</h4><section class="eq">'+SLOTS.map(([s,n])=>gear[s]?'<div class=card>'+itemHTML(gear[s])+orbBtns(gear[s],'e'+s)+'<button data-unequip="'+s+'">卸下</button></div>':'<div class="card empty"><b>'+n+'</b><small>空</small></div>').join('')+'</section>'
- +'<h4>物品　'+bag.length+' / '+BAG_MAX+(note?'　<em>'+note+'</em>':'')+'</h4><section class="items">'
- +(bag.length?bag.map((it,i)=>'<div class=card>'+itemHTML(it)+orbBtns(it,'b'+i)+'<button data-equip="'+i+'">裝備</button><button data-sell="'+i+'">賣出 '+sellPrice(it)+' 金</button></div>').join(''):'<p class=note>打怪有機會掉裝備，靠近就會自動撿起來。</p>')
- +'</section><footer>I 背包　K 技能連結　H 喝藥水　M 靜音　<button data-sellall>賣掉所有普通裝備</button><button id="reset">清除存檔</button></footer>'
+ let st=[['近戰','atk'],['技能','spell'],['暴擊','crit'],['移速','spd'],['範圍','aoe'],['施法','cast'],['吸血','leech'],['金幣','gold']].map(([n,k])=>'<span>'+n+' <b>+'+stat(k)+'%</b></span>').join('')
+ let eq='<div class="grid g6">'+SLOTS.map(([s,n])=>gear[s]?'<div class="card r'+gear[s].r+'"><small class=slot>'+n+'</small>'+itemHTML(gear[s])+'<div class=acts>'+orbBtns(gear[s],'e'+s)+'<button data-unequip="'+s+'">卸下</button></div></div>':'<div class="card empty"><small class=slot>'+n+'</small><b>空</b></div>').join('')+'</div>'
+ let items=bag.length?'<div class="grid g4">'+bag.map((it,i)=>'<div class="card r'+it.r+'">'+itemHTML(it)+'<div class=acts>'+orbBtns(it,'b'+i)+'<button class="pri" data-equip="'+i+'">裝備</button><button data-sell="'+i+'">賣 '+sellPrice(it)+'</button></div></div>').join('')+'</div>':'<p class="note">打怪、精英、寶箱和時光裂隙都會掉裝備，靠近就會自動撿起。</p>'
+ let body='<div class="statline"><span>攻擊 <b>+'+flatAtk()+'</b></span><span>生命 <b>'+maxHP()+'</b></span>'+st+'</div><h4>裝備中</h4>'+eq+'<h4>背包 <small>'+bag.length+' / '+BAG_MAX+(note?'　<em>'+note+'</em>':'')+'</small></h4>'+items
+ let foot='<span class="keys">I 背包　K 技能　P 天賦　H 藥水　M 靜音</span><button class="ghost" data-sellall>賣掉普通裝備</button><button class="ghost danger" id="reset">清除存檔</button>'
+ return win('角色','金幣 <b>'+coins.toLocaleString()+'</b>　<b class=chaos>混沌石 '+orbs.chaos+'</b>　<b class=exalt>崇高石 '+orbs.exalt+'</b>',body,foot,CHAR_TABS)
+}
+function skillsHTML(){
+ let q=stats(),on=i=>links.includes(i)
+ let sk='<div class="grid g5">'+skills.map(([n,d,c],i)=>'<button class="gemc'+(i===active?' on':'')+'" data-skill="'+i+'" style="--c:'+c+'"><span class=gh><i class="gem"></i><b>'+n+'</b><em>Lv.'+gemLv[i]+'</em></span><small>'+d+'</small><span class="xpb"><i style="width:'+Math.floor(100*gemXp[i]/(gemLv[i]*60))+'%"></i></span></button>').join('')+'</div>'
+ let gm='<div class="grid g5">'+gems.map(([n,d,c],i)=>'<button class="gemc sup'+(on(i)?' on':'')+'" data-gem="'+i+'" style="--c:'+c+'"><span class=gh><i class="gem"></i><b>'+n+'</b></span><small>'+d+'</small></button>').join('')+'</div>'
+ let body='<div class="statline"><span>單次傷害 <b>'+q.power+'</b></span><span>每秒 <b>'+(1/q.delay).toFixed(1)+'</b> 次</span><span>範圍 <b>×'+q.aoe.toFixed(2)+'</b></span></div><h4>主動技能 <small>選 1 顆，用它擊殺就會升級</small></h4>'+sk+'<h4>輔助符石 <small>'+links.length+' / 3　'+(note?'<em>'+note+'</em>':'再點一次可卸下')+'</small></h4>'+gm
+ return win('角色','技能連結',body,'<span class="keys">Z 四連斬　X 翻滾　Q 影步背刺　E 霜環破冰　V 寶石技能　空中再按跳 閃跳</span>',CHAR_TABS)
 }
 function orbBtns(it,ref){
  let h=''
- if(it.r>=1&&orbs.chaos>0)h+='<button class=orb data-chaos="'+ref+'">混沌重洗</button>'
- if(it.r>=1&&Object.keys(it.mods).length<5&&orbs.exalt>0)h+='<button class=orb data-exalt="'+ref+'">崇高 +1 詞綴</button>'
+ if(it.r>=1&&it.r<4&&orbs.chaos>0)h+='<button class=orb data-chaos="'+ref+'">混沌重洗</button>'
+ if(it.r>=1&&it.r<4&&Object.keys(it.mods).length<5&&orbs.exalt>0)h+='<button class=orb data-exalt="'+ref+'">崇高 +1 詞綴</button>'
  return h
 }
 function byRef(r){return r[0]==='e'?gear[r.slice(1)]:bag[+r.slice(1)]}
 function shopHTML(){
  let n=maps[mapId].npc
- return '<header>'+n.name+'的小舖 <span>金幣 '+coins+'</span><button id="ok">離開 ×</button></header><p class=note>「'+n.line+'」'+(note?'　<em>'+note+'</em>':'')+'</p>'
- +'<h4>補給</h4><section class="eq"><div class=card><b>生命藥水</b><small>回復 45% 生命，持有 '+potions+' 瓶，按 H 使用</small><button data-buy="1">買 1 瓶　50 金</button><button data-buy="10">買 10 瓶　450 金</button></div>'+Object.entries(ORB).map(([k,o])=>'<div class=card><b style="color:'+o.c+'">'+o.n+'</b><small>'+o.d+'，持有 '+orbs[k]+' 顆<br>在背包的裝備上使用</small><button data-orb="'+k+'">買 1 顆　'+(k==='chaos'?300:1200)+' 金</button></div>').join('')+'</section>'
- +'<h4>裝備強化　等級越高成功率越低，失敗只會損失金幣</h4><section class="eq">'
- +SLOTS.map(([s,nm])=>{let it=gear[s]
-  if(!it)return '<div class="card empty"><b>'+nm+'</b><small>沒有裝備</small></div>'
-  if(it.up>=10)return '<div class=card>'+itemHTML(it)+'<small>已達 +10</small></div>'
-  return '<div class=card>'+itemHTML(it)+'<button data-up="'+s+'">強化到 +'+(it.up+1)+'　'+upCost(it)+' 金　成功率 '+UPCHANCE[it.up]+'%</button></div>'}).join('')
- +'</section><footer>背包裡的裝備隨時可以賣掉　<button data-sellall>賣掉所有普通裝備</button></footer>'
+ let sup='<div class="grid g3"><div class="card"><b>生命藥水</b><small>回復 45% 生命，持有 '+potions+' 瓶，按 H 使用</small><div class=acts><button class="pri" data-buy="1">1 瓶　50</button><button class="pri" data-buy="10">10 瓶　450</button></div></div>'
+  +Object.entries(ORB).map(([k,o])=>'<div class="card"><b style="color:'+o.c+'">'+o.n+'</b><small>'+o.d+'。持有 '+orbs[k]+' 顆，在背包的裝備上使用</small><div class=acts><button class="pri" data-orb="'+k+'">買 1 顆　'+(k==='chaos'?300:1200)+'</button></div></div>').join('')+'</div>'
+ let up='<div class="grid g3">'+SLOTS.map(([s,nm])=>{let it=gear[s]
+  if(!it)return '<div class="card empty"><small class=slot>'+nm+'</small><b>沒有裝備</b></div>'
+  if(it.up>=10)return '<div class="card r'+it.r+'">'+itemHTML(it)+'<small class=meta>已達 +10</small></div>'
+  return '<div class="card r'+it.r+'">'+itemHTML(it)+'<div class=acts><button class="pri" data-up="'+s+'">強化 +'+(it.up+1)+'　'+upCost(it)+' 金　'+UPCHANCE[it.up]+'%</button></div></div>'}).join('')+'</div>'
+ let body='<p class="quote">「'+n.line+'」'+(note?'　<em>'+note+'</em>':'')+'</p><h4>補給</h4>'+sup+'<h4>裝備強化 <small>等級越高成功率越低，失敗只會扣金幣</small></h4>'+up
+ return win(n.name+'的小舖','金幣 <b>'+coins.toLocaleString()+'</b>',body,'<button class="ghost" data-sellall>賣掉背包裡的普通裝備</button>')
 }
 function talkHTML(){
  let [who,line]=talk.lines[talk.i]
- return '<b class=who>'+who+'</b><p>'+line+'</p><button id="next">'+(talk.i<talk.lines.length-1?'繼續 ▸':'好 ▸')+'</button>'
+ return '<div class="talkbox"><div class="who"><i class="dia"></i>'+who+'</div><p>'+line+'</p><div class="tf"><small>'+(talk.i+1)+' / '+talk.lines.length+'</small><button id="next" class="cta">'+(talk.i<talk.lines.length-1?'繼續 ▸':'出發 ▸')+'</button></div></div>'
 }
-function panelHTML(){return panel==='tree'?treeHTML():panel==='bag'?bagHTML():panel==='shop'?shopHTML():panel==='talk'?talkHTML():''}
+function panelHTML(){return ({tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
 function rpgClick(b){
  let d=b.dataset
  if(b.id==='next'){talk.i++;if(talk.i>=talk.lines.length){talk=null;openPanel('')}else display();return true}
  if(d.node){let b=d.node;if(freePts()>0&&tree[b]<6){tree[b]++;hp=Math.min(hp,maxHP());sfx('ok');save()}display();return true}
  if(d.respec!=null){let c=respecCost();if(coins<c){note='金幣不夠';sfx('fail')}else{coins-=c;tree={str:0,dex:0,int:0};hp=Math.min(hp,maxHP());note='天賦已重置';sfx('ok');save()}display();return true}
- if(d.chaos){let it=byRef(d.chaos);if(it&&orbs.chaos>0&&it.r>=1){orbs.chaos--;rollMods(it);hp=Math.min(hp,maxHP());note='混沌石：'+esc(it.name)+' 詞綴已重洗';sfx('drop',it.r);save()}display();return true}
- if(d.exalt){let it=byRef(d.exalt);if(it&&orbs.exalt>0&&it.r>=1){let have=Object.keys(it.mods),pool=AFFIX.filter(a=>!have.includes(a[0]))
+ if(d.chaos){let it=byRef(d.chaos);if(it&&orbs.chaos>0&&it.r>=1&&it.r<4){orbs.chaos--;rollMods(it);hp=Math.min(hp,maxHP());note='混沌石：'+esc(it.name)+' 詞綴已重洗';sfx('drop',it.r);save()}display();return true}
+ if(d.exalt){let it=byRef(d.exalt);if(it&&orbs.exalt>0&&it.r>=1&&it.r<4){let have=Object.keys(it.mods),pool=AFFIX.filter(a=>!have.includes(a[0]))
    if(have.length<5&&pool.length){orbs.exalt--;if(it.r===1)it.r=2;let [k,,lo,hi]=pool[Math.floor(Math.random()*pool.length)];it.mods[k]=Math.round((lo+Math.random()*(hi-lo))*(1+it.ilvl*.06)*(it.r===3?1.5:1));note='崇高石：'+esc(it.name)+' 多了一條詞綴';sfx('drop',3);save()}}
   display();return true}
  if(d.orb){let k=d.orb,c=k==='chaos'?300:1200;if(coins<c){note='金幣不夠';sfx('fail')}else{coins-=c;orbs[k]++;note='買了 1 顆'+ORB[k].n;sfx('coin')}save();display();return true}
