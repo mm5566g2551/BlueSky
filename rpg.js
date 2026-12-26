@@ -11,7 +11,7 @@ const AFFIX=[['atk','近戰傷害',4,12,'%'],['spell','技能傷害',5,14,'%'],[
 const UPCHANCE=[100,95,90,80,70,60,50,40,30,25]
 const BAG_MAX=24
 let gear={weapon:null,hat:null,armor:null},bag=[],potions=3,story=0,muted=false,potCd=0
-let panel='',note='',talk=null,shake=0,stop=0,drops=[]
+let panel='',note='',talk=null,shake=0,stop=0,drops=[],chests=[]
 
 function makeItem(ilvl,minR=0,legend=.01){
  let roll=Math.random(),r=roll<legend?3:roll<legend+.09?2:roll<legend+.39?1:0
@@ -42,9 +42,9 @@ function itemHTML(it){
 }
 function dropLoot(m){
  let ilvl=(mapId?7:2)+(!mapId&&m.x>1600?2:0)+(m.boss?3:0)
- let n=m.boss?2:Math.random()<.14?1:0
+ let n=m.boss?2:m.elite?1:Math.random()<.14?1:0
  for(let i=0;i<n;i++){
-  let it=makeItem(ilvl,m.boss?2:0,m.boss?.15:.01)
+  let it=makeItem(ilvl+(m.elite?1:0),m.boss?2:m.elite?1:0,m.boss?.15:m.elite?.04:.01)
   drops.push({x:m.x+(n>1?(i?45:-45):0),y:m.y,t:clock,it});sfx('drop',it.r)
  }
 }
@@ -199,4 +199,31 @@ function drawQuest(){
  box(1292,176,278,h,18,'#182d40cc','#ffefc4',2)
  txt('主線任務',1312,198,17,'#ffd77a','left',dark,0)
  lines.forEach((l,i)=>txt(l,1312,222+i*22,16,cream,'left',dark,0))
+}
+
+// ---------- 高處寶箱：近戰打 3 下打開，必掉魔法以上裝備，60 秒後重生 ----------
+function hitChests(){
+ for(let c of chests){
+  if(c.wait>clock||(c.x-x)*dir>220||(c.x-x)*dir<-30||Math.abs(c.y-y)>80)continue
+  c.hp--;c.shook=clock+.2;sfx('hit');shake=Math.max(shake,4)
+  if(c.hp>0)continue
+  c.wait=clock+60;c.hp=3
+  let it=makeItem((mapId?7:3)+1,1,.05)
+  drops.push({x:c.x,y:c.y,t:clock,it});loot.push({x:c.x+50,y:c.y,t:clock,coin:mapId?120:50})
+  sfx('drop',it.r);damage.push({x:c.x,y:c.y-100,n:'寶箱！',t:clock,c:'#ffd84a'})
+ }
+}
+function drawChests(t){
+ for(let c of chests){
+  let open=c.wait>clock,j=c.shook>clock?sin(t*90)*4:0
+  ctx.save();ctx.translate(c.x+j,c.y)
+  oval(0,0,34,6,'#53331e66')
+  if(!open)glow(0,-24,70,'#ffd84a77')
+  box(-30,-36,60,36,6,open?'#6b4a32':'#9a5f2e','#4a2c16',3)
+  box(-30,-26,60,6,2,'#e5ac48');box(-4,-30,8,14,2,'#ffe9a0','#6b4426',2)
+  if(open)box(-32,-60,64,14,6,'#7a5636','#4a2c16',3)
+  else{box(-32,-48,64,16,8,'#b06e36','#4a2c16',3);box(-32,-44,64,5,2,'#e5ac48')}
+  ctx.restore()
+  if(open){let s=Math.ceil(c.wait-clock);if(Math.abs(c.x-x)<300)txt(s+' 秒後重生',c.x,c.y-80,15,'#d8cbb0','center',dark,3)}
+ }
 }

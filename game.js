@@ -359,24 +359,28 @@ let pick=0
 const PS=.52,MS=.72
 const maps=[
  {name:'蜜梨谷',sub:'風車小徑',width:4600,start:480,filter:'',dust:'#fffcdac9',
-  ladders:[[140,444],[1484,421],[2270,477],[3240,393],[4180,435]],
-  stages:[[0,4600,688],[0,382,444],[1090,1600,421],[1710,2110,298],[2170,2590,477],[2760,3400,393],[3510,3890,270],[4060,4520,435]],
+  ladders:[[140,444],[1484,421],[2270,477],[3240,393],[4180,435],[330,240,444],[2420,205,477]],
+  stages:[[0,4600,688],[0,382,444],[1090,1600,421],[1710,2110,298],[2170,2590,477],[2760,3400,393],[3510,3890,270],[4060,4520,435],[240,720,240],[2300,2720,205]],
+  chests:[[600,240],[2640,205],[3820,270]],
   portal:{x:4545,y:688,to:1,at:200,label:'月影沼澤（建議 Lv.5）'},
   npc:{x:650,name:'梅拉',line:'蜜梨谷的果子都靠你守護了，需要什麼儘管說。',robe:'#5a8f4a',hair:'#e9dcc4'},
   spawn(){
    mob('pear',850,688,1);mob('pear',1075,688,.83);mob('pear',1300,688,1.11);mob('pear',278,444,.79);mob('pear',1195,421,.88)
    for(let a of [1570,1790,1980,2230,2520,2790,2980,3190,3430,3620,3820,4020])mob('pear',a,688,.85+sin(a)*.15)
-   for(let [l,r,b] of stages.slice(3)){mob('pear',l+100,b,.83);mob('pear',r-83,b,.88)}
+   for(let [l,r,b] of stages.slice(3,8)){mob('pear',l+100,b,.83);mob('pear',r-83,b,.88)}
+   mob('pear',440,240,.85);mob('pear',560,240,.9);mob('pear',2470,205,.9);mob('pear',2560,205,.85)
    mob('pear',4300,688,1.88,true)
   }},
  {name:'月影沼澤',sub:'螢火濕地',width:4200,start:200,filter:'hue-rotate(172deg) saturate(.75) brightness(.72)',bg:'hue-rotate(45deg) saturate(.75) brightness(.5)',dust:'#d4ff8ee0',
-  ladders:[[420,450],[1520,470],[2760,455]],
-  stages:[[0,4200,688],[260,720,450],[880,1240,300],[1380,1900,470],[2050,2480,330],[2600,3150,455],[3300,3700,300]],
+  ladders:[[420,450],[1520,470],[2760,455],[620,215,450],[2300,150,330]],
+  stages:[[0,4200,688],[260,720,450],[880,1240,300],[1380,1900,470],[2050,2480,330],[2600,3150,455],[3300,3700,300],[480,860,215],[2150,2560,150]],
+  chests:[[780,215],[2480,150],[3600,300]],
   portal:{x:70,y:688,to:0,at:4470,label:'蜜梨谷'},
   npc:{x:330,name:'旅商 托比',line:'沼澤裡的好東西多，危險也多。藥水帶夠了沒？',robe:'#6a5a9a',hair:'#3b3350'},
   spawn(){
    for(let a of [620,980,1300,1700,2100,2500,2900,3250])mob(a%2?'wisp':'slime',a,688,.9+sin(a)*.12)
-   for(let [l,r,b] of stages.slice(1)){mob('wisp',l+110,b,.85);mob('slime',r-90,b,.9)}
+   for(let [l,r,b] of stages.slice(1,7)){mob('wisp',l+110,b,.85);mob('slime',r-90,b,.9)}
+   mob('wisp',560,215,.85);mob('slime',700,215,.9);mob('slime',2230,150,.9);mob('wisp',2380,150,.85)
    mob('golem',3950,688,1.35,true)
   }}
 ]
@@ -418,13 +422,36 @@ const build={
  }}
 let width=0,ladders=[],stages=[],mapId=0,rocks=[]
 const mobs=[]
+const kindName={pear:'蜜梨怪',wisp:'螢火幽靈',slime:'沼澤史萊姆',golem:'沼澤石像王'},speeds={pear:95,wisp:125,slime:125,golem:55}
 function mob(type,x,y,r,boss=false){
- let m=group(scene),k=kinds[type];m.scale.setScalar(r*MS);m.rotation.y=-.36
+ let m=group(scene),k=kinds[type];m.rotation.y=-.36
  build[type](m,boss)
- let o={m,x,y,r:r*MS,type,boss,home:x,phase:x,wait:0,ice:0,dot:null,mid:k.mid,top:k.top,reach:k.reach,dmg:k.dmg,xp:k.xp,coin:k.coin,max:k.hp,ranged:type==='golem'}
- if(type==='pear'){if(boss)Object.assign(o,{max:2100,dmg:48,reach:190,xp:60,coin:150});else if(x>1600)o.max=325}
+ let st=stages.find(([l,h,a])=>a===y&&x>=l&&x<=h)||[0,width]
+ let o={m,x,y,hy:y,r0:r*MS,r:r*MS,type,boss,home:x,wait:0,ice:0,dot:null,mid:k.mid,top:k.top,reach:k.reach,dmg:k.dmg,xp:k.xp,coin:k.coin,max:k.hp,ranged:type==='golem',fly:type==='wisp',speed:speeds[type],lo:st[0]+30,hi:st[1]-30}
+ if(type==='pear'){if(boss)Object.assign(o,{max:2100,dmg:48,reach:190,xp:60,coin:150,speed:75});else if(x>1600)o.max=325}
  o.name=boss?(type==='pear'?'蜜梨谷守衛':'沼澤石像王'):''
- o.h=o.max;mobs.push(o)
+ o.base={max:o.max,xp:o.xp,coin:o.coin,dmg:o.dmg}
+ roll(o);mobs.push(o)
+}
+// 重生時重新決定是否為精英怪（10%）：體型大、血量 3 倍、獎勵 3 倍
+function roll(o){
+ let e=o.elite=!o.boss&&Math.random()<.1,b=o.base
+ o.r=o.r0*(e?1.3:1);o.m.scale.setScalar(o.r)
+ o.max=b.max*(e?3:1);o.xp=b.xp*(e?3:1);o.coin=b.coin*(e?3:1);o.dmg=Math.round(b.dmg*(e?1.4:1))
+ o.h=o.max;o.x=o.home;o.y=o.hy;o.goal=null;o.dot=null
+}
+// 巡邏、發現玩家就追；幽靈會飛，史萊姆用跳的
+function ai(m,dt){
+ if(m.ice>clock||m.wind)return
+ let dxp=x-m.x,dyp=y-m.y,sp=m.speed*(m.elite?1.15:1)
+ let aggro=Math.abs(x-m.home)<(m.boss?650:560)&&Math.abs(dxp)<520&&(m.fly?Math.abs(dyp)<400:Math.abs(dyp)<130)
+ let tx
+ if(aggro)tx=Math.abs(dxp)<m.reach*.4?m.x:x-Math.sign(dxp)*m.reach*.3
+ else{if(m.goal==null||clock>m.goalT){m.goal=m.home+Math.random()*260-130;m.goalT=clock+2+Math.random()*3}tx=m.goal;sp*=.45}
+ if(m.type==='slime'){m.hop=(m.hop||0)+dt*6;if(sin(m.hop)<0)sp*=.1}
+ let d=tx-m.x;m.x+=Math.sign(d)*Math.min(Math.abs(d),sp*dt)
+ if(m.fly){let ty=aggro?Math.min(688,y-15):m.hy;m.y+=Math.sign(ty-m.y)*Math.min(Math.abs(ty-m.y),sp*.6*dt);m.x=Math.max(40,Math.min(width-40,m.x))}
+ else m.x=Math.max(m.lo,Math.min(m.hi,m.x))
 }
 let ctx,seed=7942
 function R(a=0,b=1){seed=seed*16807%2147483647;return a+(b-a)*seed/2147483647}
@@ -452,9 +479,9 @@ box(l-2,y-14,r-l+4,30,15,grad(y-14,30,'#f9f996','#c1dd39','#a1cb20'))
 for(let i=l+9;i<r-8;i+=3){oval(i,y+R(10,20),R(1,4),R(3,10),R()>.4?'#b3d62e':'#8fbc1c',R(-1,1));oval(i,y+R(-14,7),R(1,5),R(1,3),'#fff99585');if(R()<.36)oval(i,y-15,2,R(4,12),'#a8cd39',R(-1,1))}
 for(let i=l+22;i<r-30;i+=R(100,190)){for(let j=0;j<12;j++)oval(i+R(-16,16),y-19,5,R(10,22),j%2?'#598926':'#9bbc2f',R(-1.3,1.3));flower(i,y-29,6);flower(i+16,y-23,4)}
 }
-for(let [x,y] of ladders){
-for(let i of [-26,26])box(x+i-6,y-16,12,707-y,6,'#bd7944','#693e25',4)
-for(let j=y+8;j<687;j+=31)box(x-35,j,70,12,5,grad(j,12,'#ffe39a','#c47a43'),'#703b23',3)
+for(let [x,y,bt=688] of ladders){
+for(let i of [-26,26])box(x+i-6,y-16,12,bt+19-y,6,'#bd7944','#693e25',4)
+for(let j=y+8;j<bt-1;j+=31)box(x-35,j,70,12,5,grad(j,12,'#ffe39a','#c47a43'),'#703b23',3)
 }
 for(let i=0;i<width;i+=14){let y=893+22*sin(i*.014)+R(-14,14);oval(i,y,32,53,'#294b31',R(-1,1));oval(i,y-5,19,35,R()>.55?'#457c36':'#588d2d',R(-1,1));if(R()<.16)flower(i,y-27,9)}
 ctx=keep
@@ -680,12 +707,12 @@ function hit(m,s,scale){
  m.flash=clock+.09
  if(s.k!==-2){shake=Math.max(shake,crit?11:s.k===-1?5:2.5);sfx(crit?'crit':'hit')}
  if(crit)stop=.07
- if(s.k===-1&&!m.boss)m.push=(m.push||0)+dir*24
+ if(s.k===-1&&!m.boss){m.x+=dir*22;if(!m.fly)m.x=Math.max(m.lo,Math.min(m.hi,m.x))}
  if(s.g.includes(7)||s.k===2)m.ice=clock+(s.k===2?1.8:1.2)
  if(s.k===6)m.dot={dps:n*.7,until:clock+4,next:clock+.5,c:'#b7ff6a'}
  else if(s.g.includes(8))m.dot={dps:n*.4,until:clock+3,next:clock+.5,c:'#ffa04d'}
  if(m.h>0)return
- m.wind=0;m.ice=0;m.dot=null;if(back===m)back=null;m.wait=clock+(m.boss?14:5);loot.push({x:m.x,y:m.y,t:clock,boss:m.boss,coin:Math.round(m.coin*(1+gearStat('gold')/100))});dropLoot(m)
+ m.wind=0;m.ice=0;m.dot=null;if(back===m)back=null;m.wait=clock+(m.boss?14:3);loot.push({x:m.x,y:m.y,t:clock,boss:m.boss,coin:Math.round(m.coin*(1+gearStat('gold')/100))});dropLoot(m)
  if(m.boss)advanceStory(m.type==='pear'?1:2)
  xp+=m.xp;while(xp>=100){level++;xp-=100;hp=maxHP();display();sfx('level');damage.push({x,y:y-150,n:'升級！',t:clock})}
  save()
@@ -729,7 +756,7 @@ function effects(){
  ctx.globalAlpha=1
 }
 
-let saveAt=0,wiped=false,x=480,y=688,vel=0,dir=1,jumps=0,clock=0,cd=0,damage=[],loot=[],coins=0,hp=320,inv=0,dx=0,dash=0,recharge=0
+let airVx=0,saveAt=0,wiped=false,x=480,y=688,vel=0,dir=1,jumps=0,clock=0,cd=0,damage=[],loot=[],coins=0,hp=320,inv=0,dx=0,dash=0,recharge=0
 const buttons=[[1170,638,59,'Q'],[1320,602,59,'E'],[380,798,52,'U'],[507,798,53,'B'],[1480,590,68,'F'],[104,795,65,'L'],[252,795,65,'R'],[1186,805,56,'D'],[1326,805,56,'J'],[1480,784,78,'S'],[452,76,36,'I'],[536,76,36,'H'],[612,76,28,'M']];
 let portrait=false;function toggle(){portrait=!portrait;display();hold={};applyFilter();save();land.style.visibility=portrait?'hidden':'visible';document.querySelector('img').style.visibility=portrait?'hidden':'visible';document.querySelector('main').style.background=portrait?'radial-gradient(ellipse at 28% 40%,#47655f,transparent 45%),radial-gradient(ellipse at 72% 40%,#43535e,transparent 45%),linear-gradient(#13212a,#1c3538 72%,#0b191c)':''};let hold={},mapping={ArrowLeft:'L',ArrowRight:'R',KeyA:'L',KeyD:'R',Space:'J',ArrowUp:'U',ArrowDown:'B',KeyV:'F',KeyQ:'Q',KeyE:'E',KeyX:'D',KeyZ:'S'}
 function press(k){
@@ -742,9 +769,9 @@ function press(k){
  if(k==='U'){let P=maps[mapId].portal,N=maps[mapId].npc
   if(Math.abs(P.x-x)<80&&Math.abs(P.y-y)<40){if(P.to===1&&story<1){damage.push({x,y:y-140,n:'傳送門被瘴氣封住了',t:clock,c:'#c9a4ff'});sfx('fail');return}sfx('portal');loadMap(P.to,P.at);return}
   if(N&&Math.abs(N.x-x)<90&&Math.abs(688-y)<40){openPanel('shop');return}}
- if(k==='U'){let l=ladders.find(([a,b])=>Math.abs(a-x)<72&&y>b+2);if(l){x=l[0];climb=l;vel=0}else k='J'}
+ if(k==='U'){let l=ladders.find(([a,b,c=688])=>Math.abs(a-x)<72&&y>b+2&&y<=c+2);if(l){x=l[0];climb=l;vel=0}else k='J'}
  if(k==='B'&&y<688){climb=null;y+=8;vel=250;jumps=1;return}
- if(k==='J'||k==='D')climb=null;if(k==='J'&&jumps<2){vel=-1040;jumps++}if(k==='D'&&recharge<=0){dash=.27;recharge=.72;rollDir=dir;motion=null;trail=[];cd=0;queued='';chainUntil=Math.max(chainUntil,clock+.5)}}
+ if(k==='J'||k==='D')climb=null;if(k==='J'&&jumps<2){if(jumps===1&&!down('U')){vel=-520;airVx=dir*820;rings.push({x,y:y-45,t:clock,r:70,c:'#bfe8ff'});echoes.push({x:x-dir*60,to:x+dir*60,y:y-45,t:clock});sfx('swing')}else vel=-1040;jumps++}if(k==='D'&&recharge<=0){dash=.27;recharge=.72;rollDir=dir;motion=null;trail=[];cd=0;queued='';chainUntil=Math.max(chainUntil,clock+.5)}}
 onkeydown=e=>{audio()
  if(panel==='talk'){if(!e.repeat&&/Enter|Space|KeyZ|Escape/.test(e.code)){e.preventDefault();rpgClick({id:'next',dataset:{}})}return}
  if(e.code==='KeyK'){if(!e.repeat)manage();return}
@@ -763,19 +790,21 @@ clock+=dt;cd-=dt;inv-=dt;dash-=dt;recharge-=dt;
 dx=Number(down('R'))-Number(down('L'));if(dash>0)dir=rollDir;else if(dx&&clock>=backEnd-.73)dir=dx
 x=Math.min(width-48,Math.max(48,x+(dash>0?rollDir*875:dx*375*(1+gearStat('spd')/100))*dt))
 shake=Math.max(0,shake-dt*45)
+if(airVx){x=Math.min(width-48,Math.max(48,x+airVx*dt));airVx*=Math.exp(-2.5*dt);if(Math.abs(airVx)<20)airVx=0}
 viewOffset=Math.max(0,Math.min(width-1600,x-600))
 if(dx)climb=null
 if(climb){y=Math.max(climb[1],y-dt*380);vel=0;if(y===climb[1]){climb=null;jumps=0}}
 else{
 let prev=y;vel+=1770*dt;y+=vel*dt
-for(let [l,r,a] of stages)if(x>=l&&x<=r&&prev<=a&&y>=a){vel=0;y=a;jumps=0}
+for(let [l,r,a] of stages)if(x>=l&&x<=r&&prev<=a&&y>=a){vel=0;y=a;jumps=0;airVx=0}
 }
 let strike=combat(dt)
+if(strike)hitChests()
 viewOffset=Math.max(0,Math.min(width-1600,x-600))
 for(let m of mobs){
 if(m.wait>clock)continue;
-if(m.h<=0)m.h=m.max
-if(m.ice<clock&&!m.wind)m.phase+=dt*1.5;m.push=(m.push||0)*Math.exp(-8*dt);m.x=m.home+sin(m.phase)*39+m.push
+if(m.h<=0)roll(m)
+ai(m,dt)
 if(m.dot&&m.h>0){if(clock>m.dot.until)m.dot=null;else if(clock>=m.dot.next){m.dot.next+=.5;hit(m,{p:m.dot.dps*.5,k:-2,g:[],c:m.dot.c},1)}}
 if(strike&&(m.x-x)*dir<245&&(m.x-x)*dir>-30&&Math.abs(m.y-y)<80){
 hit(m,{p:(R(59,78)+level*4+flatAtk())*(1+gearStat('atk')/100),k:-1,g:[]},[.9,1,.85,1.65,1.18][motion.kind])
@@ -794,7 +823,7 @@ document.querySelector('main').style.translate=shake>.4?(R(-1,1)*shake).toFixed(
 for(let o of scene.children)if(o.name==='stand')o.visible=portrait;let t=clock,f=0
 for(let m of mobs){
 m.m.visible=clock>=m.wait&&m.x>viewOffset-110&&m.x<viewOffset+1710;if(!m.m.visible)continue
-m.m.position.set(m.x-viewOffset,900-m.y+Math.abs(sin(t*3+m.home))*9,0);m.m.rotation.y=m.x>x?-.39:.39
+m.m.position.set(m.x-viewOffset,900-m.y+(m.type==='slime'?Math.max(0,sin(m.hop||0))*34:Math.abs(sin(t*3+m.home))*9),0);m.m.rotation.y=m.x>x?-.39:.39
 m.m.scale.y=m.r*(1+.04*sin(t*6+m.home))
 }
 
@@ -831,11 +860,12 @@ if(m.wind){
  if(m===back&&backEnd>clock)txt('背刺',m.x,m.y-(m.top-25)*m.r,23,'#ffe88d')
  if(m.ice>clock)oval(m.x,m.y-m.mid*m.r,55*m.r,65*m.r,'#82efff77',0,'#cbffff',3)
 if(m.boss)txt(m.name,m.x,m.y-m.top*m.r-40,25,cream)
+if(m.elite){glow(m.x,m.y-m.mid*m.r,95*m.r,'#ffcf4a66');txt('精英 '+kindName[m.type],m.x,m.y-m.top*m.r-34,19,'#ffd84a','center',dark,4)}
 if(m.dot&&m.dot.until>clock)for(let i=0;i<3;i++)oval(m.x+sin(t*7+i*2)*20*m.r,m.y-m.mid*m.r-((t*60+i*25)%70),4,4,m.dot.c+'cc')
 oval(m.x,m.y,43*m.r,6,'#4e310d66')
-if(m.h<m.max||m.boss){let w=m.boss?120:62;box(m.x-w/2,m.y-m.top*m.r-12,w,10,5,dark);box(m.x-w/2+2,m.y-m.top*m.r-10,(w-4)*m.h/m.max,6,3,'#ff5944')}
+if(m.h<m.max||m.boss||m.elite){let w=m.boss?120:62;box(m.x-w/2,m.y-m.top*m.r-12,w,10,5,dark);box(m.x-w/2+2,m.y-m.top*m.r-10,(w-4)*m.h/m.max,6,3,'#ff5944')}
 }
-drawNPC(t)
+drawNPC(t);drawChests(t)
 if(!jumps)oval(x,y,36,5,'#53331e66')
 {let P=maps[mapId].portal;glow(P.x,P.y-70,120,'#8fd2ffaa')
  for(let i=0;i<3;i++)oval(P.x,P.y-70,38-i*10+sin(t*5+i)*3,74-i*20+sin(t*4+i)*4,i?'#d9f6ff44':'#5fb6ff55',0,'#effcff',3)
@@ -901,7 +931,7 @@ function loadMap(id,ax){
  M.spawn();drawLand()
  x=ax??M.start;y=688;vel=0;jumps=0;climb=null;spells=[];rocks=[];loot=[];rings=[];back=null;motion=null;queued='';inv=Math.max(inv,1.5)
  viewOffset=Math.max(0,Math.min(width-1600,x-600))
- drops=[]
+ drops=[];chests=(M.chests||[]).map(([cx,cy])=>({x:cx,y:cy,hp:3,wait:0}))
  applyFilter();save()
 }
 {let v={};try{v=JSON.parse(localStorage.getItem('blue-save'))||{}}catch{}
