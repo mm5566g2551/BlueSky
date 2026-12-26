@@ -234,7 +234,7 @@ function enemy(m){
  hurt(m.dmg)
 }
 function hurt(n){if(gmGod)return;
- if(uHas('golemHeart'))n=Math.round(n*.8);if(uHas('nightmareCrown'))n=Math.round(n*1.15)
+ n=csHurt(n);if(uHas('golemHeart'))n=Math.round(n*.8);if(uHas('nightmareCrown'))n=Math.round(n*1.15)
  if(uHas('pearGuard')&&dash<=0&&inv<=0&&hp-n<maxHP()*.3&&clock>shieldCd){shieldCd=clock+30;inv=3;damage.push({x,y:y-150,n:'守衛護盾！',t:clock,c:'#ffe27a'});return}
  if(dash>0){focus=clock+.9;damage.push({x,y:y-125,n:'閃避',t:clock});return}
  if(inv>0)return
@@ -311,7 +311,7 @@ const menu=document.querySelector('#menu'),bar=document.querySelector('#bar')
 function stats(){
  let [name,info,col,power,delay]=skills[active],on=i=>links.includes(i)
  let multi=on(0)&&active<7?.55:1,on2=on
- let sd=skDef(active);return {col:on(7)?'#92faff':col,power:Math.round((power+level*3+flatAtk()*.8)*(sd?TIERK[sd.tier]:1)*(on(12)?1.35:1)*echoMul*multi*(on(4)?1.45:1)*(on(5)?.8:1)*(1+stat('spell')/100)*gemMul(active)),delay:delay*(on(4)?1.3:1)/(on(5)?1.8:1)/(1+stat('cast')/100),aoe:(on(4)?1.6:1)*(1+stat('aoe')/100)}
+ let sd=skDef(active);return {col:on(7)?'#92faff':col,power:Math.round((power+level*3+flatAtk()*.8)*(sd?TIERK[sd.tier]:1)*csSkillMul(active)*(on(12)?1.35:1)*echoMul*multi*(on(4)?1.45:1)*(on(5)?.8:1)*(1+stat('spell')/100)*gemMul(active)),delay:delay*(on(4)?1.3:1)/(on(5)?1.8:1)/(1+stat('cast')/100),aoe:(on(4)?1.6:1)*(1+stat('aoe')/100)}
 }
 function display(){
  let q=stats()
@@ -345,7 +345,7 @@ function nearest(a,b,seen,range,front=0){
  let d=Math.hypot(m.x-a,m.y-m.mid*m.r-b);if(d<range){best=m;range=d}}
  return best
 }
-function fire(){fire0();if(links.includes(10))echoQ.push(clock+.35);else if(uHas('catnipCrown')&&Math.random()<.2)echoQ.push(clock+.3)}
+function fire(){csOnCast(active);fire0();if(links.includes(10))echoQ.push(clock+.35);else if(uHas('catnipCrown')&&Math.random()<.2)echoQ.push(clock+.3)}
 function fire0(){
  let q=stats();casts++
  if(active>=14){cast2(active,q);return}
@@ -378,6 +378,7 @@ function hit(m,s,scale){
  if(uHas('snowPaw'))scale*=1+stat('spd')/100
  if(uHas('nightmareCrown'))scale*=1.3
  if(clock<potBuff)scale*=1.3
+ scale*=csHitMul(m,s)
  if(uHas('streakDmg')&&s.k!==-2&&streakT>clock)scale*=1+Math.min(.5,Math.floor(streak/10)*.05)
  hits=clock<hitEnd?hits+1:1;hitEnd=clock+1.38
  let n=Math.round(s.p*scale),actual=Math.min(n,m.h)
@@ -385,6 +386,7 @@ function hit(m,s,scale){
  if(s.k!==-2){hitfx.push({x:m.x-Math.sign(m.x-x||1)*18*m.r,y:m.y-m.mid*m.r+R(-12,12),t:clock,crit:big,c:s.color||'#fff4c0'});m.kick=clock;m.kdir=Math.sign(m.x-x)||1}
  m.h-=n
  if(s.el)elHit(m,s.el,n)
+ csAfterHit(m,s,n)
  if(s.g&&s.g.includes(11)&&s.k>=0&&!s.nb&&Math.random()<.55)explode(m.x,m.y-m.mid*m.r,n*.45,'#ff9a3a',80)
  if(s.g.includes(6))hp=Math.min(maxHP(),hp+actual*.08)
  if(s.k!==-2&&stat('leech'))hp=Math.min(maxHP(),hp+actual*stat('leech')/100)
@@ -397,7 +399,7 @@ function hit(m,s,scale){
  if(s.k===6)m.dot={dps:n*.7,until:clock+4,next:clock+.5,c:'#b7ff6a'}
  else if(s.g.includes(8))m.dot={dps:n*.4,until:clock+3,next:clock+.5,c:'#ffa04d'}
  if(m.h>0)return
- m.wind=0;m.ice=0;m.dot=null;if(back===m)back=null;m.wait=clock+(m.boss?14:3);loot.push({x:m.x,y:m.y,t:clock,boss:m.boss,coin:Math.round(m.coin*(m.rift?1:D().coin)*(uHas('ratLamp')?2:1)*(1+stat('gold')/100))});dropLoot(m);wbKill(m);if(uHas('ratLamp')&&Math.random()<.05){potions++;damage.push({x:m.x,y:m.y-150,n:'貓罐頭 +1',t:clock,c:'#ff9ab0'})}
+ csKill(m);m.wind=0;m.ice=0;m.dot=null;if(back===m)back=null;m.wait=clock+(m.boss?14:3);loot.push({x:m.x,y:m.y,t:clock,boss:m.boss,coin:Math.round(m.coin*(m.rift?1:D().coin)*(uHas('ratLamp')?2:1)*(1+stat('gold')/100))});dropLoot(m);wbKill(m);if(uHas('ratLamp')&&Math.random()<.05){potions++;damage.push({x:m.x,y:m.y-150,n:'貓罐頭 +1',t:clock,c:'#ff9ab0'})}
  if(m.boss&&!m.rift)bossKill()
  if(m.rift)onRiftKill(m)
  m.xp=m.rift?m.xp:Math.max(1,Math.round(m.xp*xpK()*D().xp));onKill(m);gemGain(m.xp);if(tstat('keyStr'))hp=Math.min(maxHP(),hp+maxHP()*.03)
@@ -607,7 +609,7 @@ function drawPortals(t){
   for(let i=0;i<5;i++)star(P.x+sin(t*2+i*1.3)*34,Y-20-((t*50+i*28)%130),6,'#fff')
   if(Math.abs(P.x-x)<140)txt((touchUI?'▲ ':'↑  ')+P.label,P.x+(P.x<400?90:-90),Y-170,22,cream)}
 }
-function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,level,xp,coins,map:mapId===2?riftPrev.map:mapId,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,plv,pxp,ppts,bounty,wbDone,muted,orbs,tree,gemLv,gemXp}))}catch{};if(typeof cloudSave==='function')cloudSave()}
+function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,level,xp,coins,map:mapId===2?riftPrev.map:mapId,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,loadouts,plv,pxp,ppts,bounty,wbDone,muted,orbs,tree,gemLv,gemXp}))}catch{};if(typeof cloudSave==='function')cloudSave()}
 function applyFilter(){let f=maps[mapId].filter,img=document.querySelector('img');img.style.filter=portrait?'blur(9px) brightness(.89)':maps[mapId].bg||f;land.style.filter=f;if(!portrait)img.style.visibility=maps[mapId].town||maps[mapId].art?'hidden':'visible';far.style.visibility=mid.style.visibility=portrait?'hidden':'visible'}
 function loadMap(id,ax){
  for(let m of mobs)scene.remove(m.m);mobs.length=0
@@ -628,6 +630,7 @@ init3D()
  for(let [slot] of SLOTS)gear[slot]=validItem(v.gear?.[slot])&&v.gear[slot].slot===slot?v.gear[slot]:null
  if(Array.isArray(v.bag))bag=v.bag.filter(validItem).slice(0,BAG_MAX)
  if(ok(v.potions))potions=v.potions;muted=v.muted===true
+ if(Array.isArray(v.loadouts))loadouts=[0,1,2].map(i=>v.loadouts[i]&&v.loadouts[i].gear?v.loadouts[i]:null)
  if(ok(v.plv))plv=v.plv;if(ok(v.pxp))pxp=v.pxp;if(v.ppts&&typeof v.ppts==='object')for(let k in ppts)if(ok(v.ppts[k]))ppts[k]=v.ppts[k]
  if(v.bounty&&Array.isArray(v.bounty.list))bounty=v.bounty
  if(v.wbDone&&typeof v.wbDone==='object'){let n=wbNow().id;for(let k in v.wbDone)if(+k>=n-1)wbDone[k]=1}

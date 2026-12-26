@@ -105,26 +105,26 @@ let novaQ=[],skRain=[],skOrb=[],pets=[],zones=[],beams=[],echoQ=[],echoMul=1
 const more=()=>links.includes(13)?1:0
 function cast2(i,q){
  const d=skDef(i),P=q.power,col=q.col,el=d.el,g=links.slice()
- if(d.t==='nova'){for(let w=0;w<(d.w||1)+(uHas('iceHeart')?1:0);w++)novaQ.push({t:clock+w*.2,i,p:P*(w?.75:1),r:d.r*q.aoe*(1+w*.22),el,col,g,kb:d.kb,gl:d.g});sfx(el==='fire'?'boom':'vortex')}
+ if(d.t==='nova'){for(let w=0;w<(d.w||1)+(uHas('iceHeart')?1:0);w++)novaQ.push({t:clock+w*.2,i,p:P*(w?.75:1),r:d.r*q.aoe*(1+w*.22)*(asp(1)?1.4:1),el,col,g,kb:d.kb,gl:d.g});sfx(el==='fire'?'boom':'vortex')}
  else if(d.t==='proj'){let tg=nearest(x,y-52,new Set,880,dir),a0=tg?Math.atan2(tg.y-tg.mid*tg.r-y+52,tg.x-x):dir>0?0:pi,n=(d.n||1)+more()*(d.ring?4:d.n>1?2:1)
   for(let k=0;k<n;k++){let a=d.ring?k*2*pi/n:a0+(k-(n-1)/2)*(d.sp||.12)
-   spells.push({x:x+dir*32,y:y-52,a,p:P,color:col,k:i,g,r:15*(d.sz||1)*Math.sqrt(q.aoe),life:d.life||1.15,seen:new Set,chain:links.includes(3)?3:0,pierce:d.pierce??(links.includes(1)?3:0),split:links.includes(2),v:d.v||820,home:d.home,boom:d.boom?d.boom*q.aoe:0,ret:d.ret,ret0:d.life||1.15,el,gl:d.g,spin:d.spin,delay:d.seq?k*.1:0})}
+   spells.push({x:x+dir*32,y:y-52,a,p:P,color:col,k:i,g,r:15*(d.sz||1)*Math.sqrt(q.aoe),life:d.life||1.15,seen:new Set,chain:links.includes(3)?3:0,pierce:d.pierce??(links.includes(1)?3:0),split:links.includes(2)||asp(8),v:d.v||820,home:d.home||asp(5),boom:d.boom?d.boom*q.aoe:0,ret:d.ret,ret0:d.life||1.15,el,gl:d.g,spin:d.spin,delay:d.seq?k*.1:0})}
   sfx('vortex')}
- else if(d.t==='rain'){let n=Math.round(((d.n||1)+more()*Math.max(1,Math.round((d.n||1)*.3)))*(uHas('pharaoh')?1.5:1)),seen=new Set
-  for(let k=0;k<n;k++){let m=d.target&&nearest(x,y-52,seen,800*q.aoe);if(m)seen.add(m);let tx=m?m.x:x+dir*300+(Math.random()*2-1)*(d.spread||260)*q.aoe,ty=m?m.y:y
+ else if(d.t==='rain'){let n=Math.round(((d.n||1)+more()*Math.max(1,Math.round((d.n||1)*.3)))*(uHas('pharaoh')?1.5:1)*(asp(11)?1.3:1)),seen=new Set,tg=d.target||cs(3,4)&&CSETS[3][3].includes(i),near=cs(7,4)&&CSETS[7][3].includes(i)
+  for(let k=0;k<n;k++){let m=tg&&nearest(x,y-52,seen,800*q.aoe);if(m&&d.target)seen.add(m);let tx=m?m.x+(d.target?0:(Math.random()*2-1)*50):x+(near?0:dir*300)+(Math.random()*2-1)*(d.spread||260)*q.aoe,ty=m?m.y:y
    skRain.push({sx:tx-dir*(d.fast?120:60),sy:-80,x:tx,y:ty,t0:clock+k*(d.fast?.035:.09),dur:d.fast?.3:.42,p:P,r:d.r*q.aoe,el,col,g,gl:d.g,big:d.big||0,i,done:false})}}
  else if(d.t==='orbit'){let n=((d.n||3)+more()*2)*(uHas('yarnKing')?2:1);for(let k=0;k<n;k++)skOrb.push({until:clock+(d.dur||5),a:k*2*pi/n,p:P,g,col,r:q.aoe,hit:new Map,gl:d.g,el,i,rad:d.rad||110});skOrb=skOrb.slice(-32);sfx('vortex')}
- else if(d.t==='dash'){let x0=x,x1=Math.max(48,Math.min(width-48,x+dir*d.dist*Math.min(1.6,q.aoe))),hits=d.hits||1
+ else if(d.t==='dash'){let x0=x,x1=Math.max(48,Math.min(width-48,x+dir*d.dist*Math.min(1.6,q.aoe)*(asp(13)?1.5:1))),hits=d.hits||1
   for(let h=0;h<hits;h++)novaQ.push({t:clock+h*.09,line:[Math.min(x0,x1)-30,Math.max(x0,x1)+30,y],i,p:P,el,col,g,gl:d.g})
   echoes.push({x:x0,to:x1,y:y-50,t:clock});for(let k=0;k<8;k++)burst(x0+(x1-x0)*k/8,y-50,4,col,160,.5,4,0)
   x=x1;inv=Math.max(inv,.35);shake=Math.max(shake,6);sfx('zap')}
- else if(d.t==='chain'){let n=(d.n||5)+more()*3,seen=new Set,fx=x+dir*30,fy=y-55,p=P,cur=nearest(x,y-52,seen,700*q.aoe,dir)||nearest(x,y-52,seen,700*q.aoe)
+ else if(d.t==='chain'){let n=((d.n||5)+more()*3+(asp(6)?3:0))*(cs(5,6)&&CSETS[5][3].includes(i)?2:1),seen=new Set,fx=x+dir*30,fy=y-55,p=P,cur=nearest(x,y-52,seen,700*q.aoe,dir)||nearest(x,y-52,seen,700*q.aoe)
   if(!cur)bolts.push({a:[fx,fy],b:[fx+dir*420,fy+Math.random()*60-30],t:clock,col})
-  while(cur&&n-->0){seen.add(cur);let tx=cur.x,ty=cur.y-cur.mid*cur.r;bolts.push({a:[fx,fy],b:[tx,ty],t:clock,col});hit(cur,{p,k:i,g,color:col,el},1);burst(tx,ty,12,col,380,.35,4,200);fx=tx;fy=ty;cur=nearest(fx,fy,seen,400*q.aoe)}
+  while(cur&&n-->0){seen.add(cur);let tx=cur.x,ty=cur.y-cur.mid*cur.r;bolts.push({a:[fx,fy],b:[tx,ty],t:clock,col});hit(cur,{p,k:i,g,color:col,el},1);burst(tx,ty,12,col,380,.35,4,200);if(cs(5,4))p*=1.15;fx=tx;fy=ty;cur=nearest(fx,fy,seen,400*q.aoe)}
   flash('#fff6c0',.1);sfx('zap')}
- else if(d.t==='summon'){let n=(d.n||1)+more()+(uHas('mechCore')?2:0);pets=pets.filter(p=>p.i!==i||p.until>clock+1);for(let k=0;k<n;k++)pets.push({x:x-dir*(50+k*56),y:y-120-k*24,hx:50+k*56,hy:-120-k*24,until:clock+d.dur*(uHas('mechCore')?1.5:1),next:clock+.15+k*.12,rate:d.rate,p:P,i,el,g,col,pg:d.pg,boom:d.boom,dark:d.dark});pets=pets.slice(-8);sfx('ok')}
+ else if(d.t==='summon'){let n=(d.n||1)+more()+(uHas('mechCore')?2:0)+(cs(6,4)&&CSETS[6][3].includes(i)?2:0)+(asp(15)?1:0);pets=pets.filter(p=>p.i!==i||p.until>clock+1);for(let k=0;k<n;k++)pets.push({x:x-dir*(50+k*56),y:y-120-k*24,hx:50+k*56,hy:-120-k*24,until:clock+d.dur*(uHas('mechCore')?1.5:1)*(asp(10)?2:1),next:clock+.15+k*.12,rate:d.rate,p:P,i,el,g,col,pg:d.pg,boom:d.boom,dark:d.dark});pets=pets.slice(-10);sfx('ok')}
  else if(d.t==='field'){zones.push({x:d.self?x:Math.max(40,Math.min(width-40,x+dir*(d.fwd||220)*Math.min(1.4,q.aoe))),y,r:d.r*q.aoe,until:clock+d.dur,dur:d.dur,next:clock,tick:d.tick||.4,p:P,el,col,g,gl:d.g,pull:d.pull,i});zones=zones.slice(-8);sfx('vortex')}
- else if(d.t==='beam'){let len=d.len*q.aoe,h=(d.h||70)*Math.sqrt(q.aoe),x0=x,x1=x+dir*len,yy=y-52
+ else if(d.t==='beam'){let len=d.len*q.aoe*(asp(9)?1.5:1),h=(d.h||70)*Math.sqrt(q.aoe)*(cs(8,4)&&CSETS[8][3].includes(i)?2:1),x0=x,x1=x+dir*len,yy=y-52
   for(let m of mobs)if(m.h>0&&!m.dead&&m.wait<=clock&&(m.x-Math.min(x0,x1))>=-30&&(m.x-Math.max(x0,x1))<=30&&Math.abs(m.y-m.mid*m.r-yy)<h+30*m.r)hit(m,{p:P,k:i,g,color:col,el},1)
   beams.push({x0,x1,y:yy,h,t:clock,col,gl:d.g});shake=Math.max(shake,8);flash(col,.08);sfx('zap')}
 }
@@ -142,23 +142,24 @@ function updSK(dt){
  for(let e of echoQ)if(clock>=e){echoMul=.6;try{fire0()}finally{echoMul=1}}
  echoQ=echoQ.filter(e=>clock<e)
  for(let n of novaQ){if(n.done||clock<n.t)continue;n.done=true
-  if(n.line){let [a,b,yy]=n.line;for(let m of mobs)if(m.h>0&&!m.dead&&m.wait<=clock&&m.x>=a&&m.x<=b&&Math.abs(m.y-yy)<110){hit(m,{p:n.p,k:n.i,g:n.g,color:n.col,el:n.el},1);burst(m.x,m.y-m.mid*m.r,8,n.col,300,.4,4,100)};continue}
+  if(n.line){let [a,b,yy]=n.line,L=mobs.filter(m=>m.h>0&&!m.dead&&m.wait<=clock&&m.x>=a&&m.x<=b&&Math.abs(m.y-yy)<110),dk=csDashMul(L.length,n.i);for(let m of L){hit(m,{p:n.p*dk,k:n.i,g:n.g,color:n.col,el:n.el},1);burst(m.x,m.y-m.mid*m.r,8,n.col,300,.4,4,100)};continue}
   for(let m of mobs)if(m.h>0&&!m.dead&&m.wait<=clock&&Math.hypot(m.x-x,m.y-m.mid*m.r-(y-52))<n.r+30*m.r){hit(m,{p:n.p,k:n.i,g:n.g,color:n.col,el:n.el},1);if(n.kb&&!m.boss){m.x+=Math.sign(m.x-x||1)*60;if(!m.fly)m.x=Math.max(m.lo,Math.min(m.hi,m.x))}}
-  rings.push({x,y:y-52,t:clock,r:n.r,c:n.col});burst(x,y-52,26,n.col,n.r*2.2,.55,6,0);shake=Math.max(shake,6+n.r/60)}
+  rings.push({x,y:y-52,t:clock,r:n.r,c:n.col});burst(x,y-52,26,n.col,n.r*2.2,.55,6,0);if(cs(1,4)&&CSETS[1][3].includes(n.i))zones.push({x,y,r:n.r*.6,until:clock+2.5,dur:2.5,next:clock,tick:.4,p:n.p*.3,el:'fire',col:'#ff6a2a',g:[],gl:'flame',i:n.i});shake=Math.max(shake,6+n.r/60)}
  novaQ=novaQ.filter(n=>!n.done||clock-n.t<.5)
  for(let r of skRain){if(r.done||clock<r.t0+r.dur)continue;r.done=true
   for(let m of mobs)if(m.h>0&&!m.dead&&m.wait<=clock&&Math.hypot(m.x-r.x,m.y-m.mid*m.r-(r.y-30))<r.r+30*m.r)hit(m,{p:r.p,k:r.i,g:r.g,color:r.col,el:r.el},1)
   rings.push({x:r.x,y:r.y-20,t:clock,r:r.r,c:r.col});burst(r.x,r.y-10,r.big?28:8,r.col,r.big?460:220,.5,r.big?6:3,400)
-  if(r.big){shake=Math.max(shake,8+r.big*4);sfx(r.big>1?'boom':'hit')}}
+  if(r.big){shake=Math.max(shake,8+r.big*4);sfx(r.big>1?'boom':'hit')}
+  if(cs(3,6)&&CSETS[3][3].includes(r.i)&&!r.second)skRain.push({...r,t0:clock+.3,dur:.01,done:false,second:true,p:r.p*.6,sx:r.x,sy:r.y-30})}
  skRain=skRain.filter(r=>clock<r.t0+r.dur+.6)
  skOrb=skOrb.filter(b=>b.until>clock)
  skOrb.forEach((b,k)=>{b.a+=dt*5.5;let R=b.rad*b.r,bx=x+Math.cos(b.a)*R,by=y-52+Math.sin(b.a)*R*.55;b.x=bx;b.y=by
   for(let m of mobs){if(m.h<=0||m.wait>clock||(b.hit.get(m)||0)>clock)continue
-   if(Math.hypot(m.x-bx,m.y-m.mid*m.r-by)<42*m.r+24){b.hit.set(m,clock+.35);hit(m,{p:b.p,k:b.i,g:b.g,color:b.col,el:b.el},1);burst(bx,by,6,b.col,260,.3,3,100)}}})
+   if(Math.hypot(m.x-bx,m.y-m.mid*m.r-by)<42*m.r+24){b.hit.set(m,clock+.35);hit(m,{p:b.p,k:b.i,g:b.g,color:b.col,el:b.el,orb:b},1);burst(bx,by,6,b.col,260,.3,3,100)}}})
  pets=pets.filter(p=>p.until>clock)
  for(let p of pets){p.x+=(x-dir*p.hx-p.x)*Math.min(1,dt*4);p.y+=(y+p.hy+Math.sin(clock*3+p.hx)*8-p.y)*Math.min(1,dt*4)
   if(clock<p.next)continue;let m=nearest(p.x,p.y,new Set,700);if(!m)continue;p.next=clock+p.rate
-  let a=Math.atan2(m.y-m.mid*m.r-p.y,m.x-p.x);spells.push({x:p.x,y:p.y,a,p:p.p,color:p.col,k:p.i,g:p.g,r:13,life:1,seen:new Set,chain:0,pierce:0,split:false,v:900,el:p.el,gl:p.pg,boom:p.boom||0,spin:p.pg==='claw'})}
+  let a=Math.atan2(m.y-m.mid*m.r-p.y,m.x-p.x);let six=cs(6,6)&&CSETS[6][3].includes(p.i);spells.push({x:p.x,y:p.y,a,p:p.p*(six?1:1),color:p.col,k:p.i,g:six?links.slice():p.g,r:13,life:1,seen:new Set,chain:six&&links.includes(3)?3:0,pierce:six&&links.includes(1)?3:0,split:six&&links.includes(2),v:900,el:p.el,gl:p.pg,boom:p.boom||0,spin:p.pg==='claw'})}
  for(let z of zones){if(z.until<clock||clock<z.next)continue;z.next=clock+z.tick
   for(let m of mobs)if(m.h>0&&!m.dead&&m.wait<=clock&&Math.abs(m.x-z.x)<z.r+20*m.r&&Math.abs(m.y-z.y)<z.r*.6+50){hit(m,{p:z.p,k:z.i,g:z.g,color:z.col,el:z.el},1);if(z.pull&&!m.boss&&!m.fly){m.x+=Math.sign(z.x-m.x)*Math.min(40,Math.abs(z.x-m.x));m.x=Math.max(m.lo,Math.min(m.hi,m.x))}}}
  zones=zones.filter(z=>z.until>clock-.3)

@@ -22,13 +22,13 @@ function castVortex(q){
 // ---------- 連鎖閃電：瞬間在敵人之間彈跳 ----------
 let bolts=[]
 function castArc(q){
- let n=5+(links.includes(3)?3:0)+(links.includes(0)?2:0)+more()*2+(uHas('arcPlus')?4:0),seen=new Set,fx=x+dir*30,fy=y-55,p=q.power
+ let n=(5+(links.includes(3)?3:0)+(links.includes(0)?2:0)+more()*2+(uHas('arcPlus')?4:0)+(asp(6)?3:0))*(cs(5,6)?2:1),seen=new Set,fx=x+dir*30,fy=y-55,p=q.power
  let cur=nearest(x,y-52,seen,650*q.aoe,dir)||nearest(x,y-52,seen,650*q.aoe)
  if(!cur){bolts.push({a:[fx,fy],b:[fx+dir*420,fy+Math.random()*60-30],t:clock,col:q.col})}
  while(cur&&n-->0){
   seen.add(cur);let tx=cur.x,ty=cur.y-cur.mid*cur.r
   bolts.push({a:[fx,fy],b:[tx,ty],t:clock,col:q.col})
-  hit(cur,{p,k:8,g:links.slice(),color:q.col},1);burst(tx,ty,12,q.col,380,.35,4,200);if(uHas('arcPlus'))p*=1.1
+  hit(cur,{p,k:8,g:links.slice(),color:q.col},1);burst(tx,ty,12,q.col,380,.35,4,200);if(uHas('arcPlus'))p*=1.1;if(cs(5,4))p*=1.15
   fx=tx;fy=ty;cur=nearest(fx,fy,seen,380*q.aoe)
  }
  flash('#bfefff',.12);sfx('zap')
@@ -38,7 +38,7 @@ let meteors=[]
 function castMeteor(q){
  let n=Math.round((5+(links.includes(0)?3:0)+more()*2)*(uHas('pharaoh')?1.5:1)),cx=x+dir*320
  for(let i=0;i<n;i++){
-  let tx=cx+(Math.random()*2-1)*220*q.aoe
+  let tg=cs(3,4)&&nearest(cx,y-52,new Set,700*q.aoe),tx=tg?tg.x+(Math.random()*2-1)*40:cx+(Math.random()*2-1)*220*q.aoe
   meteors.push({sx:tx-dir*220,sy:-80,x:tx,y,t0:clock+i*.13,dur:.42,p:q.power,g:links.slice(),r:125*q.aoe,col:q.col,done:false})
  }
 }
@@ -66,13 +66,14 @@ function castHoly(q){
  list.forEach((m,i)=>meteors.push({sx:m.x,sy:-60,x:m.x,y:m.y,t0:clock+i*.08,dur:.22,p:q.power,g:links.slice(),r:85*q.aoe,col:q.col,done:false,beam:true}))
 }
 function castRain(q){
- let n=Math.round((14+(links.includes(0)?8:0)+more()*5)*(uHas('pharaoh')?1.5:1)),cx=x+dir*300
+ let n=Math.round((14+(links.includes(0)?8:0)+more()*5)*(uHas('pharaoh')?1.5:1)*(asp(11)?1.3:1)),cx=cs(7,4)?x:x+dir*300
  for(let i=0;i<n;i++){let tx=cx+(Math.random()*2-1)*260*q.aoe;meteors.push({sx:tx-dir*80,sy:-40,x:tx,y,t0:clock+i*.05,dur:.32,p:q.power,g:links.slice(),r:55*q.aoe,col:q.col,done:false,arrow:true})}
  sfx('vortex')
 }
 function castShadow(q){
- let x0=x,x1=Math.max(48,Math.min(width-48,x+dir*380*q.aoe))
- for(let m of mobs)if(m.h>0&&!m.dead&&m.wait<=clock&&Math.abs(m.y-y)<100&&(m.x-Math.min(x0,x1))>=-30&&(m.x-Math.max(x0,x1))<=30){hit(m,{p:q.power,k:13,g:links.slice(),color:q.col},1);burst(m.x,m.y-m.mid*m.r,10,q.col,300,.4,4,100)}
+ let x0=x,x1=Math.max(48,Math.min(width-48,x+dir*380*q.aoe*(asp(13)?1.5:1)))
+ let L=mobs.filter(m=>m.h>0&&!m.dead&&m.wait<=clock&&Math.abs(m.y-y)<100&&(m.x-Math.min(x0,x1))>=-30&&(m.x-Math.max(x0,x1))<=30),dk=csDashMul(L.length,13)
+ for(let m of L){hit(m,{p:q.power*dk,k:13,g:links.slice(),color:q.col},1);burst(m.x,m.y-m.mid*m.r,10,q.col,300,.4,4,100)}
  echoes.push({x:x0,to:x1,y:y-50,t:clock});x=x1;inv=Math.max(inv,.35);shake=Math.max(shake,6);sfx('zap')
  for(let i=0;i<8;i++)burst(x0+(x1-x0)*i/8,y-50,4,q.col,160,.5,4,0)
 }
@@ -104,7 +105,7 @@ function updFX(dt){
   b.x=bx;b.y=by
   for(let m of mobs){
    if(m.h<=0||m.wait>clock||(b.hit.get(m)||0)>clock)continue
-   if(Math.hypot(m.x-bx,m.y-m.mid*m.r-by)<42*m.r+20){b.hit.set(m,clock+.35);hit(m,{p:b.p,k:7,g:b.g,color:b.col},1);burst(bx,by,6,b.col,260,.3,3,100);if(m.h<=0&&uHas('bladeBoom'))explode(m.x,m.y-m.mid*m.r,b.p*.7,b.col)}
+   if(Math.hypot(m.x-bx,m.y-m.mid*m.r-by)<42*m.r+20){b.hit.set(m,clock+.35);hit(m,{p:b.p,k:7,g:b.g,color:b.col,orb:b},1);burst(bx,by,6,b.col,260,.3,3,100);if(m.h<=0&&uHas('bladeBoom'))explode(m.x,m.y-m.mid*m.r,b.p*.7,b.col)}
   }
  })
  bolts=bolts.filter(b=>clock-b.t<.2)
@@ -116,6 +117,7 @@ function updFX(dt){
   if(mt.arrow){burst(mt.x,mt.y-6,6,mt.col,200,.35,3,300);continue}
   burst(mt.x,mt.y-10,34,mt.col,520,.7,7,700);burst(mt.x,mt.y-10,14,'#fff3c0',300,.45,5,300)
   if(mt.beam){shake=Math.max(shake,7);flash('#fff6c8',.1);sfx('zap');continue}
+  if(cs(3,6)&&!mt.second)meteors.push({...mt,t0:clock+.35,dur:.01,done:false,second:true,p:mt.p*.6,sx:mt.x,sy:mt.y-30})
   shake=Math.max(shake,13);flash('#ffb070',.16);sfx('boom')
   if(uHas('meteorArc'))chainFrom(mt.x,mt.y-30,3,mt.p*.6,'#9fe8ff')
  }
