@@ -58,6 +58,25 @@ function spawnCrescent(){
  sfx('vortex')
 }
 
+// ---------- 二轉技能 ----------
+function castHoly(q){
+ let n=4+(links.includes(0)?2:0),seen=new Set,list=[]
+ for(let i=0;i<n;i++){let m=nearest(x,y-52,seen,720*q.aoe);if(!m)break;seen.add(m);list.push(m)}
+ if(!list.length)list=[{x:x+dir*220,y,mid:0,r:1}]
+ list.forEach((m,i)=>meteors.push({sx:m.x,sy:-60,x:m.x,y:m.y,t0:clock+i*.08,dur:.22,p:q.power,g:links.slice(),r:85*q.aoe,col:q.col,done:false,beam:true}))
+}
+function castRain(q){
+ let n=14+(links.includes(0)?8:0),cx=x+dir*300
+ for(let i=0;i<n;i++){let tx=cx+(Math.random()*2-1)*260*q.aoe;meteors.push({sx:tx-dir*80,sy:-40,x:tx,y,t0:clock+i*.05,dur:.32,p:q.power,g:links.slice(),r:55*q.aoe,col:q.col,done:false,arrow:true})}
+ sfx('vortex')
+}
+function castShadow(q){
+ let x0=x,x1=Math.max(48,Math.min(width-48,x+dir*380*q.aoe))
+ for(let m of mobs)if(m.h>0&&!m.dead&&m.wait<=clock&&Math.abs(m.y-y)<100&&(m.x-Math.min(x0,x1))>=-30&&(m.x-Math.max(x0,x1))<=30){hit(m,{p:q.power,k:13,g:links.slice(),color:q.col},1);burst(m.x,m.y-m.mid*m.r,10,q.col,300,.4,4,100)}
+ echoes.push({x:x0,to:x1,y:y-50,t:clock});x=x1;inv=Math.max(inv,.35);shake=Math.max(shake,6);sfx('zap')
+ for(let i=0;i<8;i++)burst(x0+(x1-x0)*i/8,y-50,4,q.col,160,.5,4,0)
+}
+
 // ---------- 連殺 ----------
 let streak=0,streakT=0
 const kindCol={pear:'#ffb04a',wisp:'#8fa0ff',slime:'#7fe08a',golem:'#9aa88a'}
@@ -93,7 +112,9 @@ function updFX(dt){
   mt.done=true
   for(let m of mobs)if(m.h>0&&m.wait<=clock&&Math.hypot(m.x-mt.x,m.y-m.mid*m.r-(mt.y-30))<mt.r+30*m.r)hit(m,{p:mt.p,k:9,g:mt.g,color:mt.col},1)
   rings.push({x:mt.x,y:mt.y-20,t:clock,r:mt.r,c:mt.col})
+  if(mt.arrow){burst(mt.x,mt.y-6,6,mt.col,200,.35,3,300);continue}
   burst(mt.x,mt.y-10,34,mt.col,520,.7,7,700);burst(mt.x,mt.y-10,14,'#fff3c0',300,.45,5,300)
+  if(mt.beam){shake=Math.max(shake,7);flash('#fff6c8',.1);sfx('zap');continue}
   shake=Math.max(shake,13);flash('#ffb070',.16);sfx('boom')
   if(uHas('meteorArc'))chainFrom(mt.x,mt.y-30,3,mt.p*.6,'#9fe8ff')
  }
@@ -119,6 +140,8 @@ function drawFX(t){
  for(let mt of meteors){
   let u=(clock-mt.t0)/mt.dur
   if(u<0)continue
+  if(mt.beam){let k=u<1?u:Math.max(0,1-(u-1)*3);ctx.globalAlpha=k;box(mt.x-22*k,-20,44*k,mt.y+10,10,grad(-20,mt.y,'#fff6c800','#fff6c8cc','#ffe27aff'));glow(mt.x,mt.y-20,mt.r*k,'#fff2a8aa');ctx.globalAlpha=1;continue}
+  if(mt.arrow){if(u<1){let px=mt.sx+(mt.x-mt.sx)*u,py=mt.sy+(mt.y-mt.sy)*u;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px-(mt.x-mt.sx)*.12,py-(mt.y-mt.sy)*.12);fill(null,mt.col,4);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px-(mt.x-mt.sx)*.12,py-(mt.y-mt.sy)*.12);fill(null,'#ffffff',1.5)}continue}
   if(u<1){
    let px=mt.sx+(mt.x-mt.sx)*u,py=mt.sy+(mt.y-30-mt.sy)*u*u
    glow(px,py,70,mt.col+'cc');oval(px,py,20,20,'#fff2c8')

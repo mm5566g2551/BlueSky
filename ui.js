@@ -34,7 +34,11 @@ function goals(){
  if(streak>0&&streakT>clock)g.push(['刷新連殺紀錄 '+bestStreak,Math.min(1,streak/Math.max(10,bestStreak)),'#ff8a5a'])
  g.push(['時光裂隙 第 '+(riftBest+1)+' 層',Math.min(.95,riftBest?.3+.6*Math.min(1,level/(riftBest*3+3)):level/4),'#c9a0ff'])
  g.sort((a,b)=>b[1]-a[1])
+ let nj=nextJobs().map(k=>JOBS[k].lv)[0]
+ if(nj&&level<nj)g.push([(JOBS[job].tier?'二':'一')+'轉：Lv.'+nj,level/nj,'#ffe27a'])
+ g.sort((a,b)=>b[1]-a[1])
  if(freePts())g.unshift(['分配天賦點 ×'+freePts()+'（P）',1,UI.sky])
+ if(canAdvance())g.unshift(['可以轉職了！（J）',1,'#ffe27a'])
  return g.slice(0,3)
 }
 
@@ -51,7 +55,7 @@ function drawHUD(t){
  // 角色框
  hudPanel(22,20,376,112,14)
  ctx.save();ctx.translate(76,76);diamond(0,0,40,'#1d3a6a');diamond(0,0,31,null,UI.edge+'88');star(0,0,26,'#ffe799');star(0,0,13,'#fff');ctx.restore()
- ttl('Lv.'+level,128,46,24,UI.ink);lbl(pick?'女刺客':'男刺客',202,47,15,UI.mute);lbl('⇄',372,46,17,UI.edge,'right')
+ ttl('Lv.'+level,128,46,24,UI.ink);lbl((pick?'女・':'男・')+JOBS[job].n,202,47,15,UI.mute);lbl('⇄',372,46,17,UI.edge,'right')
  hudBar(128,64,256,20,hp/maxHP(),UI.hp,UI.hp2);lbl(Math.ceil(hp)+' / '+maxHP(),256,74.5,13,'#fff','center',800)
  hudBar(128,90,256,9,Math.min(1,1-Math.max(0,recharge)),'#9fe8ff','#2a8fd0')
  hudBar(128,106,256,9,xp/needXp(),'#ffe9a0','#d89a2a');lbl('EXP '+Math.floor(xp*100/needXp())+'%',384,122,11,UI.mute,'right')
@@ -125,4 +129,4 @@ function win(title,sub,body,foot='',tabs=null){
  return '<div class="win"><div class="wi"><div class="wh"><div class="wt"><i class="dia"></i><h2>'+title+'</h2>'+(sub?'<span>'+sub+'</span>':'')+'</div>'+tb+'<button id="ok" class="x" aria-label="關閉">✕</button></div>'
   +'<div class="wb">'+body+'</div>'+(foot?'<div class="wf">'+foot+'</div>':'')+'</div></div>'
 }
-const CHAR_TABS=[['bag','裝備'],['skills','技能'],['tree','天賦']]
+const CHAR_TABS=[['bag','裝備'],['skills','技能'],['tree','天賦'],['job','職業']]

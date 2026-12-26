@@ -33,7 +33,7 @@ function makeUnique(ilvl){
 const uHas=k=>SLOTS.some(([s])=>gear[s]?.u===k)
 const UPCHANCE=[100,95,90,80,70,60,50,40,30,25]
 const BAG_MAX=24
-let gear={weapon:null,hat:null,armor:null,boots:null,ring:null,amulet:null},orbs={chaos:0,exalt:0},tree={str:0,dex:0,int:0},gemLv=Array(10).fill(1),gemXp=Array(10).fill(0),dashBuff=0,bag=[],potions=3,story=0,muted=false,potCd=0
+let gear={weapon:null,hat:null,armor:null,boots:null,ring:null,amulet:null},orbs={chaos:0,exalt:0},tree={str:0,dex:0,int:0},gemLv=Array(14).fill(1),gemXp=Array(14).fill(0),dashBuff=0,bag=[],potions=3,story=0,muted=false,potCd=0
 let panel='',note='',talk=null,shake=0,stop=0,drops=[],chests=[]
 
 function rollMods(it){
@@ -61,9 +61,9 @@ function gearStat(k){
  for(let [slot] of SLOTS){let it=gear[slot];if(!it)continue;if(it.mods[k])s+=it.mods[k];if(BASESTAT[slot][0]===k&&BASESTAT[slot][2]==='%')s+=baseOf(it)}
  return s}
 // 裝備 + 天賦 + 天賦核心
-function stat(k){return gearStat(k)+tstat(k)+(k==='atk'&&tstat('keyStr')?40:0)+(k==='spell'&&tstat('keyInt')?40:0)+(k==='aoe'&&tstat('keyInt')?30:0)}
+function stat(k){return gearStat(k)+tstat(k)+jstat(k)+(k==='atk'&&tstat('keyStr')?40:0)+(k==='spell'&&tstat('keyInt')?40:0)+(k==='aoe'&&tstat('keyInt')?30:0)}
 function flatAtk(){return gear.weapon?baseOf(gear.weapon):0}
-function maxHP(){return 300+level*20+gearStat('hp')+tstat('hp')+(gear.hat?baseOf(gear.hat):0)+(gear.armor?baseOf(gear.armor):0)}
+function maxHP(){return 300+level*20+gearStat('hp')+tstat('hp')+jstat('hp')+(gear.hat?baseOf(gear.hat):0)+(gear.armor?baseOf(gear.armor):0)}
 const needXp=()=>100+(level-1)*40
 const sellPrice=it=>Math.round([5,20,60,200,400][it.r]*(1+it.ilvl*.15)*(1+it.up*.3))
 const upCost=it=>Math.round(80*(it.up+1)**1.5*(1+it.ilvl*.12))
@@ -75,12 +75,12 @@ function itemHTML(it){
 }
 function dropLoot(m){
  let ilvl=(mapId?7:2)+(!mapId&&m.x>1600?2:0)+(m.boss?3:0)
- let ch=m.boss?1:m.elite?.25:.04,ex=m.boss?.4:m.elite?.06:.012
+ let ch=m.boss?.6:m.elite?.1:m.mini?.004:.01,ex=m.boss?.2:m.elite?.025:m.mini?.001:.003
  if(Math.random()<ch)drops.push({x:m.x-30,y:m.y,t:clock,cur:'chaos'})
  if(Math.random()<ex)drops.push({x:m.x+30,y:m.y,t:clock,cur:'exalt'})
- let n=m.boss?2:m.elite?1:Math.random()<.14?1:0
+ let n=m.boss?(Math.random()<.4?2:1):m.elite?(Math.random()<.35?1:0):Math.random()<(m.mini?.012:.03)?1:0
  for(let i=0;i<n;i++){
-  let it=Math.random()<(m.boss?.15:m.elite?.015:.0015)?makeUnique(ilvl+1):makeItem(ilvl+(m.elite?1:0),m.boss?2:m.elite?1:0,m.boss?.15:m.elite?.04:.01)
+  let it=Math.random()<(m.boss?.1:m.elite?.01:.0008)?makeUnique(ilvl+1):makeItem(ilvl+(m.elite?1:0),m.boss?2:m.elite?1:0,m.boss?.15:m.elite?.04:.01)
   drops.push({x:m.x+(n>1?(i?45:-45):0),y:m.y,t:clock,it});sfx('drop',it.r)
  }
 }
@@ -195,9 +195,13 @@ function bagHTML(){
 }
 function skillsHTML(){
  let q=stats(),on=i=>links.includes(i)
- let sk='<div class="grid g5">'+skills.map(([n,d,c],i)=>'<button class="gemc'+(i===active?' on':'')+'" data-skill="'+i+'" style="--c:'+c+'"><span class=gh><i class="gem"></i><b>'+n+'</b><em>Lv.'+gemLv[i]+'</em></span><small>'+d+'</small><span class="xpb"><i style="width:'+Math.floor(100*gemXp[i]/(gemLv[i]*60))+'%"></i></span></button>').join('')+'</div>'
- let gm='<div class="grid g5">'+gems.map(([n,d,c],i)=>'<button class="gemc sup'+(on(i)?' on':'')+'" data-gem="'+i+'" style="--c:'+c+'"><span class=gh><i class="gem"></i><b>'+n+'</b></span><small>'+d+'</small></button>').join('')+'</div>'
- let body='<div class="statline"><span>單次傷害 <b>'+q.power+'</b></span><span>每秒 <b>'+(1/q.delay).toFixed(1)+'</b> 次</span><span>範圍 <b>×'+q.aoe.toFixed(2)+'</b></span></div><h4>主動技能 <small>選 1 顆，用它擊殺就會升級</small></h4>'+sk+'<h4>輔助符石 <small>'+links.length+' / 3　'+(note?'<em>'+note+'</em>':'再點一次可卸下')+'</small></h4>'+gm
+ const lockTag=(list,i)=>{let J=unlockBy(list,i);return '<small class=lock>🔒 '+(J?J.n+'解鎖':'')+'</small>'}
+ let order=a=>a.map((v,i)=>i).sort((p,r)=>(a===skills?skillOK(r)-skillOK(p):gemOK(r)-gemOK(p)))
+ let sk='<div class="grid g5">'+order(skills).map(i=>{let [n,d,c]=skills[i],ok=skillOK(i)
+  return '<button class="gemc'+(i===active?' on':'')+(ok?'':' locked')+'" data-skill="'+i+'" style="--c:'+c+'" '+(ok?'':'disabled')+'><span class=gh><i class="gem"></i><b>'+n+'</b>'+(ok?'<em>Lv.'+gemLv[i]+'</em>':'')+'</span><small>'+d+'</small>'+(ok?'<span class="xpb"><i style="width:'+Math.floor(100*gemXp[i]/(gemLv[i]*60))+'%"></i></span>':lockTag('skills',i))+'</button>'}).join('')+'</div>'
+ let gm='<div class="grid g5">'+order(gems).map(i=>{let [n,d,c]=gems[i],ok=gemOK(i)
+  return '<button class="gemc sup'+(on(i)?' on':'')+(ok?'':' locked')+'" data-gem="'+i+'" style="--c:'+c+'" '+(ok?'':'disabled')+'><span class=gh><i class="gem"></i><b>'+n+'</b></span><small>'+d+'</small>'+(ok?'':lockTag('gems',i))+'</button>'}).join('')+'</div>'
+ let body='<div class="statline"><span>職業 <b>'+JOBS[job].n+'</b></span><span>單次傷害 <b>'+q.power+'</b></span><span>每秒 <b>'+(1/q.delay).toFixed(1)+'</b> 次</span><span>範圍 <b>×'+q.aoe.toFixed(2)+'</b></span></div><h4>主動技能 <small>選 1 顆，用它擊殺就會升級；轉職解鎖更多</small></h4>'+sk+'<h4>輔助符石 <small>'+links.length+' / '+gemSlots()+'　'+(note?'<em>'+note+'</em>':'再點一次可卸下，轉職會增加欄位')+'</small></h4>'+gm
  return win('角色','技能連結',body,'<span class="keys">Z 四連斬　X 翻滾　Q 影步背刺　E 霜環破冰　V 寶石技能　空中再按跳 閃跳</span>',CHAR_TABS)
 }
 function orbBtns(it,ref){
@@ -222,7 +226,7 @@ function talkHTML(){
  let [who,line]=talk.lines[talk.i]
  return '<div class="talkbox"><div class="who"><i class="dia"></i>'+who+'</div><p>'+line+'</p><div class="tf"><small>'+(talk.i+1)+' / '+talk.lines.length+'</small><button id="next" class="cta">'+(talk.i<talk.lines.length-1?'繼續 ▸':'出發 ▸')+'</button></div></div>'
 }
-function panelHTML(){return ({tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
+function panelHTML(){return ({job:jobHTML,tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
 function rpgClick(b){
  let d=b.dataset
  if(b.id==='next'){talk.i++;if(talk.i>=talk.lines.length){talk=null;openPanel('')}else display();return true}
@@ -248,22 +252,11 @@ function rpgClick(b){
 // ---------- 畫面上的 NPC、掉落物、任務欄 ----------
 function drawNPC(t){
  let n=maps[mapId].npc;if(!n)return
- let X=n.x,Y=688,b=sin(t*2.4)*2
- ctx.save();ctx.translate(X,Y)
- oval(0,0,28,5,'#53331e55')
- box(-17,-48+b,34,44,13,n.robe,'#2e2a22',2)
- box(-5,-44+b,10,38,4,'#f6e7c4')
- oval(0,-64+b,23,22,'#ffd9b8',0,'#6b4426',2)
- oval(0,-77+b,27,14,n.hair)
- ctx.beginPath();ctx.moveTo(-26,-74+b);ctx.lineTo(-18,-50+b);ctx.lineTo(-12,-72+b);fill(n.hair)
- ctx.beginPath();ctx.moveTo(26,-74+b);ctx.lineTo(18,-50+b);ctx.lineTo(12,-72+b);fill(n.hair)
- oval(-7,-62+b,2.6,3.6,'#3a2430');oval(7,-62+b,2.6,3.6,'#3a2430')
- oval(-12,-55+b,4,2,'#ff9a9a88');oval(12,-55+b,4,2,'#ff9a9a88')
- box(24,-70,5,70,2,'#8a5a32');oval(26,-74,8,8,'#9ef0ff',0,'#fff',2)
- ctx.restore()
- txt(n.name,X,Y-112,19,cream,'center',dark,4)
- if(Math.abs(x-X)<90&&Math.abs(y-Y)<40)txt('↑  商店',X,Y-142,21,'#ffe376','center',dark,4)
- else if(!mapId&&story===0)txt('!',X,Y-145+sin(t*5)*5,40,'#ffe14d','center','#7a4a10',6)
+ let X=n.x,Y=688
+ oval(X,Y,30,5,'#2e1c2c44');drawNPCBody(n,X,t)
+ txt(n.name,X,Y-138,19,cream,'center',dark,4)
+ if(Math.abs(x-X)<90&&Math.abs(y-Y)<40)txt('↑  商店'+(canAdvance()?'・轉職':''),X,Y-166,21,'#ffe376','center',dark,4)
+ else if(canAdvance()||!mapId&&story===0)txt('!',X,Y-168+sin(t*5)*5,40,'#ffe14d','center','#7a4a10',6)
 }
 function drawDrops(t){
  for(let o of drops){
