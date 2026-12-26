@@ -111,6 +111,14 @@ button.ghost{padding:calc(.5*var(--u)) calc(1.2*var(--u));font-weight:800;font-s
 .gmj{display:flex;flex-direction:column;align-items:center;min-width:calc(8.5*var(--u));padding:calc(.45*var(--u)) calc(.8*var(--u));background:#fff;border:calc(.16*var(--u)) solid #ecd0b0;border-radius:calc(1*var(--u))}.gmj b{font-weight:900;font-size:calc(1.12*var(--u))}.gmj small{font-size:calc(.9*var(--u));color:#8a6656}.gmj.on{background:#ffe2b8;border-color:#f08a3a;box-shadow:0 0 0 calc(.14*var(--u)) #8a5640}
 .ghost.gmon{color:#fff;background:#2f9a3a;border-color:#1f6a28}
 .touch .gmj{min-width:calc(7*var(--u));padding:calc(.35*var(--u)) calc(.5*var(--u))}
+
+.jtree2{display:flex;flex-direction:column;align-items:center;gap:calc(.7*var(--u))}.jtree2>.jcard{width:min(100%,calc(26*var(--u)))}
+.jtabs{display:flex;gap:calc(.5*var(--u));flex-wrap:wrap;justify-content:center}.jtabs button{display:flex;flex-direction:column;align-items:center;min-width:calc(8*var(--u));padding:calc(.4*var(--u)) calc(1*var(--u));font-weight:900;font-size:calc(1.15*var(--u));background:#fff;border:calc(.16*var(--u)) solid #ecd0b0;border-radius:calc(1*var(--u))}.jtabs button small{font-size:calc(.85*var(--u));color:#8a6656;font-weight:700}.jtabs button.on{color:#fff;background:#c8743a;border-color:#8a5640}.jtabs button.on small{color:#ffe8d0}
+.jtop{width:min(100%,calc(32*var(--u)))}.jtop .jcard{width:100%}
+.jcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(1*var(--u));width:100%}
+.jcol{display:flex;flex-direction:column;align-items:stretch}.jarr{align-self:center;font-style:normal;color:#c8a080;font-size:calc(1*var(--u));line-height:1.2}
+.jcard.t3{background:linear-gradient(180deg,#fff7e0,#fffdf8)}.jcard.t4{background:linear-gradient(180deg,#ffeec8,#fff8ec);border-color:#e8b040}
+.jcard .jd{display:block}.touch .jcols{gap:calc(.6*var(--u))}
 </style></head><body>
 <main><img src="assets/valley.png" alt=""><canvas id=land width=1600 height=900></canvas><canvas id=actors></canvas><canvas id=ui width=1600 height=900></canvas>
 <button id="bar" aria-label="技能連結"></button><div id="menu" hidden></div></main>

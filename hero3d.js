@@ -16,7 +16,7 @@ function rig3D(o){let r=Cat.build(o),s=new R3.T.Mesh(new R3.T.CircleGeometry(27,
 function drop3D(r){if(r){R3.scene.remove(r.root);Cat.dispose(r.root)}}
 const kindOf=j=>{let p=jobPath(j);return p[1]||'human'}
 function gearSets(){let e={};for(let [s] of SLOTS)if(gear[s])e[s]=setOf(gear[s]);return e}
-function heroOpt(){return {kind:kindOf(job),job,girl:pick===1,eq:gearSets(),rar:gear.weapon?gear.weapon.r:0}}
+function heroOpt(){return {kind:kindOf(job),job,tier:JOBS[job].tier,girl:pick===1,eq:gearSets(),rar:gear.weapon?gear.weapon.r:0}}
 
 // ---------- 動作 ----------
 const A0={aR:-.4,zR:.3,aL:-.12,zL:.42,lR:0,lL:0,lean:0,y:0,hx:0,hz:0,tw:0,gw:-2.35,gl:-2.2,tail:0,cape:0,draw:0,back:0}
@@ -82,7 +82,8 @@ const MOBEAR={pear:[30,84,'#f58830'],wisp:[20,96,'#5b6cff'],slime:[27,58,'#3f9f5
 function mobModel(type,boss){
  const g=new R3.T.Group,B=(c,...a)=>Cat.ball(g,c,...a),add=(...a)=>Cat.add(g,...a),T=R3.T,PI=Math.PI
  const E=(ex,ey,ez,s=1)=>{for(let k of [-1,1]){B('#2a1a28',k*ex,ey,ez,4.6*s,6.6*s,2.4*s,0);B('#ffffff',k*ex-1.5*s,ey+2.5*s,ez+1.9*s,1.8*s,2.2*s,.9*s,0)}},blush=(bx,by,bz)=>{for(let k of [-1,1])B('#ff8a90',k*bx,by,bz,4.4,2.4,1.4,0)}
- if(type==='pear'){let c=boss?'#9a4ad6':'#f58830';B(c,0,45,0,51,45,45,1.6);B('#ffdd93',0,36,16,42,30,30,0);E(17,46,42);blush(29,34,37);for(let s of [-1,1]){B('#81402a',24*s,8,14,14,9,14,1.4);B(c,46*s,31,6,10,14,9,1.4);B(s<0?'#70ae13':'#a3d921',15*s,99,0,12,26,8,1.4,[0,0,-s])}B('#7e4e2a',0,88,0,4.5,13,4.5,1.2)}
+ if(typeof MOBM!=='undefined'&&MOBM[type])MOBM[type]({g,B,add,E,blush,T,boss})
+ else if(type==='pear'){let c=boss?'#9a4ad6':'#f58830';B(c,0,45,0,51,45,45,1.6);B('#ffdd93',0,36,16,42,30,30,0);E(17,46,42);blush(29,34,37);for(let s of [-1,1]){B('#81402a',24*s,8,14,14,9,14,1.4);B(c,46*s,31,6,10,14,9,1.4);B(s<0?'#70ae13':'#a3d921',15*s,99,0,12,26,8,1.4,[0,0,-s])}B('#7e4e2a',0,88,0,4.5,13,4.5,1.2)}
  else if(type==='wisp'){B('#a9b4ff',8,4,0,6);B('#8d9bff',4,15,0,11,10,10);B('#6f7dff',0,31,0,20,18,18,1.3);B('#5b6cff',0,62,0,36,38,34,1.6);B('#bfe9ff',0,58,14,26,26,22,0);E(11,62,34);for(let s of [-1,1])B('#9fdcff',37*s,52,4,9,6,7);add(new T.ConeGeometry(8,24,10),'#8affff',0,106,0,1.2)}
  else if(type==='slime'){B('#3f9f5e',0,30,0,50,32,42,1.6);B('#86dc92',0,34,9,43,25,35,0);B('#ffffff',-20,50,26,8,5,4,0);E(14,36,41);blush(27,26,36);B('#6a4a2a',0,66,0,3,10,3);B('#a6ea74',10,78,0,11,4,5,1,[0,0,.5]);B('#a6ea74',-9,76,0,9,4,5,1,[0,0,-.5])}
  else if(type==='golem'){for(let s of [-1,1]){B('#585f53',26*s,14,0,22,18,22,1.6);B('#666f60',66*s,72,6,24,38,22,1.6,[0,0,s*.3]);B('#7b8574',76*s,36,10,22,18,20,1.6)}B('#5e6658',0,70,0,58,56,46,1.8);B('#7b8574',0,128,4,34,30,30,1.6);for(let s of [-1,1])add(new T.ConeGeometry(10,18,4),'#7b8574',22*s,156,2,1.4,{r:[0,0,-s*.35]});B('#4f8a3a',-20,112,18,30,10,26,0);B('#67a84a',22,100,22,22,9,20,0);for(let s of [-1,1])B('#7dfff0',12*s,132,31,6,4,3,0);B('#7dfff0',0,80,44,12,12,5,0)}
@@ -99,7 +100,7 @@ function mobModel(type,boss){
  else{B('#f4fbff',0,30,0,28,28,30,1.6);B('#fff',0,64,10,26,23,24,1.6);E(10,66,31,.9);blush(18,57,28);B('#ff9aa8',0,59,34,3.4,2.4,2,.4);for(let s of [-1,1]){B('#f4fbff',11*s,104,2,8,26,6,1.4,[0,0,-s*.16]);B('#a8d8ff',11*s,102,7,4.6,18,3,0,[0,0,-s*.16]);B('#e0f0ff',16*s,6,14,9,7,14,1.2)}B('#a8d8ff',0,28,-30,12,12,12,1.3);for(let s of [-1,0,1])add(new T.ConeGeometry(4,13,5),'#8adfff',s*9,58-Math.abs(s)*4,-14,1,{r:[-.7,0,-s*.3]})}
  // 貓耳與貓鬚：每種怪都是貓咪世界的居民
  let me=MOBEAR[type];if(me)for(let s of [-1,1]){let c=boss?{pear:'#9a4ad6',shroom:'#c94a8a',crab:'#d83a4a'}[type]||me[2]:me[2],k=me[0]>20?1:.72;add(new T.ConeGeometry(12*k,24*k,4),c,s*me[0],me[1],0,1.4,{r:[0,0,-s*.36]});add(new T.ConeGeometry(6.5*k,14*k,4),'#ffb8b8',s*me[0],me[1]-2*k,6*k,0,{r:[0,0,-s*.36]})}
- if(boss&&type!=='golem'){let h={pear:88,shroom:80,yarn:80,crab:56,rat:96,snow:104}[type]||80,c=Cat.grp(g,0,h,0);Cat.add(c,Cat.lathe([[15,0],[16.4,9]]),'#ffd24a',0,0,0,1.4);for(let i=0;i<6;i++){let q=i*PI/3;Cat.add(c,new T.ConeGeometry(4.6,13,8),'#ffd24a',Math.sin(q)*15.4,14,Math.cos(q)*15.4,1.2);Cat.ball(c,i%2?'#ff5a6a':'#5ac8ff',Math.sin(q)*16.6,4,Math.cos(q)*16.6,2.4,2.4,2.4,.6)}}
+ if(boss&&type!=='golem'){let h={pear:88,shroom:80,yarn:80,crab:56,rat:96,snow:104,bloom:100,robot:122,mummy:128,magma:62,owl:118,octo:96,skull:110,yeti:128,knight:136}[type]||80,c=Cat.grp(g,0,h,0);Cat.add(c,Cat.lathe([[15,0],[16.4,9]]),'#ffd24a',0,0,0,1.4);for(let i=0;i<6;i++){let q=i*PI/3;Cat.add(c,new T.ConeGeometry(4.6,13,8),'#ffd24a',Math.sin(q)*15.4,14,Math.cos(q)*15.4,1.2);Cat.ball(c,i%2?'#ff5a6a':'#5ac8ff',Math.sin(q)*16.6,4,Math.cos(q)*16.6,2.4,2.4,2.4,.6)}}
  return Cat.bake(g)}
 function mob3D(type,boss){
  const T=R3.T,k=type+(boss?1:0),root=new T.Group,b=(R3.mobT[k]??=mobModel(type,boss)).clone();root.add(b)
@@ -143,7 +144,8 @@ function sync3D(t){
   let s=Math.sin(t*2.2+N.x),near=Math.abs(N.x-x)<120;poseCat(n,pz({y:s*.5,hz:s*.03,aR:near?-2.5+Math.sin(t*9)*.25:-.35,zR:near?.75:.35,aL:-.3,gw:n.wk==='staff'?-3.05:-2.4,gl:-2.3,tail:s*.4,tw:-.15}),x<N.x?-1:1,N.x-viewOffset,212,N.sc||1,-160);n.blink((t+N.x)%4.6>4.45)}
  for(let m of mobs){let o=m.m;if(!o.root)continue;o.root.visible=o.visible;if(!o.visible)continue
   let face=x<m.x?-1:1,K=kinds[m.type],hop=K.hop?Math.max(0,Math.sin(m.hop||0)):0,bob=K.fly?10+Math.sin(t*3+m.home)*9:K.hop?hop*34:Math.abs(Math.sin(t*4+m.home))*5,sq=1+(K.hop?.12*(hop-.4):.035*Math.sin(t*6+m.home))+(m.wind?.1*Math.sin(t*30):0)
-  o.root.position.set(m.x-viewOffset,900-m.y,0);o.b.position.y=bob;o.root.scale.setScalar(m.r);o.b.scale.set(1/sq,sq,1/sq)
+  let ku=m.kick?(clock-m.kick)/.16:1,kb=ku<1?Math.sin(ku*Math.PI)*(m.boss?6:14)*(m.kdir||1):0;if(ku<1)sq*=1-.12*Math.sin(ku*Math.PI)
+  o.root.position.set(m.x-viewOffset+kb,900-m.y,0);o.b.position.y=bob;o.root.scale.setScalar(m.r);o.b.scale.set(1/sq,sq,1/sq)
   o.b.rotation.set(m.type==='yarn'&&!m.wind?Math.sin(t*3+m.home)*.12:0,face*(m.type==='fish'||m.type==='bee'?.95:.5),K.fly?Math.sin(t*4+m.home)*.08:Math.sin(t*4+m.home)*.04);o.sh.visible=!K.fly||Math.abs(m.y-m.hy)<20
  }
  R3.ren.render(R3.scene,R3.cam)}

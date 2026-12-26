@@ -10,19 +10,19 @@ function burst(px,py,n,col,sp=320,life=.55,size=5,grav=500){
  }
  if(parts.length>900)parts.splice(0,parts.length-900)
 }
-function flash(c,a){flashC=c;flashA=Math.max(flashA,a)}
+function flash(c,a){flashC=c;flashA=Math.max(flashA,Math.min(a,.1))}
 
 // ---------- 刀刃風暴：環繞飛刃，碰到就砍 ----------
 let blades=[]
 function castVortex(q){
- let n=links.includes(0)?5:3
+ let n=(links.includes(0)?5:3)+more()*2
  for(let i=0;i<n;i++)blades.push({until:clock+5,a:Math.random()*6.283,p:q.power,g:links.slice(),col:q.col,r:q.aoe,hit:new Map})
  blades=blades.slice(uHas('bladeBoom')?-18:-12);sfx('vortex')
 }
 // ---------- 連鎖閃電：瞬間在敵人之間彈跳 ----------
 let bolts=[]
 function castArc(q){
- let n=5+(links.includes(3)?3:0)+(links.includes(0)?2:0)+(uHas('arcPlus')?4:0),seen=new Set,fx=x+dir*30,fy=y-55,p=q.power
+ let n=5+(links.includes(3)?3:0)+(links.includes(0)?2:0)+more()*2+(uHas('arcPlus')?4:0),seen=new Set,fx=x+dir*30,fy=y-55,p=q.power
  let cur=nearest(x,y-52,seen,650*q.aoe,dir)||nearest(x,y-52,seen,650*q.aoe)
  if(!cur){bolts.push({a:[fx,fy],b:[fx+dir*420,fy+Math.random()*60-30],t:clock,col:q.col})}
  while(cur&&n-->0){
@@ -36,7 +36,7 @@ function castArc(q){
 // ---------- 隕石雨：前方降下多顆隕石 ----------
 let meteors=[]
 function castMeteor(q){
- let n=5+(links.includes(0)?3:0),cx=x+dir*320
+ let n=5+(links.includes(0)?3:0)+more()*2,cx=x+dir*320
  for(let i=0;i<n;i++){
   let tx=cx+(Math.random()*2-1)*220*q.aoe
   meteors.push({sx:tx-dir*220,sy:-80,x:tx,y,t0:clock+i*.13,dur:.42,p:q.power,g:links.slice(),r:125*q.aoe,col:q.col,done:false})
@@ -60,13 +60,13 @@ function spawnCrescent(){
 
 // ---------- 二轉技能 ----------
 function castHoly(q){
- let n=4+(links.includes(0)?2:0),seen=new Set,list=[]
+ let n=4+(links.includes(0)?2:0)+more(),seen=new Set,list=[]
  for(let i=0;i<n;i++){let m=nearest(x,y-52,seen,720*q.aoe);if(!m)break;seen.add(m);list.push(m)}
  if(!list.length)list=[{x:x+dir*220,y,mid:0,r:1}]
  list.forEach((m,i)=>meteors.push({sx:m.x,sy:-60,x:m.x,y:m.y,t0:clock+i*.08,dur:.22,p:q.power,g:links.slice(),r:85*q.aoe,col:q.col,done:false,beam:true}))
 }
 function castRain(q){
- let n=14+(links.includes(0)?8:0),cx=x+dir*300
+ let n=14+(links.includes(0)?8:0)+more()*5,cx=x+dir*300
  for(let i=0;i<n;i++){let tx=cx+(Math.random()*2-1)*260*q.aoe;meteors.push({sx:tx-dir*80,sy:-40,x:tx,y,t0:clock+i*.05,dur:.32,p:q.power,g:links.slice(),r:55*q.aoe,col:q.col,done:false,arrow:true})}
  sfx('vortex')
 }

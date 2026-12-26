@@ -34,7 +34,7 @@ function canShape(X,Y,r,c,s=OLC){box(X-r*.8,Y-r*.42,r*1.6,r*.95,r*.18,c,s,2.4);o
 function boneShape(X,Y,r,c='#fff',s=OLC){for(let q of [s,c]){let w=q===s?r*.3:r*.15;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(X-r*.4,Y);ctx.lineTo(X+r*.7,Y);for(let i of [-.1,.2,.5]){ctx.moveTo(X+i*r,Y-r*(.5-i*.4));ctx.lineTo(X+i*r,Y+r*(.5-i*.4))}ctx.moveTo(X+r*.7,Y);ctx.lineTo(X+r,Y-r*.34);ctx.moveTo(X+r*.7,Y);ctx.lineTo(X+r,Y+r*.34);fill(null,q,w);oval(X-r*.65,Y,r*.36+(q===s?r*.07:0),r*.34+(q===s?r*.07:0),q)}oval(X-r*.74,Y-r*.06,r*.08,r*.1,s)}
 const OLC='#4a2e28'
 // 主動技能圖示（以原點為中心，半徑約 r）
-function skillArt(i,r){const c=skills[i][2],k=OLC
+function skillArt(i,r){if(i>=14)return skIcon(i,r);const c=skills[i][2],k=OLC
  if(i===0){clawShape(0,0,r*.9,c,k)}
  else if(i===1){flameShape(0,-r*.12,r,'#ff8a3a',k);flameShape(0,r*.22,r*.56,'#ffe07a');oval(-r*.18,r*.3,r*.08,r*.11,k);oval(r*.18,r*.3,r*.08,r*.11,k)}
  else if(i===2){fishShape(0,0,r*.95,'#9fe8ff',k);for(let a of [0,1,2]){ctx.save();ctx.translate(-r*.1,0);ctx.rotate(a*pi/3);ctx.beginPath();ctx.moveTo(-r*.3,0);ctx.lineTo(r*.3,0);fill(null,'#fff',r*.1);ctx.restore()}}
@@ -50,7 +50,7 @@ function skillArt(i,r){const c=skills[i][2],k=OLC
  else if(i===12){for(let a=0;a<8;a++){ctx.save();ctx.rotate(a*pi/4);ctx.beginPath();ctx.moveTo(-r*.1,-r*.34);ctx.quadraticCurveTo(0,-r*1.15,r*.26,-r*.96);ctx.quadraticCurveTo(r*.18,-r*.6,r*.1,-r*.34);ctx.closePath();fill(c,k,1.6);ctx.restore()}pawShape(0,r*.04,r*.32,'#fff',k,1.4)}
  else{for(let a of [0,1,2]){ctx.beginPath();ctx.moveTo(-r,-r*.4+a*r*.4);ctx.lineTo(-r*.3-a*r*.08,-r*.4+a*r*.4);fill(null,c,r*.12)}oval(r*.3,r*.1,r*.55,r*.48,'#3a3050',0,k,2);for(let s of [-1,1]){ctx.beginPath();ctx.moveTo(r*.3+s*r*.5,-r*.1);ctx.lineTo(r*.3+s*r*.42,-r*.74);ctx.lineTo(r*.3+s*r*.1,-r*.32);ctx.closePath();fill('#3a3050',k,2);oval(r*.3+s*r*.2,r*.06,r*.1,r*.14,'#ffe27a')}}
 }
-function gemArt(i,r){const c=gems[i][2],k=OLC
+function gemArt(i,r){if(i>=10)return gmIcon(i,r);const c=gems[i][2],k=OLC
  if(i===0)for(let a of [-1,0,1])pawShape(a*r*.55,a?r*.2:-r*.25,r*.5,c,k,1.6)
  else if(i===1)for(let s of [-1,1]){ctx.beginPath();ctx.moveTo(s*r*.12,-r*.6);ctx.lineTo(s*r*.76,-r*.6);ctx.quadraticCurveTo(s*r*.6,r*.4,s*r*.36,r*.8);ctx.quadraticCurveTo(s*r*.12,r*.1,s*r*.12,-r*.6);ctx.closePath();fill('#fff',k,2)}
  else if(i===2){yarnBall(-r*.42,r*.2,r*.46,c);yarnBall(r*.42,-r*.2,r*.46,c)}
@@ -93,7 +93,7 @@ function goals(){
  let eq=SLOTS.map(s=>gear[s[0]]).filter(it=>it&&it.up<10).sort((a,b)=>upCost(a)-upCost(b))[0]
  if(eq)g.push(['強化 '+eq.name+' +'+(eq.up+1),Math.min(1,coins/upCost(eq)),'#ff9a4a'])
  if(streak>0&&streakT>clock)g.push(['刷新連殺紀錄 '+bestStreak,Math.min(1,streak/Math.max(10,bestStreak)),'#ff7a6a'])
- let nj=nextJobs().map(k=>JOBS[k].lv)[0];if(nj&&level<nj)g.push([(JOBS[job].tier?'二':'一')+'轉：Lv.'+nj,level/nj,'#ff8fa3'])
+ let nj=nextJobs().map(k=>JOBS[k].lv)[0];if(nj&&level<nj)g.push([['一','二','三','四'][JOBS[job].tier]+'轉：Lv.'+nj,level/nj,'#ff8fa3'])
  g.sort((a,b)=>b[1]-a[1])
  if(freePts())g.unshift(['分配天賦點 ×'+freePts(),1,'#5ab8e8'])
  if(canAdvance())g.unshift(['可以轉職了！去找貓師父',1,'#ff8fa3'])
@@ -173,7 +173,7 @@ function drawButton([a,b,r,k],t){
 
 // ---------- HTML 視窗外框 ----------
 function win(title,sub,body,foot='',tabs=null){
- let tb=tabs?'<nav class="tabs">'+tabs.map(([k,n])=>'<button data-tab="'+k+'" class="'+(panel===k?'on':'')+'">'+n+'</button>').join('')+'</nav>':''
+ let tb=tabs?'<nav class="tabs">'+tabs.map(([k,n])=>'<button data-tab="'+k+'" class="'+(panel===k||panel==='travel'&&k==='w'+(wreg||(HUNT2.includes(mapId)||level>=30&&!TOWNS.includes(mapId)&&!R1.includes(mapId)?2:1))?'on':'')+'">'+n+'</button>').join('')+'</nav>':''
  return '<div class="win"><div class="wh"><div class="wt">'+pawIc()+'<h2>'+title+'</h2>'+(sub?'<span>'+sub+'</span>':'')+'</div>'+tb+'<button id="ok" class="x" aria-label="關閉">✕</button></div><div class="wb">'+body+'</div>'+(foot?'<div class="wf">'+foot+'</div>':'')+'</div>'
 }
 const CHAR_TABS=[['bag','裝備'],['skills','技能'],['tree','天賦'],['job','職業']]

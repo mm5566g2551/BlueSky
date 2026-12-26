@@ -10,14 +10,18 @@ const SETS=[
  {n:'魚骨',c:'#3a9ac8',b:[['暴擊率 +4%','crit',4],['近戰傷害 +15%','atk',15],['吸血 +2%、生命 +100','leechhp',2]]},
  {n:'鈴鐺',c:'#d89a10',b:[['金幣掉落 +20%','gold',20],['施法速度 +12%','cast',12],['技能傷害 +25%','spell',25]]},
  {n:'月光',c:'#8a68d8',b:[['技能範圍 +12%','aoe',12],['技能傷害 +20%','spell',20],['暴擊率 +10%','crit',10]]},
- {n:'貓王',c:'#d8502a',b:[['生命 +150','hp',150],['技能與近戰傷害 +25%','both',25],['暴擊率 +10%、吸血 +2%','critleech',10]]}]
-const setAt=L=>Math.max(0,Math.min(4,Math.floor((L-1)/6)))
+ {n:'貓王',c:'#d8502a',b:[['生命 +150','hp',150],['技能與近戰傷害 +25%','both',25],['暴擊率 +10%、吸血 +2%','critleech',10]]},
+ {n:'星辰',c:'#4a6ad8',b:[['生命 +300','hp',300],['技能傷害 +35%','spell',35],['技能與近戰傷害 +30%','both',30]]},
+ {n:'極光',c:'#2aa8a0',b:[['範圍 +20%','aoe',20],['施法速度 +25%','cast',25],['技能與近戰傷害 +45%','both',45]]},
+ {n:'神貓',c:'#c89a10',b:[['生命 +600','hp',600],['暴擊率 +12%、吸血 +2%','critleech',12],['技能與近戰傷害 +70%','both',70]]}]
+const SET_BAND=[[1,6],[7,12],[13,18],[19,24],[25,40],[41,70],[71,100],[101,999]]
+const setAt=L=>Math.max(0,SET_BAND.findIndex(([a,b])=>L<=b))
 const setOf=it=>setAt(it.ilvl)
-function setCount(){let c=[0,0,0,0,0];for(let [s] of SLOTS)if(gear[s])c[setOf(gear[s])]++;return c}
+function setCount(){let c=SETS.map(()=>0);for(let [s] of SLOTS)if(gear[s])c[setOf(gear[s])]++;return c}
 function setStat(k){let v=0;setCount().forEach((c,i)=>SETS[i].b.forEach(([,kk,n],j)=>{if(c<(j+1)*2)return
  if(kk===k)v+=n;else if(kk==='both'&&(k==='atk'||k==='spell'))v+=n;else if(kk==='leechhp')v+=k==='leech'?2:k==='hp'?100:0;else if(kk==='critleech')v+=k==='crit'?10:k==='leech'?2:0}));return v}
 const WNOUN={wood:'木劍',sword:'長劍',staff:'法杖',bow:'長弓',claw:'貓爪'}
-const PARTN=[{hat:'毛線帽',armor:'毛線背心',boots:'毛線襪靴',ring:'毛線尾環',amulet:'毛線項圈'},{hat:'小魚頭飾',armor:'魚鱗甲',boots:'魚鱗靴',ring:'魚骨尾環',amulet:'小魚項圈'},{hat:'鈴鐺蝴蝶結',armor:'鈴鐺禮服',boots:'鈴鐺軟靴',ring:'鈴鐺尾環',amulet:'鈴鐺項圈'},{hat:'月光髮飾',armor:'月光披衣',boots:'月光貓步靴',ring:'月光尾環',amulet:'月光項圈'},{hat:'貓王皇冠',armor:'貓王戰袍',boots:'貓王肉球靴',ring:'貓王尾環',amulet:'貓王項圈'}]
+const PARTN=[{hat:'毛線帽',armor:'毛線背心',boots:'毛線襪靴',ring:'毛線尾環',amulet:'毛線項圈'},{hat:'小魚頭飾',armor:'魚鱗甲',boots:'魚鱗靴',ring:'魚骨尾環',amulet:'小魚項圈'},{hat:'鈴鐺蝴蝶結',armor:'鈴鐺禮服',boots:'鈴鐺軟靴',ring:'鈴鐺尾環',amulet:'鈴鐺項圈'},{hat:'月光髮飾',armor:'月光披衣',boots:'月光貓步靴',ring:'月光尾環',amulet:'月光項圈'},{hat:'貓王皇冠',armor:'貓王戰袍',boots:'貓王肉球靴',ring:'貓王尾環',amulet:'貓王項圈'},{hat:'星辰魔帽',armor:'星辰長袍',boots:'星辰肉球靴',ring:'星辰尾環',amulet:'星辰項圈'},{hat:'極光冠冕',armor:'極光鎧甲',boots:'極光貓步靴',ring:'極光尾環',amulet:'極光項圈'},{hat:'神貓光環',armor:'神貓聖衣',boots:'神貓肉球靴',ring:'神貓尾環',amulet:'神貓項圈'}]
 const wkNow=()=>Cat.WK[JOBS[job].style.weapon]
 function nameOf(it){if(it.r===4)return UNIQUES.find(u=>u.k===it.u).name;let s=setOf(it);return (it.r===3?'傳說 ':'')+(it.slot==='weapon'?SETS[s].n+WNOUN[wkNow()]:PARTN[s][it.slot])}
 function renameAll(){for(let it of [...Object.values(gear),...bag])if(it)it.name=nameOf(it)}
@@ -48,7 +52,7 @@ function makeUnique(ilvl){
 const uHas=k=>SLOTS.some(([s])=>gear[s]?.u===k)
 const UPCHANCE=[100,95,90,80,70,60,50,40,30,25]
 const BAG_MAX=24
-let gear={weapon:null,hat:null,armor:null,boots:null,ring:null,amulet:null},orbs={chaos:0,exalt:0},tree={str:0,dex:0,int:0},gemLv=Array(14).fill(1),gemXp=Array(14).fill(0),dashBuff=0,bag=[],potions=3,story=0,muted=false,potCd=0
+let gear={weapon:null,hat:null,armor:null,boots:null,ring:null,amulet:null},orbs={chaos:0,exalt:0},tree={str:0,dex:0,int:0},gemLv=Array(64).fill(1),gemXp=Array(64).fill(0),dashBuff=0,bag=[],potions=3,story=0,muted=false,potCd=0
 let panel='',note='',talk=null,shake=0,stop=0,drops=[],chests=[]
 
 function rollMods(it){
@@ -81,7 +85,7 @@ function stat(k){let v=statRaw(k);return CAP[k]?Math.min(CAP[k],v):v}
 function statRaw(k){return gearStat(k)+setStat(k)+tstat(k)+jstat(k)+(k==='atk'&&tstat('keyStr')?40:0)+(k==='spell'&&tstat('keyInt')?40:0)+(k==='aoe'&&tstat('keyInt')?30:0)}
 function flatAtk(){return gear.weapon?baseOf(gear.weapon):0}
 function maxHP(){return 300+level*20+gearStat('hp')+tstat('hp')+jstat('hp')+setStat('hp')+(gear.hat?baseOf(gear.hat):0)+(gear.armor?baseOf(gear.armor):0)}
-const needXp=()=>100+(level-1)*40
+const needXp=()=>needAt(level)
 const sellPrice=it=>Math.round([5,20,60,200,400][it.r]*(1+it.ilvl*.15)*(1+it.up*.3))
 const upCost=it=>Math.round(80*(it.up+1)**1.5*(1+it.ilvl*.12))
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
@@ -218,7 +222,7 @@ function consDetail(k){
   exalt:['金色鈴鐺',orbArt('exalt'),'替裝備加 1 條詞綴，最多 5 條。先點一件裝備，再按「加詞綴」。',orbs.exalt,'']}[k]
  return '<div class="idet"><button class="x sm" data-sel="o'+k+'" aria-label="關閉">✕</button><div class=ih><img class=ic src="'+D[1]+'" alt=""><div><b class=nm>'+D[0]+'</b><small class=meta>持有 '+D[3]+'</small></div></div><p class=note>'+D[2]+'</p><div class=dacts>'+D[4]+'</div></div>'}
 function setDetail(i){let S=SETS[i],n=setCount()[i]
- return '<div class="idet"><button class="x sm" data-sel="s'+i+'" aria-label="關閉">✕</button><b class=nm style="color:'+S.c+'">'+S.n+'套裝　'+n+' / 6</b><ul>'+S.b.map(([t],j)=>'<li class="'+(n>=(j+1)*2?'gd':'')+'"><span>'+(j+1)*2+' 件</span><b>'+t+'</b></li>').join('')+'</ul><p class=note>裝備等級 '+(i*6+1)+(i<4?'–'+(i*6+6):' 以上')+' 屬於這一套。</p></div>'}
+ return '<div class="idet"><button class="x sm" data-sel="s'+i+'" aria-label="關閉">✕</button><b class=nm style="color:'+S.c+'">'+S.n+'套裝　'+n+' / 6</b><ul>'+S.b.map(([t],j)=>'<li class="'+(n>=(j+1)*2?'gd':'')+'"><span>'+(j+1)*2+' 件</span><b>'+t+'</b></li>').join('')+'</ul><p class=note>裝備等級 '+SET_BAND[i][0]+(i<7?'–'+SET_BAND[i][1]:' 以上')+' 屬於這一套。</p></div>'}
 function bagHTML(){
  let sel=invSel,det=''
  if(sel){let k=sel[0],v=sel.slice(1)

@@ -100,14 +100,25 @@ const Cat=(()=>{
   warrior:{c:'#a4342e',c2:'#c23a34',m:'#c9d0dd'},berserker:{c:'#3a2a30',c2:'#8a1a22',m:'#77666e'},paladin:{c:'#34509e',c2:'#4a78d8',m:'#eef2fa'},
   mage:{c:'#4550b4',c2:'#7a6ae0',m:'#7af0ff'},pyro:{c:'#b8402a',c2:'#f08a3a',m:'#ffc23a'},cryo:{c:'#3a86c4',c2:'#8ad8f8',m:'#d8faff'},
   archer:{c:'#3f8a4c',c2:'#2c6a48',m:'#f06a4a'},hunter:{c:'#8a6a3a',c2:'#5a4426',m:'#e8c04a'},ranger:{c:'#2f8a8a',c2:'#1f6068',m:'#c8ff9a'},
-  thief:{c:'#2d2942',c2:'#8a5ae0'},assassin:{c:'#2a2430',c2:'#d83a56'},shadow:{c:'#33266a',c2:'#5ab8e8'}}
- const SC=[['#ff8fa3','#ffd0d8'],['#6fbfe4','#e8f6ff'],['#ffc52e','#fff0b0'],['#a58bf0','#e6dcff'],['#ff6a4a','#ffd24a']]
+  thief:{c:'#2d2942',c2:'#8a5ae0'},assassin:{c:'#2a2430',c2:'#d83a56'},shadow:{c:'#33266a',c2:'#5ab8e8'},
+  lionheart:{c:'#8a2a1a',c2:'#f0a030',m:'#ffd060',w:'#ffcf6a'},guardian:{c:'#f4f4fa',c2:'#4a8ae8',m:'#ffe68a',w:'#ffffff'},
+  lava:{c:'#a82418',c2:'#ff8a2a',m:'#ffd040',w:'#ff9a4a'},aurora:{c:'#3a6ac8',c2:'#8affd8',m:'#e0faff',w:'#c8f4ff'},
+  forest:{c:'#3a5a24',c2:'#c89a40',m:'#ffe070',w:'#b8e08a'},gale:{c:'#1f7a74',c2:'#e0fff4',m:'#9affd8',w:'#e8ffff'},
+  moonfang:{c:'#1e1a30',c2:'#ff4a6a',w:'#4a3a6a'},phantom:{c:'#3a1e6a',c2:'#c8a4ff',w:'#7a5ac8'},
+  beastking:{c:'#a83a14',c2:'#ffcf40',m:'#ffe880',w:'#ffd060'},skyknight:{c:'#ffffff',c2:'#ffd84a',m:'#fff4c0',w:'#ffffff'},
+  inferno:{c:'#6a1010',c2:'#ff6a1a',m:'#ffb030',w:'#ff7a2a'},astral:{c:'#1e2a7a',c2:'#a8e8ff',m:'#ffffff',w:'#bfe8ff'},
+  starshot:{c:'#4a6a20',c2:'#ffe8a0',m:'#fff4c0',w:'#fff0b8'},skyrider:{c:'#2a98b8',c2:'#ffffff',m:'#d8ffff',w:'#f0ffff'},
+  nightking:{c:'#120e1e',c2:'#ff2a4a',m:'#ff6a8a',w:'#2a1e3a'},voidcat:{c:'#1e0c40',c2:'#b88aff',m:'#e0c8ff',w:'#3a1e6a'}}
+ const SC=[['#ff8fa3','#ffd0d8'],['#6fbfe4','#e8f6ff'],['#ffc52e','#fff0b0'],['#a58bf0','#e6dcff'],['#ff6a4a','#ffd24a'],['#4a6ad8','#ffe46a'],['#2ac8b8','#d8fff4'],['#ffd84a','#ffffff']]
  // 套裝小吊飾：毛線球、小魚、鈴鐺、月亮、皇冠
  function charm(p,set,s=1,x=0,y=0,z=0){let g=grp(p,x,y,z);g.scale.setScalar(s);const [a,b]=SC[set]
   if(set===0){ball(g,a,0,0,0,4.6);for(let i of [0,1,2])add(g,tor(4.5,.55,16),b,0,0,0,0,{r:[i*.9,i*.7,0]})}
   else if(set===1){ball(g,a,-.6,0,0,4.8,3.1,2);add(g,new T.ConeGeometry(3,4.4,4),a,5,0,0,.9,{r:[0,0,PI/2],s:[1,1,.5]});ball(g,'#2a1a28',-2.6,.7,1.7,.7,.7,.5,0)}
   else if(set===2){ball(g,a,0,0,0,4.6);add(g,tor(4.6,.7,18),b,0,0,0,0,{r:[PI/2,0,0]});ball(g,'#6b4426',0,-2.4,3.6,1,1,.7,0)}
   else if(set===3){add(g,new T.TorusGeometry(3.6,1.5,8,18,PI*1.35),a,0,0,0,.9,{r:[0,0,PI*.8]});add(g,starG(2.2),b,2.4,0,0,.5)}
+  else if(set===5){add(g,starG(5),b,0,0,0,.9,{s:[1,1,1.6]});ball(g,a,0,0,1.6,2,2,1.4,.4)}
+  else if(set===6){add(g,new T.OctahedronGeometry(5),a,0,0,0,.9,{s:[.8,1.3,.8]});ball(g,b,0,0,0,2.2,2.2,2.2,0)}
+  else if(set===7){add(g,tor(4.6,1.1,20),b,0,2,0,.4,{r:[PI/2,0,0]});ball(g,a,0,-1.4,0,3.4,3.4,3.4,.8);for(let s of [-1,1])ball(g,'#ffffff',s*4.6,-1,-1,3.6,2.2,1,.6,[0,0,s*.5])}
   else{add(g,lathe([[4.2,-2.4],[4.6,1]]),b,0,0,0,.9,{dbl:1});for(let i=0;i<5;i++){let q=i*PI*.4;add(g,new T.ConeGeometry(1.5,4.4,6),b,Math.sin(q)*4,2.6,Math.cos(q)*4,.7)}ball(g,a,0,-.6,4.4,1.3,1.3,.9,.4)}
   return g}
  // 頭飾（以頭中心為原點，頭頂在 y≈24）
@@ -116,6 +127,9 @@ const Cat=(()=>{
   else if(set===1){let g=grp(h,0,9,0);ball(g,a,0,0,2,9,8,17);add(g,new T.ConeGeometry(8,12,4),a,0,3,-20,1,{r:[-PI/2-.4,PI/4,0],s:[1,1,.5]});add(g,new T.ConeGeometry(4,12,4),b,0,9,-2,1,{r:[-.5,0,0],s:[.4,1,1.3]});for(let s of [-1,1]){ball(g,'#fff',s*6.6,2,11,3.2,3.2,3.2);ball(g,'#2a1a28',s*7.6,2.2,13.4,1.5,1.7,1.4,0)}}
   else if(set===2){for(let s of [-1,1])ball(h,'#e8504a',s*9,8,6,9.4,6.6,3.6,1,[0,0,s*.35]);let c=charm(h,2,1.25,0,7,9)}
   else if(set===3){add(h,tor(24,2),b,0,-2,1,.9,{r:[PI/2-.25,0,0]});let g=grp(h,0,9,17);add(g,new T.TorusGeometry(8,2.6,9,24,PI*1.2),a,0,0,0,1,{r:[0,0,PI*.9]});add(g,starG(4.4),b,0,4,0,.8)}
+  else if(set===5){add(h,lathe([[20,1],[27,-1],[29,1],[25,3],[18,6]]),a,0,0,0,1,{s:[1,1,.9]});add(h,taper(tube([[0,4,0],[0,16,0],[3,28,-2],[10,36,-4]],15,24),t=>1-.9*t),a,0,0,0,1);add(h,starG(5.6),b,0,14,14,.8,{r:[-.3,0,0]});add(h,starG(4),b,11,37,-4,.6)}
+  else if(set===6){add(h,tor(22,2.2),b,0,-1,1,.8,{r:[PI/2-.2,0,0]});for(let i=-2;i<=2;i++)add(h,new T.OctahedronGeometry(3.6+(i?0:2)),a,i*7,8+(i?0:4)-Math.abs(i)*1.6,19-Math.abs(i)*2.2,.8,{s:[.7,1.4,.7]})}
+  else if(set===7){let r=grp(h,0,24,-2);r.rotation.x=-.25;add(r,tor(16,2.6,32),a,0,0,0,.4,{r:[PI/2,0,0]});add(h,tor(22,1.6),b,0,-1,1,.7,{r:[PI/2-.2,0,0]})}
   else{add(h,lathe([[13.5,0],[14.4,6]]),b,0,0,0,1,{dbl:1});add(h,tor(13.8,1.7),b,0,0,0,.9,{r:[PI/2,0,0]});for(let i=0;i<6;i++){let q=i*PI/3;add(h,new T.ConeGeometry(4,11,8),b,Math.sin(q)*13.6,9.5,Math.cos(q)*13.6,.9);ball(h,i%2?a:'#6fbfe4',Math.sin(q)*14.6,2.6,Math.cos(q)*14.6,2,2,2,.6)}}
   return h}
  // 武器：握把在原點，刃朝 +y
@@ -210,6 +224,14 @@ const Cat=(()=>{
    if(k==='can'){let g=grp(hand[0],0,0,9);add(g,new T.CylinderGeometry(7,7,8,22),'#ff8fa3',0,0,0,1);add(g,tor(6.8,1,22),'#f2f4f8',0,4,0,.5,{r:[PI/2,0,0]})}
    if(k==='potion'){let g=grp(hand[0],0,2,8);ball(g,'#a58bf0',0,0,0,6.6);add(g,caps(2.2,4),'#e8dcff',0,7,0,.8);ball(g,'#8a5a3a',0,11,0,2.6)}
    if(k==='hammer'){let g=grp(hand[0],0,0,3);g.rotation.z=-.3;add(g,caps(1.8,26),'#8a5a32',0,8,0,.9);add(g,new T.BoxGeometry(20,11,11),'#9aa6b8',0,24,0,1.1)}}
+  // 三轉：毛領和胸前寶石；四轉：光環和翅膀
+  if(o.tier>=3&&!H){add(to,tor(12,4.6,28),pal.w||pal.c2,0,28.5,0,1,{r:[PI/2,0,0]});ball(to,pal.m||'#ffe070',0,18,17.5,3.6,3.6,2.4,.9)}
+  if(o.tier>=4&&!H){let hl=grp(hc,0,40,-2);hl.rotation.x=-.25;add(hl,tor(15,2.2,32),'#ffe27a',0,0,0,.4,{r:[PI/2,0,0]})
+   const dark=['nightking','voidcat'].includes(o.job),wc=pal.w||'#ffffff'
+   for(let s of [-1,1]){let wg=grp(to,s*8,20,-12);wg.rotation.set(.15,s*.5,s*.25)
+    let sh=new T.Shape;if(dark){sh.moveTo(0,0);sh.quadraticCurveTo(20,30,46,26);sh.lineTo(40,14);sh.lineTo(48,4);sh.lineTo(36,-2);sh.lineTo(40,-14);sh.quadraticCurveTo(18,-10,0,0)}
+    else{sh.moveTo(0,0);sh.quadraticCurveTo(16,30,46,30);sh.quadraticCurveTo(40,20,46,14);sh.quadraticCurveTo(36,8,42,0);sh.quadraticCurveTo(30,-2,32,-10);sh.quadraticCurveTo(16,-8,0,0)}
+    let geo=new T.ExtrudeGeometry(sh,{depth:2.4,bevelEnabled:false});add(wg,geo,wc,0,0,0,.9,{s:[s,1,1]})}}
   if(E.hat!=null)hat(hc,E.hat)
   else if(id==='novice'){if(!o.npc){let lf=grp(hc,0,27.5,2);lf.rotation.z=-.15;add(lf,caps(.9,5),'#5a9a3a',0,2,0,.7);ball(lf,'#8ed04a',6,7,0,7,2.4,3.6,.9,[0,0,.45]);ball(lf,'#6eb83a',-5,6.4,0,5.6,2.2,3.2,.9,[0,0,-.5])}}
   else if(id==='warrior'){add(hc,tube([[-31,8,6],[-20,12,20],[0,14.5,26.4],[20,12,20],[31,8,6]],2.6),pal.c2,0,0,0,.9);ball(hc,trim,0,14.6,27.4,4.4,4.4,2,.9)}

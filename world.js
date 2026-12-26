@@ -16,10 +16,12 @@ const kinds={
  snow:{n:'雪球人',c:'#cfe8ff',hp:1.25,dmg:1.15,reach:115,mid:56,top:118,sp:85},
  bunny:{n:'冰晶兔',c:'#a8d8ff',hp:.95,dmg:1.1,reach:105,mid:54,top:132,sp:150,hop:1}}
 const kindName=Object.fromEntries(Object.entries(kinds).map(([k,v])=>[k,v.n])),kindCol=Object.fromEntries(Object.entries(kinds).map(([k,v])=>[k,v.c])),speeds=Object.fromEntries(Object.entries(kinds).map(([k,v])=>[k,v.sp]))
-const needAt=L=>100+(L-1)*40
+// 每升一級要打的怪：Lv.10 約 30 分鐘、Lv.30 約 5 小時、Lv.70 約 40 小時、Lv.120 約 170 小時（每分鐘 60 隻）
+const kpl=L=>20*L**1.25+(L<30?0:2.2*(L-30)**1.75),mobXp=L=>5+1.5*L,needAt=L=>Math.round(kpl(L)*mobXp(L))
 function mobStat(type,L,boss,mini){
  let k=kinds[type],f=mini?.45:1
- return {max:Math.round(70*Math.pow(1.115,L-1)*k.hp*(boss?20:f)),dmg:Math.round((9+L*2.1)*k.dmg*(boss?1.7:mini?.75:1)),xp:Math.max(2,Math.round(needAt(L)/(15+L*1.8)*(boss?9:f))),coin:Math.round((4+L*1.6)*(boss?14:mini?.5:1))}}
+ let H=L<=30?70*Math.pow(1.115,L-1):70*Math.pow(1.115,29)*Math.pow(L/30,2.5),D=(9+L*2.1)*(L<=30?1:1+(L-30)/150)
+ return {max:Math.round(H*k.hp*(boss?20:f)),dmg:Math.round(D*k.dmg*(boss?1.7:mini?.75:1)),xp:Math.max(1,Math.round(mobXp(L)*(boss?40:f))),coin:Math.round((4+L*1.6)*(boss?14:mini?.5:1))}}
 const HUNT=[8,0,9,1,10,11,12],TOWNS=[7,5,3,4,6]
 // 練功等級超過地圖太多時，經驗會變少
 function xpK(){let M=maps[mapId];return M&&M.lv?Math.max(.15,Math.min(1,1-.15*(level-M.lv[1]-3))):1}
@@ -124,7 +126,7 @@ const WART={
    for(let i=-100;i<w;i+=430){let X=i+215,h=290+hash(i+9)*90,Y=640;ctx.beginPath();ctx.moveTo(X-260,Y);ctx.lineTo(X-96,Y-h*.86);ctx.lineTo(X-62,Y-h*1.04);ctx.lineTo(X-26,Y-h*.84);ctx.quadraticCurveTo(X,Y-h*.8,X+26,Y-h*.84);ctx.lineTo(X+62,Y-h*1.04);ctx.lineTo(X+96,Y-h*.86);ctx.lineTo(X+260,Y);ctx.closePath();fill('#8cb0dc','#6a90c0',4);ctx.beginPath();ctx.moveTo(X-134,Y-h*.62);ctx.lineTo(X-96,Y-h*.86);ctx.lineTo(X-62,Y-h*1.04);ctx.lineTo(X-26,Y-h*.84);ctx.quadraticCurveTo(X,Y-h*.8,X+26,Y-h*.84);ctx.lineTo(X+62,Y-h*1.04);ctx.lineTo(X+96,Y-h*.86);ctx.lineTo(X+134,Y-h*.62);for(let k=5;k>=-5;k--)ctx.lineTo(X+k*26,Y-h*(k%2?.52:.64));ctx.closePath();fill('#fff');pawShape(X,Y-h*.32,30,'#ffffffaa')}hillsQ(660,60,.004,'#b8d4f0',1,w)},
   mid(w){hillsQ(692,40,.005,'#e4f2ff',2,w);for(let i=0;i<w;i+=180){let X=i+60+hash(i)*60,s=80+hash(i+1)*70;box(X-9,700-s*.3,18,s*.32,3,'#7a5a4a','#4a3630',3);for(let k=0;k<3;k++){let y0=700-s*.25-k*s*.52,r=s*(.62-k*.15);ctx.beginPath();ctx.moveTo(X-r,y0);ctx.lineTo(X,y0-s*.8);ctx.lineTo(X+r,y0);ctx.quadraticCurveTo(X,y0+s*.14,X-r,y0);fill('#4a8a9a','#2a5a72',3);ctx.beginPath();ctx.moveTo(X-r*.62,y0-s*.3);ctx.lineTo(X,y0-s*.8);ctx.lineTo(X+r*.62,y0-s*.3);ctx.lineTo(X+r*.3,y0-s*.38);ctx.lineTo(X,y0-s*.26);ctx.lineTo(X-r*.3,y0-s*.38);ctx.closePath();fill('#fff')}if(i%720===0)catHouse(X+110,712,120,100,'#c89468','#fff')}}}}
 // 地圖氛圍粒子；回傳 true 表示已處理
-function worldAmbient(t){let S=maps[mapId].style,vg=(c,a)=>{let v=ctx.createRadialGradient(VW/2,450,420,VW/2,450,VW*.62);v.addColorStop(0,c+'00');v.addColorStop(1,c+a);box(0,0,VW,900,0,v)}
+function worldAmbient(t){if(typeof worldAmbient2==='function'&&worldAmbient2(t))return true;let S=maps[mapId].style,vg=(c,a)=>{let v=ctx.createRadialGradient(VW/2,450,420,VW/2,450,VW*.62);v.addColorStop(0,c+'00');v.addColorStop(1,c+a);box(0,0,VW,900,0,v)}
  if(S==='village'||S==='meadow'){for(let i=0;i<22;i++){let a=(i*271+t*(20+i%4*7))%(VW+100)-50,b=(i*127+t*(14+i%3*7))%820;ctx.save();ctx.translate(a+sin(t+i)*24,b);ctx.rotate(t*1.4+i);oval(0,0,7,3.4,i%2?'#ffffffd0':'#c4f08acc');ctx.restore()}return true}
  if(S==='yarn'){for(let i=0;i<16;i++){let a=(i*311+t*(16+i%4*6))%(VW+100)-50,b=(i*167+sin(t*.8+i)*40+t*9)%760;oval(a,b,6,6,['#ff8fa3aa','#7fc8e8aa','#ffd24aaa'][i%3]);ctx.beginPath();ctx.moveTo(a,b);ctx.bezierCurveTo(a-20,b+14,a-30,b-14,a-52,b+sin(t*2+i)*8);fill(null,['#ff8fa388','#7fc8e888','#ffd24a88'][i%3],2)}return true}
  if(S==='beach'){for(let i=0;i<9;i++){let a=(i*431+t*(34+i%3*10))%(VW+200)-100,b=120+(i*83)%260+sin(t+i)*16,f=sin(t*5+i)*9;ctx.beginPath();ctx.moveTo(a-17,b-f);ctx.quadraticCurveTo(a-7,b-9,a,b);ctx.quadraticCurveTo(a+7,b-9,a+17,b-f);fill(null,'#ffffffdd',3.6)}return true}
@@ -142,7 +144,7 @@ const STORY=[
  {map:1,boss:'沼澤石像王',lines:[['沼澤石像王','……瘴氣……不是……從我這裡來的……'],['沼澤石像王','……順著海風……你會聽見打呼聲……']]},
  {map:10,boss:'巨鉗蟹王',lines:[['漁夫 阿海','你把蟹王打醒了？好傢伙！打呼聲是從礦坑後面的雪山傳來的。']]},
  {map:11,boss:'鼠大王',lines:[['鼠大王','吱！我們挖水晶，是想幫大貓做一盞小夜燈……'],['鼠大王','拿去吧。牠就睡在雪掌峰上。']]},
- {map:12,boss:'雪掌巨人',lines:[['雪掌巨人','……小夜燈……好亮……呼嚕……呼嚕……'],['旁白','山頂傳來安穩的呼嚕聲。第一章「大貓的惡夢」完。Lv.30 以後的區域準備中。']]}]
+ {map:12,boss:'雪掌巨人',lines:[['雪掌巨人','……小夜燈……好亮……呼嚕……呼嚕……'],['旁白','山頂傳來安穩的呼嚕聲。第一章「大貓的惡夢」完。雪掌峰右邊的傳送門通往雲海大陸（Lv.30 以上）。']]}]
 function quest(){let S=STORY.find(s=>!bosses[s.map]);return S?maps[S.map].name+'・打倒'+S.boss:'第一章完成！去挑戰時光貓洞'}
 function bossKill(){let S=STORY.find(s=>s.map===mapId);if(!S||bosses[mapId])return;bosses[mapId]=1;save();setTimeout(()=>{if(!modal)say(S.lines)},1200)}
 
@@ -151,18 +153,23 @@ const POS={7:[9,66],8:[20,47],0:[32,68],9:[43,43],1:[55,66],10:[67,42],11:[79,65
 const TOWNJOB={7:'新手起點',5:'弓箭手轉職',3:'劍士轉職',4:'法師轉職',6:'盜賊轉職'}
 let wsel=null
 const fitOf=M=>level<M.lv[0]-2?['hard','危險']:level>M.lv[1]+3?['easy','太簡單']:level>=M.lv[0]&&level<=M.lv[1]?['fit','最適合']:['ok','可挑戰']
+let wreg=null
+const R1=[8,0,9,1,10,11,12]
+const SVG2='<svg viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true"><rect width="1000" height="520" fill="#8ac8f0"/><g fill="#ffffff" opacity=".9"><ellipse cx="120" cy="90" rx="90" ry="26"/><ellipse cx="520" cy="60" rx="120" ry="28"/><ellipse cx="860" cy="120" rx="100" ry="26"/><ellipse cx="300" cy="470" rx="140" ry="30"/><ellipse cx="760" cy="480" rx="160" ry="30"/></g><g stroke="#8aa0c8" stroke-width="8"><ellipse cx="100" cy="330" rx="80" ry="40" fill="#c8eab0"/><ellipse cx="220" cy="200" rx="70" ry="36" fill="#d8dee8"/><ellipse cx="330" cy="370" rx="80" ry="40" fill="#f8dca0"/><ellipse cx="450" cy="230" rx="76" ry="38" fill="#7a4a4a"/><ellipse cx="560" cy="110" rx="80" ry="36" fill="#ffffff"/><ellipse cx="640" cy="370" rx="80" ry="40" fill="#7ac0d8"/><ellipse cx="760" cy="230" rx="76" ry="38" fill="#5a5070"/><ellipse cx="860" cy="380" rx="76" ry="38" fill="#c8e8ff"/><ellipse cx="910" cy="140" rx="70" ry="36" fill="#4a3a8a"/></g></svg>'
 function travelHTML(){
- let id=wsel??(HUNT.find(i=>level>=maps[i].lv[0]&&level<=maps[i].lv[1])??(level>30?12:8)),M=maps[id]
- let line=HUNT.map((v,i)=>(i?'L':'M')+POS[v][0]*10+' '+POS[v][1]*5.2).join('')
- let svg='<svg viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true"><rect width="1000" height="520" fill="#a8def0"/><path d="M20 330C0 190 130 60 270 70C400 20 520 50 610 60C760 20 930 60 975 170C1000 290 960 400 850 420C760 500 640 480 560 470C430 510 300 480 220 440C120 460 30 430 20 330Z" fill="#fff4d8" stroke="#e8c890" stroke-width="10"/><path d="M40 330C40 210 140 90 280 95C360 90 380 300 330 420C200 430 60 420 40 330Z" fill="#c4e8a4"/><path d="M360 120C440 100 500 130 510 230C500 330 420 330 380 300Z" fill="#ffd0dc"/><path d="M500 260C580 230 640 280 630 380C600 440 520 440 490 390Z" fill="#a8c8c0"/><path d="M610 130C700 90 760 160 740 270C700 300 630 280 610 220Z" fill="#ffe8b0"/><path d="M730 270C820 240 890 290 870 390C810 430 740 410 730 350Z" fill="#c8b0c4"/><path d="M820 100C900 70 960 120 955 220C930 290 850 260 820 210Z" fill="#eaf6ff"/><path d="M'+POS[7][0]*10+' '+POS[7][1]*5.2+line.replace('M','L')+'" fill="none" stroke="#b87a4a" stroke-width="7" stroke-dasharray="4 16" stroke-linecap="round"/></svg>'
+ let reg=wreg||(HUNT2.includes(mapId)||level>=30&&!TOWNS.includes(mapId)&&!R1.includes(mapId)?2:1),list=reg===2?HUNT2:R1
+ let id=wsel??(list.find(i=>level>=maps[i].lv[0]&&level<=maps[i].lv[1])??(reg===2?(level>=120?21:13):(level>30?12:8))),M=maps[id]
+ let line=list.map((v,i)=>(i?'L':'M')+POS[v][0]*10+' '+POS[v][1]*5.2).join('')
+ let svg=reg===2?SVG2.replace('</svg>','<path d="'+line+'" fill="none" stroke="#ffffff" stroke-width="7" stroke-dasharray="4 18" stroke-linecap="round"/></svg>'):'<svg viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true"><rect width="1000" height="520" fill="#a8def0"/><path d="M20 330C0 190 130 60 270 70C400 20 520 50 610 60C760 20 930 60 975 170C1000 290 960 400 850 420C760 500 640 480 560 470C430 510 300 480 220 440C120 460 30 430 20 330Z" fill="#fff4d8" stroke="#e8c890" stroke-width="10"/><path d="M40 330C40 210 140 90 280 95C360 90 380 300 330 420C200 430 60 420 40 330Z" fill="#c4e8a4"/><path d="M360 120C440 100 500 130 510 230C500 330 420 330 380 300Z" fill="#ffd0dc"/><path d="M500 260C580 230 640 280 630 380C600 440 520 440 490 390Z" fill="#a8c8c0"/><path d="M610 130C700 90 760 160 740 270C700 300 630 280 610 220Z" fill="#ffe8b0"/><path d="M730 270C820 240 890 290 870 390C810 430 740 410 730 350Z" fill="#c8b0c4"/><path d="M820 100C900 70 960 120 955 220C930 290 850 260 820 210Z" fill="#eaf6ff"/><path d="M'+POS[7][0]*10+' '+POS[7][1]*5.2+line.replace('M','L')+'" fill="none" stroke="#b87a4a" stroke-width="7" stroke-dasharray="4 16" stroke-linecap="round"/></svg>'
  let node=i=>{let m=maps[i],h=!!m.lv,f=h?fitOf(m)[0]:'town';return '<button class="wn '+f+(i===id?' on':'')+(i===mapId?' here':'')+'" style="left:'+POS[i][0]+'%;top:'+POS[i][1]+'%" data-wsel="'+i+'"><i>'+(h?m.lv[0]+'-'+m.lv[1]:'城')+'</i><b>'+m.name+'</b></button>'}
  let info
  if(M.lv){let [f,ft]=fitOf(M),sets=[...new Set([setAt(M.lv[0]),setAt(M.lv[1]+2)])]
   info='<h3>'+M.name+'</h3><p class="lvb '+f+'">Lv.'+M.lv.join('–')+'　'+ft+'</p><p class="note">'+M.desc+'</p><ul><li><span>怪物</span><b>'+M.mobs.map(k=>kinds[k].n).join('、')+'</b></li><li><span>王</span><b>'+M.boss[1]+(bosses[id]?'　✓':'')+'</b></li><li><span>掉落</span><b>'+sets.map(s=>SETS[s].n).join('、')+'套裝</b></li></ul>'+(f==='easy'?'<p class="note">等級超出太多，經驗會減少。</p>':f==='hard'?'<p class="note">怪物比你強很多，小心一點。</p>':'')}
  else info='<h3>'+M.name+'</h3><p class="lvb town">'+M.sub+'</p><p class="note">'+TOWNJOB[id]+'。有商店、傳送石和時光貓洞。</p><ul>'+(M.npcs||[]).map(n=>'<li><span>'+(n.role==='job'?'轉職':n.role==='shop'?'商店':'村民')+'</span><b>'+n.name+'</b></li>').join('')+'</ul>'
- let body='<div class="world"><div class="wmap">'+svg+[...TOWNS,...HUNT].map(node).join('')+'</div><div class="winfo">'+info+(id===mapId?'<button class="cta" disabled>目前位置</button>':'<button class="cta" data-travel="'+id+'">前往</button>')+'</div></div>'
- return win('世界地圖','目前 Lv.<b>'+level+'</b>，想去哪裡自己選',body,'')}
+ let body='<div class="world"><div class="wmap">'+svg+(reg===2?HUNT2:[...TOWNS,...R1]).map(node).join('')+'</div><div class="winfo">'+info+(id===mapId?'<button class="cta" disabled>目前位置</button>':'<button class="cta" data-travel="'+id+'">前往</button>')+'</div></div>'
+ return win('世界地圖','目前 Lv.<b>'+level+'</b>，想去哪裡自己選',body,'',[['w1','貓咪島 Lv.1-30'],['w2','雲海大陸 Lv.30-120']])}
 function travelClick(b){let d=b.dataset
+ if(d.tab==='w1'||d.tab==='w2'){wreg=d.tab==='w1'?1:2;wsel=null;sfx('ok');display();return true}
  if(d.wsel!=null){wsel=+d.wsel;sfx('ok');display();return true}
  if(d.travel==null)return false
  let id=+d.travel;if(!maps[id])return true;wsel=null;openPanel('');sfx('portal');flash('#fff4e0',.5);loadMap(id);return true}
