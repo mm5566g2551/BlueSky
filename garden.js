@@ -10,7 +10,7 @@
 // 在 assassin.js 之後、game.js 之前載入。
 const GDN=13,GDC={bounceV:-1380,pollenR:175,pollenCharge:1.3,daze:2,buff:5,healEvery:3.5,healPct:.15,healR:320,evFirst:60,evGap:[120,180],thiefTime:25,waveTime:45}
 let gdn={flowers:[],bushes:[],ev:null,evNext:0,buffT:0,beams:[],landY:688,wasAir:false}
-const gdnOn=()=>mapId===GDN
+const gdnOn=()=>mapId===GDN||(typeof rd!=='undefined'&&rd&&mapId===RD_ID&&RD_THEMES[rd.t].trap==='garden')
 function gardenSpawn(M){
  gdn.flowers=[];gdn.bushes=[];gdn.ev=null;gdn.evNext=clock+GDC.evFirst;gdn.beams=[]
  // 彈跳花放在每個高台左下方的地面
@@ -38,6 +38,7 @@ function gardenTick(dt){
  gdn.beams=gdn.beams.filter(b=>clock-b.t<.6)
  // 隨機事件
  let E=gdn.ev
+ if(mapId!==GDN)return
  if(!E&&clock>=gdn.evNext)gdnStart(Math.random()<.5?'thief':'wave')
  else if(E)gdnEvTick(E,dt)}
 function gdnStart(k){let W=maps[GDN].width,px=x,ex=Math.max(500,Math.min(W-1900,px+(px<W/2?700:-700)))
@@ -70,7 +71,13 @@ function gdnEvTick(E,dt){
 // 偷寶兔：看到玩家就往反方向跑
 function gdnThiefAI(m,dt){if(m.daze>clock)return;let d=m.x-x;if(Math.abs(d)<650){let want=Math.sign(d)||1;if(m.x<=m.lo+20)want=1;if(m.x>=m.hi-20)want=-1;m.x+=want*m.speed*1.55*dt;m.hop=(m.hop||0)+dt*14}m.x=Math.max(m.lo,Math.min(m.hi,m.x))}
 function gardenDraw(t){
- if(!gdnOn())return
+ if(gdnOn())gardenDrawMech(t)
+ for(const m of mobs){if(m.h<=0||m.wait>clock)continue
+  if(m.daze>clock)for(let i=0;i<3;i++){let a=clock*6+i*2.1;star(m.x+Math.cos(a)*30,m.y-m.top*m.r-14+Math.sin(a)*8,7,'#ffe27a')}
+  if(m.healer){glow(m.x,m.y-m.mid*m.r,70,'#7aff9a55');txt('治癒花精',m.x,m.y-m.top*m.r-24,17,'#c8ffd8','center','#1a5a3a',4)}
+  if(m.thief){let bob=Math.sin(clock*14)*4;oval(m.x-18*Math.sign(m.x-x||1),m.y-m.top*m.r+20+bob,26,24,'#e8c060',0,'#8a5a1a',3);txt('$',m.x-18*Math.sign(m.x-x||1),m.y-m.top*m.r+22+bob,20,'#8a5a1a','center','#ffe8a0',2);txt('偷寶兔',m.x,m.y-m.top*m.r-24,18,'#ffe27a','center','#6a3a0a',4)}}
+ for(const b of gdn.beams){ctx.save();ctx.globalAlpha=1-(clock-b.t)/.6;ctx.beginPath();ctx.moveTo(...b.a);ctx.lineTo(...b.b);fill(null,'#7aff9a',5);ctx.restore()}}
+function gardenDrawMech(t){
  for(const f of gdn.flowers){let s=clock-f.sq<.25?1-.35*Math.sin((clock-f.sq)/.25*Math.PI):1+.04*Math.sin(t*3+f.x)
   glow(f.x,660,70,'#ffb0d855');ctx.save();ctx.translate(f.x,688);ctx.scale(1,s);ctx.beginPath();for(let k=0;k<5;k++){ctx.lineTo((k%2?-12:12),-4-k*7)}fill(null,'#3a8a3a',5);for(let i=0;i<8;i++){let a=i*Math.PI/4;oval(Math.cos(a)*36,-42+Math.sin(a)*12,26,13,i%2?'#ff7ab8':'#ffb0d8',a,'#c8507a',2.5)}oval(0,-42,18,11,'#ffe27a',0,'#c8902a',2.5);ctx.restore()
   {let u=(clock*1.5+f.x)%1;ctx.save();ctx.globalAlpha=.75*(1-u);txt('⇧',f.x,612-u*40,30,'#fff','center','#c8507a',4);ctx.restore()}
@@ -80,11 +87,6 @@ function gardenDraw(t){
   for(let i=0;i<5;i++){let a=-Math.PI/2+(i-2)*.45;oval(b.x+Math.cos(a)*46*sw,664+Math.sin(a)*40*sw,36*sw,27*sw,i%2?'#7ac84a':'#5aa83a',0,'#2a6a2a',2)}
   for(let i=0;i<6;i++)oval(b.x-50+i*20,622-Math.abs(i-2.5)*9,8,8,'#d8a8ff',0,'#8a5ac8',2);if(!b.charge)txt('貓薄荷',b.x,586,16,'#e8ffd8','center','#2a6a2a',4)
   if(clock-b.puff<1.2){ctx.save();ctx.globalAlpha=1-(clock-b.puff)/1.2;for(let i=0;i<8;i++)oval(b.x+Math.cos(i)*90,620-((clock-b.puff)*60)+Math.sin(i*2)*30,30,22,'#e8ffd8aa');ctx.restore()}}
- for(const m of mobs){if(m.h<=0||m.wait>clock)continue
-  if(m.daze>clock)for(let i=0;i<3;i++){let a=clock*6+i*2.1;star(m.x+Math.cos(a)*30,m.y-m.top*m.r-14+Math.sin(a)*8,7,'#ffe27a')}
-  if(m.healer){glow(m.x,m.y-m.mid*m.r,70,'#7aff9a55');txt('治癒花精',m.x,m.y-m.top*m.r-24,17,'#c8ffd8','center','#1a5a3a',4)}
-  if(m.thief){let bob=Math.sin(clock*14)*4;oval(m.x-18*Math.sign(m.x-x||1),m.y-m.top*m.r+20+bob,26,24,'#e8c060',0,'#8a5a1a',3);txt('$',m.x-18*Math.sign(m.x-x||1),m.y-m.top*m.r+22+bob,20,'#8a5a1a','center','#ffe8a0',2);txt('偷寶兔',m.x,m.y-m.top*m.r-24,18,'#ffe27a','center','#6a3a0a',4)}}
- for(const b of gdn.beams){ctx.save();ctx.globalAlpha=1-(clock-b.t)/.6;ctx.beginPath();ctx.moveTo(...b.a);ctx.lineTo(...b.b);fill(null,'#7aff9a',5);ctx.restore()}
  let E=gdn.ev;if(E&&E.k==='wave'&&!E.started){let p=.5+.5*Math.sin(clock*4);oval(E.x,684,260,40,'#ffb0d833',0,'#ff8ab6',3);txt('花海怪潮・走進來開始',E.x,600-p*6,22,'#fff','center','#c8507a',5)}
  if(clock<gdn.buffT)glow(x,y-60,80,'#9affc855')}
 function gardenHud(){if(!gdnOn()||portrait||modal)return;let E=gdn.ev,s=''

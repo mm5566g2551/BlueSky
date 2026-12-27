@@ -189,7 +189,7 @@ function treeHTML(){
 // 舊技能等級全部保留；legacyCredit 防止已練技能超過等級點數時，之後升級拿不到點。
 let skillLegacyCredit=0,skillGMPoints=0,skillInspect=null
 const skillSpent=()=>gemLv.reduce((sum,n)=>sum+Math.max(0,(Number.isInteger(n)?n:1)-1),0)
-const skillPoints=()=>Math.max(0,level-1+skillLegacyCredit+skillGMPoints-skillSpent())
+const skillPoints=()=>Math.max(0,level-1+skillLegacyCredit+skillGMPoints+(typeof rdSave!=='undefined'?rdSave.sp:0)-skillSpent())
 function initSkillCredit(v){skillGMPoints=Number.isInteger(v.skillGMPoints)&&v.skillGMPoints>=0&&v.skillGMPoints<=1000000?v.skillGMPoints:0;skillLegacyCredit=Number.isInteger(v.skillLegacyCredit)&&v.skillLegacyCredit>=0?v.skillLegacyCredit:Math.max(0,skillSpent()-(level-1))}
 const gemMul=i=>1+.08*(gemLv[i]-1)
 
@@ -305,7 +305,7 @@ function talkHTML(){
  if(touchUI)for(let [a,b] of [['按 M 可以打開世界地圖','點上方的地圖按鈕可以打開世界地圖'],['按 M 打開世界地圖','點上方的地圖按鈕打開世界地圖'],['Z 是連續揮砍，空中按住 ↓ 再按 Z 可以往下砸。X 翻滾時不會受傷。','大貓掌是連續揮砍，空中按住 ▼ 再按大貓掌可以往下砸。旋轉箭頭是翻滾，翻滾時不會受傷。']])line=line.replace(a,b)
  return '<div class="talkbox"><div class="who">'+pawIc('#fff7ea')+who+'</div><p>'+line+'</p><div class="tf"><small>'+(talk.i+1)+' / '+talk.lines.length+'</small><button id="next" class="cta">'+(talk.i<talk.lines.length-1?'繼續 ▸':'出發 ▸')+'</button></div></div>'
 }
-function panelHTML(){return ({cash:cashHTML,settings:settingsHTML,union:unionHTML,gm:gmHTML,travel:travelHTML,job:jobHTML,tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
+function panelHTML(){return ({rd:()=>rdHTML(),rdBless:()=>rdBlessHTML(),rdEnd:()=>rdEndHTML(),cash:cashHTML,settings:settingsHTML,union:unionHTML,gm:gmHTML,travel:travelHTML,job:jobHTML,tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
 function rpgClick(b){
  let d=b.dataset
  if(d.skillInspect!=null){let i=+d.skillInspect;if(Number.isInteger(i)&&skills[i]&&skillOK(i)){skillInspect=i;note=''}display();return true}

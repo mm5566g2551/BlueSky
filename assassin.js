@@ -14,7 +14,7 @@ const ASN_BURST=14+SK2.length-1
 SK2[22-14][5].cd=2.5;SK2[43-14][5].cd=3;SK2[53-14][5].cd=6
 const asnLine=()=>typeof jobPath==='function'&&jobPath().includes('assassin')
 let aslots=[null,null],aslotLinks=[[],[]],asnEdit=0,aslotCd=[0,0],asnIfr=0,asnCritT=0,asnShT=0,shadowQ=[],shadowFx=[],asnLayout=null,asnInited=false
-const asnCdOf=id=>{let d=skDef(id);return d&&d.cd?d.cd:Math.max(1.2,skills[id][4]*3)}
+const asnCdOf=id=>{let d=skDef(id);return (d&&d.cd?d.cd:Math.max(1.2,skills[id][4]*3))*(typeof rdHas==='function'&&rdHas('cd')?.7:1)}
 const asnReady=i=>asnLine()&&aslots[i]!=null&&skills[aslots[i]]&&skillOK(aslots[i])&&clock>=aslotCd[i]
 function asnSave(){return aslots}
 function asnLinksSave(){return aslotLinks}
@@ -83,7 +83,7 @@ function tbAI(m,dt){let S=m.tbs||(m.tbs={next:clock+2,act:null,warns:[]}),ph2=m.
   if(clock>=A.hit&&!A.done){A.done=1;m.y=688;if(Math.abs(x-A.tx)<150&&Math.abs(y-688)<140)hurt(Math.round(m.dmg*1.8));rings.push({x:A.tx,y:676,t:clock,r:150,c:'#ff6a8a'});burst(A.tx,676,30,'#ffd0d8',460,.55,6,500);shake=Math.max(shake,12)}}
  if(A.done&&clock>A.hit+.35){S.act=null;S.next=clock+(ph2?1.1:1.6)}}
 function asnDraw(t){
- gardenDraw(t)
+ gardenDraw(t);rdDraw(t)
  // 試煉首領的預警
  for(const m of mobs){if(!m.tb||m.h<=0||m.wait>clock)continue;let A=m.tbs&&m.tbs.act
   if(A&&!A.done){let u=Math.min(1,(clock-A.t0)/(A.hit-A.t0)),fl=.25+.25*Math.sin(clock*28)
@@ -109,7 +109,7 @@ function asnGMSet(){let p=jobPath();if(!p.includes('assassin')){if(level<30)gmSe
  active=29;aslots=[job==='assassin'?22:43,ASN_BURST];aslotCd=[0,0];try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{};save()
  return '刺客測試組合：欄位 1 千刃月牙、欄位 2 '+skills[aslots[0]][0]+'、欄位 3 影牙斷首'}
 function asnTick(dt){
- gardenTick(dt)
+ gardenTick(dt);rdTick(dt)
  let L=asnLine();if(L!==asnLayout){asnLayout=L;layoutButtons()}
  for(const s of shadowQ)if(clock>=s.t){shadowFx.push({x:s.x,y:s.y,d:s.d,t:clock});let a0=active,l0=links,x0=x,y0=y,d0=dir;active=s.sk;links=s.l||links;x=s.x;y=s.y;dir=s.d;echoMul=.4;try{fire0()}finally{echoMul=1;active=a0;links=l0;x=x0;y=y0;dir=d0}}
  shadowQ=shadowQ.filter(s=>clock<s.t).slice(-4)}

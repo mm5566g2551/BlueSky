@@ -209,7 +209,7 @@ function gmIcon(i,r){const c=GEMS2[i-10][2],k=OLC
 
 // ---------- 施放 ----------
 let novaQ=[],skRain=[],skOrb=[],pets=[],zones=[],beams=[],echoQ=[],echoMul=1
-const more=()=>links.includes(13)?1:0
+const more=()=>links.includes(13)||(typeof rdHas==='function'&&rdHas('multi'))?1:0
 function cast2(i,q){
  const d=skDef(i),P=q.power,col=q.col,el=d.el,g=links.slice()
  if(d.heal){let h=Math.round(maxHP()*d.heal);hp=Math.min(maxHP(),hp+h);damage.push({x,y:y-150,n:'+'+h,t:clock,c:'#7aff9a'})}
