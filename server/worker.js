@@ -78,6 +78,8 @@ export class Party{
   return id}
  // 主機：隊長在線（副本中還要人在副本裡）就由隊長；否則換下一位
  pickHost(){let L=this.m.get(this.leader),ok=M=>M&&M.ws&&(this.phase!=='run'||M.inDg)
+  // 大遠征進行中：主機還在就不換（主機的電腦上才有完整的怪物狀態）
+  if(this.phase==='run'&&this.run&&this.run.kind==='ex'&&ok(this.m.get(this.host)))return
   let h=ok(L)?this.leader:([...this.m.values()].find(ok)||[...this.m.values()].find(M=>M.ws)||{}).id||null
   if(h!==this.host){this.host=h;this.all({t:'host',id:h})}}
  offline(id){let M=this.m.get(id);if(!M)return;M.ws=null;M.left=Date.now();this.sync()

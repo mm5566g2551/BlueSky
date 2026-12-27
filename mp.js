@@ -28,11 +28,11 @@ function mpLeave(){mpSend({t:'leave'});MP.want=false;try{MP.ws&&MP.ws.close()}ca
 // ---------- 收訊息 ----------
 function mpOn(d){
  // 組隊遠征進行中：同步訊息交給大地圖
- if(exFrame&&window.EXL&&EXL.party&&['st','snap','ev','dmg','host'].includes(d.t)){try{exFrame.contentWindow.netOn(d)}catch{}if(d.t==='host')MP.host=d.id;return}
+ if(exFrame&&window.EXL&&EXL.party&&['st','snap','ev','dmg','host','fx'].includes(d.t)){try{exFrame.contentWindow.netOn(d)}catch{}if(d.t==='host')MP.host=d.id;return}
  if(d.t==='welcome'){MP.on=true;MP.me=d.you;MP.rk=d.rk;MP.msg='';mpSaveSlot({code:MP.code,rk:d.rk,cid:String(BS.char)});mpInfo();if(d.reward)mpReward(d.reward)}
  else if(d.t==='party'){Object.assign(MP,{leader:d.leader,host:d.host,phase:d.phase,members:d.members,pick:d.pick||MP.pick});if(d.run)MP.seed=d.run.seed;for(const id in MP.peers)if(!MP.members.some(m=>m.id===id&&m.on))mpDropPeer(id);if(panel==='party')display()}
  else if(d.t==='host'){MP.host=d.id;if(dg&&dg.mp){let was=dg.host;dg.host=d.id===MP.me;if(dg.host&&!was)mpBecomeHost()}}
- else if(d.t==='start'&&d.kind==='ex'){MP.phase='run';MP.seed=d.seed;if(d.rejoin){if(!exFrame)damage.push({x,y:y-170,n:'隊伍正在遠征中，等他們回來',t:clock,c:'#bfe8ff'});return}openPanel('');exGo(d.d|0,null,null,{ch:d.ch|0,mods:d.mods||'',me:MP.me,host:MP.host,n:d.n|0});if(!exFrame){damage.push({x,y:y-170,n:'等級不夠，沒辦法跟隊伍出發',t:clock,c:'#ffb0b0'})}else mpInfo()}
+ else if(d.t==='start'&&d.kind==='ex'){MP.phase='run';MP.seed=d.seed;if(d.rejoin&&exFrame)return;openPanel('');exGo(d.d|0,null,null,{ch:d.ch|0,mods:d.mods||'',me:MP.me,host:MP.host,n:d.n|0});if(!exFrame){damage.push({x,y:y-170,n:'等級不夠，沒辦法跟隊伍出發',t:clock,c:'#ffb0b0'})}else{mpInfo();if(d.rejoin)damage.push({x,y:y-170,n:'回到隊伍的遠征！（遠征等級重新開始）',t:clock,c:'#bfe8ff'})}}
  else if(d.t==='start'){MP.phase='run';MP.seed=d.seed;if(!(dg&&dg.mp&&mapId===DG_ID)){dgEnter({mp:1,host:MP.host===MP.me,n:d.n});dg.seed=d.seed}mpInfo();damage.push({x,y:y-170,n:d.rejoin?'回到副本了！':'隊伍出發！星落聖殿',t:clock,c:'#fff4c8'})}
  else if(d.t==='st'){let P=MP.peers[d.from]||(MP.peers[d.from]={x:d.x,y:d.y,rig:null,key:''});P.s=d;P.rt=clock;if(P.x==null||Math.abs(P.x-d.x)>500){P.x=d.x;P.y=d.y}}
  else if(d.t==='fx'||d.t==='sw'){if(mpIn())MP.fx.push({...d,t0:clock})}
