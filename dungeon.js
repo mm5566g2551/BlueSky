@@ -280,6 +280,7 @@ function dgFxHTML(){const o=[['full','完整'],['simple','簡化'],['fade','半�
 function dgClick(b){let d=b.dataset
  if(d.dgenter!=null){dgEnter();return true}
  if(d.dgleave!=null){dgLeave();return true}
+ if(d.glow!=null){gfxToggle();display();return true}
  if(d.dgfx){dgSave.fx=d.dgfx;save();display();return true}
  if(d.dgcos!=null){dgSave.cosOn=dgSave.cosOn?0:1;save();display();return true}
  if(d.dgcraft!=null){if(dgSave.mat<DGC.reward.craft)return true;if(bag.length>=BAG_MAX){note='背包滿了';display();return true}

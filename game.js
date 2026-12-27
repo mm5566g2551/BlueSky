@@ -614,6 +614,7 @@ for(let m of mobs)if(m.m.visible&&m.flash>clock)glow(m.x,m.y-m.mid*m.r,75*m.r+20
 for(let o of loot){let a=o.x,h=o.y-24+sin(t*4+a)*4,w=Math.abs(cos(t*3+a))*15+3;glow(a,h,42,'#ffc83a99');oval(a,h,w,17,'#ffc52e',0,'#a8640e',3);if(w>10)pawShape(a,h+1,9*w/18,'#fff0b0')}
 for(let o of hitfx){let a=(clock-o.t)/.18,r=(o.crit?70:46)*(.4+a);ctx.globalAlpha=1-a;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.x*.13);ctx.beginPath();for(let j=0;j<8;j++){let q=j*pi/4,b=j%2?r*.18:r;ctx.lineTo(cos(q)*b,sin(q)*b)}ctx.closePath();fill('#ffffff',o.c,3);if(o.crit){ctx.rotate(pi/8);ctx.beginPath();for(let j=0;j<8;j++){let q=j*pi/4,b=j%2?r*.12:r*.7;ctx.lineTo(cos(q)*b,sin(q)*b)}ctx.closePath();fill('#ffe27a')}ctx.restore();ctx.globalAlpha=1}
 for(let o of damage){let a=clock-o.t
+ if(o.st){if(a<0)continue;let s=a<.09?1.7-a*7.8:1,py=o.y-o.st*31+26-Math.max(0,a-.5)*90;ctx.globalAlpha=Math.min(1,(.8-a)*5);ctx.save();ctx.translate(o.x,py);ctx.scale(s,s);txt(String(o.n),0,0,(o.crit?42:29)*(o.sml?.78:1),o.crit?'#ff8a2a':'#ffffff','center',o.crit?'#6a1000':'#2a1a34',o.crit?9:6);ctx.restore();ctx.globalAlpha=1;continue}
  if(!o.dmg){ctx.globalAlpha=Math.min(1,(.68-a)*4);txt(o.n,o.x,o.y-a*108,o.c?34:42,o.c||'#ffde4a','center','#813b1b',7);ctx.globalAlpha=1;continue}
  // 彈出放大→縮回→往上拋再落下，暴擊是黃色大字加爆星
  let s=a<.07?1+a/.07*.7:a<.16?1.7-(a-.07)/.09*.7:1,px=o.x+o.vx*a,py=o.y-(300*a-330*a*a),sz=o.crit?46:28
