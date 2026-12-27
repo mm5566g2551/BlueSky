@@ -556,7 +556,7 @@ if(R3)sync3D(t);else drawPortrait(t)
 hudPanel(30,30,170,60,14);lbl('‹  返回',115,61,22,UI.ink,'center',900)
 ttl(kindOf(job)==='human'?'選擇你的冒險者':'你的貓咪',VW/2,70,40,UI.ink,'center')
 if(kindOf(job)==='human')for(let i=0;i<2;i++){let a=VW/2+(i?355:-355);hudPanel(a-140,796,280,66,18,i===pick?'ff':'d0');if(i===pick)pawShape(a-104,830,17,UI.or);lbl((i?'女孩':'男孩')+(i===pick?'　使用中':''),a+10,830,25,i===pick?'#c8602a':UI.ink,'center',900)}
-else{hudPanel(VW/2-250,796,500,66,18,'ff');lbl({warrior:'橘貓',mage:'布偶貓',archer:'三花貓',thief:'乳牛貓'}[kindOf(job)]+'・'+JOBS[job].n+'　Lv.'+level,VW/2,830,25,UI.ink,'center',900)}
+else{hudPanel(VW/2-250,796,500,66,18,'ff');lbl(BREED[kindOf(job)]+'・'+JOBS[job].n+'　Lv.'+level,VW/2,830,25,UI.ink,'center',900)}
 return
 }
 land.style.transform='translateX('+(-viewOffset/width*100)+'%)';scrollBackdrop();sync3D(t)

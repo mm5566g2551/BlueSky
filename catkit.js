@@ -86,6 +86,8 @@ const Cat=(()=>{
    paint(el,path){path([[-1,.1],[-.7,-.1,-.42,.24],[-.12,.4,-.1,1],[-.7,1.2,-1,.1]],'#ee9a3e');path([[1,.0],[.72,-.02,.5,.2],[.14,.32,.12,1],[.7,1.2,1,0]],'#4a3634');muzzle(el,'#fff')}},
   thief:{tx:6,fur:'#fffaf4',belly:'#fff',eye:['#d88a10','#fff07a'],paw:'#fff',tip:'#fffaf4',ear:'#2c2834',tailC:'#2c2834',sly:1,lid:'#2c2834',
    paint(el,path){const K='#2c2834';path([[-1.05,-.3],[-.78,-.42,-.56,-.36],[-.2,-.3,-.17,0],[-.13,.3,-.03,1.05],[-.8,1.2,-1.05,-.3]],K);path([[1.05,-.16],[.8,-.34,.6,-.35],[.22,-.32,.18,0],[.14,.3,.05,1.05],[.8,1.2,1.05,-.16]],K);muzzle(el,'#fffaf4');el(.2,-.5,.075,.05,K)}}}
+ // 新職業的品種
+ const NK=(o)=>o
  // 村民貓：每隻不同品種，穿村民服
  const V=(o,paint)=>({vil:1,tx:8,belly:W,paw:W,tip:W,...o,paint(el,path){if(paint)paint(el,path);muzzle(el,o.mz||W)}})
  KIND.elder=V({fur:'#f6f2ea',eye:['#4a7ab8','#b8e4ff'],fluffy:1,tip:'#e4dccf',tailC:'#f6f2ea',sly:1,lid:'#e8e0d2'})
@@ -94,13 +96,33 @@ const Cat=(()=>{
  KIND.siamese=V({fur:'#f8ead4',eye:['#2a78d8','#9ae4ff'],ear:'#5a4038',tip:'#5a4038',tailC:'#5a4038',paw:'#5a4038',mz:'#8a6a5a',nose:'#4a3030'},el=>{el(0,-.2,.5,.52,'#c8a68c');el(0,-.28,.36,.4,'#8a6a5a')})
  KIND.black=V({fur:'#35303e',eye:['#e0a010','#fff07a'],tip:'#35303e',paw:'#35303e',belly:'#4a4456',mz:'#4a4456',sly:1,lid:'#35303e',nose:'#c88a98'})
  KIND.tabby=V({fur:'#b88a5a',eye:['#4a9a3a','#d4f47a'],tip:'#6a4a30',fur2:'#6a4a30'},(el,path)=>stripes(path,'#6a4a30'))
+ KIND.pirate={out:'archer',tx:8,fur:'#9aa0a8',fur2:'#5a6068',belly:'#e8ecf0',eye:['#c8801a','#ffd860'],paw:'#e8ecf0',tip:'#5a6068',sly:1,lid:'#9aa0a8',paint(el,path){muzzle(el,'#e8ecf0');stripes(path,'#5a6068')}}
+ KIND.priest={out:'mage',tx:9,fur:'#fffdf8',belly:'#fff',eye:['#3a7ad8','#a8e8ff'],paw:'#fff',tip:'#fff4e4',fluffy:1,ear:'#fff0e0',nose:'#f0a0b0',paint(el){muzzle(el,'#fff')}}
+ KIND.ninja={out:'thief',tx:6,fur:'#f8ead4',belly:'#fff8ec',eye:['#2a78d8','#9ae4ff'],paw:'#5a4038',tip:'#5a4038',ear:'#5a4038',tailC:'#5a4038',sly:1,lid:'#c8a68c',nose:'#4a3030',paint(el){el(0,-.2,.5,.52,'#c8a68c');el(0,-.28,.36,.4,'#8a6a5a');muzzle(el,'#8a6a5a')}}
+ KIND.summoner={out:'mage',tx:12,fur:'#a8784a',fur2:'#5a3a24',belly:'#f4e4cc',eye:['#2a9a6a','#a8f4c8'],paw:'#f4e4cc',tip:'#5a3a24',fluffy:1,big:1,tuft:1,paint(el,path){muzzle(el,'#f4e4cc');stripes(path,'#5a3a24')}}
+ KIND.necro={out:'mage',tx:8,fur:'#2e2a38',belly:'#3e3a4a',eye:['#2ac85a','#b0ffc8'],paw:'#2e2a38',tip:'#2e2a38',sly:1,lid:'#2e2a38',nose:'#a878a0',paint(el){muzzle(el,'#3e3a4a')}}
  KIND.cream=V({fur:'#ffd9a0',eye:['#3a9a6a','#b0f0c0'],tip:W},(el,path)=>path([[-.1,-.3],[-.03,-.05,0,.14],[.03,-.05,.1,-.3]],W))
  // 職業配色：c 主布、c2 副色、m 金屬或寶石
- const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
+ const KW={pirate:'gun',priest:'holy',ninja:'kunai',summoner:'orb',necro:'scythe'},XK={pirate:'tricorn',priest:'mitre',ninja:'ninja',summoner:'tufts',necro:'hood'}
+// 第 3 條支線的武器與頭飾（依二轉職業）
+const BR={brawler:['glove'],dragoon:['spear','dragon'],chrono:['hourglass','clock'],engineer:['xbow','goggles'],blademaster:['blades','bandana']}
+const lineOf=j=>typeof JOBS!=='undefined'&&JOBS[j]?jobPath(j)[2]||null:null
+const dkc=c=>shade(c,-.3)
+function pawG(p,c,x,y,z,ol){let g=grp(p,x,y,z);ball(g,c,0,-1.4,0,3.6,3,1.4,ol);for(let [a,b] of [[-3.4,2],[-1.2,3.8],[1.2,3.8],[3.4,2]])ball(g,c,a,b,0,1.3,1.5,1,ol);return g}
+const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
   warrior:{c:'#a4342e',c2:'#c23a34',m:'#c9d0dd'},berserker:{c:'#3a2a30',c2:'#8a1a22',m:'#77666e'},paladin:{c:'#34509e',c2:'#4a78d8',m:'#eef2fa'},
   mage:{c:'#4550b4',c2:'#7a6ae0',m:'#7af0ff'},pyro:{c:'#b8402a',c2:'#f08a3a',m:'#ffc23a'},cryo:{c:'#3a86c4',c2:'#8ad8f8',m:'#d8faff'},
   archer:{c:'#3f8a4c',c2:'#2c6a48',m:'#f06a4a'},hunter:{c:'#8a6a3a',c2:'#5a4426',m:'#e8c04a'},ranger:{c:'#2f8a8a',c2:'#1f6068',m:'#c8ff9a'},
   thief:{c:'#2d2942',c2:'#8a5ae0'},assassin:{c:'#2a2430',c2:'#d83a56'},shadow:{c:'#33266a',c2:'#5ab8e8'},
+  pirate:{c:'#2a3a6a',c2:'#d83a3a',m:'#c8a060'},priest:{c:'#ffffff',c2:'#e8b040',m:'#ffd84a'},ninja:{c:'#2a2a3a',c2:'#d83a4a',m:'#d83a4a'},summoner:{c:'#3a7a5a',c2:'#a8fff0',m:'#8affd8'},necro:{c:'#3a2a4a',c2:'#2ac85a',m:'#2ac85a'},
+  dragoon:{c:'#3a4a8a',c2:'#ff8a3a',m:'#8a9ab8'},chrono:{c:'#4a3a8a',c2:'#a8e8ff',m:'#ffe27a'},engineer:{c:'#6a4a2a',c2:'#ffb03a',m:'#ffb03a'},blademaster:{c:'#3a2424',c2:'#ff5a3a',m:'#ff5a3a'},
+  gunner:{c:'#2a3a6a',c2:'#ffd27a',m:'#ffd27a'},brawler:{c:'#8a3a2a',c2:'#ffb03a',m:'#ffb03a'},captain:{c:'#1a2a5a',c2:'#ffd27a',m:'#ffd84a',w:'#e8e0d0'},ironfist:{c:'#a8401a',c2:'#ffe04a',m:'#ffe04a',w:'#5a3a24'},seaking:{c:'#1a2a6a',c2:'#ffd84a',m:'#ffd84a',w:'#f4f0e8'},fistking:{c:'#c8501a',c2:'#ffe04a',m:'#ffe04a',w:'#ffd27a'},
+  cleric:{c:'#ffffff',c2:'#ffe27a',m:'#ffd84a'},inquisitor:{c:'#f0e8d8',c2:'#ffd84a',m:'#ffb83a'},bishop:{c:'#ffffff',c2:'#ffd84a',m:'#ffd84a',w:'#fff4dc'},justicar:{c:'#fff4dc',c2:'#ffb83a',m:'#ffb83a',w:'#ffe8b0'},holygod:{c:'#ffffff',c2:'#ffe27a',m:'#ffe27a',w:'#ffffff'},smite:{c:'#fff8e8',c2:'#ffb02a',m:'#ffb02a',w:'#ffe9a0'},
+  shinobi:{c:'#2a2440',c2:'#9a8ac8',m:'#9a8ac8'},bladenin:{c:'#2a2a3a',c2:'#ff6a8a',m:'#ff6a8a'},jonin:{c:'#24203a',c2:'#c8a4ff',m:'#c8a4ff',w:'#3a3050'},fuma:{c:'#1a2a3a',c2:'#c8e8ff',m:'#c8e8ff',w:'#2a3a4a'},shadowlord:{c:'#1a1428',c2:'#9a7aff',m:'#c8b0ff',w:'#2a1e40'},asura:{c:'#1a0c14',c2:'#ff3a5a',m:'#ff6a8a',w:'#3a1020'},
+  tamer:{c:'#3a7a5a',c2:'#8affd8',m:'#8affd8'},elementer:{c:'#5a4a8a',c2:'#ffb0ff',m:'#ffb0ff'},beastlord:{c:'#2a6a4a',c2:'#8affd8',m:'#8affd8',w:'#e8fff4'},elemlord:{c:'#4a3a8a',c2:'#ffb0ff',m:'#ffb0ff',w:'#f0e0ff'},spiritking:{c:'#1a5a3a',c2:'#8affd8',m:'#8affd8',w:'#d8fff0'},elemgod:{c:'#3a2a8a',c2:'#ffb0ff',m:'#ffb0ff',w:'#ffe8ff'},
+  bonemage:{c:'#3a3a3a',c2:'#e8f0e0',m:'#2ac85a'},hexer:{c:'#3a1a4a',c2:'#9a3aff',m:'#9a3aff'},legion:{c:'#2a2a2a',c2:'#2ac85a',m:'#2ac85a',w:'#4a4a4a'},cursewitch:{c:'#2a1040',c2:'#7aff9a',m:'#7aff9a',w:'#3a1a5a'},hades:{c:'#141414',c2:'#2ac85a',m:'#2ac85a',w:'#1e2a22'},calamity:{c:'#1a0830',c2:'#9a3aff',m:'#c88aff',w:'#2a1048'},
+  dragonknight:{c:'#2a3a7a',c2:'#ffb03a',m:'#ffb03a',w:'#8a9ab8'},dragonemp:{c:'#1a2a6a',c2:'#ffd84a',m:'#ff8a3a',w:'#c8d8f0'},timesage:{c:'#3a2a7a',c2:'#ffe27a',m:'#ffe27a',w:'#d8e8ff'},eternal:{c:'#2a1a6a',c2:'#a8e8ff',m:'#ffe27a',w:'#e8f4ff'},
+  gearsmith:{c:'#5a3a1a',c2:'#ffc83a',m:'#ffc83a',w:'#c8a060'},mechking:{c:'#4a2a1a',c2:'#ffd84a',m:'#ffd84a',w:'#d8c8a0'},bladedancer:{c:'#3a1a1a',c2:'#ff6a4a',m:'#ff6a4a',w:'#e8d0c8'},swordsaint:{c:'#2a1010',c2:'#ff8a6a',m:'#ff8a6a',w:'#f4e8e0'},
   lionheart:{c:'#8a2a1a',c2:'#f0a030',m:'#ffd060',w:'#ffcf6a'},guardian:{c:'#f4f4fa',c2:'#4a8ae8',m:'#ffe68a',w:'#ffffff'},
   lava:{c:'#a82418',c2:'#ff8a2a',m:'#ffd040',w:'#ff9a4a'},aurora:{c:'#3a6ac8',c2:'#8affd8',m:'#e0faff',w:'#c8f4ff'},
   forest:{c:'#3a5a24',c2:'#c89a40',m:'#ffe070',w:'#b8e08a'},gale:{c:'#1f7a74',c2:'#e0fff4',m:'#9affd8',w:'#e8ffff'},
@@ -142,6 +164,16 @@ const Cat=(()=>{
    if(set==null||set===0&&!t){}
    add(w,taper(tube([[0,46,0],[-7,51,0],[-9,60,0],[-3,67,0],[4,65,0]],2,20),t=>1.1-.4*t),'#8a5a3a',0,0,0,.9);if(set==null)ball(w,'#7af0ff',0,57,0,5.6);else charm(w,set,1.35,0,57,0);w.userData.len=62}
   else if(kind==='bow'){let b=[[0,30,-5],[0,25,3],[0,10,7],[0,0,5],[0,-10,7],[0,-25,3],[0,-30,-5]];add(w,taper(tube(b,2.3,34),t=>.6+.6*Math.sin(PI*t)),t?t[0]:'#a8642e',0,0,0,.9);add(w,caps(2.7,6),'#5a3420',0,0,5,.7);add(w,tube([[0,30,-5],[0,0,-5],[0,-30,-5]],.45,2),'#fff8e0',0,0,0,.3);if(set!=null)for(let s of [-1,1])charm(w,set,.6,0,s*31,-4);w.userData.len=10}
+  else if(kind==='glove'){ball(w,'#d83a3a',0,5,0,9,8.4,9.4,1);ball(w,'#d83a3a',4,9,5,3.6,3.6,3.6,.8);add(w,new T.CylinderGeometry(6.4,6.4,5,16),'#fff4e0',0,-3,0,.8);w.userData.len=12}
+  else if(kind==='gun'){add(w,caps(2.2,10),'#6b3f25',0,0,0,.9,{r:[0,0,.25]});add(w,new T.BoxGeometry(6,8,5),'#8a5a32',1,8,0,1);add(w,new T.CylinderGeometry(2.4,2.8,26,14),'#5a6070',0,22,0,1);add(w,tor(2.8,.9,12),gd,0,34,0,.5,{r:[PI/2,0,0]});add(w,new T.BoxGeometry(2,5,2),gd,2,12,3,.5);w.userData.len=36}
+  else if(kind==='holy'){add(w,caps(1.9,64),'#f0e4c8',0,14,0,.9);add(w,tor(9,1.8,28),gd,0,56,0,.8);pawG(w,gd,0,56,1.6,.9);for(let s of [-1,1])add(w,new T.ConeGeometry(2,9,6),gd,s*10,56,0,.6,{r:[0,0,-s*PI/2]});w.userData.len=66}
+  else if(kind==='kunai'){add(w,caps(1.4,8),'#2a2a3a',0,0,0,.8);add(w,tor(3,1,12),'#c8a060',0,-6,0,.5);let b=new T.Shape;b.moveTo(-3.4,0);b.lineTo(3.4,0);b.lineTo(0,22);b.closePath();add(w,new T.ExtrudeGeometry(b,{depth:1.6,bevelEnabled:false}),bl,0,6,-.8,.9);w.userData.len=28}
+  else if(kind==='orb'){add(w,caps(1.7,30),'#6a4a2a',0,4,0,.9);ball(w,gd,0,22,0,3.6);let g=grp(w,0,40,0);ball(g,'#8affd8',0,0,0,7,7,7,.8);add(g,tor(10,.9,24),'#c8fff0',0,0,0,0,{r:[PI/2.4,0,0]});w.userData.len=44}
+  else if(kind==='scythe'){add(w,caps(1.9,74),'#3a2a3a',0,16,0,.9);let b=new T.Shape;b.moveTo(0,0);b.quadraticCurveTo(-26,4,-40,-14);b.quadraticCurveTo(-22,-2,0,-7);b.closePath();add(w,new T.ExtrudeGeometry(b,{depth:2,bevelEnabled:false}),'#d8e8e0',0,62,-1,1);ball(w,'#2ac85a',0,58,0,3.4);w.userData.len=70}
+  else if(kind==='spear'){add(w,caps(1.8,76),'#6b3f25',0,18,0,.9);add(w,tor(3,1.4,14),gd,0,52,0,.6,{r:[PI/2,0,0]});add(w,new T.ConeGeometry(5,24,4),bl,0,68,0,1,{s:[1,1,.4]});for(let s of [-1,1])add(w,new T.ConeGeometry(2.4,10,4),gd,s*6,56,0,.6,{r:[0,0,-s*1.1]});w.userData.len=78}
+  else if(kind==='xbow'){add(w,caps(2.2,10),'#6b3f25',0,0,0,.9);add(w,new T.BoxGeometry(5,30,5),'#8a5a32',0,14,0,1);add(w,tube([[-20,22,0],[0,28,0],[20,22,0]],1.8,12),t?t[0]:'#5a6070',0,0,0,.9);add(w,tube([[-20,22,0],[0,16,0],[20,22,0]],.4,4),'#fff8e0',0,0,0,.2);add(w,caps(.8,24),'#d9b98a',0,20,3,.4);w.userData.len=30}
+  else if(kind==='blades'){add(w,caps(1.8,8),'#3a2a2a',0,0,0,.9);add(w,caps(1.8,8),gd,0,6.5,0,.9,{r:[0,0,PI/2]});let b=new T.Shape;b.moveTo(-2.6,0);b.lineTo(2.6,0);b.quadraticCurveTo(8,22,-1,40);b.quadraticCurveTo(0,20,-2.6,0);add(w,new T.ExtrudeGeometry(b,{depth:1.6,bevelEnabled:false}),bl,0,8,-.8,.9);w.userData.len=46}
+  else if(kind==='hourglass'){add(w,caps(1.9,60),'#4a3a6a',0,12,0,.9);let g=grp(w,0,54,0);for(let s of [-1,1])add(g,new T.ConeGeometry(6,9,14),'#c8e8ff',0,s*4.5,0,.6,{r:[s>0?PI:0,0,0]});for(let s of [-1,1])add(g,new T.CylinderGeometry(7.4,7.4,1.6,16),gd,0,s*9.5,0,.6);ball(g,'#ffe27a',0,-4,0,3,2,3,0);add(g,tor(12,.8,28),'#a8e8ff',0,0,0,0,{r:[PI/2.2,0,0]});w.userData.len=66}
   else{add(w,caps(1.8,7),'#4a3a5a',0,0,0,.9);add(w,caps(1.8,7),gd,0,6.5,0,.9,{r:[0,0,PI/2]});let b=new T.Shape;b.moveTo(-3,0);b.lineTo(3,0);b.quadraticCurveTo(5,13,-2,25);b.quadraticCurveTo(-2,12,-3,0);add(w,new T.ExtrudeGeometry(b,{depth:1.6,bevelEnabled:false}),bl,0,8,-.8,.9);w.userData.len=33}
   if(set!=null&&kind!=='staff'&&kind!=='bow')charm(w,set,.55,kind==='claw'?0:0,-9.5,2)
   return w}
@@ -150,7 +182,7 @@ const Cat=(()=>{
  // ---------- 組裝 ----------
  // o:{kind,job,girl,hair,cloth,eq:{hat,armor,boots,amulet,ring,weapon},rar}
  function build(o){
-  const d=o.kind==='human'?{...KIND.human,hair:o.hair||(o.girl?'#e8825a':'#8a5230'),eye:o.eye||(o.girl?['#2f8f5a','#a8ec9a']:KIND.human.eye)}:KIND[o.kind],H=d.human,id=H||d.vil?'novice':o.kind
+  const d=o.kind==='human'?{...KIND.human,hair:o.hair||(o.girl?'#e8825a':'#8a5230'),eye:o.eye||(o.girl?['#2f8f5a','#a8ec9a']:KIND.human.eye)}:KIND[o.kind],H=d.human,id=H||d.vil?'novice':(d.out||o.kind)
   const pal={...PAL[o.job]||PAL.novice};if(o.cloth)pal.c=o.cloth;if(o.scarf)pal.c2=o.scarf
   const E=o.eq||{},trim=E.armor!=null?SC[E.armor][0]:'#f2cf6a',dk=c=>shade(c,-.22)
   const root=new T.Group,yaw=grp(root),spin=grp(yaw,0,40,0),body=grp(spin,0,-40,0),R={root,yaw,spin,body,d,H,id}
@@ -199,8 +231,8 @@ const Cat=(()=>{
   // 項圈
   if(E.amulet!=null){add(to,tor(12.6,1.9,28),SC[E.amulet][1],0,29.5,2,.9,{r:[PI/2-.16,0,0]});charm(to,E.amulet,1,0,25,16)}
   // 武器
-  const wk=o.weapon||{novice:'wood',warrior:'sword',mage:'staff',archer:'bow',thief:'claw'}[id]
-  if(wk!=='none')for(let i of wk==='claw'?[0,1]:wk==='bow'?[1]:[0]){let w=grp(hand[i]);w.userData.hand=i;weapon(w,wk,E.weapon,o.rar);let tip=new T.Object3D;tip.position.y=w.userData.len;w.add(tip);w.userData.tip=tip;R.w[i]=w}
+  const BRL=lineOf(o.job),wk=o.weapon||(BR[BRL]||[])[0]||KW[o.kind]||{novice:'wood',warrior:'sword',mage:'staff',archer:'bow',thief:'claw'}[id]
+  if(wk!=='none')for(let i of wk==='claw'||wk==='kunai'||wk==='blades'||wk==='glove'?[0,1]:wk==='bow'?[1]:[0]){let w=grp(hand[i]);w.userData.hand=i;weapon(w,wk,E.weapon,o.rar);let tip=new T.Object3D;tip.position.y=w.userData.len;w.add(tip);w.userData.tip=tip;R.w[i]=w}
   R.wk=wk
   if(wk==='bow'){let a=grp(R.w[1]);R.arrow=a;add(a,caps(.9,36),'#d9b98a',0,0,-4,.6,{r:[PI/2,0,0]});add(a,new T.ConeGeometry(2.6,7,8),'#e8f0fa',0,0,18,.7,{r:[PI/2,0,0]})}
   // 頭
@@ -208,9 +240,22 @@ const Cat=(()=>{
   const f0=faceTex(tk,d,0),f1=faceTex(tk,d,1),fm=new T.Mesh(hg,f0);hc.add(fm);hc.add(new T.Mesh(ho,OLM));R.blink=on=>{fm.material=on?f1:f0}
   if(H)hair(hc,d,o,a,b,z)
   else for(let s of [-1,1]){let eg=grp(hc,s*19,19,-1);eg.rotation.set(-.08,0,-s*.36);let ec=s<0?(d.ear||d.fur):(d.ear2||d.ear||d.fur)
-   add(eg,sm([[11.5,-6],[11.4,-2],[9.8,5],[7,12],[3.4,17.6],[.01,19]]),ec,0,0,0,1.1,{s:[1,1,.58]});add(eg,sm([[8,-4],[6.9,3],[4.6,9],[2,13],[.01,14]]),id==='thief'||o.kind==='black'?'#a878a0':'#f8a8a4',0,0,4.1,0,{s:[1,1,.36]})
+   add(eg,sm([[11.5,-6],[11.4,-2],[9.8,5],[7,12],[3.4,17.6],[.01,19]]),ec,0,0,0,1.1,{s:[1,1,.58]});add(eg,sm([[8,-4],[6.9,3],[4.6,9],[2,13],[.01,14]]),id==='thief'&&o.kind!=='ninja'||o.kind==='black'||o.kind==='necro'?'#a878a0':'#f8a8a4',0,0,4.1,0,{s:[1,1,.36]})
+   if(d.tuft)add(eg,new T.ConeGeometry(2.6,11,6),d.fur2,0,23,1,1)
    for(let k of [0,1,2])add(hc,tube([[s*21,-9.5-k*2.4,17.5],[s*29,-8.4-k*3.3,17.6],[s*36.5,-7.6-k*4.6,15]],.5,6),'#5a4048',0,0,0,0)
    if(d.fluffy||d.big)for(let k of [0,1])add(hc,new T.ConeGeometry(4.6,12,10),d.fur,s*(a*.93),-9-k*6.5,2,1,{r:[0,0,-s*(1.9+k*.28)]})}
+  // 新職業的頭飾與配件（沒戴頭飾時）
+  const X=o.extra||(BR[BRL]||[])[1]||XK[o.kind]
+  if(X&&E.hat==null&&!H){const c=pal.c,c2=pal.c2
+   if(X==='tricorn'){let g=grp(hc,0,22,-2);g.rotation.x=-.12;add(g,new T.CylinderGeometry(28,28,3,3),c,0,0,0,1.2,{r:[0,PI,0]});add(g,sm([[17,0],[16,8],[10,13],[.01,14]]),c,0,1,0,1);add(g,tor(17,1.4,24),c2,0,2,0,.5,{r:[PI/2,0,0]});ball(g,'#fff',0,8,15,3.4,3.4,1.4,.6);add(hc,tor(26,.9,30),'#2a2028',0,6,0,0,{r:[PI/2-.5,.3,0]});ball(hc,'#2a2028',-10,0,24.5,7,6,2,.8)}
+   if(X==='mitre'){let g=grp(hc,0,20,-1);add(g,sm([[18,0],[17,12],[10,26],[.01,32]]),'#ffffff',0,0,0,1,{s:[1,1,.7]});add(g,tor(18,2,24),c2,0,1,0,.6,{r:[PI/2,0,0],s:[1,.7,1]});pawG(g,c2,0,15,12.5,.8);add(g,new T.BoxGeometry(2.4,30,1),c2,0,15,12.2,0)}
+   if(X==='ninja'){add(hc,tor(27.5,3,32),c,0,4,0,1,{r:[PI/2-.12,0,0],s:[1,.9,1]});let k=grp(hc,-24,6,-16);for(let s of [0,1])add(k,taper(tube([[0,0,0],[-8,-6+s*-6,-6],[-18,-10-s*6,-6]],2.6,10),t=>1-.5*t),c,0,0,0,.9);add(hc,sm([[27,-4],[26,4],[.01,6]]),dkc(c),0,-16,4,1,{r:[PI,0,0],s:[1,.8,.92]})}
+   if(X==='tufts'){let sp=grp(R.to,30,40,-6);R.spirit=sp;ball(sp,'#a8fff0',0,0,0,8,7,7,.8);for(let s of [-1,1])add(sp,new T.ConeGeometry(3,6,4),'#a8fff0',s*5,7,0,.6,{r:[0,0,-s*.4]});for(let s of [-1,1])ball(sp,'#1a4a40',s*3,1,6,1.2,1.6,.8,0);add(sp,taper(tube([[0,-4,-5],[6,-12,-8],[2,-20,-6]],2,8),t=>1-.7*t),'#a8fff0',0,0,0,.5)}
+   if(X==='hood'){add(hc,sm([[31,-6],[30,8],[21,21],[9,28],[.01,29]]),c,0,3,-6,1,{s:[1,1,.92]});for(let s of [-1,1])add(hc,sm([[10,-5],[8,5],[4,13],[.01,17]]),c,s*19,24,-4,1.1,{r:[-.08,0,-s*.36],s:[1,1,.6]});ball(hc,'#2ac85a',0,21,16,3,3,1.6,.5)}
+   if(X==='dragon'){let g=grp(hc,0,18,0);add(g,sm([[27,-2],[26,8],[17,17],[.01,20]]),'#7a8aa8',0,0,0,1);for(let s of [-1,1])add(g,taper(tube([[s*14,10,-4],[s*24,22,-10],[s*28,34,-18]],3.4,10),t=>1-.8*t),'#ffe8b0',0,0,0,.9);add(g,new T.BoxGeometry(5,4,3),c2,0,6,24,.6)}
+   if(X==='clock'){let g=grp(hc,0,34,-6);g.rotation.x=-.3;add(g,tor(18,1.6,32),'#a8e8ff',0,0,0,.4,{r:[PI/2,0,0]});for(let k=0;k<12;k++){let q=k*PI/6;ball(g,'#ffe27a',Math.cos(q)*18,0,Math.sin(q)*18,1.4,1.4,1.4,0)}}
+   if(X==='goggles'){add(hc,tor(27.2,1.6,32),'#5a3a24',0,10,0,0,{r:[PI/2-.3,0,0]});for(let s of [-1,1]){add(hc,tor(5.6,1.8,16),'#c8a060',s*9,14,23,.6,{r:[-.3,0,0]});ball(hc,'#8ae0ff',s*9,14,23,4.6,4.6,1.4,0)}}
+   if(X==='bandana'){add(hc,sm([[28,-2],[27,6],[18,13],[.01,15]]),c2,0,8,-1,1,{s:[1,1,.95]});let k=grp(hc,-6,12,-26);for(let s of [0,1])add(k,taper(tube([[0,0,0],[-6,-8-s*4,-6],[-10,-18-s*6,-4]],2.6,10),t=>1-.5*t),c2,0,0,0,.9)}}
   // 頭上：裝備頭飾優先，否則職業頭飾
   if(o.acc)for(let k of o.acc.split(' ')){
    if(k==='beard'){for(let s of [-1,1]){ball(hc,'#fff',s*9,-13,24,10,5,5,1,[0,0,-s*.35]);ball(hc,'#fff',s*12,7,24.5,7,2.6,3,.8,[0,0,s*.3])}ball(hc,'#fff',0,-24,16,10,13,7,1)}
@@ -227,7 +272,7 @@ const Cat=(()=>{
   // 三轉：毛領和胸前寶石；四轉：光環和翅膀
   if(o.tier>=3&&!H){add(to,tor(12,4.6,28),pal.w||pal.c2,0,28.5,0,1,{r:[PI/2,0,0]});ball(to,pal.m||'#ffe070',0,18,17.5,3.6,3.6,2.4,.9)}
   if(o.tier>=4&&!H){let hl=grp(hc,0,40,-2);hl.rotation.x=-.25;add(hl,tor(15,2.2,32),'#ffe27a',0,0,0,.4,{r:[PI/2,0,0]})
-   const dark=['nightking','voidcat'].includes(o.job),wc=pal.w||'#ffffff'
+   const dark=['nightking','voidcat','shadowlord','asura','hades','calamity'].includes(o.job),wc=pal.w||'#ffffff'
    for(let s of [-1,1]){let wg=grp(to,s*8,20,-12);wg.rotation.set(.15,s*.5,s*.25)
     let sh=new T.Shape;if(dark){sh.moveTo(0,0);sh.quadraticCurveTo(20,30,46,26);sh.lineTo(40,14);sh.lineTo(48,4);sh.lineTo(36,-2);sh.lineTo(40,-14);sh.quadraticCurveTo(18,-10,0,0)}
     else{sh.moveTo(0,0);sh.quadraticCurveTo(16,30,46,30);sh.quadraticCurveTo(40,20,46,14);sh.quadraticCurveTo(36,8,42,0);sh.quadraticCurveTo(30,-2,32,-10);sh.quadraticCurveTo(16,-8,0,0)}

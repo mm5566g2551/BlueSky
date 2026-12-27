@@ -52,7 +52,102 @@ const SK2=[
  ['神射貫星','射出貫穿整個畫面的巨大星光箭','#ffe8a0',380,1,{t:'beam',len:1700,h:130,el:'holy',g:'star',tier:4}],
  ['天穹箭雨','天空降下四十支羽箭','#e0ffff',110,1,{t:'rain',n:40,spread:420,r:60,g:'feather',fast:1,tier:4}],
  ['冥夜千斬','衝過整個畫面，路上的敵人連砍五刀','#ff3a5a',160,1,{t:'dash',dist:620,hits:5,el:'dark',g:'moon',tier:4}],
- ['虛空之門','打開虛空之門，把敵人吸過去持續傷害','#b88aff',120,1.2,{t:'field',r:260,dur:4,tick:.3,fwd:260,pull:1,el:'dark',g:'gem',tier:4}]]
+ ['虛空之門','打開虛空之門，把敵人吸過去持續傷害','#b88aff',120,1.2,{t:'field',r:260,dur:4,tick:.3,fwd:260,pull:1,el:'dark',g:'gem',tier:4}],
+ // 55–67 海盜（55–57 一轉，58–59 槍手，60–61 拳霸，62–63 船長，64–65 鐵拳貓，66 七海貓王，67 拳皇貓）
+ ['喵喵手槍','快速連開兩槍','#ffd27a',30,.3,{t:'proj',n:2,seq:1,sp:.03,v:1300,g:'shot',tier:1}],
+ ['罐頭手榴彈','丟出魚罐頭，落地爆炸','#ff9a3a',50,.6,{t:'proj',n:1,boom:130,v:700,g:'can',spin:1,sz:1.3,tier:1}],
+ ['海盜貓拳','往前衝刺連揮兩拳','#ffb03a',56,.5,{t:'dash',dist:220,hits:2,g:'fist',tier:1}],
+ ['連發散彈','扇形射出六發子彈','#ffd27a',30,.45,{t:'proj',n:6,sp:.1,v:1200,g:'shot',tier:2}],
+ ['貓船小砲','放一門小砲台，自動轟炸敵人','#ff8a3a',40,1.2,{t:'summon',n:1,dur:8,rate:.6,pg:'shot',boom:80,g:'cat',pet:'cannon',tier:2}],
+ ['旋風貓拳','原地快速出拳兩圈，震飛周圍敵人','#ffb03a',72,.6,{t:'nova',r:200,w:2,g:'fist',kb:1,tier:2}],
+ ['鐵拳衝刺','衝過一段距離，路上連打三拳','#ff7a3a',50,.55,{t:'dash',dist:300,hits:3,g:'fist',tier:2}],
+ ['砲彈雨','整艘貓船從天上砸砲彈','#ff6a2a',100,.85,{t:'rain',n:10,spread:300,r:100,el:'fire',g:'shot',big:1,tier:3}],
+ ['貫穿火槍','射出一道貫穿一整排的火焰彈','#ffd27a',140,.7,{t:'beam',len:700,h:70,el:'fire',g:'shot',tier:3}],
+ ['震地鐵拳','三連重拳砸地，帶著電光','#ff8a3a',75,.9,{t:'nova',r:280,w:3,g:'fist',el:'shock',tier:3}],
+ ['雷霆連拳','拳頭的電光在八隻敵人之間彈跳','#ffe04a',85,.6,{t:'chain',n:8,el:'shock',g:'fist',tier:3}],
+ ['七海齊射','七艘貓船一起開砲','#ff5a1a',230,1.2,{t:'rain',n:14,spread:380,r:150,el:'fire',g:'shot',big:1,tier:4}],
+ ['百裂貓拳','衝過整個畫面，路上連打七拳','#ff7a2a',140,1,{t:'dash',dist:560,hits:7,el:'shock',g:'fist',tier:4}],
+ // 68–80 牧師
+ ['治癒肉球','放出聖光，回復 8% 生命並傷害周圍','#ffe9a0',40,.6,{t:'nova',r:200,el:'holy',g:'paw',heal:.08,tier:1}],
+ ['聖光十字','射出可以穿過三隻的十字聖光','#fff2a8',34,.4,{t:'proj',n:1,pierce:3,v:900,el:'holy',g:'cross',sz:1.3,tier:1}],
+ ['祝福貓鈴','腳下放出一圈持續的聖光','#ffe27a',22,.75,{t:'field',r:120,dur:3,self:1,el:'holy',g:'bell',tier:1}],
+ ['天使守護','四個聖光十字繞著身體轉','#fff2a8',36,.8,{t:'orbit',n:4,dur:6,rad:120,el:'holy',g:'cross',tier:2}],
+ ['復甦之光','大範圍聖光，回復 15% 生命','#ffe9a0',60,.8,{t:'nova',r:280,el:'holy',g:'bell',heal:.15,tier:2}],
+ ['審判光柱','天上落下八道聖光柱','#ffd84a',45,.75,{t:'rain',n:8,spread:260,r:70,el:'holy',g:'cross',tier:2}],
+ ['聖槍投擲','擲出一支貫穿整排的光之槍','#fff2a8',70,.6,{t:'beam',len:900,h:60,el:'holy',g:'cross',tier:2}],
+ ['聖域','在前方展開聖域，持續淨化敵人','#ffe9a0',50,.9,{t:'field',r:200,dur:4,tick:.3,fwd:200,el:'holy',g:'cross',tier:3}],
+ ['天使合唱','叫出三隻天使貓射聖光','#fff2a8',50,1.3,{t:'summon',n:3,dur:9,rate:.5,pg:'cross',el:'holy',g:'cat',pet:'angel',tier:3}],
+ ['十字審判','聖光在八隻敵人之間彈跳','#ffd84a',90,.6,{t:'chain',n:8,el:'holy',g:'cross',tier:3}],
+ ['光輪斬','八道聖光十字繞身旋轉','#fff2a8',55,.9,{t:'orbit',n:8,dur:6,rad:140,el:'holy',g:'cross',tier:3}],
+ ['聖光降臨','三波聖光炸開，回復 20% 生命','#fff2a8',240,1.1,{t:'nova',r:440,w:3,el:'holy',g:'cross',heal:.2,tier:4}],
+ ['天罰之劍','六把巨大聖光十字追著敵人落下','#ffd84a',280,1.2,{t:'rain',n:6,spread:340,r:180,el:'holy',g:'cross',big:2,target:1,tier:4}],
+ // 81–93 忍者
+ ['手裏劍','丟出三枚旋轉手裏劍','#c8d8e8',28,.32,{t:'proj',n:3,sp:.1,v:1100,g:'shuriken',spin:1,tier:1}],
+ ['瞬身斬','瞬間閃到前方砍一刀','#ff6a8a',50,.45,{t:'dash',dist:260,el:'dark',g:'moon',tier:1}],
+ ['煙霧彈','丟出毒煙，持續毒傷敵人','#a8b8c8',18,.7,{t:'field',r:120,dur:4,fwd:180,el:'poison',g:'shuriken',tier:1}],
+ ['影分身之術','叫出兩隻分身丟手裏劍','#9a8ac8',30,1.1,{t:'summon',n:2,dur:6,rate:.45,pg:'shuriken',el:'dark',g:'cat',dark:1,tier:2}],
+ ['風車手裏劍','巨大手裏劍飛出去再飛回來','#c8d8e8',40,.6,{t:'proj',n:1,ret:1,pierce:99,life:1.3,v:900,g:'shuriken',spin:1,sz:2,tier:2}],
+ ['疾風連斬','衝刺砍三刀','#ff6a8a',45,.5,{t:'dash',dist:340,hits:3,el:'dark',g:'moon',tier:2}],
+ ['苦無旋風','五支苦無繞身旋轉','#c8d8e8',36,.8,{t:'orbit',n:5,dur:6,rad:120,g:'kunai',tier:2}],
+ ['月影千本','向四面八方撒出十六支苦無','#c8a4ff',38,.6,{t:'proj',n:16,ring:1,el:'dark',g:'kunai',tier:3}],
+ ['影縛術','影子把敵人拉過來持續傷害','#7a5ac8',50,.85,{t:'field',r:200,dur:3,tick:.25,fwd:220,pull:1,el:'dark',g:'shuriken',tier:3}],
+ ['風魔手裏劍','三枚巨大手裏劍追蹤敵人','#c8e8ff',80,.65,{t:'proj',n:3,sp:.3,home:1,pierce:3,g:'shuriken',spin:1,sz:1.6,tier:3}],
+ ['雷遁之術','雷電在八隻敵人之間彈跳','#ffe04a',85,.6,{t:'chain',n:8,el:'shock',g:'kunai',tier:3}],
+ ['萬影亂舞','叫出五隻影分身一起丟手裏劍','#9a7aff',80,1.4,{t:'summon',n:5,dur:10,rate:.4,pg:'shuriken',el:'dark',g:'cat',dark:1,tier:4}],
+ ['修羅一閃','衝過整個畫面，路上的敵人連斬三刀','#ff3a5a',170,1,{t:'dash',dist:640,hits:3,el:'dark',g:'moon',tier:4}],
+ // 94–106 召喚師
+ ['靈貓召喚','叫出一隻靈貓幫你攻擊','#8affd8',30,1,{t:'summon',n:1,dur:8,rate:.5,pg:'spirit',g:'cat',pet:'spirit',tier:1}],
+ ['靈珠彈','射出兩顆追蹤的靈珠','#8affd8',30,.35,{t:'proj',n:2,sp:.2,home:1,g:'spirit',tier:1}],
+ ['靈光環繞','三顆靈珠繞著身體轉','#a8ffe0',28,.8,{t:'orbit',n:3,dur:6,rad:110,g:'spirit',tier:1}],
+ ['靈獸夥伴','叫出兩隻靈獸，射會爆炸的靈珠','#8affd8',30,1.2,{t:'summon',n:2,dur:9,rate:.5,pg:'spirit',boom:60,g:'cat',pet:'spirit',tier:2}],
+ ['靈獸撲擊','和靈獸一起往前撲','#a8ffe0',58,.5,{t:'dash',dist:280,g:'claw',tier:2}],
+ ['火元素','在前方燃起火焰陣','#ff8a3a',34,.75,{t:'field',r:150,dur:3.5,fwd:240,el:'fire',g:'flame',tier:2}],
+ ['冰元素','天上掉下十顆冰晶','#9fe8ff',40,.8,{t:'rain',n:10,spread:280,r:60,el:'ice',g:'gem',tier:2}],
+ ['靈獸大軍','叫出三隻靈獸','#8affd8',50,1.4,{t:'summon',n:3,dur:10,rate:.45,pg:'spirit',boom:90,g:'cat',pet:'spirit',tier:3}],
+ ['靈魂共鳴','和靈獸一起怒吼兩次','#a8ffe0',75,.9,{t:'nova',r:300,w:2,g:'spirit',tier:3}],
+ ['雷元素','雷電在八隻敵人之間彈跳','#ffe04a',85,.6,{t:'chain',n:8,el:'shock',g:'spirit',tier:3}],
+ ['元素風暴','六團火元素繞身旋轉','#ff9a5a',58,.9,{t:'orbit',n:6,dur:6,rad:130,el:'fire',g:'flame',tier:3}],
+ ['靈獸王降臨','叫出四隻巨大靈獸','#8affd8',100,1.5,{t:'summon',n:4,dur:12,rate:.4,pg:'spirit',boom:140,g:'cat',pet:'spirit',tier:4}],
+ ['四元素爆','四波元素衝擊一圈比一圈大','#ffb0ff',230,1.1,{t:'nova',r:420,w:4,el:'shock',g:'spirit',tier:4}],
+ // 107–119 死靈法師
+ ['骷髏貓召喚','叫出一隻骷髏貓丟骨頭','#d8e8e0',30,1,{t:'summon',n:1,dur:8,rate:.5,pg:'bone',g:'cat',pet:'skull',tier:1}],
+ ['亡魂彈','射出兩顆帶毒的亡魂','#2ac85a',32,.35,{t:'proj',n:2,sp:.12,v:850,el:'poison',g:'skull',tier:1}],
+ ['鐮刀橫掃','用鐮刀掃一圈，偷取生命','#b0ffc8',56,.55,{t:'nova',r:180,el:'dark',g:'moon',tier:1}],
+ ['骸骨牢籠','十根骨頭從天而降','#e8f0e0',40,.8,{t:'rain',n:10,spread:260,r:70,g:'bone',tier:2}],
+ ['骷髏衛兵','叫出兩隻骷髏貓','#d8e8e0',30,1.1,{t:'summon',n:2,dur:9,rate:.5,pg:'bone',g:'cat',pet:'skull',tier:2}],
+ ['詛咒之地','詛咒前方地面，持續毒傷','#7a3aa8',30,.75,{t:'field',r:160,dur:4,fwd:240,el:'poison',g:'skull',tier:2}],
+ ['腐敗之觸','毒氣在六隻敵人之間跳','#9ae04a',60,.6,{t:'chain',n:6,el:'poison',g:'skull',tier:2}],
+ ['亡靈軍團','叫出四隻會爆炸的骷髏貓','#d8e8e0',45,1.4,{t:'summon',n:4,dur:10,rate:.5,pg:'bone',boom:70,g:'cat',pet:'skull',tier:3}],
+ ['骨矛','射出一支貫穿一整排的骨矛','#e8f0e0',140,.7,{t:'beam',len:650,h:80,g:'bone',tier:3}],
+ ['怨靈纏身','八個怨靈繞身旋轉','#7aff9a',55,.9,{t:'orbit',n:8,dur:6,rad:140,el:'poison',g:'skull',tier:3}],
+ ['咒怨漩渦','漩渦把敵人吸過來持續傷害','#a878ff',55,.85,{t:'field',r:220,dur:3.5,tick:.25,fwd:240,pull:1,el:'dark',g:'skull',tier:3}],
+ ['冥府之門','十二顆巨大骷髏從天而降','#2ac85a',230,1.2,{t:'rain',n:12,spread:360,r:160,el:'dark',g:'skull',big:1,tier:4}],
+ ['災厄降臨','毒霧四波擴散','#9a3aff',230,1.1,{t:'nova',r:430,w:4,el:'poison',g:'skull',tier:4}],
+ // 120–124 劍士第 3 支線：龍騎士
+ ['龍槍突刺','長槍往前刺，貫穿一整排','#7a9ad8',70,.55,{t:'beam',len:520,h:60,g:'spear',tier:2}],
+ ['跳躍龍擊','高高跳起，燃燒著砸向地面','#ff8a3a',80,.7,{t:'nova',r:240,el:'fire',g:'spear',tier:2}],
+ ['龍息','往前噴出一大片火焰','#ff6a2a',60,.85,{t:'field',r:200,dur:3,tick:.25,fwd:220,el:'fire',g:'flame',tier:3}],
+ ['龍槍雨','九支長槍從天而降','#9ab8ff',100,.85,{t:'rain',n:9,spread:300,r:90,g:'spear',big:1,tier:3}],
+ ['真龍降臨','巨龍俯衝，貫穿整個畫面','#ff8a2a',380,1,{t:'beam',len:1700,h:140,el:'fire',g:'spear',tier:4}],
+ // 125–129 法師第 3 支線：時空術士
+ ['時間減速','前方時間變慢，凍住敵人','#a8e8ff',24,.75,{t:'field',r:180,dur:3.5,fwd:220,el:'ice',g:'clock',tier:2}],
+ ['時光飛針','射出四根會追蹤的時針','#ffe27a',34,.45,{t:'proj',n:4,sp:.25,home:1,g:'clock',tier:2}],
+ ['黑洞','打開黑洞，把敵人吸過來','#6a4aa8',60,.9,{t:'field',r:220,dur:3.5,tick:.25,fwd:240,pull:1,el:'dark',g:'clock',tier:3}],
+ ['時鐘環','八個時鐘刻度繞身旋轉','#ffe27a',55,.9,{t:'orbit',n:8,dur:6,rad:140,el:'shock',g:'clock',tier:3}],
+ ['時光倒流','時間爆發三次，回復 12% 生命','#a8e8ff',230,1.1,{t:'nova',r:440,w:3,el:'ice',g:'clock',heal:.12,tier:4}],
+ // 130–134 弓箭手第 3 支線：機關射手
+ ['十字弓連射','高速連射四支箭','#ffb03a',32,.4,{t:'proj',n:4,seq:1,sp:.03,v:1400,pierce:1,g:'feather',tier:2}],
+ ['齒輪地雷','在腳下放一片地雷','#ffb03a',36,.75,{t:'field',r:140,dur:4,self:1,el:'fire',g:'gear',tier:2}],
+ ['機械貓砲台','放兩座砲台，射會爆炸的齒輪','#ffc83a',55,1.4,{t:'summon',n:2,dur:10,rate:.5,pg:'gear',boom:90,g:'cat',pet:'cannon',tier:3}],
+ ['齒輪飛輪','兩個巨大齒輪飛出去再飛回來','#ffb03a',90,.6,{t:'proj',n:2,sp:.2,ret:1,pierce:99,life:1.3,v:900,g:'gear',spin:1,sz:1.8,tier:3}],
+ ['機神轟炸','十六顆齒輪炸彈砸下來','#ffb03a',160,1.1,{t:'rain',n:16,spread:380,r:130,el:'fire',g:'gear',big:1,tier:4}],
+ // 135–139 盜賊第 3 支線：雙刀俠客
+ ['雙刀旋風','四把刀繞著身體轉','#ff5a3a',36,.8,{t:'orbit',n:4,dur:6,rad:115,g:'blade',tier:2}],
+ ['拔刀斬','往前一刀，貫穿一整排','#ffd0c0',72,.6,{t:'beam',len:480,h:70,g:'blade',tier:2}],
+ ['刀舞','三連刀氣衝擊','#ff6a4a',75,.9,{t:'nova',r:280,w:3,g:'blade',tier:3}],
+ ['飛燕連斬','衝刺砍四刀','#ffb0a0',80,.6,{t:'dash',dist:400,hits:4,g:'blade',tier:3}],
+ ['萬劍歸宗','十道刀氣追著敵人落下','#ff8a6a',180,1.1,{t:'rain',n:10,spread:360,r:150,g:'blade',big:1,target:1,tier:4}]]
+const PETG={skull:'skull',spirit:'spirit',cannon:'cannon'}
 const TIERK=[1,1,1.15,1.45,1.9]
 const GEMS2=[
  ['回音喵叫','施放後再自動放一次，第二次傷害 60%','#ff9ad0'],
@@ -78,6 +173,18 @@ function glyph(g,r,c,k=OLC){
  else if(g==='feather'){ctx.beginPath();ctx.moveTo(-r,0);ctx.quadraticCurveTo(0,-r*.6,r,0);ctx.quadraticCurveTo(0,r*.6,-r,0);fill(c,k,Math.max(1.4,r*.06));ctx.beginPath();ctx.moveTo(-r*1.1,0);ctx.lineTo(r*.9,0);fill(null,k,Math.max(1.2,r*.06))}
  else if(g==='gem'){ctx.beginPath();[[0,-1],[.7,-.3],[.45,1],[-.45,1],[-.7,-.3]].forEach(([a,b],i)=>ctx[i?'lineTo':'moveTo'](a*r,b*r));ctx.closePath();fill(c,k,Math.max(1.4,r*.07));ctx.beginPath();ctx.moveTo(-.7*r,-.3*r);ctx.lineTo(.7*r,-.3*r);ctx.moveTo(0,-r);ctx.lineTo(0,r);fill(null,'#ffffffaa',Math.max(1,r*.05))}
  else if(g==='cat'){for(let s of [-1,1]){ctx.beginPath();ctx.moveTo(s*r*.85,-r*.1);ctx.lineTo(s*r*.75,-r*1.05);ctx.lineTo(s*r*.2,-r*.62);ctx.closePath();fill(c,k,Math.max(1.4,r*.07))}oval(0,0,r,r*.8,c,0,k,Math.max(1.4,r*.07));oval(0,r*.25,r*.5,r*.32,'#fffaf0');for(let s of [-1,1]){oval(s*r*.36,-r*.08,r*.12,r*.17,k)}oval(0,r*.14,r*.09,r*.06,'#f0808c')}
+ else if(g==='shot'){oval(0,0,r*.62,r*.62,'#4a4a5a',0,k,Math.max(1.4,r*.07));oval(-r*.2,-r*.2,r*.2,r*.2,'#ffffff88');ctx.save();ctx.globalCompositeOperation='lighter';glow(0,0,r,c+'88');ctx.restore()}
+ else if(g==='cannon'){box(-r*.3,-r*.35,r*1.2,r*.7,r*.3,'#4a4a5a',k,Math.max(1.4,r*.07));oval(-r*.2,r*.45,r*.4,r*.4,'#8a5a32',0,k,Math.max(1.4,r*.07));oval(r*.9,0,r*.2,r*.32,'#1a1a1a')}
+ else if(g==='fist'){oval(0,0,r*.78,r*.68,c,0,k,Math.max(1.4,r*.07));for(let j=0;j<4;j++)oval(r*.5,-r*.45+j*.3*r,r*.24,r*.16,shade(c,.25),0,k,Math.max(1.2,r*.05))}
+ else if(g==='cross'){ctx.save();ctx.globalCompositeOperation='lighter';glow(0,0,r*1.1,c+'88');ctx.restore();box(-r*.22,-r,r*.44,r*2,r*.15,c,k,Math.max(1.4,r*.07));box(-r*.7,-r*.5,r*1.4,r*.44,r*.15,c,k,Math.max(1.4,r*.07))}
+ else if(g==='shuriken'){ctx.beginPath();for(let j=0;j<8;j++){let q=j*pi/4,R=j%2?r*.32:r;ctx.lineTo(Math.cos(q)*R,Math.sin(q)*R)}ctx.closePath();fill(c,k,Math.max(1.4,r*.07));oval(0,0,r*.16,r*.16,k)}
+ else if(g==='kunai'){ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(-r*.1,-r*.3);ctx.lineTo(-r*.1,r*.3);ctx.closePath();fill(c,k,Math.max(1.4,r*.07));box(-r*.8,-r*.1,r*.7,r*.2,r*.1,'#2a2a3a');oval(-r*.9,0,r*.18,r*.18,null,0,'#c8a060',Math.max(1.2,r*.06))}
+ else if(g==='spirit'){ctx.save();ctx.globalCompositeOperation='lighter';glow(0,0,r*1.2,c+'aa');ctx.restore();oval(0,0,r*.7,r*.62,c,0,'#ffffffcc',Math.max(1.4,r*.06));for(let s of [-1,1]){ctx.beginPath();ctx.moveTo(s*r*.6,-r*.2);ctx.lineTo(s*r*.5,-r*.85);ctx.lineTo(s*r*.15,-r*.5);ctx.closePath();fill(c)}for(let s of [-1,1])oval(s*r*.24,0,r*.08,r*.12,'#1a4a40')}
+ else if(g==='skull'){ctx.save();ctx.globalCompositeOperation='lighter';glow(0,0,r*1.1,'#2ac85a66');ctx.restore();for(let s of [-1,1]){ctx.beginPath();ctx.moveTo(s*r*.7,-r*.2);ctx.lineTo(s*r*.62,-r*.95);ctx.lineTo(s*r*.15,-r*.6);ctx.closePath();fill('#eef4ea',k,Math.max(1.4,r*.07))}oval(0,0,r*.8,r*.7,'#eef4ea',0,k,Math.max(1.4,r*.07));for(let s of [-1,1]){oval(s*r*.3,-r*.05,r*.18,r*.2,'#1a1a1a');oval(s*r*.3,-r*.05,r*.07,r*.07,'#2ac85a')}for(let j=-1;j<=1;j++)box(j*r*.18-r*.06,r*.38,r*.12,r*.2,r*.04,'#1a1a1a')}
+ else if(g==='spear'){box(-r,-r*.07,r*1.5,r*.14,r*.07,'#8a5a32',k,Math.max(1.2,r*.05));ctx.beginPath();ctx.moveTo(r*1.05,0);ctx.lineTo(r*.45,-r*.28);ctx.lineTo(r*.45,r*.28);ctx.closePath();fill(c,k,Math.max(1.4,r*.07))}
+ else if(g==='clock'){oval(0,0,r*.85,r*.85,'#fff8e0',0,k,Math.max(1.4,r*.07));oval(0,0,r*.85,r*.85,null,0,c,r*.12);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-r*.6);ctx.moveTo(0,0);ctx.lineTo(r*.42,r*.1);fill(null,k,Math.max(1.4,r*.09))}
+ else if(g==='gear'){ctx.beginPath();for(let j=0;j<16;j++){let q=j*pi/8,R=j%2?r*.72:r;ctx.lineTo(Math.cos(q-.1)*R,Math.sin(q-.1)*R);ctx.lineTo(Math.cos(q+.1)*R,Math.sin(q+.1)*R)}ctx.closePath();fill(c,k,Math.max(1.4,r*.07));oval(0,0,r*.28,r*.28,'#5a3a24',0,k,Math.max(1.2,r*.05))}
+ else if(g==='blade'){ctx.beginPath();ctx.moveTo(-r*.6,r*.1);ctx.quadraticCurveTo(r*.2,-r*.2,r,-r*.6);ctx.quadraticCurveTo(r*.4,r*.1,-r*.6,r*.3);ctx.closePath();fill('#f0f4ff',c,Math.max(1.6,r*.09));box(-r,r*.1,r*.45,r*.18,r*.08,'#3a2a2a')}
  else oval(0,0,r,r,c,0,k,2)
 }
 // 技能圖示：依型態組合主圖形
@@ -86,7 +193,7 @@ function skIcon(i,r){const [,,c,,,d]=SK2[i-14],g=d.g,k=OLC
  else if(d.t==='rain'){for(let [a,b,s] of [[-.55,-.4,.42],[.5,-.55,.42],[0,.28,.62]]){ctx.beginPath();ctx.moveTo(a*r-r*.25,b*r-r*.45);ctx.lineTo(a*r,b*r);fill(null,c,r*.08);ctx.save();ctx.translate(a*r,b*r);ctx.scale(s,s);glyph(g,r,c);ctx.restore()}}
  else if(d.t==='orbit'){ctx.beginPath();ctx.ellipse(0,0,r*.95,r*.5,0,0,pi*2);fill(null,c,r*.08);for(let a=0;a<3;a++){ctx.save();ctx.translate(Math.cos(a*2.1)*r*.8,Math.sin(a*2.1)*r*.42);ctx.scale(.36,.36);glyph(g,r,c);ctx.restore()}oval(0,0,r*.2,r*.2,'#fff',0,k,2)}
  else if(d.t==='dash'){for(let q of [-.4,0,.4]){ctx.beginPath();ctx.moveTo(-r,q*r);ctx.lineTo(-r*.25,q*r);fill(null,c,r*.12)}ctx.save();ctx.translate(r*.3,0);ctx.scale(.62,.62);glyph(g,r,c);ctx.restore()}
- else if(d.t==='summon'){ctx.save();ctx.translate(-r*.2,r*.1);ctx.scale(.7,.7);glyph('cat',r,d.dark?'#4a3a6a':c);ctx.restore();ctx.save();ctx.translate(r*.6,-r*.5);ctx.scale(.38,.38);glyph(d.pg,r,c);ctx.restore()}
+ else if(d.t==='summon'){ctx.save();ctx.translate(-r*.2,r*.1);ctx.scale(.7,.7);glyph(PETG[d.pet]||'cat',r,d.dark?'#4a3a6a':c);ctx.restore();ctx.save();ctx.translate(r*.6,-r*.5);ctx.scale(.38,.38);glyph(d.pg,r,c);ctx.restore()}
  else if(d.t==='field'){oval(0,r*.45,r,r*.36,c+'66',0,c,r*.08);ctx.save();ctx.translate(0,-r*.05);ctx.scale(.62,.62);glyph(g,r,c);ctx.restore()}
  else if(d.t==='beam'){box(-r,-r*.2,r*2,r*.4,r*.2,c,k,Math.max(1.4,r*.06));ctx.save();ctx.translate(r*.55,0);ctx.scale(.5,.5);glyph(g,r,c);ctx.restore()}
  else if(d.t==='chain'){boltShape(-r*.35,0,r*.7,c,k);ctx.save();ctx.translate(r*.45,r*.2);ctx.scale(.5,.5);glyph(g,r,c);ctx.restore()}
@@ -105,6 +212,7 @@ let novaQ=[],skRain=[],skOrb=[],pets=[],zones=[],beams=[],echoQ=[],echoMul=1
 const more=()=>links.includes(13)?1:0
 function cast2(i,q){
  const d=skDef(i),P=q.power,col=q.col,el=d.el,g=links.slice()
+ if(d.heal){let h=Math.round(maxHP()*d.heal);hp=Math.min(maxHP(),hp+h);damage.push({x,y:y-150,n:'+'+h,t:clock,c:'#7aff9a'})}
  if(d.t==='nova'){for(let w=0;w<(d.w||1)+(uHas('iceHeart')?1:0);w++)novaQ.push({t:clock+w*.2,i,p:P*(w?.75:1),r:d.r*q.aoe*(1+w*.22)*(asp(1)?1.4:1),el,col,g,kb:d.kb,gl:d.g});sfx(el==='fire'?'boom':'vortex')}
  else if(d.t==='proj'){let tg=nearest(x,y-52,new Set,880,dir),a0=tg?Math.atan2(tg.y-tg.mid*tg.r-y+52,tg.x-x):dir>0?0:pi,n=(d.n||1)+more()*(d.ring?4:d.n>1?2:1)
   for(let k=0;k<n;k++){let a=d.ring?k*2*pi/n:a0+(k-(n-1)/2)*(d.sp||.12)
@@ -122,7 +230,7 @@ function cast2(i,q){
   if(!cur)bolts.push({a:[fx,fy],b:[fx+dir*420,fy+Math.random()*60-30],t:clock,col})
   while(cur&&n-->0){seen.add(cur);let tx=cur.x,ty=cur.y-cur.mid*cur.r;bolts.push({a:[fx,fy],b:[tx,ty],t:clock,col});hit(cur,{p,k:i,g,color:col,el},1);burst(tx,ty,12,col,380,.35,4,200);if(cs(5,4))p*=1.15;fx=tx;fy=ty;cur=nearest(fx,fy,seen,400*q.aoe)}
   flash('#fff6c0',.1);sfx('zap')}
- else if(d.t==='summon'){let n=(d.n||1)+more()+(uHas('mechCore')?2:0)+(cs(6,4)&&CSETS[6][3].includes(i)?2:0)+(asp(15)?1:0);pets=pets.filter(p=>p.i!==i||p.until>clock+1);for(let k=0;k<n;k++)pets.push({x:x-dir*(50+k*56),y:y-120-k*24,hx:50+k*56,hy:-120-k*24,until:clock+d.dur*(uHas('mechCore')?1.5:1)*(asp(10)?2:1),next:clock+.15+k*.12,rate:d.rate,p:P,i,el,g,col,pg:d.pg,boom:d.boom,dark:d.dark});pets=pets.slice(-10);sfx('ok')}
+ else if(d.t==='summon'){let n=(d.n||1)+more()+(uHas('mechCore')?2:0)+(cs(6,4)&&CSETS[6][3].includes(i)?2:0)+(cs4('pet',i)?2:0)+(asp(15)?1:0);pets=pets.filter(p=>p.i!==i||p.until>clock+1);for(let k=0;k<n;k++)pets.push({pet:d.pet,x:x-dir*(50+k*56),y:y-120-k*24,hx:50+k*56,hy:-120-k*24,until:clock+d.dur*(uHas('mechCore')?1.5:1)*(asp(10)?2:1),next:clock+.15+k*.12,rate:d.rate,p:P,i,el,g,col,pg:d.pg,boom:d.boom,dark:d.dark});pets=pets.slice(-10);sfx('ok')}
  else if(d.t==='field'){zones.push({x:d.self?x:Math.max(40,Math.min(width-40,x+dir*(d.fwd||220)*Math.min(1.4,q.aoe))),y,r:d.r*q.aoe,until:clock+d.dur,dur:d.dur,next:clock,tick:d.tick||.4,p:P,el,col,g,gl:d.g,pull:d.pull,i});zones=zones.slice(-8);sfx('vortex')}
  else if(d.t==='beam'){let len=d.len*q.aoe*(asp(9)?1.5:1),h=(d.h||70)*Math.sqrt(q.aoe)*(cs(8,4)&&CSETS[8][3].includes(i)?2:1),x0=x,x1=x+dir*len,yy=y-52
   for(let m of mobs)if(m.h>0&&!m.dead&&m.wait<=clock&&(m.x-Math.min(x0,x1))>=-30&&(m.x-Math.max(x0,x1))<=30&&Math.abs(m.y-m.mid*m.r-yy)<h+30*m.r)hit(m,{p:P,k:i,g,color:col,el},1)
@@ -180,7 +288,7 @@ function drawSK(t){
   else{ctx.globalAlpha=Math.max(0,1-(u-1)*r.dur/.6);glow(r.x,r.y-10,r.r*.8,r.col+'88');ctx.globalAlpha=1}}
  for(let b of skOrb){ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.gl==='moon'||b.gl==='claw'?t*14:Math.sin(t*5)*.3);ctx.save();ctx.globalCompositeOperation='lighter';glow(0,0,40,b.col+'aa');ctx.restore();glyph(b.gl,20,b.col);ctx.restore()}
  for(let p of pets){let a=Math.min(1,(p.until-clock)*2);ctx.globalAlpha=a;ctx.save();ctx.translate(p.x,p.y);ctx.save();ctx.globalCompositeOperation='lighter';glow(0,0,46,p.col+'88');ctx.restore()
-  ctx.scale(dir,1);glyph('cat',24,p.dark?'#3a2e50':'#fff6e4');if(!p.dark)oval(0,-22,7,7,p.col,0,OLC,2);ctx.restore();ctx.globalAlpha=1}
+  ctx.scale(dir,1);if(PETG[p.pet])glyph(PETG[p.pet],26,p.col);else{glyph('cat',24,p.dark?'#3a2e50':'#fff6e4');if(p.pet==='angel'){ctx.beginPath();ctx.ellipse(0,-30,14,5,0,0,pi*2);fill(null,'#ffe27a',3)}else if(!p.dark)oval(0,-22,7,7,p.col,0,OLC,2)};ctx.restore();ctx.globalAlpha=1}
 }
 // 投射物外觀（在 effects() 的 translate/rotate/scale 之內）
 function skProj(s){

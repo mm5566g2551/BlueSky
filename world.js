@@ -46,13 +46,20 @@ function addWorld(maps){
  look(4,{kind:'mage',job:'cryo',weapon:'staff'},{kind:'siamese',girl:1,cloth:'#4a7a8a',scarf:'#c8a0ff',acc:'glasses potion bow'})
  look(5,{kind:'archer',job:'hunter',weapon:'bow'},{kind:'tabby',girl:1,cloth:'#c86a4a',scarf:'#5aa85a',acc:'apron straw fish'})
  look(6,{kind:'thief',job:'assassin',weapon:'claw'},{kind:'black',cloth:'#5a3a78',scarf:'#5ad0d8',acc:'hood'})
+ // 新職業的貓師父
+ const M2=(id,n)=>maps[id].npcs.push({role:'job',...n})
+ M2(3,{x:2150,name:'波斯貓主教 白露',job:'priest',look:{kind:'priest',job:'bishop',girl:1},line:'受傷了嗎？過來，肉球給你摸摸，喵。'})
+ M2(4,{x:1600,name:'緬因貓 森爺',job:'summoner',look:{kind:'summoner',job:'beastlord'},line:'森林裡的靈貓，只跟溫柔的貓做朋友。'})
+ M2(4,{x:2350,name:'黑貓 夜嵐',job:'necro',look:{kind:'necro',job:'legion',girl:1},line:'別怕，骷髏貓只是比較瘦而已。'})
+ M2(5,{x:2100,name:'虎斑船長 鐵鬚',job:'pirate',look:{kind:'pirate',job:'captain'},line:'喵哈哈！想出海嗎？先學會開槍！'})
+ M2(6,{x:2100,name:'暹羅忍者 疾風',job:'ninja',look:{kind:'ninja',job:'jonin'},line:'……（從屋頂上看著你）'})
  maps[7]={name:'嫩芽村',sub:'初心者村莊',town:true,art:true,width:2900,start:640,filter:'',bg:'',style:'village',stone:1520,rift:2280,
   ladders:[[860,470],[1960,470],[1330,290,470]],stages:[[0,2900,688],[700,1060,470],[1820,2220,470],[1160,1680,470],[1220,1560,290]],
   portals:[{x:2830,to:8,at:160,label:'嫩芽草原 Lv.1-4'}],
   props:[{k:'lamp',x:420,y:688},{k:'lamp',x:1120,y:688},{k:'lamp',x:1720,y:688},{k:'lamp',x:2480,y:688},{k:'yarn',x:300,y:688,c:'#ff8fa3',s:26},{k:'yarn',x:1810,y:688,c:'#7fc8e8',s:20},{k:'yarn',x:1400,y:290,c:'#ffd24a',s:18},{k:'mill',x:2600,y:688}],
   npcs:[{x:900,name:'村長 老鬍',role:'talk',look:{kind:'elder',cloth:'#6a8a5a',scarf:'#c8603a',acc:'beard'},lines:[
     ['村長 老鬍','先到村子右邊的嫩芽草原練練手。想去別的地方，按 G 打開世界地圖，上面都標了建議等級。'],
-    ['村長 老鬍','等你 Lv.10，就去四座職業主城挑一位貓師父。轉職以後，你也會變成一隻貓喔！']]},
+    ['村長 老鬍','等你 Lv.10，就去職業主城挑一位貓師父，總共有九種職業可以選。轉職以後，你也會變成一隻貓喔！']]},
    {x:1220,name:'雜貨店 咪咪',role:'shop',look:{kind:'persian',girl:1,cloth:'#e88aa0',scarf:'#ff7a92',acc:'apron bow can'},line:'貓罐頭剛到貨！打架前先帶幾罐吧。'},
    {x:1880,name:'橘子師傅',role:'talk',look:{kind:'warrior',job:'warrior',weapon:'sword'},lines:[
     ['橘子師傅','喵。Z 是連續揮砍，空中按住 ↓ 再按 Z 可以往下砸。X 翻滾時不會受傷。'],
@@ -151,7 +158,7 @@ function bossKill(){if(mapId===21&&diff&&!dwin[diff]){dwin[diff]=1;save();setTim
 
 // ---------- 世界地圖 ----------
 const POS={7:[9,66],8:[20,47],0:[32,68],9:[43,43],1:[55,66],10:[67,42],11:[79,65],12:[90,34],5:[25,23],3:[45,82],4:[56,20],6:[69,85]}
-const TOWNJOB={7:'新手起點',5:'弓箭手轉職',3:'劍士轉職',4:'法師轉職',6:'盜賊轉職'}
+const TOWNJOB={7:'新手起點',5:'弓箭手、海盜轉職',3:'劍士、牧師轉職',4:'法師、召喚師、死靈法師轉職',6:'盜賊、忍者轉職'}
 let wsel=null
 const fitOf=M=>{let [a,b]=lvOf(M);return level<a-2?['hard','危險']:level>b+3?['easy','太簡單']:level>=a&&level<=b?['fit','最適合']:['ok','可挑戰']}
 let wreg=null

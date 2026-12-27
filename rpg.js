@@ -52,7 +52,7 @@ function makeUnique(ilvl){
 const uHas=k=>SLOTS.some(([s])=>gear[s]?.u===k)
 const UPCHANCE=[100,95,90,80,70,60,50,40,30,25]
 const BAG_MAX=24
-let gear={weapon:null,hat:null,armor:null,boots:null,ring:null,amulet:null},orbs={chaos:0,exalt:0},tree={str:0,dex:0,int:0},gemLv=Array(64).fill(1),gemXp=Array(64).fill(0),dashBuff=0,bag=[],potions=3,story=0,muted=false,potCd=0
+let gear={weapon:null,hat:null,armor:null,boots:null,ring:null,amulet:null},orbs={chaos:0,exalt:0},tree={str:0,dex:0,int:0},gemLv=Array(200).fill(1),gemXp=Array(200).fill(0),dashBuff=0,bag=[],potions=3,story=0,muted=false,potCd=0
 let panel='',note='',talk=null,shake=0,stop=0,drops=[],chests=[]
 
 function rollMods(it){
@@ -245,9 +245,11 @@ const ilvlNew=it=>{let c=gear[it.slot];return !c||baseOf(it)+Object.values(it.mo
 function skillsHTML(){
  let q=stats(),on=i=>links.includes(i)
  const lockTag=(list,i)=>{let J=unlockBy(list,i);return '<small class=lock>'+(J?J.n+'解鎖':'')+'</small>'}
+ // 只列出自己這一系的技能（初心者看得到一轉技能）
+ const mineSk=i=>{if(skillOK(i))return true;let k=Object.keys(JOBS).find(k=>JOBS[k].skills.includes(i)),b=jobPath()[1];return k&&(b?jobPath(k)[1]===b:JOBS[k].tier<=1)}
  let order=a=>a.map((v,i)=>i).sort((p,r)=>(a===skills?skillOK(r)-skillOK(p):gemOK(r)-gemOK(p)))
  const cell=(kind,i,v,ok,sel,ex)=>'<button class="gemc'+(sel?' on':'')+(ok?'':' locked')+'" data-'+(kind==='s'?'skill':'gem')+'="'+i+'" '+(ok?'':'disabled')+'><img src="'+artURL(kind,i)+'" alt=""><div><span class=gh><b>'+v[0]+'</b>'+(ok&&kind==='s'?'<em>Lv.'+gemLv[i]+'</em>':'')+'</span><small>'+v[1]+'</small>'+ex+'</div></button>'
- let sk='<div class="grid g4">'+order(skills).map(i=>{let ok=skillOK(i);return cell('s',i,skills[i],ok,i===active,ok?'<span class="xpb"><i style="width:'+Math.floor(100*gemXp[i]/(gemLv[i]*60))+'%"></i></span>':lockTag('skills',i))}).join('')+'</div>'
+ let sk='<div class="grid g4">'+order(skills).filter(mineSk).map(i=>{let ok=skillOK(i);return cell('s',i,skills[i],ok,i===active,ok?'<span class="xpb"><i style="width:'+Math.floor(100*gemXp[i]/(gemLv[i]*60))+'%"></i></span>':lockTag('skills',i))}).join('')+'</div>'
  let gm='<div class="grid g4">'+order(gems).map(i=>{let ok=gemOK(i);return cell('g',i,gems[i],ok,on(i),ok?'':lockTag('gems',i))}).join('')+'</div>'
  let body='<div class="statline"><span>職業 <b>'+JOBS[job].n+'</b></span><span>單次傷害 <b>'+q.power+'</b></span><span>每秒 <b>'+(1/q.delay).toFixed(1)+'</b> 次</span><span>範圍 <b>×'+q.aoe.toFixed(2)+'</b></span></div><h4>主動技能 <small>選 1 顆，用它擊殺就會升級；轉職解鎖更多</small></h4>'+sk+'<h4>輔助毛球 <small>'+links.length+' / '+gemSlots()+'　'+(note?'<em>'+note+'</em>':'再點一次可卸下，轉職會增加欄位')+'</small></h4>'+gm
  return win('角色','技能連結',body,'<span class="keys">Z 四連擊　X 翻滾　Q 貓步背刺　E 哈氣結冰　V 主動技能　空中再按跳 閃跳</span>',CHAR_TABS)
