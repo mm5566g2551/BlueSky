@@ -267,7 +267,7 @@ function bagHTML(){
 }
 const ilvlNew=it=>{let c=gear[it.slot];return !c||baseOf(it)+Object.values(it.mods).reduce((a,b)=>a+b,0)>baseOf(c)+Object.values(c.mods).reduce((a,b)=>a+b,0)?'<i class=better>▲</i>':''}
 function skillsHTML(){
- let q=stats(),on=i=>links.includes(i),points=skillPoints()
+ let q=stats(),EL=asnEditLinks(),on=i=>EL.includes(i),points=skillPoints()
  if(skillInspect==null||!skillOK(skillInspect))skillInspect=active
  let sk=skills.map((v,i)=>({v,i})).filter(o=>skillOK(o.i)).map(({v,i})=>{
   let sel=i===skillInspect,using=i===active,max=gemLv[i]>=20
@@ -279,8 +279,8 @@ function skillsHTML(){
  let compare='<div class="skill-compare"><b>升級效果</b><span>技能等級 <strong>Lv.'+lv+(max?'（已滿級）':' → Lv.'+(lv+1))+'</strong></span><span>技能威力倍率 <strong>'+mult(lv)+'%'+(max?'':' → '+mult(lv+1)+'% <i>（＋8 百分點）</i>')+'</strong></span>'+(max?'':'<span>技能威力估算 <strong>'+now.power.toLocaleString()+' → '+next.power.toLocaleString()+' <i>（＋'+(next.power-now.power).toLocaleString()+'）</i></strong></span>')+'<small>依目前裝備、輔助毛球與角色屬性估算；實際傷害依技能段數、暴擊及戰鬥效果而異。範圍與技能機制不因這次升級改變。</small></div>'
  let detail='<div class="skill-detail"><img src="'+artURL('s',skillInspect)+'" alt=""><div><b>'+esc(cur[0])+' · Lv.'+gemLv[skillInspect]+'</b><small>'+esc(cur[1])+'</small></div><div class="skill-actions"><button class="ghost" data-skill-equip="'+skillInspect+'" '+(skillInspect===active?'disabled':'')+'>'+(skillInspect===active?'使用中':asnLine()?'放到欄位 1（V）':'裝備技能')+'</button>'+asnSlotBtns(skillInspect)+'<button class="cta" data-skill-up="'+skillInspect+'" '+(max||!points?'disabled':'')+'>'+(max?'已滿級':'升級 ＋1')+'</button></div></div>'+compare
  let gm=gems.map((v,i)=>({v,i})).filter(o=>gemOK(o.i)).map(({v,i})=>'<button class="gemc'+(on(i)?' on':'')+'" data-gem="'+i+'" aria-pressed="'+on(i)+'"><img src="'+artURL('g',i)+'" alt=""><div><span class="gh"><b>'+esc(v[0])+'</b>'+(on(i)?'<em>已裝備</em>':'')+'</span><small>'+esc(v[1])+'</small></div></button>').join('')
- let body='<div class="statline"><span>職業 <b>'+JOBS[job].n+'</b></span><span>單次傷害 <b>'+q.power+'</b></span><span>每秒 <b>'+(1/q.delay).toFixed(1)+'</b> 次</span><span>範圍 <b>×'+q.aoe.toFixed(2)+'</b></span></div>'+asnSlotsHTML()+'<div class="skill-heading"><h4>主動技能 <small>選擇技能查看，再配點升級或裝備</small></h4><b class="skill-points">技能點數 '+points+'</b></div><div class="grid g4">'+sk+'</div>'+detail+'<h4>輔助毛球 <small>'+links.length+' / '+gemSlots()+'　'+(note?'<em>'+esc(note)+'</em>':'再點一次可卸下，轉職會增加欄位')+'</small></h4><div class="grid g4">'+gm+'</div>'
- return win('角色','技能連結',body,'<span class="keys">Z 普攻　X 翻滾　V 施放已裝備技能　M 世界地圖</span>',CHAR_TABS)
+ let body='<div class="statline"><span>職業 <b>'+JOBS[job].n+'</b></span><span>單次傷害 <b>'+q.power+'</b></span><span>每秒 <b>'+(1/q.delay).toFixed(1)+'</b> 次</span><span>範圍 <b>×'+q.aoe.toFixed(2)+'</b></span></div>'+asnSlotsHTML()+'<div class="skill-heading"><h4>主動技能 <small>選擇技能查看，再配點升級或裝備</small></h4><b class="skill-points">技能點數 '+points+'</b></div><div class="grid g4">'+sk+'</div>'+detail+''+asnEditTabs()+'<h4>輔助毛球'+asnEditName()+' <small>'+EL.length+' / '+gemSlots()+'　'+(note?'<em>'+esc(note)+'</em>':'再點一次可卸下，轉職會增加欄位')+'</small></h4><div class="grid g4">'+gm+'</div>'
+ return win('角色','技能連結',body,'<span class="keys">Z 普攻　X 翻滾　V 施放已裝備技能'+(asnLine()?'　Q／E 欄位 2、3':'')+'　M 世界地圖</span>',CHAR_TABS)
 }
 function orbBtns(it,ref){
  let h=''

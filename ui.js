@@ -9,7 +9,7 @@ function layoutButtons(){
  HK=touchUI?1.34:1
  buttons=touchUI?[[108,772,84,'L'],[298,772,84,'R'],[203,596,58,'U'],[452,806,56,'B'],
   [VW-128,754,100,'S'],[VW-330,806,70,'J'],[VW-352,640,62,'D'],[VW-214,582,74,'F'],[VW-68,436,46,'H'],
-  ...(typeof asnLine==='function'&&asnLine()?[[VW-372,486,54,'Q2'],[VW-234,436,54,'Q3']]:[]),
+  ...(typeof asnLine==='function'&&asnLine()?[[VW-436,500,56,'Q2'],[VW-282,412,56,'Q3']]:[]),
   ...['I','K','P','J2','G','SHOP','O',...(BS.gm?['GM']:[])].map((k,i)=>[510+i*90,64,40,k])]
  :[...(typeof asnLine==='function'&&asnLine()?['S','F','Q2','Q3','D','H']:['S','F','D','H']).map((k,i,A)=>[VW-62-(A.length-1-i)*92,838,40,k]),...['I','K','P','J2','G','SHOP','O',...(BS.gm?['GM']:[])].map((k,i)=>[58+i*78,842,32,k])]
 }

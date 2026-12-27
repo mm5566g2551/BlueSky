@@ -247,7 +247,7 @@ function elHit(m,el,n){
 }
 // 每幀
 function updSK(dt){
- for(let e of echoQ)if(clock>=e.t){let a0=active;active=e.sk;echoMul=.6;try{fire0()}finally{echoMul=1;active=a0}}
+ for(let e of echoQ)if(clock>=e.t){let a0=active,l0=links;active=e.sk;if(e.l)links=e.l;echoMul=.6;try{fire0()}finally{echoMul=1;active=a0;links=l0}}
  echoQ=echoQ.filter(e=>clock<e.t)
  for(let n of novaQ){if(n.done||clock<n.t)continue;n.done=true
   if(n.line){let [a,b,yy]=n.line,L=mobs.filter(m=>m.h>0&&!m.dead&&m.wait<=clock&&m.x>=a&&m.x<=b&&Math.abs(m.y-yy)<110),dk=csDashMul(L.length,n.i);for(let m of L){hit(m,{p:n.p*dk,k:n.i,g:n.g,color:n.col,el:n.el},1);burst(m.x,m.y-m.mid*m.r,8,n.col,300,.4,4,100)};continue}

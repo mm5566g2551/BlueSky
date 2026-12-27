@@ -313,7 +313,7 @@ bar.onclick=manage;menu.onclick=e=>{
  if(cashClick(b)||asnClick(b)||gmClick(b)||rpgClick(b)||riftClick(b)||jobClick(b)||travelClick(b))return
  if(b.id==='reset'){if(b.dataset.sure){wiped=true;try{localStorage.removeItem('blue-save')}catch{};(typeof cloudWipe==='function'?cloudWipe():Promise.resolve()).finally(()=>location.reload())}else{b.dataset.sure=1;b.textContent='再按一次確認清除'}return}
  if(b.dataset.skill!=null){let i=+b.dataset.skill;if(!skillOK(i))return;active=i;note=''}
- else if(b.dataset.gem!=null){let i=+b.dataset.gem;if(!gemOK(i))return;note='';if(links.includes(i))links=links.filter(n=>n!==i);else if(links.length<gemSlots())links.push(i);else note=JOBS[job].n+'最多裝 '+gemSlots()+' 顆，先卸下一顆'}
+ else if(b.dataset.gem!=null){let i=+b.dataset.gem;if(!gemOK(i))return;note='';if(asnEditing()){note=asnGemToggle(i);display();save();return}if(links.includes(i))links=links.filter(n=>n!==i);else if(links.length<gemSlots())links.push(i);else note=JOBS[job].n+'最多裝 '+gemSlots()+' 顆，先卸下一顆'}
  else return
  try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{}
  display()
@@ -324,7 +324,7 @@ function nearest(a,b,seen,range,front=0){
  let d=Math.hypot(m.x-a,m.y-m.mid*m.r-b);if(d<range){best=m;range=d}}
  return best
 }
-function fire(){csOnCast(active);asnOnCast(active);fire0();if(links.includes(10))echoQ.push({t:clock+.35,sk:active});else if(uHas('catnipCrown')&&Math.random()<.2)echoQ.push({t:clock+.3,sk:active})}
+function fire(){csOnCast(active);asnOnCast(active);fire0();if(links.includes(10))echoQ.push({t:clock+.35,sk:active,l:links.slice()});else if(uHas('catnipCrown')&&Math.random()<.2)echoQ.push({t:clock+.3,sk:active,l:links.slice()})}
 function fire0(){
  let q=stats();casts++
  if(active>=14){cast2(active,q);return}
@@ -618,7 +618,7 @@ function drawPortals(t){
   for(let i=0;i<5;i++)star(P.x+sin(t*2+i*1.3)*34,Y-20-((t*50+i*28)%130),6,'#fff')
   if(Math.abs(P.x-x)<140)txt((touchUI?'▲ ':'↑  ')+P.label,P.x+(P.x<400?90:-90),Y-170,22,cream)}
 }
-function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,level,xp,coins,map:mapId===2?riftPrev.map:mapId,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,loadouts,plv,pxp,ppts,bounty,wbDone,muted,orbs,tree,gemLv,gemXp,aslots:asnSave(),skillLegacyCredit,skillGMPoints,cash:cashSave()}))}catch{};if(typeof cloudSave==='function')cloudSave()}
+function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,level,xp,coins,map:mapId===2?riftPrev.map:mapId,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,loadouts,plv,pxp,ppts,bounty,wbDone,muted,orbs,tree,gemLv,gemXp,aslots:asnSave(),aslotLinks:asnLinksSave(),slot1:{a:active,l:links},skillLegacyCredit,skillGMPoints,cash:cashSave()}))}catch{};if(typeof cloudSave==='function')cloudSave()}
 function applyFilter(){let f=maps[mapId].filter,img=document.querySelector('img');img.style.filter=portrait?'blur(9px) brightness(.89)':maps[mapId].bg||f;land.style.filter=f;if(!portrait)img.style.visibility=maps[mapId].town||maps[mapId].art?'hidden':'visible';far.style.visibility=mid.style.visibility=portrait?'hidden':'visible'}
 function loadMap(id,ax){
  for(let m of mobs)scene.remove(m.m);mobs.length=0
@@ -637,7 +637,8 @@ init3D()
  const ok=n=>Number.isInteger(n)&&n>=0
  if(ok(v.level)&&v.level>0)level=v.level;if(ok(v.xp))xp=v.xp;if(ok(v.coins))coins=v.coins;if(v.pick===0||v.pick===1)pick=v.pick
  for(let [slot] of SLOTS)gear[slot]=validItem(v.gear?.[slot])&&v.gear[slot].slot===slot?v.gear[slot]:null
- cashLoad(v.cash);asnLoad(v.aslots)
+ cashLoad(v.cash);asnLoad(v.aslots,v.aslotLinks)
+ if(v.slot1&&Number.isInteger(v.slot1.a)&&skills[v.slot1.a]&&Array.isArray(v.slot1.l)&&v.slot1.l.length<=5&&v.slot1.l.every(i=>Number.isInteger(i)&&gems[i])){active=v.slot1.a;links=v.slot1.l.slice()}
  if(Array.isArray(v.bag))bag=v.bag.filter(validItem).slice(0,BAG_MAX)
  if(ok(v.potions))potions=v.potions;muted=v.muted===true
  if(Array.isArray(v.loadouts))loadouts=[0,1,2].map(i=>v.loadouts[i]&&v.loadouts[i].gear?v.loadouts[i]:null)

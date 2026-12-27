@@ -1,6 +1,6 @@
 // 刺客戰鬥原型：只影響刺客系列（刺客 → 月影貓刺客 → 冥夜貓皇），其他職業照舊。
 // 1. 三個主動技能欄：欄位 1 = 原本的「裝備技能」（V），欄位 2、3 用 Q、E；欄位 2、3 有冷卻。
-//    三個欄位共用同一組輔助毛球與技能等級。
+//    三個欄位各自有輔助毛球，技能等級共用。
 // 2. 新爆發技能「影牙斷首」；偷襲貓拳、月蝕連斬、冥夜千斬放在欄位 2／3 時有冷卻。
 // 3. 手感：翻滾時的按鍵預輸入保留、翻滾後 0.12 秒仍無敵、欄位技能可取消普攻後搖。
 // 4. 三件測試裝備（只能用 GM 取得，不會掉落）：影月飛鏢爪、突刺夜行衣、影分身頭巾。
@@ -13,13 +13,21 @@ const ASN_BURST=14+SK2.length-1
 // 放在欄位 2、3 時的冷卻（秒）；沒寫的技能用「施放間隔 × 3，最少 1.2 秒」
 SK2[22-14][5].cd=2.5;SK2[43-14][5].cd=3;SK2[53-14][5].cd=6
 const asnLine=()=>typeof jobPath==='function'&&jobPath().includes('assassin')
-let aslots=[null,null],aslotCd=[0,0],asnIfr=0,asnCritT=0,asnShT=0,shadowQ=[],shadowFx=[],asnLayout=null,asnInited=false
+let aslots=[null,null],aslotLinks=[[],[]],asnEdit=0,aslotCd=[0,0],asnIfr=0,asnCritT=0,asnShT=0,shadowQ=[],shadowFx=[],asnLayout=null,asnInited=false
 const asnCdOf=id=>{let d=skDef(id);return d&&d.cd?d.cd:Math.max(1.2,skills[id][4]*3)}
 const asnReady=i=>asnLine()&&aslots[i]!=null&&skills[aslots[i]]&&skillOK(aslots[i])&&clock>=aslotCd[i]
 function asnSave(){return aslots}
-function asnLoad(v){aslots=[null,null];if(Array.isArray(v))v.slice(0,2).forEach((id,i)=>{if(Number.isInteger(id)&&id>=0&&id<200)aslots[i]=id})}
+function asnLinksSave(){return aslotLinks}
+function asnLoad(v,L){aslots=[null,null];aslotLinks=[[],[]];if(Array.isArray(v))v.slice(0,2).forEach((id,i)=>{if(Number.isInteger(id)&&id>=0&&id<200)aslots[i]=id})
+ if(Array.isArray(L))L.slice(0,2).forEach((l,i)=>{if(Array.isArray(l)&&l.length<=5&&l.every(g=>Number.isInteger(g)&&gems[g]))aslotLinks[i]=l.slice()})}
+// 輔助毛球：每一格分開設定（欄位 1 = 原本的 links）
+const asnEditing=()=>asnLine()&&asnEdit>0
+const asnEditLinks=()=>asnEditing()?aslotLinks[asnEdit-1]:links
+const asnEditName=()=>asnLine()?'（欄位 '+(asnEdit+1)+'：'+esc(skills[[active,aslots[0],aslots[1]][asnEdit]]?.[0]||'空')+'）':''
+function asnEditTabs(){if(!asnLine())return '';return '<div class="asedit"><span>設定哪一格的輔助毛球：</span>'+[0,1,2].map(i=>'<button class="'+(asnEdit===i?'cta':'ghost')+'" data-asedit="'+i+'">欄位 '+(i+1)+'（'+['V','Q','E'][i]+'）</button>').join('')+'</div>'}
+function asnGemToggle(i){let L=aslotLinks[asnEdit-1];if(L.includes(i)){aslotLinks[asnEdit-1]=L.filter(n=>n!==i);return ''}if(L.length<gemSlots()){L.push(i);return ''}return JOBS[job].n+'每格最多裝 '+gemSlots()+' 顆，先卸下一顆'}
 // 欄位技能真正施放（在動作的出手點呼叫）
-function asnCast(i){let id=aslots[i];if(id==null||!skills[id])return;let a0=active;active=id;try{fire()}finally{active=a0};aslotCd[i]=clock+asnCdOf(id)}
+function asnCast(i){let id=aslots[i];if(id==null||!skills[id])return;let a0=active,l0=links;active=id;links=aslotLinks[i].filter(g=>gemOK(g)).slice(0,gemSlots());try{fire()}finally{active=a0;links=l0};aslotCd[i]=clock+asnCdOf(id)}
 function asnPress(k){let i=k==='Q2'?0:1
  if(!asnLine())return false
  if(aslots[i]==null||!skillOK(aslots[i])){damage.push({x,y:y-150,n:'技能欄 '+(i+2)+' 是空的，到技能面板（K）設定',t:clock,c:'#e2ccff'});return false}
@@ -38,19 +46,22 @@ const asnBounce=()=>asnLine()&&uHas('asnBounce')?2:0
 function asnOnCast(id){let d=skDef(id)
  if(!asnLine())return
  if(d&&d.t==='dash'&&uHas('asnCrit')){asnCritT=clock+3;damage.push({x,y:y-170,n:'暴擊率 +40%（3 秒）',t:clock,c:'#ff8aa8'})}
- if(uHas('asnShadow')&&clock>=asnShT&&!(d&&d.t==='dash')&&echoMul===1){asnShT=clock+1.2;shadowQ.push({t:clock+.25,sk:id,x:x-dir*70,y,d:dir})}}
+ if(uHas('asnShadow')&&clock>=asnShT&&!(d&&d.t==='dash')&&echoMul===1){asnShT=clock+1.2;shadowQ.push({t:clock+.25,sk:id,l:links.slice(),x:x-dir*70,y,d:dir})}}
 // ---------- 測試場：貓薄荷花園 ----------
 const ASN_MAP=13
 function asnSpawn(M){let T=M.mobs,W=M.width,i=0
  // 一群一群的怪，群和群之間要走一段路
+ let n0=mobs.length
  for(let a=700;a<W-1700;a+=520){let n=3+(i%3);for(let j=0;j<n;j++)mob(T[(i+j)%T.length],a+j*46,688,.82+.08*(j%2));i++}
  for(let [l,r,b] of M.stages.slice(1))mob(T[i++%T.length],(l+r)/2,b,.85)
+ for(const o of mobs.slice(n0)){o.asnMap=1;roll(o)}
  // 兩隻固定精英
  for(let ex of [1650,2750]){mob(T[i++%T.length],ex,688,.95);mobs.at(-1).fixElite=1;roll(mobs.at(-1))}
  // 試煉首領（不算地圖王，不會影響主線紀錄）
  mob('knight',W-1250,688,1.35);let b=mobs.at(-1);b.tb=1;b.name='影貓試煉官';b.lo=W-1700;b.hi=W-800;roll(b)
  mob(M.boss[0],W-330,688,M.boss[2],true)}
 function asnRoll(o){
+ if(o.asnMap&&!o.fixElite&&!o.tb&&o.elite){let b=o.base;o.elite=false;o.r=o.r0;o.max=b.max;o.xp=b.xp;o.coin=b.coin;o.dmg=b.dmg;o.h=o.max}
  if(o.fixElite){let b=o.base;o.elite=true;o.r=o.r0*1.3;o.max=b.max*3;o.xp=b.xp*3;o.coin=b.coin*3;o.dmg=Math.round(b.dmg*1.4)}
  if(o.tb){let b=o.base;o.elite=false;o.r=o.r0;o.max=b.max*22;o.xp=b.xp*12;o.coin=b.coin*10;o.dmg=Math.round(b.dmg*1.5);o.h=o.max;o.tbs={next:clock+2,act:null,warns:[]}}}
 // 試煉首領：三種有預警的招式，預警期間可以翻滾（翻滾無敵）或走開
@@ -97,14 +108,15 @@ function asnGMSet(){let p=jobPath();if(!p.includes('assassin')){if(level<30)gmSe
  return '刺客測試組合：欄位 1 千刃月牙、欄位 2 '+skills[aslots[0]][0]+'、欄位 3 影牙斷首'}
 function asnTick(dt){
  let L=asnLine();if(L!==asnLayout){asnLayout=L;layoutButtons()}
- for(const s of shadowQ)if(clock>=s.t){shadowFx.push({x:s.x,y:s.y,d:s.d,t:clock});let a0=active;active=s.sk;echoMul=.4;try{fire0()}finally{echoMul=1;active=a0}}
+ for(const s of shadowQ)if(clock>=s.t){shadowFx.push({x:s.x,y:s.y,d:s.d,t:clock});let a0=active,l0=links,x0=x,y0=y,d0=dir;active=s.sk;links=s.l||links;x=s.x;y=s.y;dir=s.d;echoMul=.4;try{fire0()}finally{echoMul=1;active=a0;links=l0;x=x0;y=y0;dir=d0}}
  shadowQ=shadowQ.filter(s=>clock<s.t).slice(-4)}
 // ---------- 技能面板：欄位設定 ----------
 function asnSlotsHTML(insp){if(!asnLine())return ''
  const cell=(lab,key,id,i)=>'<div class="aslot'+(id==null?' empty':'')+'"><small>'+lab+'・'+key+'</small>'+(id!=null&&skills[id]?'<img src="'+artURL('s',id)+'" alt=""><b>'+esc(skills[id][0])+'</b><em>'+(i==null?'無冷卻（按住連續施放）':'冷卻 '+asnCdOf(id)+' 秒')+'</em>'+(i!=null?'<button class="ghost" data-aslot-clear="'+i+'">清空</button>':''):'<b>空</b><em>選技能後按「放到欄位」</em>')+'</div>'
- return '<div class="aslots"><h4>刺客技能欄 <small>三格共用輔助毛球；欄位 2、3 有冷卻</small></h4><div class="aslot-row">'+cell('欄位 1','V',active,null)+cell('欄位 2','Q',aslots[0],0)+cell('欄位 3','E',aslots[1],1)+'</div></div>'}
+ return '<div class="aslots"><h4>刺客技能欄 <small>每格可以裝不同的輔助毛球（在下方切換）；欄位 2、3 有冷卻</small></h4><div class="aslot-row">'+cell('欄位 1','V',active,null)+cell('欄位 2','Q',aslots[0],0)+cell('欄位 3','E',aslots[1],1)+'</div></div>'}
 function asnSlotBtns(i){if(!asnLine())return '';return '<button class="ghost" data-aslot="0" data-sk="'+i+'"'+(aslots[0]===i?' disabled':'')+'>'+(aslots[0]===i?'在欄位 2':'放到欄位 2（Q）')+'</button><button class="ghost" data-aslot="1" data-sk="'+i+'"'+(aslots[1]===i?' disabled':'')+'>'+(aslots[1]===i?'在欄位 3':'放到欄位 3（E）')+'</button>'}
 function asnClick(b){let d=b.dataset
  if(d.aslot!=null&&d.sk!=null){let i=+d.aslot,id=+d.sk;if((i===0||i===1)&&skills[id]&&skillOK(id)&&asnLine()){if(aslots[1-i]===id)aslots[1-i]=null;aslots[i]=id;aslotCd[i]=0;save()}display();return true}
+ if(d.asedit!=null){asnEdit=Math.max(0,Math.min(2,+d.asedit));display();return true}
  if(d.aslotClear!=null){let i=+d.aslotClear;if(i===0||i===1){aslots[i]=null;save()}display();return true}
  return false}
