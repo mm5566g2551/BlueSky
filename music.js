@@ -1,9 +1,9 @@
 // 背景音樂：WebAudio 即時合成，不用音檔。楓之谷、RO 風格的可愛貓咪曲子，每種地區一首，遇到王換成戰鬥曲。
 // 曲譜寫法：旋律用音階級數（1–7，8 是高八度的 1，0 是低八度的 7），「級數/拍數」，r 是休止，# 升 b 降，小節用 | 分開。
 // 在 rpg.js 之後載入（用到 ac、muted）；執行時才用到 game.js 的變數。
-const BGM={on:true,level:60,theme:null,want:null,wantAt:0,bar:0,next:0,bus:null,vol:.22,switching:0,noise:null}
+const BGM={on:true,level:70,theme:null,want:null,wantAt:0,bar:0,next:0,bus:null,vol:.22,switching:0,noise:null}
 try{BGM.on=localStorage.getItem('blue-bgm')!=='off';let v=+localStorage.getItem('blue-bgm-vol');if(localStorage.getItem('blue-bgm-vol')!=null&&Number.isFinite(v))BGM.level=Math.max(0,Math.min(100,v))}catch{}
-BGM.vol=.36*BGM.level/100
+BGM.vol=.5*BGM.level/100
 const MAJ=[0,2,4,5,7,9,11],MIN=[0,2,3,5,7,8,10],HMIN=[0,2,3,5,7,8,11],DOR=[0,2,3,5,7,9,10],LYD=[0,2,4,6,7,9,11]
 const MUSIC={
  // 村莊與小鎮：輕快的三拍子圓舞曲
@@ -141,6 +141,6 @@ document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidd
 // 設定面板：背景音樂開關與音量（遊戲總音量、靜音在 Jack 做的同一個面板裡）
 function bgmSave(){try{localStorage.setItem('blue-bgm',BGM.on?'on':'off');localStorage.setItem('blue-bgm-vol',BGM.level)}catch{}}
 function bgmToggle(){BGM.on=!BGM.on;if(BGM.on)audio();bgmSave()}
-function bgmSetLevel(v){BGM.level=Math.max(0,Math.min(100,Number(v)||0));BGM.vol=.36*BGM.level/100;bgmSave();if(ac&&BGM.bus&&BGM.theme&&!BGM.switching)BGM.bus.gain.setTargetAtTime(BGM.vol,ac.currentTime,.05)}
+function bgmSetLevel(v){BGM.level=Math.max(0,Math.min(100,Number(v)||0));BGM.vol=.5*BGM.level/100;bgmSave();if(ac&&BGM.bus&&BGM.theme&&!BGM.switching)BGM.bus.gain.setTargetAtTime(BGM.vol,ac.currentTime,.05)}
 function bgmHTML(){let T=MUSIC[BGM.theme];return '<div class="settings-card"><div class="settings-line"><b>背景音樂</b><output id="bgm-value">'+BGM.level+'%</output></div><input id="bgm-volume" aria-label="背景音樂音量" type="range" min="0" max="100" step="5" value="'+BGM.level+'"><div class="settings-line"><small>'+(BGM.on&&T?'正在播放：'+T.name:BGM.on?'到下一張地圖就會開始播放':'背景音樂已關閉')+'</small><button class="ghost" data-bgm-toggle>'+(BGM.on?'關閉音樂':'開啟音樂')+'</button></div></div>'}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='bgm-volume'){bgmSetLevel(e.target.value);let l=document.getElementById('bgm-value');if(l)l.textContent=BGM.level+'%'}})
