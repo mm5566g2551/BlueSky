@@ -59,7 +59,8 @@ function asnSpawn(M){let T=M.mobs,W=M.width,i=0
  for(let ex of [1650,2750]){mob(T[i++%T.length],ex,688,.95);mobs.at(-1).fixElite=1;roll(mobs.at(-1))}
  // 試煉首領（不算地圖王，不會影響主線紀錄）
  mob('knight',W-1250,688,1.35);let b=mobs.at(-1);b.tb=1;b.name='影貓試煉官';b.lo=W-1700;b.hi=W-800;roll(b)
- mob(M.boss[0],W-330,688,M.boss[2],true)}
+ mob(M.boss[0],W-330,688,M.boss[2],true)
+ gardenSpawn(M)}
 function asnRoll(o){
  if(o.asnMap&&!o.fixElite&&!o.tb&&o.elite){let b=o.base;o.elite=false;o.r=o.r0;o.max=b.max;o.xp=b.xp;o.coin=b.coin;o.dmg=b.dmg;o.h=o.max}
  if(o.fixElite){let b=o.base;o.elite=true;o.r=o.r0*1.3;o.max=b.max*3;o.xp=b.xp*3;o.coin=b.coin*3;o.dmg=Math.round(b.dmg*1.4)}
@@ -82,6 +83,7 @@ function tbAI(m,dt){let S=m.tbs||(m.tbs={next:clock+2,act:null,warns:[]}),ph2=m.
   if(clock>=A.hit&&!A.done){A.done=1;m.y=688;if(Math.abs(x-A.tx)<150&&Math.abs(y-688)<140)hurt(Math.round(m.dmg*1.8));rings.push({x:A.tx,y:676,t:clock,r:150,c:'#ff6a8a'});burst(A.tx,676,30,'#ffd0d8',460,.55,6,500);shake=Math.max(shake,12)}}
  if(A.done&&clock>A.hit+.35){S.act=null;S.next=clock+(ph2?1.1:1.6)}}
 function asnDraw(t){
+ gardenDraw(t)
  // 試煉首領的預警
  for(const m of mobs){if(!m.tb||m.h<=0||m.wait>clock)continue;let A=m.tbs&&m.tbs.act
   if(A&&!A.done){let u=Math.min(1,(clock-A.t0)/(A.hit-A.t0)),fl=.25+.25*Math.sin(clock*28)
@@ -107,6 +109,7 @@ function asnGMSet(){let p=jobPath();if(!p.includes('assassin')){if(level<30)gmSe
  active=29;aslots=[job==='assassin'?22:43,ASN_BURST];aslotCd=[0,0];try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{};save()
  return '刺客測試組合：欄位 1 千刃月牙、欄位 2 '+skills[aslots[0]][0]+'、欄位 3 影牙斷首'}
 function asnTick(dt){
+ gardenTick(dt)
  let L=asnLine();if(L!==asnLayout){asnLayout=L;layoutButtons()}
  for(const s of shadowQ)if(clock>=s.t){shadowFx.push({x:s.x,y:s.y,d:s.d,t:clock});let a0=active,l0=links,x0=x,y0=y,d0=dir;active=s.sk;links=s.l||links;x=s.x;y=s.y;dir=s.d;echoMul=.4;try{fire0()}finally{echoMul=1;active=a0;links=l0;x=x0;y=y0;dir=d0}}
  shadowQ=shadowQ.filter(s=>clock<s.t).slice(-4)}

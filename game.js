@@ -58,7 +58,7 @@ const maps=[
   npcs:[{x:1300,name:'乳牛貓師父 凱',role:'job',job:'thief',girl:false,hair:'#2a2a3a',top:'#2a2a3a',trim:'#c0a0ff',weapon:'claw',wcol:'#ff6a8a',line:'屋頂上的路，比大街快。'},{x:800,name:'黑貓商人 萊',role:'shop',girl:false,hair:'#c84a6a',top:'#3a1a3a',weapon:'claw',line:'不問來路，只問有幾條小魚乾。'}],
   spawn(){}}
 ]
-addWorld(maps);addWorld2(maps);asnInit();addThemes2();addArt2()
+addWorld(maps);addWorld2(maps);asnInit();gardenInit();addThemes2();addArt2()
 let width=0,ladders=[],stages=[],mapId=0,rocks=[]
 const mobs=[]
 function mob(type,x,y,r,boss=false,mini=false){
@@ -449,6 +449,7 @@ function press(k){
  if((k==='S'||k==='F')&&!portrait){
  queued=k;expires=clock+Math.max(.21,dash+.05)
  }
+ if(k==='U'&&gardenUp())return
  if(k==='U'){let M=maps[mapId],G=M.rift
   if(G&&Math.abs(G-x)<70&&Math.abs(688-y)<40){openPanel('rift');return}
   if(M.stone&&Math.abs(M.stone-x)<80&&Math.abs(688-y)<40){openMap();return}
@@ -609,7 +610,7 @@ for(let o of damage){let a=clock-o.t
  if(o.crit){ctx.save();ctx.rotate(a*2);ctx.beginPath();for(let j=0;j<16;j++){let q=j*pi/8,b=j%2?30:56;ctx.lineTo(cos(q)*b,sin(q)*b*.7)}ctx.closePath();fill('#ff5a3acc','#ffffff',3);ctx.restore()}
  txt(String(o.n),0,0,sz,o.c||(o.crit?'#ffe23a':'#ffffff'),'center',o.c?'#3a1a10':o.crit?'#8a1a0a':'#3a2230',o.crit?8:6);ctx.restore();ctx.globalAlpha=1}
 ctx.restore();drawAmbient(t)
-drawHUD(t);cashHud()
+drawHUD(t);cashHud();gardenHud()
 }
 function drawPortals(t){
  for(let P of maps[mapId].portals||[]){let Y=688,lk=P.lock&&P.lock()
