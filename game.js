@@ -307,7 +307,7 @@ bar.onclick=manage;menu.onclick=e=>{
  if(b.dataset.tab&&b.dataset.tab[0]!=='w'){openPanel(b.dataset.tab);return}
  if(b.dataset.logout!=null){b.textContent='登出中…';logout();return}
  if(b.dataset.switch!=null){b.disabled=true;b.textContent='儲存中…';save();switchChar().then(ok=>{if(!ok){b.disabled=false;b.textContent='切換角色';let s=document.querySelector('#switch-status');if(s)s.textContent='雲端存檔尚未完成，請稍後再試。';else alert('雲端存檔尚未完成，請稍後再試。')}});return}
- if(gmClick(b)||mpClick(b)||dgClick(b)||rpgClick(b)||riftClick(b)||jobClick(b)||travelClick(b))return
+ if(cashClick(b)||gmClick(b)||mpClick(b)||dgClick(b)||rpgClick(b)||riftClick(b)||jobClick(b)||travelClick(b))return
  if(b.id==='reset'){if(b.dataset.sure){wiped=true;try{localStorage.removeItem('blue-save')}catch{};(typeof cloudWipe==='function'?cloudWipe():Promise.resolve()).finally(()=>location.reload())}else{b.dataset.sure=1;b.textContent='再按一次確認清除'}return}
  if(b.dataset.skill!=null){let i=+b.dataset.skill;if(!skillOK(i))return;active=i;note=''}
  else if(b.dataset.gem!=null){let i=+b.dataset.gem;if(!gemOK(i))return;note='';if(links.includes(i))links=links.filter(n=>n!==i);else if(links.length<gemSlots())links.push(i);else note=JOBS[job].n+'最多裝 '+gemSlots()+' 顆，先卸下一顆'}
@@ -433,6 +433,7 @@ let airVx=0,shopNpc=null,lastTown=7,saveAt=0,wiped=false,x=480,y=688,vel=0,dir=1
 let portrait=false;function toggle(){portrait=!portrait;display();hold={};applyFilter();save();land.style.visibility=portrait?'hidden':'visible';document.querySelector('img').style.visibility=portrait?'hidden':'visible';document.querySelector('main').style.background=portrait?'radial-gradient(#ffd9b0 12%,transparent 13%) 0 0/70px 70px,linear-gradient(#fff4e0,#ffd8b0)':''};let hold={},mapping={ArrowLeft:'L',ArrowRight:'R',KeyA:'L',KeyD:'R',Space:'J',ArrowUp:'U',ArrowDown:'B',KeyW:'U',KeyS:'B',ShiftLeft:'D',ShiftRight:'D',KeyV:'F',KeyX:'D',KeyZ:'S'}
 function openMap(){if(mapId===2){damage.push({x,y:y-140,n:'先離開時光貓洞',t:clock,c:'#e2ccff'});return}wsel=null;openPanel('travel')}
 function press(k){
+ if(k==='SHOP'){openPanel(modal&&panel==='cash'?'':'cash');return}
  if(k==='I'){openPanel('bag');return}
  if(k==='K'){openPanel('skills');return}
  if(k==='J2'){openPanel('job');return}
@@ -461,6 +462,7 @@ onkeydown=e=>{audio();if(touchUI)setTouch(false)
  if(panel==='talk'){if(!e.repeat&&/Enter|Space|KeyZ|Escape/.test(e.code)){e.preventDefault();rpgClick({id:'next',dataset:{}})}return}
  if(e.target&&(e.target.id==='game-volume'||e.target.id==='bgm-volume')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.code))return
  if(e.code==='Escape'){e.preventDefault();if(!e.repeat){if(modal)openPanel('');else press('O')}return}
+ if(e.code==='KeyB'&&!e.repeat){press('SHOP');return}
  if(e.code==='KeyK'){if(!e.repeat)manage();return}
  if(e.code==='KeyI'){if(!e.repeat)openPanel(panel==='bag'?'':'bag');return}
  if(e.code==='KeyP'){if(!e.repeat)openPanel(panel==='tree'?'':'tree');return}
