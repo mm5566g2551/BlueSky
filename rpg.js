@@ -274,7 +274,7 @@ function skillsHTML(){
  let sk='<div class="grid g4">'+order(skills).filter(mineSk).map(i=>{let ok=skillOK(i);return cell('s',i,skills[i],ok,i===active,ok?'<span class="xpb"><i style="width:'+Math.floor(100*gemXp[i]/(gemLv[i]*60))+'%"></i></span>':lockTag('skills',i))}).join('')+'</div>'
  let gm='<div class="grid g4">'+order(gems).filter(gemOK).map(i=>{let ok=gemOK(i);return cell('g',i,gems[i],ok,on(i),ok?'':lockTag('gems',i))}).join('')+'</div>'
  let body='<div class="statline"><span>職業 <b>'+JOBS[job].n+'</b></span><span>單次傷害 <b>'+q.power+'</b></span><span>每秒 <b>'+(1/q.delay).toFixed(1)+'</b> 次</span><span>範圍 <b>×'+q.aoe.toFixed(2)+'</b></span></div><h4>主動技能 <small>目前職業學會的技能，選 1 顆，用它擊殺就會升級；轉職解鎖更多</small></h4>'+sk+'<h4>輔助毛球 <small>'+links.length+' / '+gemSlots()+'　'+(note?'<em>'+note+'</em>':'再點一次可卸下，轉職會增加欄位')+'</small></h4>'+gm
- return win('角色','技能連結',body,'<span class="keys">Z 四連擊　X 翻滾　Q 貓步背刺　E 哈氣結冰　V 主動技能　空中再按跳 閃跳</span>',CHAR_TABS)
+ return win('角色','技能連結',body,'<span class="keys">Z 普攻　X 翻滾　V 施放技能欄主動技能　空中再按跳 閃跳</span>',CHAR_TABS)
 }
 function orbBtns(it,ref){
  let h=''

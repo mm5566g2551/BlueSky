@@ -39,7 +39,7 @@ function plungeImpact(){
 function movePlayer(dt){
  dx=Number(down('R'))-Number(down('L'))
  let busy=motion&&motion.kind<5&&clock-motion.start<motion.len*.45
- if(dash>0)dir=rollDir;else if(dx&&clock>=backEnd-.73&&!busy)dir=dx
+ if(dash>0)dir=rollDir;else if(dx&&!busy)dir=dx
  let ground=!jumps&&!climb
  // 水平：有加速度與減速度，攻擊時會被拖慢，空中仍可控制
  if(dash>0){let ph=1-dash/.27;vx=rollDir*mix(1150,560,ph)}

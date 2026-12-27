@@ -190,28 +190,7 @@ const tracks=[
  [[.13,.3,-.93],[1.15,.25,-.23],[1.59,.78,.82]]
 ]
 let motion=null,lastPose=null,combo=-1,chainUntil=-1,queued='',expires=0,gait=0,airMix=0,dashMix=0,stride=0,trail=[],sparks=[],waves=[]
-let cooldown={Q:0,E:0},rollDir=1,back=null,backEnd=0,hits=0,hitEnd=0,focus=0,echoes=[]
-function skill(k){
- if(cooldown[k]>clock)return
- climb=null
- if(k==='Q'){
- let target=mobs.filter(m=>m.h>0&&Math.abs(m.y-y)<80&&(m.x-x)*dir>=-15&&Math.abs(m.x-x)<490).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0]
- if(!target)return
- const origin=x
- x=Math.max(48,Math.min(width-48,target.x+dir*64))
- echoes.push({x:origin,to:x,y:y-50,t:clock})
- dir=-dir;back=target;backEnd=clock+1.05;inv=Math.max(inv,.2)
- cooldown.Q=clock+3
- }else{
- cooldown.E=clock+5
- rings.push({x,y:y-45,t:clock,r:319,c:'#79efff'})
- for(const m of mobs)if(m.h>0&&Math.hypot(m.x-x,m.y-y)<319){
- hit(m,{p:27+level*2,k:2,g:[]},1);m.wind=0
- }
- }
- cd=.12;motion={kind:k==='Q'?2:6,len:.33,start:clock,from:lastPose,hit:true}
- trail=[];chainUntil=clock+.65
-}
+let rollDir=1,hits=0,hitEnd=0,focus=0,echoes=[]
 function enemy(m){
  const reach=m.reach
  if(m.ice>clock){m.wind=0;return}
@@ -243,7 +222,7 @@ function hurt(n){if(gmGod)return;
  if(hp<=0&&rift&&rift.state==='run'){hp=maxHP();inv=2;endRift(false);return}
  if(hp<=0){
  hp=maxHP();x=maps[mapId].start;y=688;viewOffset=0;climb=null;vel=jumps=0;inv=3
- back=null;focus=chainUntil=0;motion=null;queued='';spells=[];rocks=[]
+ focus=chainUntil=0;motion=null;queued='';spells=[];rocks=[]
  }
 }
 function stones(dt){
@@ -259,9 +238,6 @@ function combat(dt){
  stride+=dt*(13+3*gait)
  if(clock>expires)queued=''
  if(dash>0)return false
- if(queued==='Q'||queued==='E'){
- const key=queued;queued='';skill(key);return false
- }
  if(queued&&motion?.hit&&clock-motion.start>motion.len*.48&&((queued==='F')!==(motion.kind>=5)))cd=0
  if(cd<=0&&(queued||down('S')||down('F'))){
  let spell=(queued||(down('F')?'F':'S'))==='F';queued=''
@@ -363,10 +339,9 @@ function fire0(){
 }
 function hit(m,s,scale){
  if(m.h<=0)return
- const crit=s.k===-1&&(m.ice>clock||back===m&&backEnd>clock||focus>clock||motion?.kind===3)
+ const crit=s.k===-1&&(m.ice>clock||focus>clock||motion?.kind===3)
  if(crit){
  scale*=tstat('keyDex')?2.4:1.8;focus=0
- if(m===back)back=null
  m.ice=0
  rings.push({x:m.x,y:m.y-56,t:clock,r:97,c:'#ffd772'})
  }
@@ -397,7 +372,7 @@ function hit(m,s,scale){
  if(s.k===6)m.dot={dps:n*.7,until:clock+4,next:clock+.5,c:'#b7ff6a'}
  else if(s.g.includes(8))m.dot={dps:n*.4,until:clock+3,next:clock+.5,c:'#ffa04d'}
  if(m.h>0)return
- csKill(m);m.wind=0;m.ice=0;m.dot=null;if(back===m)back=null;m.wait=clock+(m.boss?14:3);loot.push({x:m.x,y:m.y,t:clock,boss:m.boss,coin:Math.round(m.coin*(m.rift?1:D().coin)*(uHas('ratLamp')?2:1)*(1+stat('gold')/100))});dropLoot(m);wbKill(m);if(uHas('ratLamp')&&Math.random()<.05){potions++;damage.push({x:m.x,y:m.y-150,n:'貓罐頭 +1',t:clock,c:'#ff9ab0'})}
+ csKill(m);m.wind=0;m.ice=0;m.dot=null;m.wait=clock+(m.boss?14:3);loot.push({x:m.x,y:m.y,t:clock,boss:m.boss,coin:Math.round(m.coin*(m.rift?1:D().coin)*(uHas('ratLamp')?2:1)*(1+stat('gold')/100))});dropLoot(m);wbKill(m);if(uHas('ratLamp')&&Math.random()<.05){potions++;damage.push({x:m.x,y:m.y-150,n:'貓罐頭 +1',t:clock,c:'#ff9ab0'})}
  if(m.boss&&!m.rift)bossKill()
  if(m.rift)onRiftKill(m)
  m.xp=m.rift?m.xp:Math.max(1,Math.round(m.xp*xpK()*D().xp));onKill(m);gemGain(m.xp);if(tstat('keyStr'))hp=Math.min(maxHP(),hp+maxHP()*.03)
@@ -452,7 +427,7 @@ function effects(){
 }
 
 let airVx=0,shopNpc=null,lastTown=7,saveAt=0,wiped=false,x=480,y=688,vel=0,dir=1,jumps=0,clock=0,cd=0,damage=[],hitfx=[],loot=[],coins=0,hp=320,inv=0,dx=0,dash=0,recharge=0
-let portrait=false;function toggle(){portrait=!portrait;display();hold={};applyFilter();save();land.style.visibility=portrait?'hidden':'visible';document.querySelector('img').style.visibility=portrait?'hidden':'visible';document.querySelector('main').style.background=portrait?'radial-gradient(#ffd9b0 12%,transparent 13%) 0 0/70px 70px,linear-gradient(#fff4e0,#ffd8b0)':''};let hold={},mapping={ArrowLeft:'L',ArrowRight:'R',KeyA:'L',KeyD:'R',Space:'J',ArrowUp:'U',ArrowDown:'B',KeyW:'U',KeyS:'B',ShiftLeft:'D',ShiftRight:'D',KeyV:'F',KeyQ:'Q',KeyE:'E',KeyX:'D',KeyZ:'S'}
+let portrait=false;function toggle(){portrait=!portrait;display();hold={};applyFilter();save();land.style.visibility=portrait?'hidden':'visible';document.querySelector('img').style.visibility=portrait?'hidden':'visible';document.querySelector('main').style.background=portrait?'radial-gradient(#ffd9b0 12%,transparent 13%) 0 0/70px 70px,linear-gradient(#fff4e0,#ffd8b0)':''};let hold={},mapping={ArrowLeft:'L',ArrowRight:'R',KeyA:'L',KeyD:'R',Space:'J',ArrowUp:'U',ArrowDown:'B',KeyW:'U',KeyS:'B',ShiftLeft:'D',ShiftRight:'D',KeyV:'F',KeyX:'D',KeyZ:'S'}
 function openMap(){if(mapId===2){damage.push({x,y:y-140,n:'先離開時光貓洞',t:clock,c:'#e2ccff'});return}wsel=null;openPanel('travel')}
 function press(k){
  if(k==='I'){openPanel('bag');return}
@@ -464,7 +439,7 @@ function press(k){
  if(k==='P'){openPanel('tree');return}
  if(k==='O'){openPanel(panel==='settings'?'':'settings');return}
  if(k==='M'){muted=!muted;if(!muted)audio();syncGameVolume();save();return}
- if((k==='S'||k==='F'||k==='Q'||k==='E')&&!portrait){
+ if((k==='S'||k==='F')&&!portrait){
  queued=k;expires=clock+Math.max(.21,dash+.05)
  }
  if(k==='U'){let M=maps[mapId],G=M.rift
@@ -599,7 +574,6 @@ if(m.wind){
  box(m.x+m.aim*reach*.46-reach*.62,m.y-14,reach*1.24,14,6,'#fd3439ac','#ffe6ae',2)
  txt('!',m.x,m.y-(m.top+27)*m.r,45+6*sin(t*38),'#fff59e','center','#ba2329',8)
  }
- if(m===back&&backEnd>clock)txt('背刺',m.x,m.y-(m.top-25)*m.r,23,'#ffe88d')
  if(m.ice>clock)oval(m.x,m.y-m.mid*m.r,55*m.r,65*m.r,'#82efff77',0,'#cbffff',3)
 if(m.boss)txt(m.name,m.x,m.y-m.top*m.r-40,25,cream)
 if(m.elite){glow(m.x,m.y-m.mid*m.r,95*m.r,'#ffcf4a66');txt('精英 '+kindName[m.type]+' Lv.'+m.lv,m.x,m.y-m.top*m.r-34,19,'#ffd84a','center',dark,4)}
@@ -644,7 +618,7 @@ function loadMap(id,ax){
  if(id!==2&&rift)rift=null
  mapId=id;let M=maps[id];width=M.width;ladders=M.ladders;stages=M.stages
  M.spawn();spawnWorldBoss();drawLand()
- x=ax??M.start;y=688;vel=0;jumps=0;climb=null;spells=[];rocks=[];loot=[];rings=[];back=null;motion=null;queued='';inv=Math.max(inv,1.5)
+ x=ax??M.start;y=688;vel=0;jumps=0;climb=null;spells=[];rocks=[];loot=[];rings=[];motion=null;queued='';inv=Math.max(inv,1.5)
  viewOffset=Math.max(0,Math.min(width-VW,x-600))
  drops=[];chests=(M.chests||[]).map(([cx,cy])=>({x:cx,y:cy,hp:3,wait:0}))
  vx=0;plunge=false;if(M.town)lastTown=id

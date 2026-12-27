@@ -8,9 +8,9 @@ let VW=1600,stageScale=1,touchUI=false,turned=false,HK=1,buttons=[]
 function layoutButtons(){
  HK=touchUI?1.34:1
  buttons=touchUI?[[108,772,84,'L'],[298,772,84,'R'],[203,596,58,'U'],[452,806,56,'B'],
-  [VW-128,754,100,'S'],[VW-330,806,70,'J'],[VW-352,640,62,'D'],[VW-214,582,64,'F'],[VW-76,560,54,'Q'],[VW-342,506,52,'E'],[VW-68,436,46,'H'],
+  [VW-128,754,100,'S'],[VW-330,806,70,'J'],[VW-352,640,62,'D'],[VW-214,582,74,'F'],[VW-68,436,46,'H'],
   ...['I','K','P','J2','G','O',...(BS.gm?['GM']:[])].map((k,i)=>[566+i*104,64,44,k])]
- :[...['S','F','Q','E','D','H'].map((k,i)=>[VW-62-(5-i)*92,838,40,k]),...['I','K','P','J2','G','O',...(BS.gm?['GM']:[])].map((k,i)=>[58+i*78,842,32,k])]
+ :[...['S','F','D','H'].map((k,i)=>[VW-62-(3-i)*92,838,40,k]),...['I','K','P','J2','G','O',...(BS.gm?['GM']:[])].map((k,i)=>[58+i*78,842,32,k])]
 }
 function resizeStage(){
  let w=innerWidth,h=innerHeight;turned=touchUI&&h>w*1.05;if(turned)[w,h]=[h,w]
@@ -106,7 +106,7 @@ const sessionStart=performance.now();let playHour=1,toast=null
 function checkPlaytime(){let h=(performance.now()-sessionStart)/3.6e6;if(h>=playHour){toast={text:'已經連續玩了 '+playHour+' 小時，起來伸個懶腰、喝口水吧',t:clock};playHour++}}
 
 // ---------- 整個 HUD ----------
-const KEYN={GM:'F2',S:'Z',F:'V',Q:'Q',E:'E',D:'X',H:'H',I:'I',K:'K',P:'P',J2:'J',G:'G',O:'ESC'}
+const KEYN={GM:'F2',S:'Z',F:'V',D:'X',H:'H',I:'I',K:'K',P:'P',J2:'J',G:'G',O:'ESC'}
 function drawHUD(t){
  checkPlaytime()
  // 角色框
@@ -157,8 +157,6 @@ function drawButton([a,b,r,k],t){
  const nm=s=>{if(touchUI)lbl(s,0,r*.66,Math.max(15,r*.3),UI.ink,'center',900)},up=touchUI?-r*.14:0
  if(main){pawShape(0,r*.06,r*.6,'#fff',UI.edge,3)}
  else if(k==='F'){ctx.save();ctx.translate(0,up);skillArt(active,r*.52);ctx.restore();nm(skills[active][0])}
- else if(k==='Q'){ctx.save();ctx.translate(0,up);for(let i of [0,1])pawShape(i?r*.26:-r*.26,i?-r*.22:r*.24,r*.32,i?'#b08af0':'#d8c4ff',OLC,1.8);ctx.restore();nm('貓步');cool(cooldown.Q-clock,3)}
- else if(k==='E'){ctx.save();ctx.translate(-r*.1,up);for(let i of [1,2,3]){ctx.beginPath();ctx.arc(-r*.3,0,r*.22*i+r*.06,-.8,.8);fill(null,OLC,r*.15);fill(null,'#6fd4f0',r*.09)}ctx.restore();nm('哈氣');cool(cooldown.E-clock,5)}
  else if(k==='D'){if(recharge>0)cool(recharge,.62);else{ctx.beginPath();ctx.arc(0,0,r*.4,.5,5.3);fill(null,OLC,r*.22);fill(null,'#ffb03a',r*.13);ctx.beginPath();ctx.moveTo(r*.52,-r*.5);ctx.lineTo(r*.5,-r*.04);ctx.lineTo(r*.12,-r*.24);ctx.closePath();fill('#ffb03a',OLC,2)}}
  else if(k==='H'){ctx.save();ctx.translate(0,-r*.04);potionArt(r*.6);ctx.restore();oval(r*.62,r*.6,r*.34,r*.34,UI.or,0,'#fff',2);lbl(potions,r*.62,r*.62,r*.4,'#fff','center',900)}
  else if(k==='I'){box(-r*.42,-r*.26,r*.84,r*.72,r*.2,'#c98a5a',OLC,2.4);ctx.beginPath();ctx.arc(0,-r*.26,r*.24,pi,0);fill(null,OLC,r*.12);pawShape(0,r*.12,r*.24,'#fff')}
