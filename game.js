@@ -481,7 +481,7 @@ function press(k){
 }
 onkeydown=e=>{audio();if(touchUI)setTouch(false)
  if(panel==='talk'){if(!e.repeat&&/Enter|Space|KeyZ|Escape/.test(e.code)){e.preventDefault();rpgClick({id:'next',dataset:{}})}return}
- if(e.target&&e.target.id==='game-volume'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.code))return
+ if(e.target&&(e.target.id==='game-volume'||e.target.id==='bgm-volume')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.code))return
  if(e.code==='KeyO'){if(!e.repeat)press('O');return}
  if(e.code==='KeyK'){if(!e.repeat)manage();return}
  if(e.code==='KeyI'){if(!e.repeat)openPanel(panel==='bag'?'':'bag');return}

@@ -130,7 +130,7 @@ function syncGameVolume(){
 }
 function setGameVolume(v){gameVolume=Math.max(0,Math.min(100,Number(v)||0));LS.set('blue-volume',gameVolume);syncGameVolume()}
 function settingsHTML(){
- return win('遊戲設定','', '<div class="settings-card"><div class="settings-line"><b>遊戲音量</b><output id="volume-value">'+gameVolume+'%</output></div><input id="game-volume" aria-label="遊戲音量" type="range" min="0" max="100" step="5" value="'+gameVolume+'"><div class="settings-line"><small>控制目前的遊戲音效</small><button class="ghost" data-volume-mute>'+ (muted?'解除靜音':'靜音')+'</button></div></div><div class="settings-card"><b>切換角色</b><small>'+(BS.offline?'離線模式需登入帳號才能切換角色。':'儲存目前進度，返回角色選擇畫面。')+'</small><button class="cta" data-switch '+(BS.offline?'disabled':'')+'>切換角色</button><p id="switch-status" role="status"></p></div>')
+ return win('遊戲設定','', '<div class="settings-card"><div class="settings-line"><b>遊戲音量</b><output id="volume-value">'+gameVolume+'%</output></div><input id="game-volume" aria-label="遊戲音量" type="range" min="0" max="100" step="5" value="'+gameVolume+'"><div class="settings-line"><small>控制目前的遊戲音效</small><button class="ghost" data-volume-mute>'+ (muted?'解除靜音':'靜音')+'</button></div></div>'+bgmHTML()+'<div class="settings-card"><b>切換角色</b><small>'+(BS.offline?'離線模式需登入帳號才能切換角色。':'儲存目前進度，返回角色選擇畫面。')+'</small><button class="cta" data-switch '+(BS.offline?'disabled':'')+'>切換角色</button><p id="switch-status" role="status"></p></div>')
 }
 function audio(){if(ac||muted)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();gameGain=ac.createGain();gameGain.gain.value=gameVolume/100;gameGain.connect(ac.destination);syncGameVolume()}catch{}}
 function tone(f,f2,len,type='sine',vol=.12,delay=0){
@@ -302,6 +302,7 @@ function talkHTML(){
 function panelHTML(){return ({settings:settingsHTML,union:unionHTML,gm:gmHTML,travel:travelHTML,job:jobHTML,tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
 function rpgClick(b){
  let d=b.dataset
+ if(d.bgmToggle!=null){bgmToggle();display();return true}
  if(d.volumeMute!=null){muted=!muted;if(!muted)audio();syncGameVolume();save();display();return true}
  if(d.sellMode!=null){
   if(sellMode){resetBatchSell();invTab=sellReturnTab}
