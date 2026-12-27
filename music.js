@@ -130,6 +130,13 @@ function bgmTick(){
  let T=MUSIC[BGM.theme];if(!T||BGM.switching)return
  while(BGM.next<now+.5){try{mBar(T,BGM.bar,BGM.next)}catch(e){}BGM.next+=T.meter*60/T.bpm;BGM.bar++}}
 setInterval(bgmTick,60)
+// iPhone／Safari：要「手指放開」的那一下才准出聲音，而且靜音開關會擋掉網頁聲音。
+// 每次點擊、放開手指、按鍵都喚醒一次音訊；並告訴 Safari 這是音樂播放，靜音開關打開也照樣播。
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+function audioUnlock(){if(muted)return;audio();if(!ac)return
+ if(ac.state!=='running')ac.resume().catch(()=>{})
+ try{let b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}catch{}}
+for(const ev of ['touchend','pointerup','click','keydown'])document.addEventListener(ev,audioUnlock,{capture:true,passive:true})
 document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(()=>{});else if(!muted)ac.resume().catch(()=>{})})
 // 設定面板：背景音樂開關與音量（遊戲總音量、靜音在 Jack 做的同一個面板裡）
 function bgmSave(){try{localStorage.setItem('blue-bgm',BGM.on?'on':'off');localStorage.setItem('blue-bgm-vol',BGM.level)}catch{}}
