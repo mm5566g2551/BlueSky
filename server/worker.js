@@ -7,6 +7,7 @@
 // 伺服器負責：隊伍、準備、開始、轉發、主機交接、斷線重連，以及每位玩家各自的通關獎勵（伺服器擲骰，一場只能領一次）。
 const SB_URL='https://loppsqagbgtclziidpnw.supabase.co',SB_KEY='sb_publishable_7WDQ1q0u53a3yMnF0wcxNw_gDmdr2_i'
 const MAX=4,GRACE_HOST=8000,GRACE_LOBBY=60000,GRACE_RUN=180000
+const EXLV=[1,10,40,70,100],MODK=['swift','tough','fury','meteor','horde','gold','bless','elite']
 const REWARD={mat:[3,5],firstMat:5,eliteMat:1,uniq:.3,cos:.05,uniqKinds:['starBlade','starCrown','starCloak','starPaw']}
 const json=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json','cache-control':'no-store'}})
 const code=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint8Array(5));return [...b].map(n=>A[n%A.length]).join('')}
@@ -32,7 +33,7 @@ export class Lobby{
 
 // ---------- 隊伍房間 ----------
 export class Party{
- constructor(state,env){this.state=state;this.env=env;this.m=new Map;this.leader=null;this.host=null;this.phase='lobby';this.created=false;this.diff=0;this.run=null;this.timer=null}
+ constructor(state,env){this.state=state;this.env=env;this.m=new Map;this.leader=null;this.host=null;this.phase='lobby';this.created=false;this.diff=0;this.run=null;this.timer=null;this.pick={kind:'dg',ch:1,d:0}}
  async fetch(req){
   const u=new URL(req.url),pair=new WebSocketPair(),[c,s]=Object.values(pair);s.accept()
   const create=u.searchParams.get('create')==='1'
@@ -45,11 +46,11 @@ export class Party{
  send(s,o){try{s.send(JSON.stringify(o))}catch{}}
  to(id,o){let M=this.m.get(id);if(M&&M.ws)this.send(M.ws,o)}
  all(o,except){for(const [id,M] of this.m)if(id!==except&&M.ws)this.send(M.ws,o)}
- view(){return {t:'party',code:this.code,leader:this.leader,host:this.host,phase:this.phase,diff:this.diff,run:this.run?{seed:this.run.seed,n:this.run.n}:null,
+ view(){return {t:'party',code:this.code,leader:this.leader,host:this.host,phase:this.phase,diff:this.diff,pick:this.pick,run:this.run?{seed:this.run.seed,n:this.run.n,kind:this.run.kind}:null,
   members:[...this.m.values()].map(M=>({id:M.id,name:M.name,job:M.job,lv:M.lv,ready:M.ready,on:!!M.ws,dg:!!M.inDg}))}}
  sync(){this.all(this.view());this.lobby()}
  async lobby(gone){try{let L=this.env.LOBBY.get(this.env.LOBBY.idFromName('main'));let lead=this.m.get(this.leader)
-  await L.fetch('https://lobby/up',{method:'POST',body:JSON.stringify({code:this.code,gone:gone||!this.m.size,state:this.phase,n:this.m.size,leader:lead?lead.name:'',lv:lead?lead.lv:0,dungeon:'星落聖殿'})})}catch{}}
+  await L.fetch('https://lobby/up',{method:'POST',body:JSON.stringify({code:this.code,gone:gone||!this.m.size,state:this.phase,n:this.m.size,leader:lead?lead.name:'',lv:lead?lead.lv:0,dungeon:this.pick.kind==='ex'?'貓咪大遠征':'星落聖殿'})})}catch{}}
  // 驗證帳號：用 Supabase 的登入憑證確認角色屬於這個帳號（開發模式略過）
  async auth(d){
   if(this.env.DEV==='1')return {user:String(d.name||'測試').slice(0,16),cid:String(d.cid||d.name||'dev')}
@@ -73,7 +74,7 @@ export class Party{
   this.send(s,{t:'welcome',you:id,rk:M.rk,reward:this.run&&this.run.rewards&&this.run.rewards[id]||null})
   this.sync()
   // 副本進行中重新連線：請主機補一份完整狀態
-  if(this.phase==='run'){this.send(s,{t:'start',seed:this.run.seed,diff:this.diff,n:this.run.n,rejoin:1});if(this.host&&this.host!==id)this.to(this.host,{t:'need',from:id})}
+  if(this.phase==='run'){this.send(s,{t:'start',seed:this.run.seed,diff:this.diff,n:this.run.n,rejoin:1,kind:this.run.kind,ch:this.run.ch,d:this.run.d,mods:this.run.mods});if(this.host&&this.host!==id)this.to(this.host,{t:'need',from:id})}
   return id}
  // 主機：隊長在線（副本中還要人在副本裡）就由隊長；否則換下一位
  pickHost(){let L=this.m.get(this.leader),ok=M=>M&&M.ws&&(this.phase!=='run'||M.inDg)
@@ -93,13 +94,20 @@ export class Party{
  async onMsg(id,d){let M=this.m.get(id);if(!M)return
   switch(d.t){
    case 'ready':if(this.phase==='lobby'){M.ready=!!d.v;this.sync()}break
-   case 'info':M.job=String(d.job||M.job).slice(0,20);M.lv=Math.max(1,Math.min(120,d.lv|0));M.fc=!!d.fc;let w=!!d.dg;if(w!==M.inDg){M.inDg=w;this.pickHost()}this.sync();break
+   // 隊長選目的地：星落聖殿或貓咪大遠征（章節、難度）
+   case 'pick':if(id===this.leader&&this.phase==='lobby'){let ex=d.kind==='ex',ch=Math.max(0,Math.min(4,d.ch|0)),dd=Math.max(0,Math.min(2,d.d|0));this.pick={kind:ex?'ex':'dg',ch,d:dd};this.sync()}break
+   case 'info':M.job=String(d.job||M.job).slice(0,20);M.lv=Math.max(1,Math.min(120,d.lv|0));M.fc=!!d.fc;let w=!!d.dg;if(w!==M.inDg){M.inDg=w;this.pickHost()}
+    // 大遠征：所有人都離開大地圖，隊伍就回到大廳
+    if(this.phase==='run'&&this.run&&this.run.kind==='ex'&&Date.now()-this.run.t>5000&&![...this.m.values()].some(o=>o.ws&&o.inDg)){this.phase='lobby';this.run=null;for(const o of this.m.values())o.ready=false;this.all({t:'ended'})}
+    this.sync();break
    case 'start':
     if(id!==this.leader)throw new Error('只有隊長可以開始')
     if(this.phase!=='lobby')return
     if([...this.m.values()].some(o=>o.ws&&!o.ready&&o.id!==this.leader))throw new Error('還有隊員沒有準備好')
-    this.phase='run';this.diff=0;this.run={seed:Math.floor(rnd()*1e9),n:[...this.m.values()].filter(o=>o.ws).length,members:[...this.m.keys()],cleared:false,elites:0,rewards:{}}
-    this.all({t:'start',seed:this.run.seed,diff:this.diff,n:this.run.n});this.sync();break
+    {let P=this.pick,ex=P.kind==='ex';if(ex&&[...this.m.values()].some(o=>o.ws&&o.lv<EXLV[P.ch]))throw new Error('有隊員等級不夠進這一章（要 Lv.'+EXLV[P.ch]+'）')
+    let mods=ex?String(d.mods||'').split(',').filter(k=>MODK.includes(k)).slice(0,3).join():''
+    this.phase='run';this.diff=0;this.run={seed:Math.floor(rnd()*1e9),n:[...this.m.values()].filter(o=>o.ws).length,members:[...this.m.keys()],cleared:false,elites:0,rewards:{},t:Date.now(),kind:P.kind,ch:P.ch,d:P.d,mods}
+    this.all({t:'start',seed:this.run.seed,diff:this.diff,n:this.run.n,kind:P.kind,ch:P.ch,d:P.d,mods});this.sync()}break
    case 'leave':this.m.delete(id);try{M.ws&&M.ws.close()}catch{}
     if(id===this.leader){let nx=[...this.m.values()].find(o=>o.ws)||[...this.m.values()][0];this.leader=nx?nx.id:null;if(nx)this.all({t:'note',msg:M.name+' 離開了，'+nx.name+' 成為新隊長'})}
     else this.all({t:'note',msg:M.name+' 離開了隊伍'})
@@ -110,7 +118,7 @@ export class Party{
    // 主機送出的世界狀態與事件：轉給其他人（受傷事件只給被打的人）
    case 'snap':case 'ev':
     if(id!==this.host)return
-    if(d.t==='ev'&&d.k==='clear'){this.clear(d);return}
+    if(d.t==='ev'&&d.k==='clear'){if(this.run&&this.run.kind!=='ex')this.clear(d);return}
     if(d.to){this.to(d.to,d);return}
     this.all(d,id);break
    // 隊員打怪的傷害交給主機結算

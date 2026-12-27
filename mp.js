@@ -27,9 +27,12 @@ function mpConnect(code,create,rk){
 function mpLeave(){mpSend({t:'leave'});MP.want=false;try{MP.ws&&MP.ws.close()}catch{}MP.ws=null;MP.on=false;MP.code=null;MP.members=[];MP.phase='lobby';mpSaveSlot(null);mpDropPeers();if(dg&&dg.mp)dgLeave();display()}
 // ---------- 收訊息 ----------
 function mpOn(d){
+ // 組隊遠征進行中：同步訊息交給大地圖
+ if(exFrame&&window.EXL&&EXL.party&&['st','snap','ev','dmg','host'].includes(d.t)){try{exFrame.contentWindow.netOn(d)}catch{}if(d.t==='host')MP.host=d.id;return}
  if(d.t==='welcome'){MP.on=true;MP.me=d.you;MP.rk=d.rk;MP.msg='';mpSaveSlot({code:MP.code,rk:d.rk,cid:String(BS.char)});mpInfo();if(d.reward)mpReward(d.reward)}
- else if(d.t==='party'){Object.assign(MP,{leader:d.leader,host:d.host,phase:d.phase,members:d.members});if(d.run)MP.seed=d.run.seed;for(const id in MP.peers)if(!MP.members.some(m=>m.id===id&&m.on))mpDropPeer(id);if(panel==='party')display()}
+ else if(d.t==='party'){Object.assign(MP,{leader:d.leader,host:d.host,phase:d.phase,members:d.members,pick:d.pick||MP.pick});if(d.run)MP.seed=d.run.seed;for(const id in MP.peers)if(!MP.members.some(m=>m.id===id&&m.on))mpDropPeer(id);if(panel==='party')display()}
  else if(d.t==='host'){MP.host=d.id;if(dg&&dg.mp){let was=dg.host;dg.host=d.id===MP.me;if(dg.host&&!was)mpBecomeHost()}}
+ else if(d.t==='start'&&d.kind==='ex'){MP.phase='run';MP.seed=d.seed;if(d.rejoin){if(!exFrame)damage.push({x,y:y-170,n:'隊伍正在遠征中，等他們回來',t:clock,c:'#bfe8ff'});return}openPanel('');exGo(d.d|0,null,null,{ch:d.ch|0,mods:d.mods||'',me:MP.me,host:MP.host,n:d.n|0});if(!exFrame){damage.push({x,y:y-170,n:'等級不夠，沒辦法跟隊伍出發',t:clock,c:'#ffb0b0'})}else mpInfo()}
  else if(d.t==='start'){MP.phase='run';MP.seed=d.seed;if(!(dg&&dg.mp&&mapId===DG_ID)){dgEnter({mp:1,host:MP.host===MP.me,n:d.n});dg.seed=d.seed}mpInfo();damage.push({x,y:y-170,n:d.rejoin?'回到副本了！':'隊伍出發！星落聖殿',t:clock,c:'#fff4c8'})}
  else if(d.t==='st'){let P=MP.peers[d.from]||(MP.peers[d.from]={x:d.x,y:d.y,rig:null,key:''});P.s=d;P.rt=clock;if(P.x==null||Math.abs(P.x-d.x)>500){P.x=d.x;P.y=d.y}}
  else if(d.t==='fx'||d.t==='sw'){if(mpIn())MP.fx.push({...d,t0:clock})}
@@ -41,7 +44,9 @@ function mpOn(d){
  else if(d.t==='note'){MP.msg=d.msg;damage.push({x,y:y-170,n:d.msg,t:clock,c:'#bfe8ff'});if(panel==='party')display()}
  else if(d.t==='ended'){MP.phase='lobby';if(panel==='party')display()}
  else if(d.t==='err'){MP.msg=d.msg;if(!MP.on){MP.want=false;try{MP.ws.close()}catch{}MP.ws=null;mpSaveSlot(null)}display()}}
-function mpInfo(){mpSend({t:'info',job,lv:level,fc:dgSave.clears===0,dg:mpIn()?1:0});MP.infoT=clock}
+function mpInfo(){mpSend({t:'info',job,lv:level,fc:dgSave.clears===0,dg:mpIn()||exFrame&&window.EXL&&EXL.party?1:0});MP.infoT=clock}
+// 組隊遠征結束：回報不在大地圖了；隊長把隊伍帶回大廳
+function exPartyDone(){if(!MP.on)return;setTimeout(mpInfo,300)}
 // ---------- 主機：世界狀態 ----------
 function mpSnap(){let b=dg.boss
  mpSend({t:'snap',s:dg.state,g:dg.gate,c:dg.cry.map(c=>[c.lit,Math.round(c.ch*100)/100]),e:dg.evT?Math.round((dg.evT-clock)*10)/10:0,sp:maps[DG_ID].start,el:dg.elites,t0:Math.round((clock-dg.t0)*10)/10,n:dg.n,nid:dg.nid,
@@ -156,16 +161,23 @@ function mpHud(){if(!MP.on||portrait||modal||!MP.members.length)return
 function mpHTML(){let body,foot=''
  const card=m=>'<li class="'+(m.on?'':'off')+'"><b style="color:'+(m.id===MP.me?'#c8602a':'#4a2e28')+'">'+(m.id===MP.leader?'♛ ':'')+esc(m.name)+(m.id===MP.me?'（你）':'')+'</b><span>'+(JOBS[m.job]?JOBS[m.job].n:'')+' Lv.'+m.lv+'</span><i class="'+(m.ready||m.id===MP.leader?'ok':'')+'">'+(!m.on?'斷線中':m.id===MP.leader?'隊長':m.ready?'準備好了':'還沒準備')+'</i>'+(MP.leader===MP.me&&m.id!==MP.me&&m.on?'<button class=ghost data-mplead="'+esc(m.id)+'">交給他當隊長</button>':'')+'</li>'
  if(!MP.on){
-  body='<p class=note>和朋友一起挑戰「貓咪遺跡・星落聖殿」。建立隊伍後把代碼告訴朋友，或從下面的清單加入。建議 3～4 人，人數越多王越硬，掉寶每人各自拿。</p>'
+  body='<p class=note>和朋友一起挑戰「星落聖殿」或一起去「貓咪大遠征」。建立隊伍後把代碼告訴朋友，或從下面的清單加入。建議 3～4 人，人數越多王越硬，掉寶每人各自拿。</p>'
    +(mpCan()?'':'<p class="note warn">要登入帳號才能組隊（離線模式不行）。</p>')+(TOWNS.includes(mapId)?'':'<p class="note warn">要在主城才能建立或加入隊伍。</p>')
    +'<div class=mprow><button class=cta data-mpnew>建立隊伍</button><input id=mpcode maxlength=5 placeholder="輸入隊伍代碼" autocomplete=off value="'+esc(MP.code||'')+'"><button class=ghost data-mpjoin>加入</button></div>'
    +'<h4>可以加入的隊伍 <button class=ghost data-mplist>重新整理</button></h4><ul class=mplist>'+(MP.list.length?MP.list.map(p=>'<li><b>'+esc(p.leader)+' 的隊伍</b><span>'+p.n+' / 4 人・隊長 Lv.'+p.lv+'</span><button class=ghost data-mpjoinc="'+esc(p.code)+'">加入</button></li>').join(''):'<li class=off>目前沒有公開的隊伍</li>')+'</ul>'}
  else{let lead=MP.leader===MP.me,me=MP.members.find(m=>m.id===MP.me)||{},allReady=MP.members.every(m=>!m.on||m.ready||m.id===MP.leader)
-  body='<div class=mpcode><small>隊伍代碼</small><b>'+MP.code+'</b><small>把代碼告訴朋友，在主城的「組隊」輸入就能加入</small></div><ul class=mpmem>'+MP.members.map(card).join('')+'</ul>'
-   +'<p class=note>'+(MP.phase==='run'?'隊伍正在副本裡。':lead?(allReady?'大家都準備好了，可以出發！':'等隊員按「準備好了」。'):'準備好了就按下面的按鈕，等隊長出發。')+'　副本：星落聖殿・普通　'+MP.members.length+' / 4 人（建議 3～4 人）</p>'
+  body='<div class=mpcode><small>隊伍代碼</small><b>'+MP.code+'</b><small>把代碼告訴朋友，在主城的「組隊」輸入就能加入</small></div><ul class=mpmem>'+MP.members.map(card).join('')+'</ul>'+(MP.phase==='run'?'':mpPickHTML(lead))
+   +'<p class=note>'+(MP.phase==='run'?'隊伍正在副本裡。':lead?(allReady?'大家都準備好了，可以出發！':'等隊員按「準備好了」。'):'準備好了就按下面的按鈕，等隊長出發。')+'　'+MP.members.length+' / 4 人（建議 3～4 人）</p>'
   foot='<button class=ghost data-mpleave>離開隊伍</button>'+(MP.phase==='run'?(mpIn()?'':'<button class=cta data-mpback>回到副本</button>'):lead?'<button class=cta data-mpstart '+(allReady?'':'disabled')+'>出發！</button>':'<button class=cta data-mpready>'+(me.ready?'取消準備':'準備好了')+'</button>')}
  if(MP.msg)body+='<p class="note warn">'+esc(MP.msg)+'</p>'
- return win('組隊','星落聖殿・多人副本',body,foot)}
+ return win('組隊','多人副本・貓咪大遠征',body,foot)}
+// 目的地：隊長選星落聖殿或大遠征（章節、難度）
+function mpPickHTML(lead){let p=MP.pick||{kind:'dg',ch:1,d:0},ex=p.kind==='ex',on=MP.members.filter(m=>m.on),minLv=on.length?Math.min(...on.map(m=>m.lv)):level
+ if(!lead)return '<p class=note>目的地：<b>'+(ex?'貓咪大遠征・'+EX_CH[p.ch].n+'・'+EX_DIFF[p.d].n:'星落聖殿')+'</b>（隊長決定）</p>'
+ let h='<div class=rdcard><b>目的地</b><div class=rdd><button class="'+(ex?'ghost':'cta')+'" data-mppick="dg">星落聖殿<small>多人副本</small></button><button class="'+(ex?'cta':'ghost')+'" data-mppick="ex">貓咪大遠征<small>大家一起練功打王</small></button></div>'
+ if(ex)h+='<div class=rdd>'+EX_CH.map((q,i)=>{let ok=level>=q.lv&&(i<=1||exSave.st[i-1]>=1)&&minLv>=q.lv;return '<button class="'+(i===p.ch?'cta':'ghost')+'" data-mpch="'+i+'" '+(ok?'':'disabled')+'>'+q.n+'<small>'+(ok?'Lv.'+q.lv+'–'+q.max:minLv<q.lv?'有隊員不到 Lv.'+q.lv:exChWhy(i))+'</small></button>'}).join('')+'</div><div class=rdd>'+EX_DIFF.map((D0,d)=>{let ok=d<=Math.min(2,exSave.st[p.ch]);return '<button class="'+(d===p.d?'cta':'ghost')+'" data-mpd="'+d+'" '+(ok?'':'disabled')+'>'+D0.n+'</button>'}).join('')+'</div>'+(exMods(p.ch).length?'<p class=note>今日詞綴：'+exMods(p.ch).map(k=>EX_MODS[k].n).join('、')+'。每個人的遠征等級、祝福各自算，附近的怪倒下大家都有經驗。</p>':'')
+ return h+'</div>'}
+function mpPick(o){let p={...(MP.pick||{kind:'dg',ch:1,d:0}),...o};if(p.kind==='ex'&&p.d>Math.min(2,exSave.st[p.ch]))p.d=0;MP.pick=p;mpSend({t:'pick',...p});sfx('ok');display()}
 async function mpRefreshList(){try{let r=await fetch('/mp/list');MP.list=(await r.json()).parties||[]}catch{MP.list=[]}if(panel==='party')display()}
 function mpClick(b){let d=b.dataset
  if(d.mpopen!=null){openPanel('party');mpRefreshList();return true}
@@ -174,7 +186,10 @@ function mpClick(b){let d=b.dataset
  if(d.mpjoinc){mpJoin(d.mpjoinc);return true}
  if(d.mplist!=null){mpRefreshList();return true}
  if(d.mpready!=null){let me=MP.members.find(m=>m.id===MP.me);mpSend({t:'ready',v:!(me&&me.ready)});return true}
- if(d.mpstart!=null){mpSend({t:'start'});return true}
+ if(d.mpstart!=null){let p=MP.pick||{};mpSend({t:'start',mods:p.kind==='ex'?exMods(p.ch).join():''});return true}
+ if(d.mppick){mpPick({kind:d.mppick});return true}
+ if(d.mpch!=null){mpPick({ch:+d.mpch});return true}
+ if(d.mpd!=null){mpPick({d:+d.mpd});return true}
  if(d.mpleave!=null){mpLeave();return true}
  if(d.mplead){mpSend({t:'lead',to:d.mplead});return true}
  if(d.mpback!=null){mpConnect(MP.code,false,MP.rk);return true}

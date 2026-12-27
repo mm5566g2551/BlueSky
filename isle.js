@@ -371,7 +371,7 @@ function clearFx(){gClear();for(const o of warns)dropWarn(o);warns=[];for(const 
 WORLD.chestM=WORLD.chests.map(c=>{let g=new T.Group;Cat.add(g,new T.BoxGeometry(74,38,50),'#c07a34',0,19,0,0);Cat.add(g,new T.CylinderGeometry(25,25,74,12,1,false,0,PI),'#d8923e',0,38,0,0,{r:[0,0,PI/2]});for(const q of [-28,0,28])Cat.add(g,new T.BoxGeometry(8,66,54),'#ffd24a',q,32,0,0);Cat.bake(g);solid(g);g.position.set(c.x,gy(c.x,c.z),c.z);g.scale.setScalar(.8);scene.add(g);return {...c,g}})
 function toBoss(early){if(!run||room.type==='boss')return;run.early=early;run.q=[];show(null);$('fade').style.opacity=1;running=false;setTimeout(()=>{$('fade').style.opacity=0;for(const m of mobs)rmMob(m);mobs=[];for(const s of WORLD.spots)s.mobs=[];clearFx();for(const f of run.fires)kill(f.m);run.fires=[];run.ev=null;room={type:'boss'};run.bossT=clock
   P.x=BOSSC[0];P.z=BOSSC[1]+330;P.y=0;P.vx=P.vz=0;P.h=PI;P.act=null;P.hp=DEF.hp;P.inv=clock+1.5;camX=P.x;camZ=P.z;camY=0
-  let BC=CF.C.boss;boss=spawn(BC.m,BOSSC[0],BOSSC[1]-120,{boss:1,name:BC.n,hp:round((30000+2300*run.lv)*BC.hp*(1-.08*run.seal.length)*DF.hp),dmg:150*DF.dmg*CF.C.dmg,r:BC.r,s:BC.s,speed:155});if(BC.tint)for(const M of boss.mats)M.color.lerp(new T.Color(BC.tint),.45);$('bname').textContent=BC.n;boss.next=clock+2.4;say((early?'提早挑戰！':'時間到！最後決戰・')+BC.n+(run.seal.length?'（星印削弱 '+run.seal.length*8+'%）':''),3,'#ffd8ff');sfx('door');running=true},420)}
+  let BC=CF.C.boss;if(!(NET&&!NET.isHost)){boss=spawn(BC.m,BOSSC[0],BOSSC[1]-120,{boss:1,name:BC.n,hp:round((30000+2300*run.lv)*BC.hp*(1-.08*run.seal.length)*DF.hp*(NET?1+.7*(NET.n-1):1)),dmg:150*DF.dmg*CF.C.dmg,r:BC.r,s:BC.s,speed:155});if(BC.tint)for(const M of boss.mats)M.color.lerp(new T.Color(BC.tint),.45);boss.next=clock+2.4}$('bname').textContent=BC.n;say((early?'提早挑戰！':'時間到！最後決戰・')+BC.n+(run.seal.length?'（星印削弱 '+run.seal.length*8+'%）':''),3,'#ffd8ff');sfx('door');running=true},420)}
 // ---------- 怪物 ----------
 let boss=null
 const MK={scarab:{hp:250,dmg:64,speed:135,r:34,s:.95,ai:'rush'},mummy:{hp:270,dmg:60,speed:85,r:34,s:.95,ai:'cast'},robot:{hp:300,dmg:66,speed:90,r:36,s:.95,ai:'laser'},gear:{hp:190,dmg:50,speed:150,r:30,s:.9,fly:44},rat:{hp:210,dmg:58,speed:160,r:28,s:.9},magma:{hp:270,dmg:64,speed:115,r:36,s:.95,ai:'leap',burn:1},imp:{hp:200,dmg:52,speed:160,r:28,s:.9,fly:42,tri:1},shroom:{hp:190,dmg:55,speed:135,r:32,s:.95},slime:{hp:230,dmg:62,speed:120,r:36,s:.95},bee:{hp:130,dmg:42,speed:165,r:26,s:.85,fly:46},bloom:{hp:220,dmg:58,speed:95,r:32,s:.95},crab:{hp:260,dmg:66,speed:125,r:38,s:1},fish:{hp:160,dmg:48,speed:160,r:28,s:.95,fly:40},golem:{hp:2100,dmg:115,speed:95,r:62,s:.95},butterfly:{hp:240,dmg:0,speed:120,r:26,s:.9,fly:34},bunny:{hp:900,dmg:0,speed:285,r:30,s:.95},knight:{hp:9000,dmg:150,speed:150,r:58,s:1.7},pear:{hp:240,dmg:58,speed:105,r:34,s:.95},wisp:{hp:170,dmg:50,speed:150,r:28,s:.9,fly:40},yarn:{hp:240,dmg:60,speed:140,r:34,s:.95},button:{hp:180,dmg:52,speed:140,r:30,s:.95},bat:{hp:150,dmg:48,speed:170,r:26,s:.9,fly:46},snow:{hp:280,dmg:62,speed:95,r:36,s:.95},yeti:{hp:320,dmg:70,speed:90,r:40,s:.95},puff:{hp:180,dmg:56,speed:130,r:30,s:.95,fly:44},owl:{hp:270,dmg:64,speed:110,r:34,s:.95},jelly:{hp:170,dmg:54,speed:120,r:30,s:.95,fly:40},octo:{hp:260,dmg:62,speed:115,r:34,s:.95},ghost:{hp:180,dmg:58,speed:145,r:30,s:.95,fly:40},skull:{hp:280,dmg:66,speed:105,r:34,s:.95},crysbug:{hp:200,dmg:62,speed:165,r:30,s:.95},starling:{hp:170,dmg:60,speed:155,r:28,s:.95,fly:42}}
@@ -386,7 +386,7 @@ function guards(){for(const q of WORLD.guards){let m=run.gm[q.k],d=hypot(q.x-P.x
 for(const k of 'gdfv'){let t=CF.TH[k];ELITE[k]=t.elite;GUARD[k]=t.guard;NAME[t.elite]??=t.eliteN;KIND[k]=t.mobs}KIND.h=[...KIND.g].reverse();KIND.b=CF.TH.g.beach||['crab','fish','crab','slime']
 const GOO_X=({pear:['#ffb04a','#ffe9a0'],wisp:['#8fa0ff','#e0e8ff'],yarn:['#f58aa8','#ffe0ea'],button:['#6fc0d8','#fff4c8'],bat:['#9a7ae0','#e0d0ff'],snow:['#ffffff','#cfe8ff'],yeti:['#e0f4ff','#8ae8ff'],puff:['#c8d4e8','#ffe86a'],owl:['#a8784a','#ffe0a0'],jelly:['#ff9ad8','#ffe0f4'],octo:['#b06ae0','#f0c8ff'],ghost:['#ff9a3a','#ffe0a0'],skull:['#f0ece0','#7affb0'],crysbug:['#8ae8ff','#ffffff'],starling:['#ffe46a','#ffffff'],scarab:['#3ad0a0','#ffe27a'],mummy:['#f0e4c8','#ffd84a'],robot:['#8ab0d8','#ffe27a'],gear:['#d8a03a','#ffffff'],rat:['#a88a8a','#ffd0d0'],magma:['#ff6a1a','#ffd05a'],imp:['#ff5a3a','#ffd05a']})
 function nests(){for(const s of WORLD.spots){let d=hypot(s.x-P.x,s.z-P.z);s.mobs=s.mobs.filter(m=>m.hp>0)
-  if(!s.mobs.length){if(s.live){s.live=0;s.next=clock+22}if(clock>=s.next&&d<1250&&d>(s.seen?620:300)&&mobs.length<(TOUCH?20:28)){s.live=s.seen=1;let N=s.n+(CF.M.horde?2:0);for(let i=0;i<N;i++){let a=i/N*TAU+rnd(),r=60+rnd()*90,[x,z]=reach(s.x,s.z,s.x+cos(a)*r,s.z+sin(a)*r);s.mobs.push(i===0&&CF.M.elite&&rnd()<.12?elite(x,z,{awake:0}):spawn(KIND[s.k][i%4],x,z))}}}
+  if(!s.mobs.length){if(s.live){s.live=0;s.next=clock+22}if(clock>=s.next&&d<1250&&d>(s.seen?620:300)&&mobs.length<(TOUCH?20:28)*(NET?1+.5*(NET.n-1):1)){s.live=s.seen=1;let N=s.n+(CF.M.horde?2:0);for(let i=0;i<N;i++){let a=i/N*TAU+rnd(),r=60+rnd()*90,[x,z]=reach(s.x,s.z,s.x+cos(a)*r,s.z+sin(a)*r);s.mobs.push(i===0&&CF.M.elite&&rnd()<.12?elite(x,z,{awake:0}):spawn(KIND[s.k][i%4],x,z))}}}
   else if(d>1750){for(const m of s.mobs){rmMob(m);mobs.splice(mobs.indexOf(m),1)}s.mobs=[];s.live=0;s.next=0}}}
 let zapping=0
 function hurtMob(m,n,o={}){if(m.hp<=0||clock-m.born<.25)return false
@@ -560,6 +560,84 @@ function elHit(m,el,n){if(el==='fire')m.dot={dps:n*.35,until:clock+3,next:clock+
  else if(el==='shock'){if(rnd()<.2){let q=mobs.find(o=>o!==m&&o.hp>0&&hypot(o.x-m.x,o.z-m.z)<260);if(q){bolt(m.x,m.z,q.x,q.z,'#ffe04a',.25,7,gy(m.x,m.z)+50);hurtMob(q,n*.4,{one:1,nc:1,k:40})}}}else if(el==='holy')P.hp=min(DEF.hp,P.hp+max(1,n*.012));else if(el==='dark')P.hp=min(DEF.hp,P.hp+n*.008)}
 function dots(){for(const m of mobs)if(m.dot&&m.hp>0){if(clock>m.dot.until)m.dot=null;else if(clock>=m.dot.next){m.dot.next+=.5;let c=m.dot.c;hurtMob(m,m.dot.dps*.5,{one:1,k:0,nc:1});puff(m.x,40,m.z,c,3,80)}}}
 
+// ---------- 組隊遠征：連線同步 ----------
+// 主機（隊長）算怪物、巢穴、首領；其他人收主機每秒 10 次的狀態，打怪的傷害送給主機結算。
+// 每個人的遠征等級、祝福、遺物各自算；附近有怪倒下，大家都拿經驗。紅圈預警各自判定自己有沒有被打到。
+// 訊息經過主城的連線（parent.exNet）轉給伺服器。
+const NET=(()=>{let p=LINK&&LINK.party;if(!p)return null;return {me:p.me,isHost:p.host===p.me,n:Math.max(1,Math.min(4,p.n|0)),peers:{},nid:0,wq:[],snapT:0,stT:0,oT:-99,gone:{},mk:0,over:0,down:0}})()
+window.NET_=NET
+const netSend=o=>{try{parent.exNet&&parent.exNet.send(o)}catch{}}
+const netNow=()=>Date.now()
+const netAlive=()=>NET?Object.values(NET.peers).filter(q=>q.s&&!q.s.dead&&netNow()-q.rt<4000):[]
+if(NET){
+ // 主機：怪物追最近的玩家；打到隊友就把傷害送給那位隊友
+ {const _ai=mobAI;mobAI=function(m,dt){let best=P.dead?null:P,bd=best?hypot(P.x-m.x,P.z-m.z):1e9;for(const q of netAlive()){let d=hypot(q.g.x-m.x,q.g.z-m.z);if(d<bd){bd=d;best=q.g}}
+  if(!best||best===P)return _ai(m,dt);let s=P;P=best;try{return _ai(m,dt)}finally{P=s}}}
+ {const _hm=hurtMe;hurtMe=function(n,x,z){if(P.ghost){netSend({t:'ev',k:'hurt',to:P.id,n:round(n),x:round(x),z:round(z)});return true}return _hm(n,x,z)};NET.hurt=_hm}
+ // 主機：怪物編號、人多怪物血多
+ {const _sp=spawn;spawn=function(t,x,z,o={}){let m=_sp(t,x,z,o);if(NET.isHost&&!NET.mk){m.nid=++NET.nid;if(!m.boss){m.hp=round(m.hp*(1+.3*(NET.n-1)));m.max=m.hp}}return m}}
+ // 隊員：巢穴、島主、事件都交給主機
+ {const _n=nests;nests=function(){if(!NET.isHost)return;_n();for(const q of netAlive()){let s=P;P=q.g;try{_n()}finally{P=s}}}}
+ {const _g=guards;guards=function(){if(!NET.isHost)return;_g();for(const q of netAlive()){let s=P;P=q.g;try{_g()}finally{P=s}}}}
+ {const _e=events;events=function(dt){if(NET.isHost)_e(dt)}}
+ {const _nr=near;near=function(){let n=_nr();return n&&n.k==='boss'&&!NET.isHost?null:n}}
+ // 預警、怪物子彈：主機做出來時也送給隊員
+ {const _w=warn;warn=function(o){let r=_w(o);if(NET.isHost&&!o.net){let s={};for(const k in o){let v=o[k];if(typeof v==='number'||typeof v==='string'||typeof v==='boolean')s[k]=v}s.hit=(o.hit??clock)-clock;delete s.t0;if(o.own&&o.own.nid)s.own=o.own.nid;NET.wq.push(s)}return r}}
+ {const _sh=shoot;shoot=function(x,z,h,v,dmg){_sh(x,z,h,v,dmg);if(NET.isHost)netSend({t:'ev',k:'shot',x:round(x),z:round(z),h:+h.toFixed(3),v:round(v),d:round(dmg)})};NET.shoot=_sh}
+ // 隊員打怪：自己先扣（畫面馬上有反應），把傷害送給主機；倒下由主機決定
+ {const _hm=hurtMob;hurtMob=function(m,n,o={}){if(NET.isHost||m.nid==null)return _hm(m,n,o);let h0=m.hp;if(h0<=0)return false;let r=_hm(m,n,o),dd=round(h0-m.hp);if(dd>0)netSend({t:'dmg',i:m.nid,n:dd});return r}}
+ {const _d=died;died=function(m,o){if(!NET.isHost&&m.nid!=null){burst(m);NET.gone[m.nid]=netNow();m.hp=0;return}
+  let xp=(m.guard?16:m.elite?9:m.thief?12:1)*(m.xpk||1),r=_d(m,o);if(NET.isHost&&!m.boss)netSend({t:'ev',k:'kill',x:round(m.x),z:round(m.z),xp,g:m.guard||0,e:m.elite?1:0,nm:m.name||''});return r}}
+ {const _bd=bossDown;bossDown=function(m){if(NET.isHost&&!NET.over){NET.over=1;netSend({t:'ev',k:'win',time:round(clock-run.t0)})}return _bd(m)}}
+ {const _tb=toBoss;toBoss=function(e){if(room&&room.type!=='boss'&&NET.isHost)netSend({t:'ev',k:'boss',e:e?1:0});return _tb(e)}}
+ // 自己倒下：等隊友；全隊都倒下才算失敗
+ {const _f=finish;finish=function(win){if(!win&&!NET.over&&P.dead){if(!NET.down){NET.down=1;say('你倒下了！等隊友打完…',3,'#ffb0b0')}return}return _f(win)};NET.fin=_f}
+}
+// 收訊息（主城轉過來）
+window.netOn=d=>{if(!NET)return
+ if(d.t==='st'){let q=NET.peers[d.from]||(NET.peers[d.from]={id:d.from,x:d.x,z:d.z,y:d.y||0,h:d.h||0,g:{ghost:1,id:d.from,vx:0,vz:0,vy:0,inv:0,dash:0,act:null,stride:0},model:null});q.s=d;q.rt=netNow();if(abs(q.x-d.x)>600||abs(q.z-d.z)>600){q.x=d.x;q.z=d.z}
+  Object.assign(q.g,{x:d.x,z:d.z,y:d.y||0,h:d.h||0,dead:!!d.dead,hp:d.hp});if(d.o&&!q.model){try{q.model=Cat.build(d.o);q.model.ph=0;solid(q.model.root);scene.add(q.model.root)}catch(e){q.model=null}}}
+ else if(d.t==='host'){NET.isHost=d.id===NET.me;if(NET.isHost){NET.nid=Math.max(NET.nid,...mobs.map(m=>m.nid||0));say('你接手主持遠征（原主機離開了）',2.4,'#bfe8ff')}}
+ else if(d.t==='dmg'){if(!NET.isHost)return;let m=mobs.find(o=>o.nid===d.i);if(!m||m.hp<=0)return;let n=clamp(+d.n||0,0,1e9);if(!n)return;m.hp-=n;m.hit=clock;m.awake=1;if(m.hp<=0)died(m,{})}
+ else if(d.t==='snap'){if(!NET.isHost)netApply(d)}
+ else if(d.t==='ev'){let k=d.k
+  if(k==='hurt')NET.hurt(d.n,d.x,d.z)
+  else if(k==='shot')NET.shoot(d.x,d.z,d.h,d.v,d.d)
+  else if(k==='kill'){run.kills++;if(hypot(d.x-P.x,d.z-P.z)<1600&&!P.dead)gainXp(d.xp);if(d.e){run.elites++;shards(6,d.x,d.z,1);run.q.push('relic')}
+   if(d.g&&!run.seal.includes(d.g)){run.seal.push(d.g);say('隊友打倒'+d.nm+'！得到星印',3,'#ffe27a');sfx('win');run.q.push('relic')}}
+  else if(k==='boss'){if(room.type!=='boss')toBoss(!!d.e)}
+  else if(k==='win'){NET.over=1;run.time=d.time;bossDown(boss||{x:P.x,z:P.z})}
+  else if(k==='lose'){NET.over=1;NET.fin(false)}
+  else if(k==='evok'){run.events++;run.q.push('relic')}}}
+// 隊員：套用主機狀態
+function netApply(d){let seen=new Set
+ for(const [i,t,x,z,h,hp,max,f,nm,aff,gd,sc] of d.m){seen.add(i);let m=mobs.find(o=>o.nid===i)
+  if(!m){if(NET.gone[i]||!MK[t])continue;NET.mk=1;try{m=spawn(t,x,z,{awake:1,boss:f&1?1:0,elite:f&2?1:0,guard:gd||undefined,name:nm||undefined,aff:aff||undefined,s:sc/100})}finally{NET.mk=0}m.nid=i;m.born=-9;if(f&1){boss=m;$('bname').textContent=nm}}
+  m.nx=x;m.nz=z;m.nh=h/100;m.hp=min(m.hp,hp);if(hp>m.hp+1)m.hp=hp;m.max=max}
+ for(const m of mobs)if(m.nid!=null&&m.hp>0&&!seen.has(m.nid)){burst(m);m.hp=0}
+ for(const w of d.w||[]){let own=w.own?mobs.find(o=>o.nid===w.own):null;warn({...w,hit:clock+w.hit,own,net:1})}
+ if(room.type==='field'){if(d.rt==='boss')toBoss(false);else if(d.tl!=null)run.end=clock+d.tl}
+ let now=netNow();for(const k in NET.gone)if(now-NET.gone[k]>5000)delete NET.gone[k]}
+// 隊員畫面上的怪：往主機的位置平滑移動
+function netMob(m,dt){if(m.nx==null)return;let k=min(1,dt*10),ox=m.x,oz=m.z;m.x+=(m.nx-m.x)*k;m.z+=(m.nz-m.z)*k;m.h+=angd(m.nh,m.h)*k;m.y+=(gy(m.x,m.z)-m.y)*min(1,dt*16);if(hypot(m.x-ox,m.z-oz)>dt*20)m.mv=clock}
+// 每幀：送自己的狀態；主機送世界狀態；檢查是不是全隊倒下
+function netTick(){if(!NET||!run)return;let now=netNow()
+ if(now-NET.stT>80){NET.stT=now;let A=P.act,o={t:'st',x:round(P.x),z:round(P.z),y:round(P.y),h:+P.h.toFixed(2),hp:round(P.hp),mh:DEF.hp,dead:P.dead?1:0,da:P.dash>0?1:0,lv:run.lv,nm:LINK.name,a:A?[A.k,A.i|0,A.n|0,+(clock-A.t0).toFixed(2),+(A.len||.3).toFixed(2)]:0};if(now-NET.oT>3000){NET.oT=now;o.o=LINK.opt}netSend(o)}
+ if(NET.isHost&&run.events>(NET.ev|0)){NET.ev=run.events;netSend({t:'ev',k:'evok'})}
+ if(NET.isHost&&now-NET.snapT>100){NET.snapT=now
+  netSend({t:'snap',m:mobs.filter(m=>m.hp>0&&m.nid).map(m=>[m.nid,m.type,round(m.x),round(m.z),round(m.h*100),round(m.hp),round(m.max),(m.boss?1:0)|(m.elite?2:0),m.elite||m.boss?m.name||'':0,m.elite?m.aff||0:0,m.guard||0,round((m.s||1)*100)]),w:NET.wq.splice(0),tl:room.type==='field'?round(left()):null,rt:room.type})
+  if(!NET.over&&P.dead&&!netAlive().length&&Object.values(NET.peers).every(q=>!q.s||q.s.dead||now-q.rt>8000)){NET.over=1;netSend({t:'ev',k:'lose'});NET.fin(false)}}}
+// 畫隊友
+function netView(t){if(!NET)return;let now=netNow()
+ for(const q of Object.values(NET.peers)){if(!q.model)continue;let on=now-q.rt<6000;q.model.root.visible=on;if(!on)continue
+  let s=q.s,k=.25;q.x+=(s.x-q.x)*k;q.z+=(s.z-q.z)*k;q.y+=(s.y-q.y)*k;q.h+=angd(s.h,q.h)*k
+  let mv=hypot(s.x-q.x,s.z-q.z),g=q.g;g.vx=mv>3?DEF.speed:0;g.vz=0;g.stride=(g.stride||0)+mv*.05;g.dead=!!s.dead;g.dash=s.da?.13:0;g.act=s.a?{k:s.a[0],i:s.a[1],n:s.a[2],t0:clock-s.a[3],len:s.a[4],at:0}:null
+  let sp=P,sh=hero,pose;P=g;hero=q.model;try{pose=heroPose(t)}catch{pose=null}finally{P=sp;hero=sh}
+  if(pose)poseCat(q.model,pose,1,q.x,q.y,1.28,q.z);q.model.yaw.rotation.y=q.h}}
+function netLabels(U){if(!NET)return;let now=netNow()
+ for(const q of Object.values(NET.peers)){if(!q.model||now-q.rt>6000)continue;let s=q.s,[x,y]=proj(q.x,q.y+200,q.z);label((s.nm||'隊友')+'　Lv.'+(s.lv||1),x,y,15*U+1,s.dead?'#c8c8c8':'#bfe8ff','#1a3a5a',5)
+  if(!s.dead){let w=60*U,h=6*U+1;g2.fillStyle='#3a2430';g2.fillRect(x-w/2-2,y+12*U-2,w+4,h+4);g2.fillStyle='#5ad06a';g2.fillRect(x-w/2,y+12*U,w*clamp(s.hp/(s.mh||1)),h)}}}
+
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act
  if(ph&&!m.ph2){m.ph2=1;say(CF.C.boss.n+'狂暴了！',2.4,'#ff9ac0');shake=16;for(const s of [-1,1])spawn('shroom',BOSSC[0]+s*300,BOSSC[1]-100,{awake:1});fxRing(m.x,m.z,320,'#c86aff',.5)}
@@ -669,8 +747,8 @@ function step(dt){
  if(stopT>0){stopT-=dt;return}
  clock+=dt
  for(const q of timers)if(clock>=q.t){q.done=1;if(q.r===room)q.f()}timers=timers.filter(q=>!q.done)
- player(dt);world(dt);gTick(dt);dots()
- for(const m of [...mobs]){if(m.hp<=0||!mobs.includes(m))continue;let ox=m.x,oz=m.z;mobAI(m,dt)
+ player(dt);world(dt);gTick(dt);dots();netTick()
+ for(const m of [...mobs]){if(m.hp<=0||!mobs.includes(m))continue;let ox=m.x,oz=m.z;if(NET&&!NET.isHost&&m.nid!=null){netMob(m,dt);continue}mobAI(m,dt)
   if(m.slide){let u=min(1,(clock-m.slide.t0)/.14);m.x=m.slide.x0+(m.slide.tx-m.slide.x0)*u;m.z=m.slide.z0+(m.slide.tz-m.slide.z0)*u;if(u>=1)m.slide=null}
   if(!m.boss)for(const o of mobs)if(o!==m&&o.hp>0&&abs(o.x-m.x)<130){let dx=m.x-o.x,dz=m.z-o.z,d=hypot(dx,dz)||1,q=(m.r+o.r)*.9-d;if(q>0){m.x+=dx/d*q*.3;m.z+=dz/d*q*.3}}
   if(!m.boss&&!m.fly)push(m,m.r*.6);{let nx=m.x,nz=m.z;m.x=ox;m.z=oz;if(m.gx!==ox||m.gz!==oz||nx!==ox||nz!==oz)tryMove(m,nx,nz,false,m.boss?40:8);m.y+=(gy(m.x,m.z)-m.y)*min(1,dt*16)}}
@@ -721,7 +799,7 @@ function view(dt,t){
  for(const q of WORLD.hz)if(q.m)q.m.material.opacity=.3+.15*sin(t*2+q.x)
  ghosts()
  // 玩家
- hero.root.visible=true;poseCat(hero,heroPose(t),1,P.x,P.y,1.28,P.z);hero.yaw.rotation.y=P.h+(P.act?0:0);hero.spin.rotation.x=P.dash>0?TAU*(1-P.dash/.27):0
+ netView(t);hero.root.visible=true;poseCat(hero,heroPose(t),1,P.x,P.y,1.28,P.z);hero.yaw.rotation.y=P.h+(P.act?0:0);hero.spin.rotation.x=P.dash>0?TAU*(1-P.dash/.27):0
  hero.root.visible=!(P.inv>clock&&!P.act&&P.dash<=0&&!P.dead&&Math.floor(clock*18)%2)
  if(hero.blink)hero.blink(t%3.7>3.55)
  for(const m of mobs){let b=clamp((clock-m.born)*4),mv=clock-(m.mv||0)<.1,dz=m.daze>clock||m.frz>clock,hop=(m.hop||0)+(m.fly?m.fly+sin(t*4+m.ph)*8:mv?abs(sin(t*9+m.ph))*(m.boss?7:12):0),q=clock-m.hit<.12?1-(clock-m.hit)/.12:0,wd=m.act&&m.act.hit>clock?clamp((clock-m.act.t0)/(m.act.hit-m.act.t0)):m.windE>clock?clamp((clock-m.wind)/(m.windE-m.wind)):0
@@ -745,7 +823,7 @@ function overlay(t){g2.clearRect(0,0,W,H);let U=max(.6,min(W,H*1.78)/1280)
   for(const [x0,y0,z0,s,c] of [[0,150,-60,'遺物祭壇','#c8b8ff'],[-100,150,-540,CF.C.seat,'#e0a8ff']].filter(q=>CF.mode!=='quick'||q[3]==='遺物祭壇'))if(hypot(x0-P.x,z0-P.z)<800){let [x,y]=proj(x0,y0,z0);label(s,x,y,20*U+1,'#fff',c==='#c8b8ff'?'#5a4a9a':'#7a2aa0',5)}
   let e=run.ev;if(e){let [x,y]=proj(e.x,gy(e.x,e.z)+(e.k==='ring'?60:150),e.z),d=hypot(e.x-P.x,e.z-P.z),mx=70*U,my=90*U;if(e.k==='ring'&&d<900)label(e.n>0?'還要撐 '+Math.ceil(e.need-e.n)+' 秒':'站進光圈 '+Math.ceil(e.end-clock),x,y-(d<200?130*U:0),24*U,'#fff4c0','#7a5a0a',6)
    if(x<mx||x>W-mx||y<my||y>H-my){let a=atan2(y-H/2,x-W/2),k=min((W/2-mx)/abs(cos(a)||1e-6),(H/2-my*1.2)/abs(sin(a)||1e-6)),X=W/2+cos(a)*k,Y=H/2+sin(a)*k;g2.save();g2.translate(X,Y);g2.rotate(a);g2.fillStyle=e.c;g2.strokeStyle='#3a2430';g2.lineWidth=4*U;g2.lineJoin='round';g2.beginPath();g2.moveTo(26*U,0);g2.lineTo(-12*U,18*U);g2.lineTo(-4*U,0);g2.lineTo(-12*U,-18*U);g2.closePath();g2.stroke();g2.fill();g2.restore();label(e.label+' '+Math.ceil(e.end-clock)+'秒',X-cos(a)*46*U,Y-sin(a)*36*U,16*U+1,'#fff','#3a2430',5)}}}
- {let n=near();if(n){let [a,b]=proj(P.x,P.y+185,P.z);label((TOUCH?'':'F　')+n.t,a,b,19*U+1,'#fff','#3a2430',5)}}
+ netLabels(U);{let n=near();if(n){let [a,b]=proj(P.x,P.y+185,P.z);label((TOUCH?'':'F　')+n.t,a,b,19*U+1,'#fff','#3a2430',5)}}
  nums=nums.filter(n=>clock-n.t<.8);for(const n of nums){n.b??=gy(n.x,n.z);let a=clock-n.t;if(a<0)continue;let [x,y]=proj(n.x,n.b+n.y+(n.st?0:a*70),n.z),k=a<.09?1.7-a*7.8:1;if(n.st)y-=(n.st*29-22+max(0,a-.5)*60)*U;g2.globalAlpha=clamp((.8-a)*4);label(String(n.n),x,y,(n.c?31:n.me?26:21)*U*k,n.me?'#ff6a6a':n.heal?'#8affb0':n.c===true?'#ff8a2a':n.c?'#ffe27a':'#ffffff',n.me?'#4a0a1a':n.c===true?'#6a1000':'#2a1a34',(n.c===true?7:5)*U)}g2.globalAlpha=1
  if(msgT>clock)label(msg,W/2,H*(TOUCH?.3:.26),30*U,msgC,'#3a2450',8*U)
  // HUD
