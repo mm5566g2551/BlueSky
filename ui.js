@@ -165,13 +165,15 @@ function drawButton([a,b,r,k],t){
  else if(k==='J2'){oval(0,r*.1,r*.5,r*.42,canAdvance()?'#ff8fa3':'#e8a868',0,OLC,2.2);for(let s of [-1,1]){ctx.beginPath();ctx.moveTo(s*r*.48,0);ctx.lineTo(s*r*.42,-r*.56);ctx.lineTo(s*r*.1,-r*.28);ctx.closePath();fill(canAdvance()?'#ff8fa3':'#e8a868',OLC,2.2);oval(s*r*.19,r*.06,r*.07,r*.1,OLC)}}
  else if(k==='G'){box(-r*.5,-r*.36,r,r*.76,r*.08,'#c4e8a4',OLC,2.4);for(let i of [-1,1]){ctx.beginPath();ctx.moveTo(i*r*.17,-r*.34);ctx.lineTo(i*r*.17,r*.38);fill(null,'#7ab068',2)}ctx.beginPath();ctx.moveTo(-r*.34,r*.18);ctx.quadraticCurveTo(0,-r*.3,r*.26,0);fill(null,'#d8602a',r*.09);oval(r*.28,-r*.06,r*.11,r*.11,'#e8485e')}
  else if(k==='GM'){box(-r*.62,-r*.36,r*1.24,r*.72,r*.2,'#4a2e28',0);lbl('GM',0,1,r*.56,'#ffd24a','center',900)}
- else if(k==='SHOP'){lbl('🐾',0,0,r*.9,UI.ink,'center',900);nm('商城')}
- else if(k==='O'){lbl('⚙',0,touchUI?-r*.12:0,r*1.05,UI.ink,'center',900);nm('設定')}
+ else if(k==='SHOP'){lbl('🐾',0,0,r*.9,UI.ink,'center',900)}
+ else if(k==='O'){lbl('⚙',0,0,r*1.05,UI.ink,'center',900)}
  else if(k==='U')lbl('▲',0,-2,r*.8,UI.or,'center',900)
  else if(k==='B')lbl('▼',0,3,r*.8,UI.or,'center',900)
  else if(k==='J'){ctx.beginPath();ctx.moveTo(0,-r*.5);ctx.lineTo(r*.48,r*.06);ctx.lineTo(r*.2,r*.06);ctx.lineTo(r*.2,r*.46);ctx.lineTo(-r*.2,r*.46);ctx.lineTo(-r*.2,r*.06);ctx.lineTo(-r*.48,r*.06);ctx.closePath();fill('#8ed04a',OLC,2.6)}
  else{ctx.scale(k==='L'?-1:1,1);ctx.beginPath();ctx.moveTo(-r*.3,-r*.42);ctx.lineTo(r*.44,0);ctx.lineTo(-r*.3,r*.42);ctx.closePath();ctx.lineJoin='round';fill(UI.or,UI.edge,3)}
  let n=k==='P'?freePts():k==='J2'&&canAdvance()?'!':0;if(n){oval(r*.72,-r*.7,r*.36,r*.36,'#e8485e',0,'#fff',2);lbl(n,r*.72,-r*.68,r*.42,'#fff','center',900)}
+ const utilNames={I:'背包',K:'技能',P:'天賦',J2:'職業',G:'地圖',SHOP:'商城',O:'設定',GM:'管理'}
+ if(utilNames[k]){let w=48,h=18,yy=-r-(touchUI?20:21);box(-w/2,yy,w,h,7,'#fff7eaee',UI.edge,1.5);lbl(utilNames[k],0,yy+h/2,13,UI.ink,'center',900)}
  if(!touchUI){let kw=k==='O'?38:26;box(-kw/2,r-9,kw,19,6,UI.edge,'#fff7ea',2);lbl(KEYN[k],0,r+1,13,'#fff','center',900)}
  ctx.restore()
 }
