@@ -204,6 +204,76 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
   if(id==='fishwand'){add(w,caps(1.8,40),'#8a5a3a',0,16,0,.9);let g=grp(w,0,46,0);ball(g,'#5aa8e8',0,4,0,6.4,11,4.2,1);ball(g,'#ffffff',0,0,1,4.6,7,3.4,0);add(g,new T.ConeGeometry(6,8,3),'#3a88d0',0,18,0,.9,{s:[1,1,.4]});ball(g,'#2a1a28',2.6,-4,3,1.2,1.2,1,0);ball(g,'#ffe27a',0,-11,0,2.6,2.6,2.6,.5);w.userData.len=62}
   else if(id==='lolly'){add(w,caps(1.6,40),'#ffffff',0,16,0,.8);let g=grp(w,0,46,0);add(g,new T.CylinderGeometry(11,11,3,28),'#ff8ab6',0,0,0,1,{r:[PI/2,0,0]});add(g,tor(7,1.6,24),'#ffffff',0,0,1.8,0);add(g,tor(3.4,1.4,18),'#8ae0ff',0,0,1.8,0);w.userData.len=58}
   else{add(w,caps(1.9,42),'#f2cf6a',0,16,0,.9);let g=grp(w,0,48,0);ball(g,'#ffb0c8',0,0,0,8,7.4,5,1);for(let k=-1;k<=1;k++)ball(g,'#ffb0c8',k*6.6,8-Math.abs(k)*1.6,0,3.2,3.2,2.8,.8);ball(g,'#ff7aa8',0,-1,3.6,4,3.4,2,.3);w.userData.len=58}}
+
+ // ---------- 轉職服裝：2 轉肩飾＋腰帶、3 轉前襟＋後擺、4 轉大肩甲＋大披風，每條路線有自己的徽章 ----------
+ const MOTIF={berserker:'fang',paladin:'cross',dragoon:'dragon',pyro:'flame',cryo:'snow',chrono:'clock',hunter:'leaf',ranger:'wind',engineer:'gear',assassin:'moon',shadow:'diamond',blademaster:'blades',gunner:'anchor',brawler:'fist',cleric:'sun',inquisitor:'sword',shinobi:'shuriken',bladenin:'blades',tamer:'paw',elementer:'orbs',bonemage:'skull',hexer:'diamond'}
+ function emb(p,k,c,c2,s=1,x=0,y=0,z=0){let g=grp(p,x,y,z);g.scale.setScalar(s);const bx=(w,h,d,col,X=0,Y=0,Z=0,rz=0)=>add(g,new T.BoxGeometry(w,h,d),col,X,Y,Z,.5,{r:[0,0,rz]})
+  if(k==='cross'){bx(2.6,10,1.4,c);bx(7.4,2.6,1.4,c,0,1.6)}
+  else if(k==='sword'){bx(1.8,9,1.2,c,0,1);bx(6,1.6,1.4,c2,0,-2.6);ball(g,c2,0,-4.6,0,1.2,1.2,1,.3)}
+  else if(k==='fang'){for(let s of [-1,1])add(g,new T.ConeGeometry(1.8,8,6),c,s*2.2,0,0,.5,{r:[0,0,PI+s*.25]})}
+  else if(k==='dragon'){ball(g,c,0,0,0,3.2,2.8,1.4,.4);for(let s of [-1,1])add(g,new T.ConeGeometry(1.3,7,6),c2,s*2.6,3.4,0,.4,{r:[0,0,-s*.5]})}
+  else if(k==='flame'){ball(g,c,0,-1.4,0,3.2,3.2,1.4,.4);add(g,new T.ConeGeometry(3,7,8),c,0,3,0,.4);add(g,new T.ConeGeometry(1.6,4,8),c2,0,1.4,1,.2)}
+  else if(k==='snow'){for(let a=0;a<3;a++)bx(1.4,10,1.2,c,0,0,0,a*PI/3)}
+  else if(k==='clock'){add(g,tor(4.2,.9,20),c,0,0,0,.4);bx(.9,3.6,1,c2,0,1.6);bx(.9,2.8,1,c2,1.1,-.4,0,-1.2)}
+  else if(k==='leaf'){ball(g,c,0,0,0,2.8,5,1,.4,[0,0,.4]);bx(.6,7,1.2,c2,0,0,.4,.4)}
+  else if(k==='wind'){for(let i=0;i<3;i++)add(g,new T.TorusGeometry(3-i*.6,.6,6,18,PI*1.3),c,i*1.4-1.4,i*1.6-1.6,0,.3,{r:[0,0,i*.6]})}
+  else if(k==='gear'){add(g,tor(3.4,1.2,18),c,0,0,0,.4);for(let a=0;a<8;a++)bx(1.4,1.8,1.4,c,Math.cos(a*PI/4)*4.8,Math.sin(a*PI/4)*4.8,0,a*PI/4)}
+  else if(k==='moon')add(g,new T.TorusGeometry(4,1.4,8,20,PI*1.3),c,0,0,0,.4,{r:[0,0,1.2]})
+  else if(k==='diamond')add(g,new T.OctahedronGeometry(4),c,0,0,0,.4,{s:[.75,1.2,.45]})
+  else if(k==='blades'){bx(1.2,10,1,c,0,0,0,.6);bx(1.2,10,1,c2,0,0,0,-.6)}
+  else if(k==='anchor'){bx(1.4,9,1.2,c);add(g,new T.TorusGeometry(3.6,.9,6,16,PI),c,0,-2.4,0,.4,{r:[0,0,PI]});bx(5,1.2,1.2,c,0,2.6)}
+  else if(k==='fist'){ball(g,c,0,-.6,0,3.6,3.2,2,.4);for(let i=0;i<4;i++)ball(g,c,-2.7+i*1.8,2.6,.4,1,1.2,1,.3)}
+  else if(k==='sun'){ball(g,c,0,0,0,2.8,2.8,1.2,.4);for(let a=0;a<8;a++)add(g,new T.ConeGeometry(.9,2.8,5),c2,Math.cos(a*PI/4)*4.4,Math.sin(a*PI/4)*4.4,0,.2,{r:[0,0,a*PI/4-PI/2]})}
+  else if(k==='shuriken'){for(let a=0;a<4;a++)add(g,new T.ConeGeometry(1.6,5,4),c,Math.cos(a*PI/2)*2.6,Math.sin(a*PI/2)*2.6,0,.4,{r:[0,0,a*PI/2-PI/2],s:[1,1,.4]});ball(g,c2,0,0,.4,1.2,1.2,1,.2)}
+  else if(k==='orbs'){['#ff7a4a','#7ad8ff','#8ae86a','#ffe27a'].forEach((q,i)=>ball(g,q,Math.cos(i*PI/2+.78)*2.8,Math.sin(i*PI/2+.78)*2.8,0,1.8,1.8,1.4,.3))}
+  else if(k==='skull'){ball(g,'#f4f0e4',0,.6,0,3.4,3.2,1.6,.4);for(let s of [-1,1])ball(g,'#2a1a28',s*1.3,.8,1.3,.9,1.1,.5,0);bx(3,1.6,1.4,'#f4f0e4',0,-2.4)}
+  else if(k==='paw')pawG(g,c,0,0,0,.4)
+  else starG&&add(g,starG(4),c,0,0,0,.4)
+  return g}
+ function tierGear(o,R,to,hc,pal,id){const t=o.tier|0;if(t<2||!R.arm||!R.arm.length)return
+  const st=id==='warrior'?'metal':id==='mage'?'cloth':'leather',M=pal.m||'#ffe070',C=pal.c,C2=pal.c2,W=pal.w||C2,mot=MOTIF[lineOf(o.job)]||'star'
+  // 肩飾（跟著手臂動）
+  R.arm.forEach((sh,i)=>{const s=i?1:-1,big=t>=4,g=grp(sh,0,2,0)
+   if(st==='metal'){ball(g,t>=3?M:shade(M,-.1),0,0,0,big?12:10.6,big?8.6:7.8,big?12:10.6);add(g,tor(big?11.6:10.2,1.3),C2,0,-1.4,0,.4,{r:[PI/2,0,0]});if(big)for(let k of [-1,0,1])add(g,new T.ConeGeometry(1.8,7,6),M,k*4.4,6.4,0,.6)}
+   else if(st==='cloth'){add(g,new T.CylinderGeometry(big?11:9.4,big?12.6:10.6,3,20),C2,0,0,0,.6);for(let k=0;k<(big?5:4);k++){let a=k/(big?4:3)*PI-PI/2;add(g,caps(.8,big?6:4.4),M,Math.sin(a)*9.6,-3.8,Math.cos(a)*9.6,.3)}if(big)ball(g,M,0,2.2,0,3,3,3,.5)}
+   else{ball(g,shade(C,-.15),0,0,0,big?10:8.6,big?6.6:5.8,big?10:8.6);add(g,tor(big?9.6:8.2,1.1),M,0,-1.2,0,.3,{r:[PI/2,0,0]});if(t>=3)add(g,taper(tube([[0,2,0],[s*2,8,-2],[s*3,14,-6]],1.6,12),q=>1-.7*q),W,0,0,0,.4)}
+   if(big)emb(g,mot,M,C2,.55,0,1,big?10.6:9)})
+  // 腰帶垂飾
+  let sa=grp(to,9,-1,12);sa.rotation.set(-.1,.5,.15);add(sa,new T.BoxGeometry(4.4,13,1.2),C2,0,-6,0,.6);add(sa,new T.BoxGeometry(4.4,1.4,1.4),M,0,-12.6,0,.3);ball(sa,M,0,.4,.6,2.2,2.2,1.4,.4)
+  if(t<3)return
+  // 前襟（掛著路線徽章）與後擺
+  let tb=grp(to,0,2,15.4);tb.rotation.x=-.12;add(tb,new T.BoxGeometry(13,22,1.4),C2,0,-9,0,.7);for(let s of [-1,1])add(tb,new T.BoxGeometry(1.4,22,1.6),M,s*6.4,-9,.2,0);add(tb,new T.BoxGeometry(13,1.6,1.6),M,0,-19.6,.2,0);emb(tb,mot,M,W,.8,0,-6,1.4)
+  for(let s of [-1,1]){let bk=grp(to,s*6.4,2,-13.6);bk.rotation.set(.22,s*-.25,0);add(bk,new T.BoxGeometry(9,20,1.2),C,0,-9,0,.7);add(bk,new T.BoxGeometry(9,1.6,1.4),M,0,-18.6,0,0)}
+  if(t<4)return
+  // 四轉立領（從正面也看得出來）
+  {let cl=grp(to,0,27,-3);cl.rotation.x=-.25;add(cl,lathe([[12,0],[15,4],[21,12],[23,15]]),W,0,0,0,.8,{dbl:1,s:[1,1,.8]});add(cl,tor(22.4,1.3,30),M,0,14.6,0,.3,{r:[PI/2,0,0],s:[1,.8,1]});for(let s of [-1,1])ball(cl,M,s*15,9,-9,2,2,2,.4)}
+  // 四轉大披風：金邊＋背後大徽章
+  let g;if(R.cape){g=R.cape;g.clear()}else{g=grp(to,0,24,-12);R.cape=g}
+  let cg=new T.PlaneGeometry(1,1,14,14),Q=cg.attributes.position;for(let i=0;i<Q.count;i++){let u=Q.getX(i)*2,v=.5-Q.getY(i),wd=16+19*v;Q.setXYZ(i,u*wd+v*v*5,-v*52,-1-v*14-4*v*v+6*Math.abs(u)*(1-v)+2.2*v*Math.sin(u*7))}cg.computeVertexNormals();add(g,cg,C,0,0,0,0)
+  let tr=cg.clone(),q=tr.attributes.position;for(let i=0;i<q.count;i++)q.setXYZ(i,q.getX(i)*1.07,(q.getY(i)+24)*1.05-24,q.getZ(i)+.9);add(g,tr,M,0,0,0,0)
+  let ol=cg.clone(),r=ol.attributes.position;for(let i=0;i<r.count;i++)r.setXYZ(i,r.getX(i)*1.1,(r.getY(i)+24)*1.07-24,r.getZ(i)+1.6);g.add(new T.Mesh(ol,OLD))
+  for(let k=-2;k<=2;k++)ball(g,W,k*6.4,.6-Math.abs(k)*.6,.4,4.4,3.4,3.2,.6)
+  let e=emb(g,mot,M,W,2.1,0,-26,-17);e.rotation.set(-.5,PI,0)
+  // ===== 四轉華麗部件 =====
+  const dark=['nightking','voidcat','shadowlord','asura','hades','calamity','legion','cursewitch'].includes(o.job)
+  // 頭後背光：金色光輪＋放射尖芒＋路線徽章（取代原本的光環）
+  {let bg=grp(hc,0,14,-24);add(bg,tor(30,2,40),M,0,0,0,.5);add(bg,tor(24,1.1,36),W,0,0,-.6,.3);for(let i=0;i<16;i++){let a=i*PI/8,L=i%2?9:15;add(bg,new T.ConeGeometry(i%2?1.6:2.4,L,5),i%2?W:M,Math.cos(a)*(30+L/2),Math.sin(a)*(30+L/2),-.4,.4,{r:[0,0,a-PI/2]})}for(let i=0;i<8;i++){let a=i*PI/4+PI/8;ball(bg,i%2?C2:'#ffffff',Math.cos(a)*30,Math.sin(a)*30,1.2,2.4,2.4,2,.4)}let e=emb(bg,mot,M,W,1.4,0,30,1);e.position.set(0,30+9,1)}
+  // 大翅膀：兩層羽翼＋金邊
+  for(let s of [-1,1]){let wg=grp(to,s*8,20,-14);wg.rotation.set(.12,s*.18,s*.2)
+   for(let L=0;L<2;L++){let k=L?.72:1.18,sh=new T.Shape
+    if(dark){sh.moveTo(0,0);sh.quadraticCurveTo(20*k,32*k,50*k,30*k);sh.lineTo(42*k,16*k);sh.lineTo(54*k,6*k);sh.lineTo(40*k,-2*k);sh.lineTo(46*k,-16*k);sh.quadraticCurveTo(20*k,-12*k,0,0)}
+    else{sh.moveTo(0,0);sh.quadraticCurveTo(16*k,32*k,50*k,32*k);sh.quadraticCurveTo(43*k,22*k,52*k,15*k);sh.quadraticCurveTo(40*k,8*k,48*k,0);sh.quadraticCurveTo(34*k,-3*k,38*k,-12*k);sh.quadraticCurveTo(18*k,-10*k,0,0)}
+    let geo=new T.ExtrudeGeometry(sh,{depth:2.2,bevelEnabled:false}),wq=grp(wg,0,0,0);if(s<0)wq.rotation.y=PI;add(wq,geo,L?M:(dark?shade(C,.15):W),0,0,L?(s<0?-2.6:2.6):0,.9)}
+   ball(wg,M,s*3,2,3,3.6,3.6,3,.5);ball(wg,C2,s*3,2,5.6,1.8,1.8,1.4,.2)}
+  // 金腰帶＋大寶石扣
+  add(to,tor(17.2,1.9,32),M,0,1.4,0,.5,{r:[PI/2,0,0],s:[1,.9,1]});{let bq=grp(to,0,1.4,16.2);ball(bq,M,0,0,0,4.6,4.6,2.4,.5);ball(bq,C2,0,0,1.6,2.8,2.8,1.4,.2)}
+  // 胸前勳章＋金鏈
+  {let md=grp(to,0,17,15.6);add(md,tor(4.6,1.1,20),M,0,0,0,.4);ball(md,C2,0,0,.4,3.2,3.2,1.6,.3);for(let s of [-1,1])add(md,tube([[0,4,0],[s*5,9,-1],[s*9,13,-3]],.7,8),M,0,0,0,0)}
+  // 肩甲下垂的金鏈與寶石
+  R.arm.forEach((sh,i)=>{for(let k=-1;k<=1;k+=2){let c=grp(sh,k*5,-3,6);for(let j=0;j<4;j++)ball(c,M,0,-j*2.6,0,1.1,1.1,1.1,.2);ball(c,C2,0,-11.4,0,1.8,2.2,1.8,.3)}})
+  // 披風內裡＋下擺寶石
+  if(R.cape){let li=new T.PlaneGeometry(1,1,10,10),P=li.attributes.position;for(let i=0;i<P.count;i++){let u=P.getX(i)*2,v=.5-P.getY(i),wd=(16+19*v)*.86;P.setXYZ(i,u*wd+v*v*5,-v*48,-1-v*14-4*v*v+6*Math.abs(u)*(1-v)+2.2*v*Math.sin(u*7)+1.4)}li.computeVertexNormals();add(R.cape,li,C2,0,0,0,0)
+   for(let k=-3;k<=3;k++){let u=k/3.4,v=1;ball(R.cape,k%2?C2:M,u*(16+19)+5,-52,-1-14-4+6*Math.abs(u)*0+2.2*Math.sin(u*7)-1.6,2.4,2.4,1.6,.4)}}}
  // ---------- 組裝 ----------
  // o:{kind,job,girl,hair,cloth,eq:{hat,armor,boots,amulet,ring,weapon},rar}
  function build(o){
@@ -296,12 +366,6 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
    if(k==='hammer'){let g=grp(hand[0],0,0,3);g.rotation.z=-.3;add(g,caps(1.8,26),'#8a5a32',0,8,0,.9);add(g,new T.BoxGeometry(20,11,11),'#9aa6b8',0,24,0,1.1)}}
   // 三轉：毛領和胸前寶石；四轉：光環和翅膀
   if(o.tier>=3&&!H){add(to,tor(12,4.6,28),pal.w||pal.c2,0,28.5,0,1,{r:[PI/2,0,0]});ball(to,pal.m||'#ffe070',0,18,17.5,3.6,3.6,2.4,.9)}
-  if(o.tier>=4&&!H){let hl=grp(hc,0,40,-2);hl.rotation.x=-.25;add(hl,tor(15,2.2,32),'#ffe27a',0,0,0,.4,{r:[PI/2,0,0]})
-   const dark=['nightking','voidcat','shadowlord','asura','hades','calamity'].includes(o.job),wc=pal.w||'#ffffff'
-   for(let s of [-1,1]){let wg=grp(to,s*8,20,-12);wg.rotation.set(.15,s*.5,s*.25)
-    let sh=new T.Shape;if(dark){sh.moveTo(0,0);sh.quadraticCurveTo(20,30,46,26);sh.lineTo(40,14);sh.lineTo(48,4);sh.lineTo(36,-2);sh.lineTo(40,-14);sh.quadraticCurveTo(18,-10,0,0)}
-    else{sh.moveTo(0,0);sh.quadraticCurveTo(16,30,46,30);sh.quadraticCurveTo(40,20,46,14);sh.quadraticCurveTo(36,8,42,0);sh.quadraticCurveTo(30,-2,32,-10);sh.quadraticCurveTo(16,-8,0,0)}
-    let geo=new T.ExtrudeGeometry(sh,{depth:2.4,bevelEnabled:false});add(wg,geo,wc,0,0,0,.9,{s:[s,1,1]})}}
   if(o.cosHat)cosHat(hc,o.cosHat)
   else if(E.hat!=null)hat(hc,E.hat)
   else if(id==='novice'){if(!o.npc){let lf=grp(hc,0,27.5,2);lf.rotation.z=-.15;add(lf,caps(.9,5),'#5a9a3a',0,2,0,.7);ball(lf,'#8ed04a',6,7,0,7,2.4,3.6,.9,[0,0,.45]);ball(lf,'#6eb83a',-5,6.4,0,5.6,2.2,3.2,.9,[0,0,-.5])}}
@@ -309,6 +373,7 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
   else if(id==='mage'){let h=grp(hc,0,20.5,-1);h.rotation.set(-.1,0,-.1);add(h,lathe([[13,3],[26,-1.5],[29.5,.6],[26,1.8],[13,6]]),pal.c,0,0,0,1,{s:[1,1,.86]});add(h,taper(tube([[0,2,0],[0,14,0],[2,27,-1],[9,38,-3],[19,42,-4]],16,30),t=>1-.93*t),pal.c,0,0,0,1);add(h,tor(15.6,2.4,28),trim,0,6,0,.8,{r:[PI/2,0,0]});add(h,starG(5.4),trim,0,15,13.6,.8,{r:[-.32,0,0]});ball(h,trim,20.5,42,-4,3.4)}
   else if(id==='archer'){let h=grp(hc,1,22,0);h.rotation.set(-.1,0,-.14);add(h,sm([[15.4,0],[14.8,7],[10.4,12.6],[.01,14.4]]),pal.c,0,0,0,1,{s:[1,1,1.05]});add(h,lathe([[13.6,1.6],[19.6,-.6],[19.8,1],[14,3.4]]),pal.c2,0,0,0,1,{s:[1,1,1.12]});ball(h,pal.m,15,13,-6,3.4,14,1.6,1,[-.5,0,-.7])}
   else{add(hc,tube([[-31.5,10,5],[-20,14,19],[0,16,25],[20,14,19],[31.5,10,5]],2.9),pal.c2,0,0,0,.9);for(let k of [0,1])add(hc,taper(tube([[27,10,-8],[36,8-k*4,-14],[46,11-k*10,-17]],2.6,12),t=>.7+.6*t),pal.c2,0,0,0,.9)}
+  if(!H)tierGear(o,R,to,hc,pal,id)
   if(o.cosCape)cosCape(to,o.cosCape,R)
   bake(root);return R}
  function hair(hc,d,o,a,b,z){
