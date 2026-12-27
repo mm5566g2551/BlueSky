@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>BlueSky · 森林試煉</title>
+<title>BlueSky · 蜜梨谷</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}
 body{margin:0;background:#234737;color:#fff6d7;font: bold clamp(12px,1.8vw,17px) system-ui;overflow:hidden}
@@ -27,9 +27,29 @@ footer{display:flex;justify-content:center;gap:.65em;bottom:3%}footer span{backg
 footer b{font-size:1.4em;color:#7effd3;line-height:1}footer span:first-child b{color:#ffcd64}footer span:last-child b{color:#dfadff}
 #roll{background:radial-gradient(circle at 45% 30%,#289c86,#094740);outline:1px solid #fce6a8;outline-offset:-6px}
 @media(orientation:portrait){footer{bottom:26%}}@media(max-height:420px){article{padding:.8em 1.4em}}
+#mission,#use,#look,#bag,#jump{position:absolute}
+#mission{left:50%;transform:translateX(-50%);top:4%;padding:.52em 1em;border:1px solid #f2d698;border-radius:22px;background:#183830cc;white-space:nowrap}
+#use{bottom:20%;left:50%;transform:translateX(-50%);background:#935112}
+#look{bottom:34%;right:4%;padding:.63em 1.4em;cursor:ew-resize}
+#bag{top:4%;right:calc(3% + 6.5em)}
+#jump{bottom:6%;right:calc(5% + clamp(72px,18vh,116px))}
+#items,#links{display:grid;gap:.45em;margin:.65em 0;font-size:.9em}
+#items{grid-template-columns:repeat(3,1fr);color:#80522e}
+#links{grid-template-columns:repeat(2,1fr)}
+#links button{background:#f4e1be;color:#6d4a33;border-color:#d6b78a;border-radius:12px}
+#links .chosen{background:#176858;color:#fff}
+#links small{display:block;color:inherit;letter-spacing:0}
+#build article{touch-action:pan-y;max-height:93dvh}
+#build article *{touch-action:pan-y}
+#build nav{flex-wrap:wrap}
+@media(max-width:950px){footer{font-size:.74em}#mission{font-size:.88em}#bag,#pause{padding:.55em .75em}#bag{right:calc(3% + 5.4em)}aside{width:27%}#look{bottom:36%}}
+@media(orientation:portrait){#mission{top:10%}aside{width:43%}#look{bottom:32%}#use{bottom:39%}}
+
 </style>
 <canvas id="world"></canvas><canvas id="paint"></canvas>
-<main><aside>神射貓王 <span id="hp"></span><div class="bar"><i id="life"></i></div></aside><div id="boss">森林守衛 <span id="pct"></span><div class="bar"><i id="blood"></i></div></div>
-<button id="pause">Ⅱ 說明</button><footer><span><b>↗</b>穿心箭</span><span><b>○</b>箭雨</span><span><b>◎</b>漩渦</span></footer><div id="pad"><div id="nub"></div></div><button id="roll">閃避</button>
-<section class="over" id="sheet"><article><small>BLUE SKY ・ 3D 試玩場</small><h1 id="title">森林試煉</h1><p id="info">準備森林場景中…</p><nav><a href="./">回遊戲首頁</a><button id="again" hidden>重來</button><button id="go" disabled>開始挑戰</button></nav></article></section></main>
+<main><aside>神射貓王 <span id="level"></span> ♥ <span id="hp"></span><div class="bar"><i id="life"></i></div></aside><div id="boss">森林守衛 <span id="pct"></span><div class="bar"><i id="blood"></i></div></div>
+<button id="pause">Ⅱ 說明</button><button id="bag">配裝</button><div id="mission"></div><button id="use" hidden>交談</button><button id="jump">跳躍</button><button id="look">↔ 視角</button>
+<section class="over" id="build" hidden><article><small>神射貓王 ・ 自動裝備較強的戰利品</small><h1>裝備與毛球</h1><div id="items"></div>選擇兩顆毛球，套用至所有畫法<div id="links"></div><p id="points"></p><nav><button id="up">技能傷害 +10%</button><button id="forge">3 碎片強弓 +5%</button><button id="back">返回</button></nav></article></section>
+<footer><span><b>↗</b>穿心箭</span><span><b>○</b>箭雨</span><span><b>◎</b>漩渦</span></footer><div id="pad"><div id="nub"></div></div><button id="roll">閃避</button>
+<section class="over" id="sheet"><article><small>BLUE SKY ・ 3D 試玩場</small><h1 id="title">蜜梨谷</h1><p id="info">準備森林場景中…</p><nav><a href="./">回遊戲首頁</a><button id="again" hidden>重來</button><button id="go" disabled>開始挑戰</button></nav></article></section></main>
 <script src="vendor/three.min.js"></script><script src="jobs.js"></script><script src="hero.js"></script><script src="catkit.js"></script><script src="hero3d.js"></script><script src="ink.js"></script><script src="arena.js"></script></html>
