@@ -282,10 +282,10 @@ function slashes(){
 let active=0,links=[0,3],spells=[],rings=[],casts=0,level=1,xp=0,viewOffset=0,climb=null,modal=false
 try{let v=JSON.parse(localStorage.getItem('blue-links'));if(v&&skills[v.a]&&Number.isInteger(v.a)&&Array.isArray(v.l)&&v.l.length<=5&&v.l.every(i=>Number.isInteger(i)&&gems[i])){active=v.a;links=v.l}}catch{}
 const menu=document.querySelector('#menu'),bar=document.querySelector('#bar')
-function stats(){
- let [name,info,col,power,delay]=skills[active],on=i=>links.includes(i)
- let multi=on(0)&&active<7?.55:1,on2=on
- let sd=skDef(active);return {col:on(7)?'#92faff':col,power:Math.round((power+level*3+flatAtk()*.8)*(sd?TIERK[sd.tier]:1)*csSkillMul(active)*(on(12)?1.35:1)*echoMul*multi*(on(4)?1.45:1)*(on(5)?.8:1)*(1+stat('spell')/100)*gemMul(active)),delay:delay*(on(4)?1.3:1)/(on(5)?1.8:1)/(1+stat('cast')/100),aoe:(on(4)?1.6:1)*(1+stat('aoe')/100)}
+function stats(skillId=active,skillLevel=gemLv[skillId]){
+ let [name,info,col,power,delay]=skills[skillId],on=i=>links.includes(i)
+ let multi=on(0)&&skillId<7?.55:1,on2=on
+ let sd=skDef(skillId);return {col:on(7)?'#92faff':col,power:Math.round((power+level*3+flatAtk()*.8)*(sd?TIERK[sd.tier]:1)*csSkillMul(skillId)*(on(12)?1.35:1)*echoMul*multi*(on(4)?1.45:1)*(on(5)?.8:1)*(1+stat('spell')/100)*(1+.08*(skillLevel-1))),delay:delay*(on(4)?1.3:1)/(on(5)?1.8:1)/(1+stat('cast')/100),aoe:(on(4)?1.6:1)*(1+stat('aoe')/100)}
 }
 function display(){
  let q=stats()
