@@ -186,11 +186,11 @@ function treeHTML(){
  return win('角色','天賦樹　可用點數 <b class="pts">'+freePts()+'</b>'+(level>=120?'　巔峰點 <b class="pts">'+pFree()+'</b>':'')+(note?'　<em>'+note+'</em>':''),body,'<span class="keys">每升 1 級得 1 點，依分支順序點亮，立刻生效</span><button class="ghost" data-respec>重置天賦　'+respecCost()+' 金</button>',CHAR_TABS)
 }
 // 技能寶石等級：用哪個技能擊殺，哪個技能就升級（最高 20）
-function gemGain(xpv){
- let i=active;if(gemLv[i]>=20)return
- gemXp[i]+=xpv
- while(gemLv[i]<20&&gemXp[i]>=gemLv[i]*60){gemXp[i]-=gemLv[i]*60;gemLv[i]++;damage.push({x,y:y-175,n:skills[i][0]+' Lv.'+gemLv[i],t:clock,c:'#b9a4ff'});sfx('ok')}
-}
+// 舊技能等級全部保留；legacyCredit 防止已練技能超過等級點數時，之後升級拿不到點。
+let skillLegacyCredit=0,skillGMPoints=0,skillInspect=null
+const skillSpent=()=>gemLv.reduce((sum,n)=>sum+Math.max(0,(Number.isInteger(n)?n:1)-1),0)
+const skillPoints=()=>Math.max(0,level-1+skillLegacyCredit+skillGMPoints-skillSpent())
+function initSkillCredit(v){skillGMPoints=Number.isInteger(v.skillGMPoints)&&v.skillGMPoints>=0&&v.skillGMPoints<=1000000?v.skillGMPoints:0;skillLegacyCredit=Number.isInteger(v.skillLegacyCredit)&&v.skillLegacyCredit>=0?v.skillLegacyCredit:Math.max(0,skillSpent()-(level-1))}
 const gemMul=i=>1+.08*(gemLv[i]-1)
 
 // ---------- 主線 ----------
@@ -261,20 +261,24 @@ function bagHTML(){
  let cells=[...cons,...gearT],cap=Math.ceil(Math.max(invTab==='stash'?STASH_MAX:invTab==='all'?BAG_MAX+cons.length:invTab==='item'?8:BAG_MAX,cells.length)/8)*8
  while(cells.length<cap)cells.push('<span class="tile empty"></span>')
  let inv='<div class="inv">'+loHTML()+'<div class="ihd"><nav class="itabs">'+[['all','全部'],['gear','裝備'],['item','道具'],['stash','倉庫']].map(([k,n])=>'<button data-itab="'+k+'" class="'+(invTab===k?'on':'')+'">'+n+'</button>').join('')+'</nav><small>'+(invTab==='stash'?'倉庫 '+BS.stash.length+' / '+STASH_MAX+(inTown()?'':'　回城才能存取'):bag.length+' / '+BAG_MAX)+'</small></div>'+(note?'<p class=inote>'+note+'</p>':'')+'<div class="igrid'+(sellMode?' selling':'')+'">'+cells.join('')+'</div>'+batchSellBar()+'<div class=ift>'+(BS.offline?'':'<button class="ghost" data-switch>換角色</button><button class="ghost" data-logout>登出 '+esc(BS.user)+'</button>')+'<button class="ghost danger" id="reset">清除存檔</button></div></div>'
- return win('角色','金幣 <b>'+coins.toLocaleString()+'</b>',' <div class="eqv">'+doll+inv+'</div>','<span class="keys">點裝備看詳細資料　I 背包　K 技能　P 天賦　J 職業　G 世界地圖</span>',CHAR_TABS)
+ return win('角色','金幣 <b>'+coins.toLocaleString()+'</b>',' <div class="eqv">'+doll+inv+'</div>','<span class="keys">點裝備看詳細資料　I 背包　K 技能　P 天賦　J 職業　M 世界地圖</span>',CHAR_TABS)
 }
 const ilvlNew=it=>{let c=gear[it.slot];return !c||baseOf(it)+Object.values(it.mods).reduce((a,b)=>a+b,0)>baseOf(c)+Object.values(c.mods).reduce((a,b)=>a+b,0)?'<i class=better>▲</i>':''}
 function skillsHTML(){
- let q=stats(),on=i=>links.includes(i)
- const lockTag=(list,i)=>{let J=unlockBy(list,i);return '<small class=lock>'+(J?J.n+'解鎖':'')+'</small>'}
- // 只列出自己這一系的技能（初心者看得到一轉技能）
- const mineSk=i=>skillOK(i)
- let order=a=>a.map((v,i)=>i).sort((p,r)=>(a===skills?skillOK(r)-skillOK(p):gemOK(r)-gemOK(p)))
- const cell=(kind,i,v,ok,sel,ex)=>'<button class="gemc'+(sel?' on':'')+(ok?'':' locked')+'" data-'+(kind==='s'?'skill':'gem')+'="'+i+'" '+(ok?'':'disabled')+'><img src="'+artURL(kind,i)+'" alt=""><div><span class=gh><b>'+v[0]+'</b>'+(ok&&kind==='s'?'<em>Lv.'+gemLv[i]+'</em>':'')+'</span><small>'+v[1]+'</small>'+ex+'</div></button>'
- let sk='<div class="grid g4">'+order(skills).filter(mineSk).map(i=>{let ok=skillOK(i);return cell('s',i,skills[i],ok,i===active,ok?'<span class="xpb"><i style="width:'+Math.floor(100*gemXp[i]/(gemLv[i]*60))+'%"></i></span>':lockTag('skills',i))}).join('')+'</div>'
- let gm='<div class="grid g4">'+order(gems).filter(gemOK).map(i=>{let ok=gemOK(i);return cell('g',i,gems[i],ok,on(i),ok?'':lockTag('gems',i))}).join('')+'</div>'
- let body='<div class="statline"><span>職業 <b>'+JOBS[job].n+'</b></span><span>單次傷害 <b>'+q.power+'</b></span><span>每秒 <b>'+(1/q.delay).toFixed(1)+'</b> 次</span><span>範圍 <b>×'+q.aoe.toFixed(2)+'</b></span></div><h4>主動技能 <small>目前職業學會的技能，選 1 顆，用它擊殺就會升級；轉職解鎖更多</small></h4>'+sk+'<h4>輔助毛球 <small>'+links.length+' / '+gemSlots()+'　'+(note?'<em>'+note+'</em>':'再點一次可卸下，轉職會增加欄位')+'</small></h4>'+gm
- return win('角色','技能連結',body,'<span class="keys">Z 普攻　X 翻滾　V 施放技能欄主動技能　空中再按跳 閃跳</span>',CHAR_TABS)
+ let q=stats(),on=i=>links.includes(i),points=skillPoints()
+ if(skillInspect==null||!skillOK(skillInspect))skillInspect=active
+ let sk=skills.map((v,i)=>({v,i})).filter(o=>skillOK(o.i)).map(({v,i})=>{
+  let sel=i===skillInspect,using=i===active,max=gemLv[i]>=20
+  return '<div class="skill-card'+(sel?' inspect':'')+(using?' equipped':'')+'"><button class="skill-pick" data-skill-inspect="'+i+'" aria-pressed="'+sel+'"><img src="'+artURL('s',i)+'" alt=""><span><b>'+esc(v[0])+'</b><small>'+esc(v[1])+'</small><em>Lv.'+gemLv[i]+' / 20'+(using?' · 使用中':'')+'</em></span></button><button class="skill-plus" data-skill-up="'+i+'" aria-label="升級 '+esc(v[0])+'" '+(max||!points?'disabled':'')+'>＋</button></div>'
+ }).join('')
+ let cur=skills[skillInspect],max=gemLv[skillInspect]>=20
+ let lv=gemLv[skillInspect],now=stats(skillInspect,lv),next=max?null:stats(skillInspect,lv+1)
+ let mult=n=>Math.round((1+.08*(n-1))*100)
+ let compare='<div class="skill-compare"><b>升級效果</b><span>技能等級 <strong>Lv.'+lv+(max?'（已滿級）':' → Lv.'+(lv+1))+'</strong></span><span>技能威力倍率 <strong>'+mult(lv)+'%'+(max?'':' → '+mult(lv+1)+'% <i>（＋8 百分點）</i>')+'</strong></span>'+(max?'':'<span>技能威力估算 <strong>'+now.power.toLocaleString()+' → '+next.power.toLocaleString()+' <i>（＋'+(next.power-now.power).toLocaleString()+'）</i></strong></span>')+'<small>依目前裝備、輔助毛球與角色屬性估算；實際傷害依技能段數、暴擊及戰鬥效果而異。範圍與技能機制不因這次升級改變。</small></div>'
+ let detail='<div class="skill-detail"><img src="'+artURL('s',skillInspect)+'" alt=""><div><b>'+esc(cur[0])+' · Lv.'+gemLv[skillInspect]+'</b><small>'+esc(cur[1])+'</small></div><div class="skill-actions"><button class="ghost" data-skill-equip="'+skillInspect+'" '+(skillInspect===active?'disabled':'')+'>'+(skillInspect===active?'使用中':'裝備技能')+'</button><button class="cta" data-skill-up="'+skillInspect+'" '+(max||!points?'disabled':'')+'>'+(max?'已滿級':'升級 ＋1')+'</button></div></div>'+compare
+ let gm=gems.map((v,i)=>({v,i})).filter(o=>gemOK(o.i)).map(({v,i})=>'<button class="gemc'+(on(i)?' on':'')+'" data-gem="'+i+'" aria-pressed="'+on(i)+'"><img src="'+artURL('g',i)+'" alt=""><div><span class="gh"><b>'+esc(v[0])+'</b>'+(on(i)?'<em>已裝備</em>':'')+'</span><small>'+esc(v[1])+'</small></div></button>').join('')
+ let body='<div class="statline"><span>職業 <b>'+JOBS[job].n+'</b></span><span>單次傷害 <b>'+q.power+'</b></span><span>每秒 <b>'+(1/q.delay).toFixed(1)+'</b> 次</span><span>範圍 <b>×'+q.aoe.toFixed(2)+'</b></span></div><div class="skill-heading"><h4>主動技能 <small>選擇技能查看，再配點升級或裝備</small></h4><b class="skill-points">技能點數 '+points+'</b></div><div class="grid g4">'+sk+'</div>'+detail+'<h4>輔助毛球 <small>'+links.length+' / '+gemSlots()+'　'+(note?'<em>'+esc(note)+'</em>':'再點一次可卸下，轉職會增加欄位')+'</small></h4><div class="grid g4">'+gm+'</div>'
+ return win('角色','技能連結',body,'<span class="keys">Z 普攻　X 翻滾　V 施放已裝備技能　M 世界地圖</span>',CHAR_TABS)
 }
 function orbBtns(it,ref){
  let h=''
@@ -296,12 +300,15 @@ function shopHTML(){
 }
 function talkHTML(){
  let [who,line]=talk.lines[talk.i]
- if(touchUI)for(let [a,b] of [['按 G 可以打開世界地圖','點上方的地圖按鈕可以打開世界地圖'],['按 G 打開世界地圖','點上方的地圖按鈕打開世界地圖'],['Z 是連續揮砍，空中按住 ↓ 再按 Z 可以往下砸。X 翻滾時不會受傷。','大貓掌是連續揮砍，空中按住 ▼ 再按大貓掌可以往下砸。旋轉箭頭是翻滾，翻滾時不會受傷。']])line=line.replace(a,b)
+ if(touchUI)for(let [a,b] of [['按 M 可以打開世界地圖','點上方的地圖按鈕可以打開世界地圖'],['按 M 打開世界地圖','點上方的地圖按鈕打開世界地圖'],['Z 是連續揮砍，空中按住 ↓ 再按 Z 可以往下砸。X 翻滾時不會受傷。','大貓掌是連續揮砍，空中按住 ▼ 再按大貓掌可以往下砸。旋轉箭頭是翻滾，翻滾時不會受傷。']])line=line.replace(a,b)
  return '<div class="talkbox"><div class="who">'+pawIc('#fff7ea')+who+'</div><p>'+line+'</p><div class="tf"><small>'+(talk.i+1)+' / '+talk.lines.length+'</small><button id="next" class="cta">'+(talk.i<talk.lines.length-1?'繼續 ▸':'出發 ▸')+'</button></div></div>'
 }
 function panelHTML(){return ({cash:cashHTML,settings:settingsHTML,union:unionHTML,gm:gmHTML,travel:travelHTML,job:jobHTML,tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
 function rpgClick(b){
  let d=b.dataset
+ if(d.skillInspect!=null){let i=+d.skillInspect;if(Number.isInteger(i)&&skills[i]&&skillOK(i)){skillInspect=i;note=''}display();return true}
+ if(d.skillUp!=null){let i=+d.skillUp;if(Number.isInteger(i)&&skills[i]&&skillOK(i)&&skillPoints()>0&&gemLv[i]<20){gemLv[i]++;skillInspect=i;note='';sfx('ok');save()}display();return true}
+ if(d.skillEquip!=null){let i=+d.skillEquip;if(Number.isInteger(i)&&skills[i]&&skillOK(i)){active=i;skillInspect=i;note='';try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{};save()}display();return true}
  if(d.bgmToggle!=null){bgmToggle();display();return true}
  if(d.volumeMute!=null){muted=!muted;if(!muted)audio();syncGameVolume();save();display();return true}
  if(d.sellMode!=null){
