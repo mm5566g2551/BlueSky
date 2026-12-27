@@ -233,5 +233,6 @@ function sync3D(t){
   let ku=m.kick?(clock-m.kick)/.16:1,kb=ku<1?Math.sin(ku*Math.PI)*(m.boss?6:14)*(m.kdir||1):0;if(ku<1)sq*=1-.12*Math.sin(ku*Math.PI)
   o.root.position.set(m.x-viewOffset+kb,900-m.y,0);o.b.position.y=bob;o.root.scale.setScalar(m.r);o.b.scale.set(1/sq,sq,1/sq)
   o.b.rotation.set(m.type==='yarn'&&!m.wind?Math.sin(t*3+m.home)*.12:0,face*(m.type==='fish'||m.type==='bee'?.95:.5),K.fly?Math.sin(t*4+m.home)*.08:Math.sin(t*4+m.home)*.04);o.sh.visible=!K.fly||Math.abs(m.y-m.hy)<20
+  if(m.pose){o.b.rotation.z+=m.pose.rz||0;o.b.position.y+=m.pose.y||0}
  }
  R3.ren.render(R3.scene,R3.cam)}

@@ -143,7 +143,7 @@ function drawHUD(t){
  if(focus>t)txt('反擊',x-viewOffset,y-150,30,'#ffe376')
  drawRiftHUD(t)
  let boss=mobs.find(m=>m.boss&&m.h>0&&m.wait<=clock&&!m.dead&&Math.abs(m.x-x)<950)
- if(boss){let bw=560,bx=VW/2-bw/2,by=(touchUI?136:36)+(rift&&rift.state==='run'?106:0);hudPanel(bx-18,by-8,bw+36,60,16,'f0',true);lbl(boss.name+'　Lv.'+boss.lv,VW/2,by+11,18,UI.ink,'center',900);hudBar(bx,by+26,bw,16,boss.h/boss.max,'#d88aff','#9a4ad8')}
+ if(boss){let bw=560,bx=VW/2-bw/2,by=(touchUI?136:36)+(rift&&rift.state==='run'?106:0)+(mapId===DG_ID&&dg?(touchUI?108:100):0);hudPanel(bx-18,by-8,bw+36,60,16,'f0',true);lbl(boss.name+'　Lv.'+boss.lv,VW/2,by+11,18,UI.ink,'center',900);hudBar(bx,by+26,bw,16,boss.h/boss.max,'#d88aff','#9a4ad8')}
  diffTint();drawFXScreen(t)
  if(toast&&clock-toast.t<6){ctx.globalAlpha=Math.min(1,(6-(clock-toast.t))*2,(clock-toast.t)*3);hudPanel(VW/2-300,700,600,50,14);lbl(toast.text,VW/2,726,17,UI.ink,'center',800);ctx.globalAlpha=1}
  for(let b of buttons)drawButton(b,t)
