@@ -299,7 +299,7 @@ function talkHTML(){
  if(touchUI)for(let [a,b] of [['按 G 可以打開世界地圖','點上方的地圖按鈕可以打開世界地圖'],['按 G 打開世界地圖','點上方的地圖按鈕打開世界地圖'],['Z 是連續揮砍，空中按住 ↓ 再按 Z 可以往下砸。X 翻滾時不會受傷。','大貓掌是連續揮砍，空中按住 ▼ 再按大貓掌可以往下砸。旋轉箭頭是翻滾，翻滾時不會受傷。']])line=line.replace(a,b)
  return '<div class="talkbox"><div class="who">'+pawIc('#fff7ea')+who+'</div><p>'+line+'</p><div class="tf"><small>'+(talk.i+1)+' / '+talk.lines.length+'</small><button id="next" class="cta">'+(talk.i<talk.lines.length-1?'繼續 ▸':'出發 ▸')+'</button></div></div>'
 }
-function panelHTML(){return ({dg:dgHTML,dgEnd:dgEndHTML,settings:settingsHTML,union:unionHTML,gm:gmHTML,travel:travelHTML,job:jobHTML,tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
+function panelHTML(){return ({party:()=>mpHTML(),dg:dgHTML,dgEnd:dgEndHTML,settings:settingsHTML,union:unionHTML,gm:gmHTML,travel:travelHTML,job:jobHTML,tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
 function rpgClick(b){
  let d=b.dataset
  if(d.bgmToggle!=null){bgmToggle();display();return true}

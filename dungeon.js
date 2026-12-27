@@ -9,7 +9,8 @@ const DGC={
  trashHp:2.5,trashDmg:1,         // 小怪：一般怪的倍率
  eliteHp:7,eliteDmg:1.4,         // 精英：一般怪的倍率
  bossHp:8,bossDmg:1,           // 首領：一般地圖王的倍率（單人）
- party:{1:1,2:1.7,3:2.4,4:3.1},  // 之後多人時的首領血量倍率（還沒用到）
+ party:{1:1,2:1.7,3:2.4,4:3.1},  // 多人時首領血量倍率（依開始時的人數）
+ partyTrash:{1:1,2:1.35,3:1.7,4:2},// 多人時小怪、精英血量倍率
  crystalTime:25,channel:1.4,crystalR:95, // 機關：第一顆點亮後的限時、站在結晶旁要幾秒、範圍
  waveEvery:7,waveMax:6,          // 機關進行中每幾秒冒出星屑精靈、同時最多幾隻
  sweep:{warn:.95,warn2:.75,len:560,mul:1.5},   // 前方揮擊：預警秒數（二階段）、長度、傷害倍率
@@ -89,15 +90,19 @@ function makeDgUnique(ilvl,k){let U=k?DG_UNIQ.find(u=>u.k===k):DG_UNIQ[Math.floo
  csHurt=function(n){n=_chu(n);if(uHas('starCloak'))n=Math.round(n*.88);return n}}
 // ---------- 狀態與存檔 ----------
 let dg=null,dgPrev={map:7,x:480},dgFx=[]
+// 目前副本裡所有玩家的位置：[x,y,id]。單人時只有自己；多人時 mp.js 會加上隊友
+let dgPlayers=()=>[[x,y,'me']]
+// 怪物、機關、首領是否由這台電腦計算（單人一定是；多人時只有主機是）
+const dgSim=()=>!dg||!dg.mp||dg.host
 let dgSave={clears:0,best:0,mat:0,cos:0,cosOn:1,fx:'full'}
 function dgLoad(v){if(!v||typeof v!=='object')return;const ok=n=>Number.isInteger(n)&&n>=0
  for(const k of ['clears','best','mat','cos','cosOn'])if(ok(v[k]))dgSave[k]=v[k];if(['full','simple','fade'].includes(v.fx))dgSave.fx=v.fx}
 const dgLv=()=>Math.max(DGC.lvMin,level)
-function dgEnter(){
+function dgEnter(o={}){
  if(mapId!==DG_ID)dgPrev={map:mapId,x}
  let L=dgLv();maps[DG_ID].lv=[L-D().lv,L-D().lv];maps[DG_ID].start=300
- dg={state:'prep',t0:0,tEnd:0,deaths:0,gate:[1,1,1],cry:DGL.crystals.map(([cx,cy])=>({x:cx,y:cy,lit:0,ch:0})),evT:0,waveT:0,boss:null,warns:[],elites:0,trash:0}
- openPanel('');dgFx=[];loadMap(DG_ID,300);hp=maxHP()
+ dg={mp:!!o.mp,host:!o.mp||!!o.host,n:o.n||1,nid:0,state:'prep',t0:0,tEnd:0,deaths:0,gate:[1,1,1],cry:DGL.crystals.map(([cx,cy])=>({x:cx,y:cy,lit:0,ch:0})),evT:0,waveT:0,boss:null,warns:[],elites:0,trash:0}
+ openPanel('');dgFx=[];loadMap(DG_ID,o.mp?260+Math.random()*120:300);hp=maxHP()
  flash('#ffffff',.5);sfx('portal');damage.push({x:300,y:420,n:'貓咪遺跡・星落聖殿',t:clock,c:'#fff4c8'})
  hookHurt()}
 function dgLeave(){openPanel('');dg=null;let T=TOWNS.includes(dgPrev.map)?dgPrev.map:lastTown;loadMap(T)}
@@ -105,13 +110,14 @@ function dgLeave(){openPanel('');dg=null;let T=TOWNS.includes(dgPrev.map)?dgPrev
 function hookHurt(){if(hurt._dg)return;const h=hurt;hurt=function(n){let a=hp;h(n);if(dg&&mapId===DG_ID&&a>0&&hp===maxHP()&&a-n<=0){dg.deaths++;damage.push({x,y:y-170,n:'倒下了！從記錄點重新出發',t:clock,c:'#ffb0b0'})}};hurt._dg=1}
 // 生成小怪（地圖載入時）
 function dgSpawn(){if(!dg)return
- for(const [type,mx,my,el] of DGL.mobs){mob(type,mx,my,type==='relic'?1:type==='rune'?.9:.85);let o=mobs[mobs.length-1];dgMark(o,el?'elite':'trash');o.lo=Math.max(o.lo,DGL.gate1+40);o.hi=Math.min(o.hi,DGL.gate2-40)}
+ for(const [type,mx,my,el] of DGL.mobs){mob(type,mx,my,type==='relic'?1:type==='rune'?.9:.85);let o=mobs[mobs.length-1];o.mid=++dg.nid;dgMark(o,el?'elite':'trash');o.lo=Math.max(o.lo,DGL.gate1+40);o.hi=Math.min(o.hi,DGL.gate2-40)}
  dg.trash=DGL.mobs.length}
 function dgMark(o,kind){o.dg=kind;let b=o.base
- if(kind==='elite'){o.elite=true;o.r=o.r0*1.3;o.max=Math.round(b.max*DGC.eliteHp);o.dmg=Math.round(b.dmg*DGC.eliteDmg);o.xp=b.xp*3;o.coin=b.coin*3}
- else{o.elite=false;o.r=o.r0;o.max=Math.round(b.max*DGC.trashHp);o.dmg=Math.round(b.dmg*DGC.trashDmg);o.xp=b.xp;o.coin=b.coin}
+ let pk=dg&&dg.mp?DGC.partyTrash[Math.min(4,dg.n)]||1:1
+ if(kind==='elite'){o.elite=true;o.r=o.r0*1.3;o.max=Math.round(b.max*DGC.eliteHp*pk);o.dmg=Math.round(b.dmg*DGC.eliteDmg);o.xp=b.xp*3;o.coin=b.coin*3}
+ else{o.elite=false;o.r=o.r0;o.max=Math.round(b.max*DGC.trashHp*(kind==='trash'?pk:1));o.dmg=Math.round(b.dmg*DGC.trashDmg);o.xp=b.xp;o.coin=b.coin}
  o.h=o.max}
-function dgSpawnAdd(ax,ay){mob('starmote',ax,688,.8);let o=mobs[mobs.length-1];dgMark(o,'add');o.x=o.home=ax;o.y=ay??o.hy;o.lo=DGL.bossL;o.hi=DGL.bossR;burst(ax,(ay??660)-30,14,'#ffe27a',260,.5,5,0);rings.push({x:ax,y:(ay??660)-30,t:clock,r:80,c:'#ffe27a'});return o}
+function dgSpawnAdd(ax,ay){mob('starmote',ax,688,.8);let o=mobs[mobs.length-1];o.mid=++dg.nid;dgMark(o,'add');o.x=o.home=ax;o.y=ay??o.hy;o.lo=DGL.bossL;o.hi=DGL.bossR;burst(ax,(ay??660)-30,14,'#ffe27a',260,.5,5,0);rings.push({x:ax,y:(ay??660)-30,t:clock,r:80,c:'#ffe27a'});return o}
 // ---------- 每幀 ----------
 function updDungeon(dt){
  if(dg&&mapId!==DG_ID)dg=null
@@ -122,34 +128,36 @@ function updDungeon(dt){
  // 星光屏障擋住去路
  const G=[DGL.gate1,DGL.gate2,DGL.gate3];G.forEach((g,i)=>{if(dg.gate[i]&&x>g-36&&x<g+60){x=g-36;vx=Math.min(vx,0)}})
  if(dg.state==='boss'&&dg.gate[2]&&x<DGL.gate3+40&&x>DGL.gate3-60){x=DGL.gate3+40;vx=Math.max(vx,0)}
- const left=mobs.filter(m=>m.dg==='trash'||m.dg==='elite').length
- if(dg.state==='prep'){dg.gate[0]=0;if(x>DGL.gate1+20){dg.state='run';dg.t0=clock;damage.push({x,y:y-170,n:'挑戰開始！清除遺跡守衛',t:clock,c:'#fff4c8'});sfx('portal')}}
+ const left=mobs.filter(m=>m.dg==='trash'||m.dg==='elite').length,P=dgPlayers()
+ if(!dgSim()){dgWarns();return}
+ if(dg.state==='prep'){dg.gate[0]=0;if(P.some(p=>p[0]>DGL.gate1+20)){dg.state='run';dg.t0=clock;damage.push({x,y:y-170,n:'挑戰開始！清除遺跡守衛',t:clock,c:'#fff4c8'});sfx('portal')}}
  else if(dg.state==='run'){if(!left){dg.gate[1]=0;dg.state='event';maps[DG_ID].start=4850;dgOpenFx(DGL.gate2,'星光屏障解除了！去點亮 3 顆星光結晶')}}
  else if(dg.state==='event')dgEvent(dt)
- else if(dg.state==='bwait'){if(x>DGL.bossL+120)dgStartBoss()}
+ else if(dg.state==='bwait'){if(P.some(p=>p[0]>DGL.bossL+120))dgStartBoss()}
  else if(dg.state==='boss'){let b=dg.boss;if(b&&b.h>0)dgBossAI(b,dt)}
  dgWarns()}
 function dgOpenFx(gx,msg){flash('#fff4c8',.35);shake=10;sfx('level');for(let k=0;k<12;k++)burst(gx,688-k*55,6,'#ffe27a',260,.6,5,0);damage.push({x,y:y-170,n:msg,t:clock,c:'#fff4c8'})}
 // 星光結晶：站在結晶旁邊一下就會點亮；第一顆亮起開始倒數，時間內 3 顆全亮才成功
 function dgEvent(dt){let C=dg.cry,lit=C.filter(c=>c.lit).length
- for(const c of C){if(c.lit)continue;let near=Math.abs(x-c.x)<DGC.crystalR&&Math.abs(y-c.y)<70
+ const P=dgPlayers()
+ for(const c of C){if(c.lit)continue;let near=P.some(([px,py])=>Math.abs(px-c.x)<DGC.crystalR&&Math.abs(py-c.y)<70)
   c.ch=near?c.ch+dt:Math.max(0,c.ch-dt*2)
   if(c.ch>=DGC.channel){c.lit=1;c.ch=0;lit++;sfx('ok');rings.push({x:c.x,y:c.y-60,t:clock,r:160,c:'#ffe27a'});burst(c.x,c.y-60,30,'#ffe27a',380,.7,6,0)
    if(lit===1){dg.evT=clock+DGC.crystalTime;dg.waveT=clock+2;damage.push({x,y:y-170,n:'結晶亮了！'+DGC.crystalTime+' 秒內點亮全部 3 顆',t:clock,c:'#fff4c8'})}}}
  if(lit>0&&lit<3){
   if(clock>dg.evT){for(const c of C)c.lit=0;dg.evT=0;sfx('fail');damage.push({x,y:y-170,n:'時間到，結晶熄滅了……再試一次',t:clock,c:'#ffb0b0'})}
-  else if(clock>dg.waveT&&mobs.filter(m=>m.dg==='wave').length<DGC.waveMax){dg.waveT=clock+DGC.waveEvery;for(let k=0;k<2;k++){let c=C[Math.floor(Math.random()*3)];mob('starmote',c.x+(k?150:-150),688,.8);let o=mobs[mobs.length-1];dgMark(o,'wave');o.lo=DGL.gate2+40;o.hi=DGL.gate3-40;rings.push({x:o.x,y:640,t:clock,r:80,c:'#ffe27a'})}}}
+  else if(clock>dg.waveT&&mobs.filter(m=>m.dg==='wave').length<DGC.waveMax){dg.waveT=clock+DGC.waveEvery;for(let k=0;k<2;k++){let c=C[Math.floor(Math.random()*3)];mob('starmote',c.x+(k?150:-150),688,.8);let o=mobs[mobs.length-1];o.mid=++dg.nid;dgMark(o,'wave');o.lo=DGL.gate2+40;o.hi=DGL.gate3-40;rings.push({x:o.x,y:640,t:clock,r:80,c:'#ffe27a'})}}}
  if(lit===3){dg.state='bwait';dg.gate[2]=0;maps[DG_ID].start=DGL.bossL+60;for(const m of mobs)if(m.dg==='wave')m.h=0;dgOpenFx(DGL.gate3,'聖殿大門打開了！星殿守護貓在等著你')}}
 // ---------- 首領：星殿守護貓 ----------
 function dgStartBoss(){
- mob('guardian',8100,688,2.2,true);let b=mobs[mobs.length-1];b.dg='boss';b.dgBoss=1;b.name='星殿守護貓';b.lo=DGL.bossL+60;b.hi=DGL.bossR-60
- let s=b.base;b.max=b.h=Math.round(s.max*DGC.bossHp*DGC.party[1]);b.dmg=Math.round(s.dmg*DGC.bossDmg);b.elite=false;b.r=b.r0
+ mob('guardian',8100,688,2.2,true);let b=mobs[mobs.length-1];b.mid=++dg.nid;b.dg='boss';b.dgBoss=1;b.name='星殿守護貓';b.lo=DGL.bossL+60;b.hi=DGL.bossR-60
+ let s=b.base;b.max=b.h=Math.round(s.max*DGC.bossHp*(DGC.party[Math.min(4,dg.n)]||1));b.dmg=Math.round(s.dmg*DGC.bossDmg);b.elite=false;b.r=b.r0
  b.bs={next:clock+2.2,act:null,n:0,ph2:0};dg.boss=b;dg.state='boss';dg.gate[2]=1
  flash('#ffffff',.5);shake=14;sfx('boom');damage.push({x:8100,y:380,n:'星殿守護貓 降臨！',t:clock,c:'#fff4c8'})}
 function dgBossAI(b,dt){let B=b.bs,ph2=b.h<b.max*.5
  if(ph2&&!B.ph2){B.ph2=1;b.name='星殿守護貓（二階段）';B.next=clock+1.4;flash('#8ae8ff',.4);shake=12;sfx('boom');damage.push({x:b.x,y:b.y-380,n:'星殿守護貓認真起來了！',t:clock,c:'#8ae8ff'})}
  b.pose=null
- if(B.act){let A=B.act;if(A.pose)b.pose=clock<A.hit?A.pose:A.pose2||null;if(clock>=A.until){B.act=null;B.next=clock+(ph2?DGC.gap2:DGC.gap)}return}
+ if(B.act){let A=B.act;b.pose=dgBossPose(A);if(clock>=A.until){B.act=null;B.next=clock+(ph2?DGC.gap2:DGC.gap)}return}
  if(b.ice>clock)return
  b.face=x<b.x?-1:1;let d=x-b.x
  if(Math.abs(d)>240){b.x+=Math.sign(d)*Math.min(Math.abs(d)-240,(ph2?120:92)*dt);b.x=Math.max(b.lo,Math.min(b.hi,b.x))}
@@ -162,16 +170,25 @@ function dgBossAI(b,dt){let B=b.bs,ph2=b.h<b.max*.5
 function dgSweep(b,dbl){let dir=x<b.x?-1:1,W=DGC.sweep,wt=b.bs.ph2?W.warn2:W.warn,dm=Math.round(b.dmg*W.mul)
  const rect=(d,t1)=>({k:'rect',x0:Math.min(b.x,b.x+d*W.len),x1:Math.max(b.x,b.x+d*W.len),y0:b.y-230,y1:b.y+20,t0:clock,t1,dmg:dm,from:b.x,dir:d})
  dg.warns.push(rect(dir,clock+wt));if(dbl)dg.warns.push({...rect(-dir,clock+wt+.6),t0:clock+.2,second:1})
- b.bs.act={k:'sweep',hit:clock+wt,until:clock+wt+(dbl?1.1:.5),pose:{rz:dir*.28,y:6},pose2:{rz:-dir*.3}}}
-function dgStars(b,ph2){let S=DGC.star,n=ph2?S.n2:S.n,dm=Math.round(b.dmg*S.mul),pts=[[x,y]]
+ b.bs.act={k:'sweep',start:clock,hit:clock+wt,until:clock+wt+(dbl?1.1:.5),dir,dbl}}
+function dgStars(b,ph2){let S=DGC.star,P=dgPlayers(),n=(ph2?S.n2:S.n)+P.length-1,dm=Math.round(b.dmg*S.mul),pts=P.map(([px,py])=>[px,py])
  for(let k=0;pts.length<n&&k<40;k++){let px=DGL.bossL+80+Math.random()*(DGL.bossR-DGL.bossL-160);if(pts.every(([a])=>Math.abs(a-px)>S.r*2.2))pts.push([px,688])}
  pts.forEach(([px,py],i)=>dg.warns.push({k:'circle',cx:px,cy:py,r:S.r,t0:clock,t1:clock+S.warn+i*.12,dmg:dm}))
- b.bs.act={k:'stars',hit:clock+S.warn,until:clock+S.warn+.4,pose:{rz:0,y:18},pose2:{y:0}}}
-function dgSummon(b){b.bs.act={k:'summon',hit:clock+.8,until:clock+1.1,pose:{y:22}}
+ b.bs.act={k:'stars',start:clock,hit:clock+S.warn,until:clock+S.warn+.4}}
+function dgSummon(b){b.bs.act={k:'summon',start:clock,hit:clock+.8,until:clock+1.1}
  dg.warns.push({k:'cast',cx:b.x,cy:b.y,t0:clock,t1:clock+.8,dmg:0,fn:()=>{for(let k=0;k<DGC.summon;k++)dgSpawnAdd(Math.max(DGL.bossL+80,Math.min(DGL.bossR-80,b.x+(k-1)*240)),560)}})}
 function dgWave(b){let W=DGC.wave,dm=Math.round(b.dmg*W.mul)
  dg.warns.push({k:'wave',x0:b.x,t0:clock,t1:clock+W.warn,dmg:dm,until:clock+W.warn+4})
- b.bs.act={k:'wave',hit:clock+W.warn,until:clock+W.warn+.6,pose:{y:40},pose2:{y:-6}}}
+ b.bs.act={k:'wave',start:clock,hit:clock+W.warn,until:clock+W.warn+.6}}
+// 首領出招的身體動作：蓄力→出手→收招（x 前後位移、y 高度、rz 前後傾、ry 轉身、s 壓扁）
+function dgBossPose(A){const e=Math.min(1,(clock-A.start)/(A.hit-A.start)),k=clock<A.hit?-1:Math.min(1,(clock-A.hit)/.18),d=A.dir||1,E=e*e*(3-2*e)
+ if(A.k==='sweep'){if(k<0)return {rz:-d*.32*E,x:-d*22*E,y:6*E,s:1+.06*E}
+  if(A.dbl&&clock>A.hit+.5){let q=Math.min(1,(clock-A.hit-.5)/.18);return {rz:d*.35*(1-q)-d*.3*q*(1-q)*4,x:d*30*(1-q),ry:Math.PI*q}}
+  return {rz:d*.38*(1-k*.6),x:d*46*Math.sin(Math.PI*Math.min(1,k*1.4)),s:1-.08*(1-k)}}
+ if(A.k==='stars'){if(k<0)return {y:34*E+Math.sin(clock*9)*4,ry:.4*Math.sin(clock*6)*E,s:1+.05*E};return {y:34*(1-k),s:1-.1*(1-k)}}
+ if(A.k==='summon')return {ry:Math.PI*2*Math.min(1,(clock-A.start)/.8),y:16*Math.sin(Math.PI*Math.min(1,(clock-A.start)/.8))}
+ if(A.k==='wave'){if(k<0)return {y:150*Math.sin(Math.PI/2*E),rz:.15*Math.sin(clock*12)*E,s:1};return {y:0,s:1-.22*(1-k),x:0}}
+ return null}
 // 預警到時間才判定傷害；畫面上一直看得到範圍
 function dgWarns(){if(!dg)return;let keep=[]
  for(const w of dg.warns){
@@ -186,6 +203,7 @@ function dgWarns(){if(!dg)return;let keep=[]
  dg.warns=keep}
 // 首領倒下：個人獎勵
 function dgKill(m){if(m.dg!=='boss'||!dg)return
+ if(dg.mp){if(dg.host&&typeof mpBossDown==='function')mpBossDown(m);return}
  dg.state='clear';dg.tEnd=clock;dg.gate[2]=0;for(const o of mobs)if(o.dg==='add')o.h=0;dg.warns=[]
  let R=DGC.reward,first=!dgSave.clears,mat=R.mat[0]+Math.floor(Math.random()*(R.mat[1]-R.mat[0]+1))+(first?R.firstMat:0)+dg.elites*R.eliteMat,coin=dgLv()*R.coinPerLv,got=[]
  dgSave.mat+=mat;coins+=coin;got.push(['星落結晶','×'+mat,'#8ae8ff'],['金幣','+'+coin,'#ffd24a'])
@@ -210,6 +228,8 @@ function drawDungeon(t){if(mapId!==DG_ID)return
   ctx.save();ctx.translate(cx,cy-80+sin(t*2+cx)*6);ctx.beginPath();ctx.moveTo(0,-62);ctx.lineTo(28,0);ctx.lineTo(0,52);ctx.lineTo(-28,0);ctx.closePath();fill(L?'#fff4c8':'#bff4ff',L?'#c8901a':'#3a7ab8',4);ctx.beginPath();ctx.moveTo(0,-62);ctx.lineTo(9,0);ctx.lineTo(0,52);fill(null,'#ffffffcc',2);ctx.restore()
   if(c.ch>0&&!L){ctx.beginPath();ctx.arc(cx,cy-80,48,-pi/2,-pi/2+pi*2*c.ch/DGC.channel);fill(null,'#ffffff',7)}
   if(dg.state==='event'&&!L&&Math.abs(x-cx)<700)txt(c.ch>0?'點亮中…':'站過來點亮',cx,cy-170,18,'#fff4c8','center','#3a3a7a',4)}
+ // 首領蓄力：星杖發光
+ {let b=dg.boss;if(b&&b.h>0&&dg.warns.some(w=>clock<w.t1&&clock>=w.t0)){let f=x<b.x?-1:1,sx=b.x+f*90,sy=b.y-290,p=.6+.4*sin(t*18);ctx.save();ctx.globalCompositeOperation='lighter';glow(sx,sy,90*p,'#ffe27acc');ctx.restore();star(sx,sy,22*p,'#ffffff')}}
  // 首領預警
  for(const w of dg.warns){let p=Math.max(0,Math.min(1,(clock-w.t0)/(w.t1-w.t0))),pre=clock<w.t1
   if(clock<w.t0)continue
@@ -241,11 +261,11 @@ function drawDungeonHUD(t){if(mapId!==DG_ID||!dg||portrait||modal)return
 // ---------- 面板 ----------
 function dgTravelHTML(){let ub=(t,on)=>'<button class="'+(on?'cta':'ghost')+'" '+(on?'data-dgenter':'disabled')+'>'+t+'</button>'
  return '<div class=dgcard><div class=dgart><b>貓咪遺跡・星落聖殿</b><small>漂浮在雲海裡的古代貓咪聖殿</small></div>'
-  +'<ul class=dgfacts><li><span>人數</span><b>3～4 人副本（目前可單人試玩原型）</b></li><li><span>怪物等級</span><b>Lv.'+dgLv()+'（跟著你的等級，最低 '+DGC.lvMin+'）</b></li><li><span>流程</span><b>小怪與精英 → 星光結晶機關 → 首領「星殿守護貓」</b></li>'
+  +'<ul class=dgfacts><li><span>人數</span><b>3～4 人副本（也可以單人挑戰）</b></li><li><span>怪物等級</span><b>Lv.'+dgLv()+'（跟著你的等級，最低 '+DGC.lvMin+'）</b></li><li><span>流程</span><b>小怪與精英 → 星光結晶機關 → 首領「星殿守護貓」</b></li>'
   +'<li><span>獎勵</span><b>金幣、裝備、星落結晶、副本專屬裝、稀有外觀</b></li><li><span>紀錄</span><b>通關 '+dgSave.clears+' 次'+(dgSave.best?'　最快 '+(dgSave.best/60|0)+':'+String(dgSave.best%60).padStart(2,'0'):'')+'　星落結晶 '+dgSave.mat+'</b></li></ul>'
   +'<div class=dgdiff><button class="on">普通</button><button disabled>惡夢（之後開放）</button><button disabled>地獄（之後開放）</button></div>'
-  +'<div class=dgbtns>'+ub('單人進入（原型測試）',1)+'<button class="ghost" disabled>建立隊伍（多人連線尚未開放）</button><button class="ghost" disabled>加入隊伍（多人連線尚未開放）</button></div>'
-  +'<p class=note>多人連線、組隊、隊伍同步還沒有做，現在只能一個人進去測試流程。</p></div>'}
+  +'<div class=dgbtns><button class="cta" data-mpopen '+(BS.offline?'disabled':'')+'>組隊挑戰（3～4 人）</button>'+ub('單人挑戰',1)+'</div>'
+  +'<p class=note>'+(BS.offline?'離線模式不能組隊，登入帳號後才能和朋友一起挑戰。':'在主城建立或加入隊伍，大家準備好後由隊長出發。每支隊伍有自己的副本，掉寶每人各自拿。')+'</p></div>'}
 function dgHTML(){let c=DGC.reward.craft,can=dgSave.mat>=c
  let body='<p class=note>星落結晶 <b>'+dgSave.mat+'</b> 個。每打倒一次星殿守護貓都會拿到，精英怪會多給。</p>'
   +'<div class=dgshop>'+DG_UNIQ.map(U=>'<div class=dgu><b>'+U.name+'</b><small>'+Object.fromEntries(SLOTS)[U.slot]+'・'+U.d+'</small></div>').join('')+'</div>'
@@ -254,9 +274,9 @@ function dgHTML(){let c=DGC.reward.craft,can=dgSave.mat>=c
  return win('遺跡引導貓 星婆','星落結晶交換',body,'<span class=keys>交換的裝備等級 = 副本怪物等級 + 2</span>')}
 function dgEndHTML(){if(!dg)return'';let tm=dg.time||0
  let body='<div class=dgend><b class=dgok>通關！</b><p>時間 '+(tm/60|0)+':'+String(tm%60).padStart(2,'0')+'　倒下 '+dg.deaths+' 次　擊敗精英 '+dg.elites+' 隻</p><ul>'+(dg.got||[]).map(([a,b,c])=>'<li><span>'+a+'</span><b style="color:'+c+'">'+b+'</b></li>').join('')+'</ul><p class=note>獎勵是你自己的，掉在地上的裝備只有你看得到。</p></div>'
- return win('星落聖殿','普通・通關獎勵',body,'<button class="ghost" data-dgleave>回城</button><button class="cta" data-dgenter>重新挑戰</button>')}
+ return win('星落聖殿','普通・通關獎勵',body,dg.mp?'<button class="ghost" data-dgleave>回城（隊伍保留）</button>'+(MP.leader===MP.me?'<button class="cta" data-mpend>結束這場，回隊伍準備再戰</button>':''):'<button class="ghost" data-dgleave>回城</button><button class="cta" data-dgenter>重新挑戰</button>')}
 function dgFxHTML(){const o=[['full','完整'],['simple','簡化'],['fade','半透明']]
- return '<div class="settings-card"><div class="settings-line"><b>隊友技能特效</b></div><div class=dgfx>'+o.map(([k,n])=>'<button class="'+(dgSave.fx===k?'cta':'ghost')+'" data-dgfx="'+k+'">'+n+'</button>').join('')+'</div><small>多人副本開放後套用在隊友的技能上。你自己的技能、首領預警和平台邊緣一律清楚顯示。</small></div>'}
+ return '<div class="settings-card"><div class="settings-line"><b>隊友技能特效</b></div><div class=dgfx>'+o.map(([k,n])=>'<button class="'+(dgSave.fx===k?'cta':'ghost')+'" data-dgfx="'+k+'">'+n+'</button>').join('')+'</div><small>組隊時套用在隊友的技能與普攻上。你自己的技能、首領預警和平台邊緣一律清楚顯示。</small></div>'}
 function dgClick(b){let d=b.dataset
  if(d.dgenter!=null){dgEnter();return true}
  if(d.dgleave!=null){dgLeave();return true}

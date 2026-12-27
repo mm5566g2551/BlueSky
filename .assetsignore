@@ -1,0 +1,9 @@
+server
+supabase
+node_modules
+.git
+.wrangler
+wrangler.jsonc
+.assetsignore
+.dev.vars
+*.md
