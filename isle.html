@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="icon" href="data:,"><title>貓咪大遠征・俯視版試玩</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+:root{--ink:#4a2e28;--line:#8a5a42;--cream:#fff6e4;--u:clamp(9px,min(1.25vw,2.25vh),18px)}
+html,body{margin:0;height:100%;overflow:hidden;background:#1f9cb4;color:var(--ink);font:800 calc(1.1*var(--u)) "Zen Maru Gothic","PingFang TC","Microsoft JhengHei","Noto Sans TC","Noto Sans CJK TC",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+#hudui{position:fixed;inset:0;pointer-events:none}
+.panel{position:absolute;background:var(--cream);border:calc(.2*var(--u)) solid var(--line);border-radius:calc(1.1*var(--u));box-shadow:0 calc(.2*var(--u)) 0 #0003;padding:calc(.6*var(--u)) calc(1*var(--u))}
+#me{left:max(calc(1.4*var(--u)),env(safe-area-inset-left));top:calc(1.2*var(--u));width:calc(19*var(--u))}
+#me b{font-size:calc(1.35*var(--u))}#me small{margin-left:.5em;color:#a07a5e}
+.bar{position:relative;height:calc(1.35*var(--u));margin-top:calc(.35*var(--u));background:#4a2e28;border-radius:9em;padding:calc(.16*var(--u));overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9em;background:linear-gradient(#ff9aa8,#e8485e);transition:width .12s}
+.bar span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:calc(.95*var(--u));text-shadow:0 1px 2px #4a1020}
+#room b{font-size:calc(1.9*var(--u));color:#5a3a6a;margin-right:.5em}.bar.xp{height:calc(.8*var(--u))}.bar.xp i{background:linear-gradient(#8ad4ff,#3a92e8)}.st{display:flex;justify-content:space-between;font-size:calc(.95*var(--u));color:#3a6a9a;margin-top:calc(.25*var(--u))}#mini{position:absolute;inset:auto;right:max(calc(1.4*var(--u)),env(safe-area-inset-right));top:calc(4.8*var(--u));width:calc(15*var(--u));height:calc(13.2*var(--u));border:calc(.24*var(--u)) solid var(--cream);outline:calc(.16*var(--u)) solid var(--line);border-radius:calc(1*var(--u))}#rel{left:max(calc(1.4*var(--u)),env(safe-area-inset-left));top:calc(13.6*var(--u));font-size:calc(1.5*var(--u));padding:calc(.3*var(--u)) calc(.8*var(--u))}#cards i{font-style:normal;font-size:calc(2.6*var(--u))}#cards small{color:#a07a5e}.row{display:flex;gap:calc(1.2*var(--u))}#cards .cta{width:auto;background:#ff9a4a;border-color:var(--line);border-radius:9em;display:block;padding:.5em 1.6em}#cards .alt{background:#fff;color:var(--ink);box-shadow:none}.over #csub{margin-bottom:.9em}
+#blist{margin-top:calc(.3*var(--u));font-size:calc(.95*var(--u));color:#8a5a9a;min-height:0}
+#room{left:50%;top:calc(1.2*var(--u));transform:translateX(-50%);white-space:nowrap;color:#7a3a5a}
+#bossbar{left:50%;top:calc(6*var(--u));transform:translateX(-50%);width:min(40vw,calc(40*var(--u)));text-align:center;color:#7a2a6a}
+#bossbar .bar i{background:linear-gradient(#d88aff,#8a3ad0)}
+.top{position:absolute;right:max(calc(1.4*var(--u)),env(safe-area-inset-right));top:calc(1.2*var(--u));display:flex;gap:calc(.6*var(--u))}
+button{font:inherit;color:inherit;cursor:pointer;pointer-events:auto}
+.pill{background:var(--cream);border:calc(.2*var(--u)) solid var(--line);border-radius:9em;padding:calc(.4*var(--u)) calc(1.1*var(--u))}
+#acts{position:absolute;right:max(calc(1.6*var(--u)),env(safe-area-inset-right));bottom:calc(1.4*var(--u));display:flex;gap:calc(.8*var(--u));align-items:flex-end}
+.sk{position:relative;width:calc(5*var(--u));height:calc(5*var(--u));padding:0;border-radius:50%;background:var(--cream);border:calc(.24*var(--u)) solid var(--line);box-shadow:0 calc(.25*var(--u)) 0 #0003;display:grid;place-items:center}
+.sk svg{width:62%;height:62%}.sk::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#3a2430b8 var(--c,0deg),transparent 0)}
+.sk em{position:absolute;z-index:1;font-style:normal;font-size:calc(1.7*var(--u));color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+.sk kbd{position:absolute;z-index:1;bottom:calc(-.7*var(--u));background:var(--line);color:#fff;border-radius:.4em;padding:0 .45em;font:inherit;font-size:calc(.9*var(--u))}
+.sk u{position:absolute;top:calc(-1.5*var(--u));text-decoration:none;white-space:nowrap;font-size:calc(.9*var(--u));color:#fff;text-shadow:0 0 3px #3a2430,0 0 3px #3a2430,0 0 3px #3a2430}
+#bH em{right:-.1em;bottom:-.1em;background:#ff8a3a;border-radius:50%;width:1.35em;height:1.35em;display:grid;place-items:center;font-size:calc(1.05*var(--u));text-shadow:none}
+.sk:active{transform:scale(.94)}#bZ{background:#ff9a4a}
+#pad{display:none;position:absolute;width:26vmin;height:26vmin;margin:-13vmin 0 0 -13vmin;border-radius:50%;background:#fff6e455;border:3px solid #fff6e4aa;place-items:center}#pad i{width:44%;height:44%;border-radius:50%;background:#fff6e4ee;border:3px solid var(--line)}
+.touch #pad{display:grid}.touch .sk kbd,.touch .sk u{display:none}
+.touch #acts{width:58vmin;height:58vmin;right:max(2vmin,env(safe-area-inset-right));bottom:max(2vmin,env(safe-area-inset-bottom));display:block}
+.touch .sk{position:absolute;width:14.5vmin;height:14.5vmin}
+.touch #bZ{width:22vmin;height:22vmin;right:2vmin;bottom:2vmin}.touch #bX{right:27vmin;bottom:2vmin}.touch #bV{right:25vmin;bottom:19vmin}.touch #bQ{right:12vmin;bottom:27vmin}.touch #bE{right:-1vmin;bottom:43vmin;right:0}.touch #bH{right:44vmin;bottom:2vmin;width:11vmin;height:11vmin}
+#bU{position:absolute;left:50%;bottom:12vmin;transform:translateX(-50%);background:#ff9a4a;color:#fff;font-size:calc(1.6*var(--u))}
+#flash,#fade{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .18s}#flash{background:radial-gradient(transparent 45%,#ff2a4a)}#fade{background:#2a1e3a}
+.over{position:fixed;inset:0;display:grid;place-items:center;background:#2a1e3a66}
+.over article{background:var(--cream);border:calc(.25*var(--u)) solid var(--line);border-radius:calc(1.8*var(--u));padding:calc(1.8*var(--u)) calc(2.6*var(--u));text-align:center;max-width:94vw;max-height:94vh;overflow:auto;box-shadow:0 calc(.6*var(--u)) calc(2.4*var(--u)) #0005}
+h1{margin:0 0 .35em;font-size:calc(2.2*var(--u));color:#c8602a}.over p{margin:0 0 1.2em;line-height:1.95;font-size:calc(1.2*var(--u))}
+.cta{background:#ff9a4a;color:#fff;border:calc(.22*var(--u)) solid var(--line);border-radius:9em;padding:.5em 2.2em;font-size:calc(1.5*var(--u));box-shadow:0 calc(.3*var(--u)) 0 #b8602a}
+#cards{display:flex;gap:calc(1*var(--u));justify-content:center;flex-wrap:wrap}#cards button{width:calc(15*var(--u));background:#fffaf0;border:calc(.2*var(--u)) solid #ecc898;border-radius:calc(1.2*var(--u));padding:calc(1.2*var(--u)) calc(.8*var(--u));display:grid;gap:.5em}#cards button:hover,#cards button:focus-visible{border-color:#ff9a4a;background:#fff2dc}#cards b{font-size:calc(1.5*var(--u));color:#8a3a9a}#cards span{font-size:calc(1.05*var(--u))}
+@media(orientation:portrait){:root{--u:clamp(10px,2.5vw,16px)}#me{width:calc(17*var(--u))}#room{top:calc(8.6*var(--u))}#bossbar{top:calc(12.4*var(--u));width:80vw}.touch #acts,.touch #pad{margin-bottom:4vmin}}
+</style></head><body>
+<canvas id="world"></canvas><canvas id="hud"></canvas><div id="flash"></div>
+<div id="hudui">
+<div class="panel" id="me"><b>月影貓刺客</b><small>試玩角色</small><div class="bar"><i id="hpb"></i><span id="hpt"></span></div><div class="bar xp"><i id="xpb"></i></div><div class="st"><span id="lv"></span><span id="sh"></span></div><div id="blist"></div></div>
+<div class="panel" id="room"><b id="tm">8:00</b><span id="zone"></span></div><div class="panel" id="rel" hidden></div><canvas id="mini" width="340" height="300"></canvas><div class="panel" id="bossbar" hidden>星落貓王<div class="bar"><i id="bb"></i></div></div>
+<div class="top"><button class="pill" id="snd">音效 開</button><button class="pill" id="pause">暫停</button></div>
+<div id="pad"><i></i></div>
+<div id="acts">
+<button class="sk" id="bZ" aria-label="普攻"><u>普攻</u><svg viewBox="0 0 40 40" fill="#fff"><ellipse cx="20" cy="26" rx="10" ry="8"/><circle cx="8" cy="17" r="4"/><circle cx="16" cy="10" r="4.4"/><circle cx="25" cy="10" r="4.4"/><circle cx="33" cy="17" r="4"/></svg><kbd>Z</kbd></button>
+<button class="sk" id="bV" aria-label="千刃月牙"><u>千刃月牙</u><svg viewBox="0 0 40 40" fill="#ff6aa8"><path d="M14 3a18 18 0 0 1 0 34 22 22 0 0 0 0-34z"/><path d="M25 9a13 13 0 0 1 0 22 17 17 0 0 0 0-22z" opacity=".6"/></svg><em></em><kbd>V</kbd></button>
+<button class="sk" id="bQ" aria-label="月蝕連斬"><u>月蝕連斬</u><svg viewBox="0 0 40 40" fill="none" stroke="#8a4ad0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h13M4 20h9M4 27h13M20 8l13 12-13 12"/></svg><em></em><kbd>Q</kbd></button>
+<button class="sk" id="bE" aria-label="影牙斷首"><u>影牙斷首</u><svg viewBox="0 0 40 40" fill="none" stroke="#e8385e" stroke-width="4.4" stroke-linecap="round"><path d="M7 5c6 10 6 20 1 30M19 4c6 10 6 21 1 32M31 5c6 10 6 20 1 30"/></svg><em></em><kbd>E</kbd></button>
+<button class="sk" id="bX" aria-label="翻滾"><u>翻滾</u><svg viewBox="0 0 40 40" fill="none" stroke="#e8902a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 13A14 14 0 1 0 34 23M33 4v10H23"/></svg><em></em><kbd>空白</kbd></button>
+<button class="sk" id="bH" aria-label="貓罐頭"><u>補血</u><svg viewBox="0 0 40 40"><rect x="6" y="11" width="28" height="20" rx="4" fill="#ff8a8a"/><ellipse cx="20" cy="11" rx="14" ry="4.6" fill="#e8e4f0"/><path d="M13 22c4-5 9-5 12 0-3 5-8 5-12 0zm12 0 5-4v8z" fill="#fff"/></svg><em></em><kbd>H</kbd></button>
+</div><button class="pill" id="bU" hidden>進入</button></div>
+<div id="fade"></div>
+<section class="over" id="bless" hidden><article><h1 id="ctitle"></h1><p id="csub"></p><div id="cards"></div></article></section>
+<section class="over" id="sheet"><article><h1 id="title">貓咪大遠征</h1><p id="info">載入中…</p><button class="cta" id="go" disabled>載入中</button></article></section>
+<script src="vendor/three.min.js"></script><script src="jobs.js"></script><script src="hero.js"></script><script src="catkit.js"></script><script src="hero3d.js"></script>
+<script>const POS={},kinds={},kindName={},kindCol={},speeds={},HUNT=[],STORY=[]</script><script src="world2.js"></script><script src="isle.js"></script></body></html>
