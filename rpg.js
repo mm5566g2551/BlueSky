@@ -213,8 +213,10 @@ function resetBatchSell(){sellMode=false;sellConfirm=false;sellChecked.clear()}
 const sellList=()=>bag.filter(it=>sellChecked.has(it)&&!Object.values(gear).includes(it))
 function batchSellBar(){
  if(!sellMode)return '<button class="ghost sell-entry" data-sell-mode>販售裝備</button>'
- let list=sellList(),total=list.reduce((n,it)=>n+sellPrice(it),0),all=bag.length>0&&list.length===bag.length
- return '<div class="sellbox"><div class="sellrow"><button class="ghost sell-all" data-sell-checkall role="checkbox" aria-checked="'+all+'"><span class="sellcheck">'+(all?'✓':'')+'</span>全部勾選</button><span>已選 '+list.length+' 件 · <b>'+total.toLocaleString()+' 金幣</b></span></div><div class="sellrow"><button class="ghost" data-sell-mode>取消販售</button><button class="cta sell-submit" '+(!list.length?'disabled':'')+' data-sell-batch>'+(sellConfirm?'確認出售 '+list.length+' 件':'出售已勾選')+'</button></div>'+(sellConfirm?'<p class="sellwarn">再次點擊確認，包含稀有及強化裝備，出售後無法復原。</p>':'<p class="sellhint">點裝備打勾；身上裝備、倉庫與道具不會被出售。</p>')+'</div>'
+ let list=sellList(),total=list.reduce((n,it)=>n+sellPrice(it),0),eligible=bag.filter(it=>!Object.values(gear).includes(it)),all=eligible.length>0&&eligible.every(it=>sellChecked.has(it))
+ let quality=RARITY.map((rar,i)=>{let matches=eligible.filter(it=>it.r===i),selected=matches.filter(it=>sellChecked.has(it)).length,checked=matches.length>0&&selected===matches.length
+  return '<button class="sell-quality'+(checked?' on':'')+'" data-sell-quality="'+i+'" role="checkbox" aria-checked="'+checked+'" '+(!matches.length?'disabled':'')+'><span class="sell-quality-dot" style="--quality:'+rar.c+'"></span>'+rar.n+' <small>'+selected+'/'+matches.length+'</small></button>'}).join('')
+ return '<div class="sellbox"><div class="sellrow"><button class="ghost sell-all" data-sell-checkall role="checkbox" aria-checked="'+all+'"><span class="sellcheck">'+(all?'✓':'')+'</span>全部勾選</button><span>已選 '+list.length+' 件 · <b>'+total.toLocaleString()+' 金幣</b></span></div><div class="sell-quality-row"><b>依品質勾選</b><div class="sell-quality-options">'+quality+'</div></div><div class="sellrow"><button class="ghost" data-sell-mode>取消販售</button><button class="cta sell-submit" '+(!list.length?'disabled':'')+' data-sell-batch>'+(sellConfirm?'確認出售 '+list.length+' 件':'出售已勾選')+'</button></div>'+(sellConfirm?'<p class="sellwarn">再次點擊確認，包含稀有及強化裝備，出售後無法復原。</p>':'<p class="sellhint">依品質快速勾選或點裝備；遠古與強化裝備也可能包含在內。身上裝備、倉庫及道具不會出售。</p>')+'</div>'
 }
 const SLOT_L=['weapon','hat','armor'],SLOT_R=['boots','ring','amulet']
 function itemStats(it){let o={},B=BASESTAT[it.slot];if(it)o[B[0]]=baseOf(it);for(let [k,v] of Object.entries(it.mods))o[k]=(o[k]||0)+v;return o}
@@ -317,8 +319,18 @@ function rpgClick(b){
   invSel=null;note='';display();return true
  }
  if(d.sellPick!=null&&sellMode){let it=bag[+d.sellPick];if(it&&!Object.values(gear).includes(it)){if(sellChecked.has(it))sellChecked.delete(it);else sellChecked.add(it)}sellConfirm=false;display();return true}
+ if(d.sellQuality!=null&&sellMode){
+  const quality=Number(d.sellQuality)
+  if(Number.isInteger(quality)&&RARITY[quality]){
+   const items=bag.filter(it=>it.r===quality&&!Object.values(gear).includes(it))
+   const all=items.length>0&&items.every(it=>sellChecked.has(it))
+   for(const it of items)if(all)sellChecked.delete(it);else sellChecked.add(it)
+   sellConfirm=false
+  }
+  display();return true
+ }
  if(d.sellCheckall!=null&&sellMode){
-  if(sellList().length===bag.length)sellChecked.clear();else{sellChecked.clear();for(let it of bag)if(!Object.values(gear).includes(it))sellChecked.add(it)}
+  const eligible=bag.filter(it=>!Object.values(gear).includes(it));if(eligible.length&&eligible.every(it=>sellChecked.has(it)))sellChecked.clear();else{sellChecked.clear();for(let it of eligible)sellChecked.add(it)}
   sellConfirm=false;display();return true
  }
  if(d.sellBatch!=null&&sellMode){
