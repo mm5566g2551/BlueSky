@@ -51,7 +51,7 @@ function makeUnique(ilvl){
 }
 const uHas=k=>SLOTS.some(([s])=>gear[s]?.u===k)
 const UPCHANCE=[100,95,90,80,70,60,50,40,30,25]
-const BAG_MAX=24
+let BAG_MAX=24
 let gear={weapon:null,hat:null,armor:null,boots:null,ring:null,amulet:null},orbs={chaos:0,exalt:0},tree={str:0,dex:0,int:0},gemLv=Array(200).fill(1),gemXp=Array(200).fill(0),dashBuff=0,bag=[],potions=3,story=0,muted=false,potCd=0
 let panel='',note='',talk=null,shake=0,stop=0,drops=[],chests=[]
 

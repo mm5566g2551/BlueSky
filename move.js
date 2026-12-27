@@ -1,7 +1,7 @@
 // 死亡細胞式操作手感：慣性、土狼時間、跳躍預輸入、可變跳躍高度、快速下落、空中翻滾、下衝攻擊、預判鏡頭
 let vx=0,lastGround=0,jumpBuf=-9,jumpCut=true,airDashed=false,plunge=false,landT=-9,landV=0,camLook=0,dustT=0
 const COYOTE=.1,BUFFER=.14
-function maxRun(){return 380*(1+stat('spd')/100)}
+function maxRun(){return 380*(1+stat('spd')/100)*cashSpd()}
 
 function tryJump(){
  if(climb){climb=null;vel=-760;jumps=1;jumpCut=false;return true}

@@ -16,7 +16,7 @@ function rig3D(o){let r=Cat.build(o),s=new R3.T.Mesh(new R3.T.CircleGeometry(27,
 function drop3D(r){if(r){R3.scene.remove(r.root);Cat.dispose(r.root)}}
 const kindOf=j=>{let p=jobPath(j);return p[1]||'human'}
 function gearSets(){let e={};for(let [s] of SLOTS)if(gear[s])e[s]=setOf(gear[s]);return e}
-function heroOpt(){return {kind:kindOf(job),job,tier:JOBS[job].tier,girl:pick===1,eq:gearSets(),rar:gear.weapon?gear.weapon.r:0}}
+function heroOpt(){return {kind:kindOf(job),job,tier:JOBS[job].tier,girl:pick===1,eq:gearSets(),rar:gear.weapon?gear.weapon.r:0,...(typeof cashLook==='function'?cashLook():{})}}
 
 // ---------- 動作 ----------
 const A0={aR:-.4,zR:.3,aL:-.12,zL:.42,lR:0,lL:0,lean:0,y:0,hx:0,hz:0,tw:0,gw:-2.35,gl:-2.2,tail:0,cape:0,draw:0,back:0}
@@ -234,4 +234,5 @@ function sync3D(t){
   o.root.position.set(m.x-viewOffset+kb,900-m.y,0);o.b.position.y=bob;o.root.scale.setScalar(m.r);o.b.scale.set(1/sq,sq,1/sq)
   o.b.rotation.set(m.type==='yarn'&&!m.wind?Math.sin(t*3+m.home)*.12:0,face*(m.type==='fish'||m.type==='bee'?.95:.5),K.fly?Math.sin(t*4+m.home)*.08:Math.sin(t*4+m.home)*.04);o.sh.visible=!K.fly||Math.abs(m.y-m.hy)<20
  }
+ cashSync3D(t)
  R3.ren.render(R3.scene,R3.cam)}

@@ -220,6 +220,7 @@ function hurt(n){if(gmGod)return;
  hp-=n;inv=.65;hits=0;hitEnd=0;shake=Math.max(shake,8);sfx('hurt')
  damage.push({x,y:y-110,n:'-'+n,t:clock,c:'#ff7a7a'})
  if(hp<=0&&rift&&rift.state==='run'){hp=maxHP();inv=2;endRift(false);return}
+ if(hp<=0&&cashRevive())return
  if(hp<=0){
  hp=maxHP();x=maps[mapId].start;y=688;viewOffset=0;climb=null;vel=jumps=0;inv=3
  focus=chainUntil=0;motion=null;queued='';spells=[];rocks=[]
@@ -545,7 +546,7 @@ hit(m,{p:(R(59,78)+level*4+flatAtk())*(1+stat('atk')/100),k:-1,g:[]},[.9,1,.85,1
 enemy(m)
 }
 magic(dt);stones(dt);updFX(dt);updSK(dt);loot=loot.filter(o=>{if(Math.hypot(o.x-x,o.y-y)<74){coins+=o.coin;sfx('coin');save();return false}return clock-o.t<35})
-pickDrops()
+pickDrops();cashTick(dt)
 if(clock>saveAt){saveAt=clock+5;save()}
 damage=damage.filter(o=>clock-o.t<(o.dmg?.8:.68));{let n=0;for(let i=damage.length-1;i>=0;i--)if(damage[i].dmg&&++n>40)damage.splice(i,1)}hitfx=hitfx.filter(o=>clock-o.t<.18)
 }
@@ -591,8 +592,8 @@ effects();slashes();drawSK(t);drawFX(t)
  for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(p.x,p.y+i*21);ctx.lineTo(p.to,p.y-i*18);fill(null,i?'#a890ff':'white',i?5:10)}
  ctx.restore()
  }
-drawDrops(t)
-if(BS.charName)txt(BS.charName,x,y-163,17,'#fff8db','center','#49392b',3)
+drawDrops(t);cashDraw(t)
+cashNameTag()
 for(let m of mobs)if(m.m.visible&&m.flash>clock)glow(m.x,m.y-m.mid*m.r,75*m.r+20,'#ffffffdd')
 for(let o of loot){let a=o.x,h=o.y-24+sin(t*4+a)*4,w=Math.abs(cos(t*3+a))*15+3;glow(a,h,42,'#ffc83a99');oval(a,h,w,17,'#ffc52e',0,'#a8640e',3);if(w>10)pawShape(a,h+1,9*w/18,'#fff0b0')}
 for(let o of hitfx){let a=(clock-o.t)/.18,r=(o.crit?70:46)*(.4+a);ctx.globalAlpha=1-a;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.x*.13);ctx.beginPath();for(let j=0;j<8;j++){let q=j*pi/4,b=j%2?r*.18:r;ctx.lineTo(cos(q)*b,sin(q)*b)}ctx.closePath();fill('#ffffff',o.c,3);if(o.crit){ctx.rotate(pi/8);ctx.beginPath();for(let j=0;j<8;j++){let q=j*pi/4,b=j%2?r*.12:r*.7;ctx.lineTo(cos(q)*b,sin(q)*b)}ctx.closePath();fill('#ffe27a')}ctx.restore();ctx.globalAlpha=1}
@@ -604,7 +605,7 @@ for(let o of damage){let a=clock-o.t
  if(o.crit){ctx.save();ctx.rotate(a*2);ctx.beginPath();for(let j=0;j<16;j++){let q=j*pi/8,b=j%2?30:56;ctx.lineTo(cos(q)*b,sin(q)*b*.7)}ctx.closePath();fill('#ff5a3acc','#ffffff',3);ctx.restore()}
  txt(String(o.n),0,0,sz,o.c||(o.crit?'#ffe23a':'#ffffff'),'center',o.c?'#3a1a10':o.crit?'#8a1a0a':'#3a2230',o.crit?8:6);ctx.restore();ctx.globalAlpha=1}
 ctx.restore();drawAmbient(t)
-drawHUD(t)
+drawHUD(t);cashHud()
 }
 function drawPortals(t){
  for(let P of maps[mapId].portals||[]){let Y=688,lk=P.lock&&P.lock()
@@ -613,7 +614,7 @@ function drawPortals(t){
   for(let i=0;i<5;i++)star(P.x+sin(t*2+i*1.3)*34,Y-20-((t*50+i*28)%130),6,'#fff')
   if(Math.abs(P.x-x)<140)txt((touchUI?'▲ ':'↑  ')+P.label,P.x+(P.x<400?90:-90),Y-170,22,cream)}
 }
-function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,level,xp,coins,map:mapId===2?riftPrev.map:mapId,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,loadouts,plv,pxp,ppts,bounty,wbDone,muted,orbs,tree,gemLv,gemXp}))}catch{};if(typeof cloudSave==='function')cloudSave()}
+function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,level,xp,coins,map:mapId===2?riftPrev.map:mapId,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,loadouts,plv,pxp,ppts,bounty,wbDone,muted,orbs,tree,gemLv,gemXp,cash:cashSave()}))}catch{};if(typeof cloudSave==='function')cloudSave()}
 function applyFilter(){let f=maps[mapId].filter,img=document.querySelector('img');img.style.filter=portrait?'blur(9px) brightness(.89)':maps[mapId].bg||f;land.style.filter=f;if(!portrait)img.style.visibility=maps[mapId].town||maps[mapId].art?'hidden':'visible';far.style.visibility=mid.style.visibility=portrait?'hidden':'visible'}
 function loadMap(id,ax){
  for(let m of mobs)scene.remove(m.m);mobs.length=0
@@ -632,6 +633,7 @@ init3D()
  const ok=n=>Number.isInteger(n)&&n>=0
  if(ok(v.level)&&v.level>0)level=v.level;if(ok(v.xp))xp=v.xp;if(ok(v.coins))coins=v.coins;if(v.pick===0||v.pick===1)pick=v.pick
  for(let [slot] of SLOTS)gear[slot]=validItem(v.gear?.[slot])&&v.gear[slot].slot===slot?v.gear[slot]:null
+ cashLoad(v.cash)
  if(Array.isArray(v.bag))bag=v.bag.filter(validItem).slice(0,BAG_MAX)
  if(ok(v.potions))potions=v.potions;muted=v.muted===true
  if(Array.isArray(v.loadouts))loadouts=[0,1,2].map(i=>v.loadouts[i]&&v.loadouts[i].gear?v.loadouts[i]:null)

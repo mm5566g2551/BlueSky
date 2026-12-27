@@ -179,6 +179,31 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
   return w}
  const WK={dagger:'wood',sword:'sword',staff:'staff',bow:'bow',claw:'claw'}
 
+
+ // ---------- 商城外觀（帽子、披風、武器外觀） ----------
+ function cosHat(hc,id){let h=grp(hc,0,20,-1);h.rotation.x=-.08
+  if(id==='starhood'){add(h,sm([[23,-4],[22.4,5],[15,14],[.01,17]]),'#2c3a72',0,0,0,1,{s:[1,1,.96]});add(h,tor(22.6,3.2),'#4a5aa8',0,-3,0,1,{r:[PI/2,0,0],s:[1,.96,1]});for(let s of [-1,1])add(h,new T.ConeGeometry(6,12,4),'#2c3a72',s*12,16,-2,1,{r:[0,0,-s*.35]});add(h,starG(5.4),'#ffe27a',0,9,21,.7,{r:[-.35,0,0]});add(h,starG(3),'#ffe27a',-12,4,18,.5,{r:[-.3,-.5,0]});add(h,starG(2.4),'#fff4c8',13,10,15,.4,{r:[-.3,.5,0]})}
+  else if(id==='bow'){let g=grp(h,10,14,10);g.rotation.set(-.2,.35,-.35);g.scale.setScalar(1.45);for(let s of [-1,1])ball(g,'#ff8ab6',s*8,0,0,8.4,6,3.4,1,[0,0,s*.4]);ball(g,'#ff5c96',0,0,1,3.4,3.4,3,1);for(let s of [-1,1])ball(g,'#ff8ab6',s*3,-7,0,2,6,1.6,.8,[0,0,s*.5])}
+  else if(id==='crown'||id==='gcrown'){let A=id==='gcrown'?'#ffcf3a':'#f2cf6a',k=id==='gcrown'?1.25:1,g=grp(h,0,4,0);g.scale.setScalar(k);add(g,lathe([[12.5,0],[13.4,7]]),A,0,0,0,1,{dbl:1});for(let i=0;i<5;i++){let q=i*PI*.4;add(g,new T.ConeGeometry(3.4,9,6),A,Math.sin(q)*13,10,Math.cos(q)*13,.8);ball(g,i%2?'#ff6a8a':'#6ad0ff',Math.sin(q)*13.8,3.6,Math.cos(q)*13.8,2.1,2.1,2.1,.5)}if(id==='gcrown')add(g,starG(4),'#fff4c8',0,17,13.5,.6)}
+  else if(id==='flower'){add(h,tor(21,2.2),'#6ab84a',0,-2,0,1,{r:[PI/2,0,0]});const C=['#ffb0cc','#fff4f4','#ffe27a','#c8a8ff'];for(let i=0;i<8;i++){let q=i*PI/4+.2,fx=Math.sin(q)*21,fz=Math.cos(q)*21,g=grp(h,fx,0,fz);g.rotation.y=q;for(let p=0;p<5;p++){let a=p*PI*.4;ball(g,C[i%4],Math.cos(a)*3,Math.sin(a)*3,1.4,2.6,2.6,1.4,.5)}ball(g,'#ffcf3a',0,0,2.4,1.6,1.6,1.2,.3)}}
+  else if(id==='witch'){add(h,lathe([[12,3],[30,-1],[32.5,.8],[28,2.2],[12,6]]),'#5a3a8a',0,0,0,1,{s:[1,1,.9]});add(h,taper(tube([[0,2,0],[0,16,0],[3,28,-2],[12,36,-6]],15,24),t=>1-.92*t),'#5a3a8a',0,0,0,1);add(h,tor(14.6,2.4),'#ffb84a',0,6,0,.8,{r:[PI/2,0,0]});add(h,starG(4),'#ffe27a',0,14,14,.6,{r:[-.3,0,0]})}
+  else if(id==='straw'){add(h,lathe([[12,4],[34,-1],[35.5,.6],[30,2],[12,7]]),'#f2d27a',0,0,0,1,{s:[1,1,.95]});add(h,sm([[15,4],[14.6,11],[9,15],[.01,16]]),'#f2d27a',0,0,0,1);add(h,tor(14.8,2.6),'#e8504a',0,6,0,.8,{r:[PI/2,0,0]});ball(h,'#e8504a',13,7,7,3.4,3.4,2.4,.6)}
+  else if(id==='halo'){let g=grp(h,0,16,0);g.rotation.x=.25;add(g,tor(15,2.4,32),'#ffe27a',0,0,0,.4,{r:[PI/2,0,0]});for(let s of [-1,1])ball(h,'#ffffff',s*25,-4,-14,6,10,3,.6,[0,s*.5,s*.4])}
+  else if(id==='santa'){let g=grp(h,0,0,0);add(g,sm([[22,-2],[21,8],[12,20],[.01,30]]),'#e83a4a',0,0,0,1,{s:[1,1,.95]});add(g,tor(21.6,4.4),'#ffffff',0,-2,0,1,{r:[PI/2,0,0],s:[1,.95,1]});ball(g,'#ffffff',8,30,-8,5,5,5);g.rotation.z=-.25}
+  else if(id==='unicorn'){add(h,taper(tube([[0,2,14],[0,16,18],[0,34,23]],6.4,16),t=>1-.9*t),'#ffe6a8',0,0,0,1);for(let k=0;k<4;k++)add(h,tor(5.6-k*1.2,1,12),['#ff8ab6','#8ad0ff','#b48aff','#8ae8a8'][k],0,6+k*6.4,15.2+k*1.9,.4,{r:[PI/2-.3,0,0]});for(let s of [-1,1])ball(h,['#ffb0d8','#a8e0ff'][s>0?1:0],s*14,6,6,5,4,4,.6)}
+  return h}
+ function cosCape(to,id,R){const C={cloudcape:['#f4fbff','#bfe4ff'],starcape:['#2c3a72','#ffe27a'],sakura:['#ffc8dc','#ff8ab6'],batcape:['#3a2a4a','#a86ad8']}[id]||['#fff','#ccc']
+  let g;if(R.cape){g=R.cape;g.clear()}else{g=grp(to,0,24,-12);R.cape=g}
+  let cg=new T.PlaneGeometry(1,1,14,14),Q=cg.attributes.position;for(let i=0;i<Q.count;i++){let u=Q.getX(i)*2,v=.5-Q.getY(i),wd=14+15*v,edge=id==='batcape'?-3*Math.abs(Math.sin(u*9))*v:0;Q.setXYZ(i,u*wd+v*v*5,-v*43+edge,-1-v*13-4*v*v+6*Math.abs(u)*(1-v)+2.2*v*Math.sin(u*7))}cg.computeVertexNormals();add(g,cg,C[0],0,0,0,0)
+  let o=cg.clone(),q=o.attributes.position;for(let i=0;i<q.count;i++)q.setXYZ(i,(q.getX(i)-2)*1.045+2,(q.getY(i)+21)*1.03-21,q.getZ(i)-1.2);g.add(new T.Mesh(o,OLD))
+  if(id==='cloudcape')for(let k=-2;k<=2;k++)ball(g,'#ffffff',k*7,1-Math.abs(k),1,5.4,4.4,4,.7)
+  else if(id==='starcape')for(let [a,b,c] of [[-14,-20,-14],[8,-30,-18],[16,-12,-11],[-4,-38,-20]])add(g,starG(3),C[1],a,b,c-1,.4,{r:[.3,0,0]})
+  else if(id==='sakura')for(let [a,b,c] of [[-12,-16,-12],[10,-26,-16],[-2,-36,-20]])for(let p=0;p<5;p++){let r=p*PI*.4;ball(g,'#fff4f8',a+Math.cos(r)*2.4,b+Math.sin(r)*2.4,c-1.6,2,2,.8,.3)}
+  else ball(g,C[1],0,1,1,4,3,3,.6)}
+ function wskin(w,id){
+  if(id==='fishwand'){add(w,caps(1.8,40),'#8a5a3a',0,16,0,.9);let g=grp(w,0,46,0);ball(g,'#5aa8e8',0,4,0,6.4,11,4.2,1);ball(g,'#ffffff',0,0,1,4.6,7,3.4,0);add(g,new T.ConeGeometry(6,8,3),'#3a88d0',0,18,0,.9,{s:[1,1,.4]});ball(g,'#2a1a28',2.6,-4,3,1.2,1.2,1,0);ball(g,'#ffe27a',0,-11,0,2.6,2.6,2.6,.5);w.userData.len=62}
+  else if(id==='lolly'){add(w,caps(1.6,40),'#ffffff',0,16,0,.8);let g=grp(w,0,46,0);add(g,new T.CylinderGeometry(11,11,3,28),'#ff8ab6',0,0,0,1,{r:[PI/2,0,0]});add(g,tor(7,1.6,24),'#ffffff',0,0,1.8,0);add(g,tor(3.4,1.4,18),'#8ae0ff',0,0,1.8,0);w.userData.len=58}
+  else{add(w,caps(1.9,42),'#f2cf6a',0,16,0,.9);let g=grp(w,0,48,0);ball(g,'#ffb0c8',0,0,0,8,7.4,5,1);for(let k=-1;k<=1;k++)ball(g,'#ffb0c8',k*6.6,8-Math.abs(k)*1.6,0,3.2,3.2,2.8,.8);ball(g,'#ff7aa8',0,-1,3.6,4,3.4,2,.3);w.userData.len=58}}
  // ---------- 組裝 ----------
  // o:{kind,job,girl,hair,cloth,eq:{hat,armor,boots,amulet,ring,weapon},rar}
  function build(o){
@@ -232,7 +257,7 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
   if(E.amulet!=null){add(to,tor(12.6,1.9,28),SC[E.amulet][1],0,29.5,2,.9,{r:[PI/2-.16,0,0]});charm(to,E.amulet,1,0,25,16)}
   // 武器
   const BRL=lineOf(o.job),wk=o.weapon||(BR[BRL]||[])[0]||KW[o.kind]||{novice:'wood',warrior:'sword',mage:'staff',archer:'bow',thief:'claw'}[id]
-  if(wk!=='none')for(let i of wk==='claw'||wk==='kunai'||wk==='blades'||wk==='glove'?[0,1]:wk==='bow'?[1]:[0]){let w=grp(hand[i]);w.userData.hand=i;weapon(w,wk,E.weapon,o.rar);let tip=new T.Object3D;tip.position.y=w.userData.len;w.add(tip);w.userData.tip=tip;R.w[i]=w}
+  if(wk!=='none')for(let i of wk==='claw'||wk==='kunai'||wk==='blades'||wk==='glove'?[0,1]:wk==='bow'?[1]:[0]){let w=grp(hand[i]);w.userData.hand=i;if(o.wskin)wskin(w,o.wskin);else weapon(w,wk,E.weapon,o.rar);let tip=new T.Object3D;tip.position.y=w.userData.len;w.add(tip);w.userData.tip=tip;R.w[i]=w}
   R.wk=wk
   if(wk==='bow'){let a=grp(R.w[1]);R.arrow=a;add(a,caps(.9,36),'#d9b98a',0,0,-4,.6,{r:[PI/2,0,0]});add(a,new T.ConeGeometry(2.6,7,8),'#e8f0fa',0,0,18,.7,{r:[PI/2,0,0]})}
   // 頭
@@ -246,7 +271,7 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
    if(d.fluffy||d.big)for(let k of [0,1])add(hc,new T.ConeGeometry(4.6,12,10),d.fur,s*(a*.93),-9-k*6.5,2,1,{r:[0,0,-s*(1.9+k*.28)]})}
   // 新職業的頭飾與配件（沒戴頭飾時）
   const X=o.extra||(BR[BRL]||[])[1]||XK[o.kind]
-  if(X&&E.hat==null&&!H){const c=pal.c,c2=pal.c2
+  if(X&&E.hat==null&&!H&&!o.cosHat){const c=pal.c,c2=pal.c2
    if(X==='tricorn'){let g=grp(hc,0,22,-2);g.rotation.x=-.12;add(g,new T.CylinderGeometry(28,28,3,3),c,0,0,0,1.2,{r:[0,PI,0]});add(g,sm([[17,0],[16,8],[10,13],[.01,14]]),c,0,1,0,1);add(g,tor(17,1.4,24),c2,0,2,0,.5,{r:[PI/2,0,0]});ball(g,'#fff',0,8,15,3.4,3.4,1.4,.6);add(hc,tor(26,.9,30),'#2a2028',0,6,0,0,{r:[PI/2-.5,.3,0]});ball(hc,'#2a2028',-10,0,24.5,7,6,2,.8)}
    if(X==='mitre'){let g=grp(hc,0,20,-1);add(g,sm([[18,0],[17,12],[10,26],[.01,32]]),'#ffffff',0,0,0,1,{s:[1,1,.7]});add(g,tor(18,2,24),c2,0,1,0,.6,{r:[PI/2,0,0],s:[1,.7,1]});pawG(g,c2,0,15,12.5,.8);add(g,new T.BoxGeometry(2.4,30,1),c2,0,15,12.2,0)}
    if(X==='ninja'){add(hc,tor(27.5,3,32),c,0,4,0,1,{r:[PI/2-.12,0,0],s:[1,.9,1]});let k=grp(hc,-24,6,-16);for(let s of [0,1])add(k,taper(tube([[0,0,0],[-8,-6+s*-6,-6],[-18,-10-s*6,-6]],2.6,10),t=>1-.5*t),c,0,0,0,.9);add(hc,sm([[27,-4],[26,4],[.01,6]]),dkc(c),0,-16,4,1,{r:[PI,0,0],s:[1,.8,.92]})}
@@ -277,12 +302,14 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
     let sh=new T.Shape;if(dark){sh.moveTo(0,0);sh.quadraticCurveTo(20,30,46,26);sh.lineTo(40,14);sh.lineTo(48,4);sh.lineTo(36,-2);sh.lineTo(40,-14);sh.quadraticCurveTo(18,-10,0,0)}
     else{sh.moveTo(0,0);sh.quadraticCurveTo(16,30,46,30);sh.quadraticCurveTo(40,20,46,14);sh.quadraticCurveTo(36,8,42,0);sh.quadraticCurveTo(30,-2,32,-10);sh.quadraticCurveTo(16,-8,0,0)}
     let geo=new T.ExtrudeGeometry(sh,{depth:2.4,bevelEnabled:false});add(wg,geo,wc,0,0,0,.9,{s:[s,1,1]})}}
-  if(E.hat!=null)hat(hc,E.hat)
+  if(o.cosHat)cosHat(hc,o.cosHat)
+  else if(E.hat!=null)hat(hc,E.hat)
   else if(id==='novice'){if(!o.npc){let lf=grp(hc,0,27.5,2);lf.rotation.z=-.15;add(lf,caps(.9,5),'#5a9a3a',0,2,0,.7);ball(lf,'#8ed04a',6,7,0,7,2.4,3.6,.9,[0,0,.45]);ball(lf,'#6eb83a',-5,6.4,0,5.6,2.2,3.2,.9,[0,0,-.5])}}
   else if(id==='warrior'){add(hc,tube([[-31,8,6],[-20,12,20],[0,14.5,26.4],[20,12,20],[31,8,6]],2.6),pal.c2,0,0,0,.9);ball(hc,trim,0,14.6,27.4,4.4,4.4,2,.9)}
   else if(id==='mage'){let h=grp(hc,0,20.5,-1);h.rotation.set(-.1,0,-.1);add(h,lathe([[13,3],[26,-1.5],[29.5,.6],[26,1.8],[13,6]]),pal.c,0,0,0,1,{s:[1,1,.86]});add(h,taper(tube([[0,2,0],[0,14,0],[2,27,-1],[9,38,-3],[19,42,-4]],16,30),t=>1-.93*t),pal.c,0,0,0,1);add(h,tor(15.6,2.4,28),trim,0,6,0,.8,{r:[PI/2,0,0]});add(h,starG(5.4),trim,0,15,13.6,.8,{r:[-.32,0,0]});ball(h,trim,20.5,42,-4,3.4)}
   else if(id==='archer'){let h=grp(hc,1,22,0);h.rotation.set(-.1,0,-.14);add(h,sm([[15.4,0],[14.8,7],[10.4,12.6],[.01,14.4]]),pal.c,0,0,0,1,{s:[1,1,1.05]});add(h,lathe([[13.6,1.6],[19.6,-.6],[19.8,1],[14,3.4]]),pal.c2,0,0,0,1,{s:[1,1,1.12]});ball(h,pal.m,15,13,-6,3.4,14,1.6,1,[-.5,0,-.7])}
   else{add(hc,tube([[-31.5,10,5],[-20,14,19],[0,16,25],[20,14,19],[31.5,10,5]],2.9),pal.c2,0,0,0,.9);for(let k of [0,1])add(hc,taper(tube([[27,10,-8],[36,8-k*4,-14],[46,11-k*10,-17]],2.6,12),t=>.7+.6*t),pal.c2,0,0,0,.9)}
+  if(o.cosCape)cosCape(to,o.cosCape,R)
   bake(root);return R}
  function hair(hc,d,o,a,b,z){
   const c2=shade(d.hair,.2),pt=(az,el,k)=>[a*Math.sin(az)*Math.cos(el)*k,b*Math.sin(el)*k,z*Math.cos(az)*Math.cos(el)*k]
