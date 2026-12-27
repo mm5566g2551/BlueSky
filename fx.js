@@ -8,7 +8,7 @@ function burst(px,py,n,col,sp=320,life=.55,size=5,grav=500){
   let a=Math.random()*6.283,v=sp*(.3+Math.random()*.7)
   parts.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v-sp*.3,t:clock,life:life*(.6+Math.random()*.6),s:size*(.5+Math.random()),col,grav})
  }
- if(parts.length>900)parts.splice(0,parts.length-900)
+ if(parts.length>600)parts.splice(0,parts.length-600)
 }
 function flash(c,a){flashC=c;flashA=Math.max(flashA,Math.min(a,.1))}
 
@@ -44,10 +44,16 @@ function castMeteor(q){
 }
 
 // ---------- 暗金裝用的小工具 ----------
-function explode(x0,y0,p,col,r=120){
- for(let m of mobs)if(m.h>0&&!m.dead&&m.wait<=clock&&Math.hypot(m.x-x0,m.y-m.mid*m.r-y0)<r+30*m.r)hit(m,{p,k:12,g:[],color:col},1)
- rings.push({x:x0,y:y0,t:clock,r,c:col});burst(x0,y0,22,col,380,.5,5,200);shake=Math.max(shake,5)
+// max：最多打幾隻（爆裂毛球用 4，避免一團怪疊在一起時傷害和特效爆量）
+function explode(x0,y0,p,col,r=120,max=99,pn=22){
+ let L=mobs.filter(m=>m.h>0&&!m.dead&&m.wait<=clock&&Math.hypot(m.x-x0,m.y-m.mid*m.r-y0)<r+30*m.r)
+ if(L.length>max)L=L.sort((a,b)=>Math.hypot(a.x-x0,a.y-y0)-Math.hypot(b.x-x0,b.y-y0)).slice(0,max)
+ for(let m of L)hit(m,{p,k:12,g:[],color:col},1)
+ rings.push({x:x0,y:y0,t:clock,r,c:col});burst(x0,y0,pn,col,380,.5,5,200);shake=Math.max(shake,5)
 }
+// 爆裂毛球全域上限：每 0.5 秒最多 5 次爆炸
+let gbT=0,gbN=0
+function gemBoomOK(){if(clock-gbT>.5||clock<gbT){gbT=clock;gbN=0}return ++gbN<=5}
 function chainFrom(x0,y0,n,p,col){
  let seen=new Set,cur=nearest(x0,y0,seen,420)
  while(cur&&n-->0){seen.add(cur);let tx=cur.x,ty=cur.y-cur.mid*cur.r;bolts.push({a:[x0,y0],b:[tx,ty],t:clock,col});hit(cur,{p,k:8,g:[],color:col,nc:1},1);x0=tx;y0=ty;cur=nearest(x0,y0,seen,380)}

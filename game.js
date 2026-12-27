@@ -167,9 +167,9 @@ const skills=[
  ['深夜暴衝','半夜突然暴衝，撞過的敵人全部受傷','#b28aff',75,.6]]
 const gems=[
  ['多重貓掌','五發扇射，每發傷害 55%','#e2acff'],
- ['尖牙穿透','額外穿過 3 個敵人','#67dbff'],
+ ['尖牙穿透','額外穿過 3 個敵人，每穿一次傷害 −25%','#67dbff'],
  ['兩團毛線','首次命中分出兩枚半傷彈','#ff9767'],
- ['毛線牽引','最多彈往 3 個新目標','#ffda64'],
+ ['毛線牽引','最多彈往 3 個新目標，每彈一次傷害 −25%','#ffda64'],
  ['胖貓巨化','半徑 × 2，傷害 +45%，施放較慢','#ff799c'],
  ['貓薄荷加速','施速 +80%，每發傷害 −20%','#84e2fd'],
  ['舔舔回血','回復實際傷害的 8%','#ff6580'],
@@ -361,7 +361,7 @@ function hit(m,s,scale){
  m.h-=n
  if(s.el)elHit(m,s.el,n)
  csAfterHit(m,s,n)
- if(s.g&&s.g.includes(11)&&s.k>=0&&!s.nb&&Math.random()<.55)explode(m.x,m.y-m.mid*m.r,n*.45,'#ff9a3a',80)
+ if(s.g&&s.g.includes(11)&&s.k>=0&&!s.nb&&(s.bbT||0)<clock&&Math.random()<.55&&gemBoomOK()){s.bbT=clock+.5;explode(m.x,m.y-m.mid*m.r,n*.4,'#ff9a3a',80,4,10)}
  if(s.g.includes(6))hp=Math.min(maxHP(),hp+actual*.08)
  if(s.k!==-2&&stat('leech'))hp=Math.min(maxHP(),hp+actual*stat('leech')/100)
  if(s.k!==-2)burst(m.x,m.y-m.mid*m.r,s.k===-1?9:6,s.color||(s.k===-1?'#ffd27a':'#ffffff'),s.k===-1?300:240,.4,4)
@@ -399,10 +399,10 @@ function magic(dt){
  if(s.split){s.split=false;let avoid=new Set(s.seen)
  for(let i of [-1,1]){let dest=nearest(s.x,s.y,avoid,470);if(dest)avoid.add(dest)
  alive.push({...s,seen:new Set(s.seen),chain:0,pierce:0,life:.55,p:s.p*.5,r:s.r*.75,a:dest?Math.atan2(dest.y-dest.mid*dest.r-s.y,dest.x-s.x):s.a+i*.52})}}
- if(s.pierce>0&&nearest(s.x,s.y,s.seen,520,Math.sign(cos(s.a))))s.pierce--
+ if(s.pierce>0&&nearest(s.x,s.y,s.seen,520,Math.sign(cos(s.a)))){s.pierce--;s.p*=.75}
  else{let dest=s.chain>0&&nearest(s.x,s.y,s.seen,490)
- if(dest){s.a=Math.atan2(dest.y-dest.mid*dest.r-s.y,dest.x-s.x);s.life=.72;s.chain--;s.p*=.88}
- else if(s.pierce>0)s.pierce--;else continue}
+ if(dest){s.a=Math.atan2(dest.y-dest.mid*dest.r-s.y,dest.x-s.x);s.life=.72;s.chain--;s.p*=.75}
+ else if(s.pierce>0){s.pierce--;s.p*=.75}else continue}
  }
  alive.push(s)
  }
