@@ -1,6 +1,6 @@
 // 四座職業主城：程序化視差背景（遠景、中景）、城鎮建築、轉職教官與傳送石
 // 地圖編號：3 鋼岩要塞（劍士）、4 星語之森（法師）、5 風語原（弓箭手）、6 霓影巷（盜賊）
-const TOWN_OF={warrior:3,mage:4,archer:5,thief:6,pirate:5,priest:3,ninja:6,summoner:4,necro:4}
+const TOWN_OF={warrior:3,mage:4,archer:5,thief:6,pirate:5,priest:4,ninja:6,summoner:4,necro:4}
 const far=document.createElement('canvas'),mid=document.createElement('canvas')
 far.height=mid.height=900
 land.before(far,mid)

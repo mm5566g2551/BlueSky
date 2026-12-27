@@ -48,7 +48,7 @@ function addWorld(maps){
  look(6,{kind:'thief',job:'assassin',weapon:'claw'},{kind:'black',cloth:'#5a3a78',scarf:'#5ad0d8',acc:'hood'})
  // 新職業的貓師父
  const M2=(id,n)=>maps[id].npcs.push({role:'job',...n})
- M2(3,{x:2150,name:'波斯貓主教 白露',job:'priest',look:{kind:'priest',job:'bishop',girl:1},line:'受傷了嗎？過來，肉球給你摸摸，喵。'})
+ M2(4,{x:680,name:'波斯貓主教 白露',job:'priest',look:{kind:'priest',job:'bishop',girl:1},line:'受傷了嗎？過來，肉球給你摸摸，喵。'})
  M2(4,{x:1600,name:'緬因貓 森爺',job:'summoner',look:{kind:'summoner',job:'beastlord'},line:'森林裡的靈貓，只跟溫柔的貓做朋友。'})
  M2(4,{x:2350,name:'黑貓 夜嵐',job:'necro',look:{kind:'necro',job:'legion',girl:1},line:'別怕，骷髏貓只是比較瘦而已。'})
  M2(5,{x:2100,name:'虎斑船長 鐵鬚',job:'pirate',look:{kind:'pirate',job:'captain'},line:'喵哈哈！想出海嗎？先學會開槍！'})
@@ -158,7 +158,7 @@ function bossKill(){if(mapId===21&&diff&&!dwin[diff]){dwin[diff]=1;save();setTim
 
 // ---------- 世界地圖 ----------
 const POS={7:[9,66],8:[20,47],0:[32,68],9:[43,43],1:[55,66],10:[67,42],11:[79,65],12:[90,34],5:[25,23],3:[45,82],4:[56,20],6:[69,85]}
-const TOWNJOB={7:'新手起點',5:'弓箭手、海盜轉職',3:'劍士、牧師轉職',4:'法師、召喚師、死靈法師轉職',6:'盜賊、忍者轉職'}
+const TOWNJOB={7:'新手起點',5:'弓箭手、海盜轉職',3:'劍士轉職',4:'法師、牧師、召喚師、死靈法師轉職',6:'盜賊、忍者轉職'}
 let wsel=null
 const fitOf=M=>{let [a,b]=lvOf(M);return level<a-2?['hard','危險']:level>b+3?['easy','太簡單']:level>=a&&level<=b?['fit','最適合']:['ok','可挑戰']}
 let wreg=null

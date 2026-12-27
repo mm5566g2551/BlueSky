@@ -121,7 +121,7 @@ function jobHTML(){
  let tabs='<div class="jtabs">'+T1.map(k=>'<button data-jview="'+k+'" class="'+(k===b?'on':'')+'">'+JOBS[k].n+'<small>'+BREED[k]+'</small></button>').join('')+'</div>'
  const col=k=>{let c=[],j=k;while(j){c.push(jobCard(j));j=nextJobsOf(j)[0]}return '<div class="jcol">'+c.join('<i class=jarr>▼</i>')+'</div>'}
  let body='<div class="jtree2">'+jobCard('novice')+tabs+'<div class="jtop">'+jobCard(b)+'</div><div class="jcols'+(nextJobsOf(b).length>2?' c3':'')+'">'+nextJobsOf(b).map(col).join('')+'</div></div>'
- return win('角色','職業　目前 <b>'+JOBS[job].n+'</b>'+(canAdvance()?'　<em>可以轉職了！</em>':''),body,'<span class="keys">一轉 Lv.10・二轉 Lv.30・三轉 Lv.70・四轉 Lv.120。貓師父在：鋼岩要塞（劍士、牧師）・星語之森（法師、召喚師、死靈法師）・風語原（弓箭手、海盜）・霓影巷（盜賊、忍者）</span>',CHAR_TABS)
+ return win('角色','職業　目前 <b>'+JOBS[job].n+'</b>'+(canAdvance()?'　<em>可以轉職了！</em>':''),body,'<span class="keys">一轉 Lv.10・二轉 Lv.30・三轉 Lv.70・四轉 Lv.120。貓師父在：鋼岩要塞（劍士）・星語之森（法師、牧師、召喚師、死靈法師）・風語原（弓箭手、海盜）・霓影巷（盜賊、忍者）</span>',CHAR_TABS)
 }
 const nextJobsOf=p=>Object.keys(JOBS).filter(k=>JOBS[k].from===p)
 function jobClick(b){
