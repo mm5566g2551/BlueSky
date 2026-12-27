@@ -89,7 +89,7 @@ function diamond(x0,y0,r,c,s=UI.edge){ctx.beginPath();ctx.moveTo(x0,y0-r);ctx.li
 let bestStreak=0
 function goals(){
  let g=[['升到 Lv.'+(level+1),xp/needXp(),'#f5b83a']]
- if(gemLv[active]<20)g.push([skills[active][0]+' → Lv.'+(gemLv[active]+1),gemXp[active]/(gemLv[active]*60),'#b08af0'])
+ if(skillPoints()>0)g.push(['技能點數可分配',1,'#b08af0'])
  let eq=SLOTS.map(s=>gear[s[0]]).filter(it=>it&&it.up<10).sort((a,b)=>upCost(a)-upCost(b))[0]
  if(eq)g.push(['強化 '+eq.name+' +'+(eq.up+1),Math.min(1,coins/upCost(eq)),'#ff9a4a'])
  if(streak>0&&streakT>clock)g.push(['刷新連殺紀錄 '+bestStreak,Math.min(1,streak/Math.max(10,bestStreak)),'#ff7a6a'])
@@ -106,7 +106,7 @@ const sessionStart=performance.now();let playHour=1,toast=null
 function checkPlaytime(){let h=(performance.now()-sessionStart)/3.6e6;if(h>=playHour){toast={text:'已經連續玩了 '+playHour+' 小時，起來伸個懶腰、喝口水吧',t:clock};playHour++}}
 
 // ---------- 整個 HUD ----------
-const KEYN={GM:'F2',S:'Z',F:'V',D:'X',H:'H',I:'I',K:'K',P:'P',J2:'J',G:'G',SHOP:'B',O:'ESC'}
+const KEYN={GM:'F2',S:'Z',F:'V',D:'X',H:'H',I:'I',K:'K',P:'P',J2:'J',G:'M',SHOP:'B',O:'ESC'}
 function drawHUD(t){
  checkPlaytime()
  // 角色框
