@@ -306,7 +306,7 @@ function talkHTML(){
  if(touchUI)for(let [a,b] of [['按 M 可以打開世界地圖','點上方的地圖按鈕可以打開世界地圖'],['按 M 打開世界地圖','點上方的地圖按鈕打開世界地圖'],['Z 是連續揮砍，空中按住 ↓ 再按 Z 可以往下砸。X 翻滾時不會受傷。','大貓掌是連續揮砍，空中按住 ▼ 再按大貓掌可以往下砸。旋轉箭頭是翻滾，翻滾時不會受傷。']])line=line.replace(a,b)
  return '<div class="talkbox"><div class="who">'+pawIc('#fff7ea')+who+'</div><p>'+line+'</p><div class="tf"><small>'+(talk.i+1)+' / '+talk.lines.length+'</small><button id="next" class="cta">'+(talk.i<talk.lines.length-1?'繼續 ▸':'出發 ▸')+'</button></div></div>'
 }
-function panelHTML(){return ({party:()=>mpHTML(),dg:dgHTML,dgEnd:dgEndHTML,rd:()=>rdHTML(),rdBless:()=>rdBlessHTML(),rdEnd:()=>rdEndHTML(),cash:cashHTML,settings:settingsHTML,union:unionHTML,gm:gmHTML,travel:travelHTML,job:jobHTML,tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
+function panelHTML(){return ({party:()=>mpHTML(),dg:dgHTML,dgEnd:dgEndHTML,rd:()=>rdHTML(),rdBless:()=>rdBlessHTML(),rdEnd:()=>rdEndHTML(),ex:()=>exHTML(),exPick:()=>exPickHTML(),exRelic:()=>exRelicHTML(),exShrine:()=>exShrineHTML(),exBossAsk:()=>exBossAskHTML(),exEnd:()=>exEndHTML(),cash:cashHTML,settings:settingsHTML,union:unionHTML,gm:gmHTML,travel:travelHTML,job:jobHTML,tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
 function rpgClick(b){
  let d=b.dataset
  if(d.skillInspect!=null){let i=+d.skillInspect;if(Number.isInteger(i)&&skills[i]&&skillOK(i)){skillInspect=i;note=''}display();return true}
