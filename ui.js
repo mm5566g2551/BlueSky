@@ -98,8 +98,8 @@ function goals(){
  g.sort((a,b)=>b[1]-a[1])
  if(freePts())g.unshift(['分配天賦點 ×'+freePts(),1,'#5ab8e8'])
  if(level>=120&&pFree())g.unshift(['分配巔峰點 ×'+pFree(),1,'#ffc83a'])
- {let b=(bountyCheck(),bounty.list.find(b=>!b.got));if(b)g.push([b.done?'懸賞完成，去領獎':bName(b),b.done?1:b.n/b.need,'#7dd8ff'])}
- {let w=wbGoal();if(w)g.unshift(w)}
+ if(!FIELDS_OFF){let b=(bountyCheck(),bounty.list.find(b=>!b.got));if(b)g.push([b.done?'懸賞完成，去領獎':bName(b),b.done?1:b.n/b.need,'#7dd8ff'])}
+ if(!FIELDS_OFF){let w=wbGoal();if(w)g.unshift(w)}
  if(canAdvance())g.unshift(['可以轉職了！去找貓師父',1,'#ff8fa3'])
  return g.slice(0,touchUI?2:3)
 }
