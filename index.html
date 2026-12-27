@@ -194,6 +194,12 @@ button.ghost{padding:calc(.5*var(--u)) calc(1.2*var(--u));font-weight:800;font-s
 
 .skill-compare{display:flex;align-items:center;flex-wrap:wrap;gap:calc(.35*var(--u)) calc(1.1*var(--u));margin:calc(-.35*var(--u)) 0 calc(.8*var(--u));padding:calc(.55*var(--u)) calc(.8*var(--u));border:1px solid #e4c69d;border-radius:calc(.8*var(--u));background:#fffaf0;color:#70533e;font-size:calc(.92*var(--u))}
 .skill-compare>b{color:#a35b29}.skill-compare strong{color:#235c4c}.skill-compare i{font-style:normal;color:#2a8554;font-weight:900}.skill-compare small{flex-basis:100%;font-size:calc(.82*var(--u));line-height:1.3;color:#836b58}
+
+.sell-quality-row{display:flex;align-items:center;gap:calc(.4*var(--u));flex-wrap:wrap;font-size:calc(.9*var(--u));color:#795a3f}
+.sell-quality-options{display:flex;gap:calc(.3*var(--u));flex-wrap:wrap}
+.sell-quality{display:flex;align-items:center;gap:calc(.25*var(--u));padding:calc(.25*var(--u)) calc(.5*var(--u));border:1px solid #d8b992;border-radius:calc(1*var(--u));background:#fffdf7;color:#6a4a38;font-weight:900;font-size:calc(.9*var(--u))}
+.sell-quality.on{background:#d9f3e8;border-color:#34977c;color:#1c6652}.sell-quality:disabled{opacity:.42}.sell-quality small{font-size:.85em}
+.sell-quality-dot{display:inline-block;width:calc(.7*var(--u));height:calc(.7*var(--u));background:var(--quality);border:1px solid #997d65;border-radius:50%}
 </style></head><body>
 <main><img src="assets/valley.png" alt=""><canvas id=land width=1600 height=900></canvas><canvas id=actors></canvas><canvas id=ui width=1600 height=900></canvas>
 <button id="bar" aria-label="技能連結"></button><div id="menu" hidden></div></main>
