@@ -106,14 +106,17 @@ const CHAP=[
  {n:'第二章・沙海與礦坑',lv:40,max:70,t:{g:'mine',d:'desert',f:'factory',v:'reef'},time:720,hp:1.2,dmg:1.15,boss:{n:'沙漠法老貓',m:'mummy',s:3.4,r:74,hp:1.15},seat:'法老王座'},
  {n:'第三章・冰與火',lv:70,max:100,t:{g:'grave',d:'snow',f:'cloud',v:'volcano'},time:720,hp:1.4,dmg:1.3,boss:{n:'熔岩巨獸',m:'magma',s:3.6,r:78,hp:1.3},seat:'熔岩王座'},
  {n:'第四章・星空盡頭',lv:100,max:120,t:{g:'crystal',d:'thunder',f:'void',v:'star'},time:720,hp:1.6,dmg:1.45,boss:{n:'夢魘大貓',m:'knight',s:2.8,r:80,hp:1.5,tint:'#3a1a5a'},seat:'夢魘王座'}]
+// 島嶼詞綴：每天每章換一組（主城決定、帶進來）
+const MODS={swift:{n:'迅捷怪群',d:'怪物移動速度 +25%'},tough:{n:'鋼鐵皮毛',d:'怪物生命 +30%'},fury:{n:'狂怒',d:'怪物傷害 +30%'},meteor:{n:'流星雨',d:'每 6 秒有流星砸在你附近'},horde:{n:'大軍來襲',d:'每個巢穴多 2 隻怪'},gold:{n:'寶藏島',d:'星屑 +50%'},bless:{n:'好運開局',d:'一開始就送一個遺物'},elite:{n:'精英出沒',d:'巢穴有機會跑出精英怪'}}
 // 這一場的設定：從主城帶進來（EXL.ch / mode / isl），或直接開網頁用 ?ch=2&mode=quick&isl=d 試玩
 for(const k in ISL){let t=ISL[k];t.hi??=t.gr;t.sand??=[t.gr[0],t.gr[1]];t.hlip??=t.lip;t.pool??=['#2a1a1e','#b03a14','#ff7a1e','#ffb43a'];t.glow??=['#ff7a1e','#ffd05a'];t.hzc??=['#c89a50','#b88840','#a07430'];t.belt??=['#4a525c','#ffc83a','#e8b43a'];t.erupt??='#ff6a1a'}
 const CF=(()=>{let L=null;try{L=/[?&]run/.test(location.search)&&parent!==window&&parent.EXL||null}catch{}
  let q=new URLSearchParams(location.search),ch=L&&L.ch!=null?+L.ch:q.has('ch')?+q.get('ch'):1;if(!CHAP[ch])ch=1
- let C=CHAP[ch],mode=(L?L.mode:q.get('mode'))==='quick'?'quick':'main',isl=(L?L.isl:q.get('isl'))||'g';if(!'gdfv'.includes(isl)||isl.length!==1)isl='g'
+ let C=CHAP[ch],m0=L?L.mode:q.get('mode'),mode=m0==='quick'||m0==='boss'?m0:'main',isl=(L?L.isl:q.get('isl'))||'g';if(!'gdfv'.includes(isl)||isl.length!==1)isl='g'
  if(mode==='quick'&&!(C.open||'gdfv').includes(isl))isl=(C.open||['g'])[0]
  let open=mode==='quick'?[isl]:C.open||['g','d','f','v'],OP={},TH={};for(const k of 'gdfv'){OP[k]=open.includes(k);TH[k]={key:C.t[k],...ISL[C.t[k]]}}
- return {ch,C,mode,isl,OP,TH,n:open.length,time:mode==='quick'?300:C.time}})()
+ let mods=mode==='main'?String((L?L.mods:q.get('mods'))||'').split(',').filter(k=>MODS[k]).slice(0,3):[],M={};for(const k of mods)M[k]=1
+ return {ch,C,mode,isl,OP,TH,n:open.length,time:mode==='quick'?300:C.time,mods,M}})()
 // ---------- 世界：營地、花園島（草地＋高台＋沙灘）、首領島 ----------
 let blocks=[],bushes=[],doors=[]
 const WATER=-84,GX0=-3420,GZ0=-3260,GC=12,GW=650,GH=596,HG=new Float32Array(GW*GH).fill(NaN)
@@ -362,7 +365,7 @@ const need=()=>round(5+run.lv*3+run.lv*run.lv*.3),left=()=>max(0,run.end-clock)
 function newRun(){for(const m of mobs)rmMob(m);mobs=[];for(const s of WORLD.spots){s.mobs=[];s.next=0}clearFx();for(const f of run&&run.fires||[])kill(f.m)
  run={t0:clock,end:clock+RUN_TIME,lv:1,xp:0,bl:{},rl:[],q:[],shards:0,lives:1,cost:12,hits:0,kills:0,elites:0,events:0,pots:3,open:[],fires:[],ev:null,evT:clock+28,warned:{},warp:{c:1},seal:[],gm:{},volT:0,combatT:-9}
  P={x:0,z:200,y:0,vy:0,vx:0,vz:0,h:PI,hp:DEF.hp,inv:0,dash:0,dx:0,dz:0,act:null,combo:0,comboT:0,stride:0,cd:{V:0,Q:0,E:0,X:0,H:0},queue:null,buff:0,dead:false}
- ended=false;boss=null;room={type:'field'};camX=P.x;camY=0;camZ=P.z;for(const c of WORLD.chestM)c.g.visible=true;say(CF.mode==='quick'?'快速探險：'+ZONE[CF.isl].n+'　打倒島主就完成！':CF.C.n+'　'+(CF.n>1?CF.n+' 座島，自己選路線':'練功後打倒'+CF.C.boss.n),3.4)}
+ ended=false;boss=null;room={type:'field'};camX=P.x;camY=0;camZ=P.z;for(const c of WORLD.chestM)c.g.visible=true;say(CF.mode==='boss'?'首領挑戰・'+CF.C.boss.n:CF.mode==='quick'?'快速探險：'+ZONE[CF.isl].n+'　打倒島主就完成！':CF.C.n+'　'+(CF.n>1?CF.n+' 座島，自己選路線':'練功後打倒'+CF.C.boss.n)+(CF.mods.length?'\n今日詞綴：'+CF.mods.map(k=>MODS[k].n).join('、'):''),3.4);if(CF.M.bless)run.q.push('relic');if(CF.mode==='boss')bossRush()}
 function clearFx(){gClear();for(const o of warns)dropWarn(o);warns=[];for(const s of shots)kill(s.m);shots=[];for(const o of orbs)kill(o.m);orbs=[];timers=[];nums=[];parts=[]}
 // 寶箱
 WORLD.chestM=WORLD.chests.map(c=>{let g=new T.Group;Cat.add(g,new T.BoxGeometry(74,38,50),'#c07a34',0,19,0,0);Cat.add(g,new T.CylinderGeometry(25,25,74,12,1,false,0,PI),'#d8923e',0,38,0,0,{r:[0,0,PI/2]});for(const q of [-28,0,28])Cat.add(g,new T.BoxGeometry(8,66,54),'#ffd24a',q,32,0,0);Cat.bake(g);solid(g);g.position.set(c.x,gy(c.x,c.z),c.z);g.scale.setScalar(.8);scene.add(g);return {...c,g}})
@@ -374,7 +377,7 @@ let boss=null
 const MK={scarab:{hp:250,dmg:64,speed:135,r:34,s:.95,ai:'rush'},mummy:{hp:270,dmg:60,speed:85,r:34,s:.95,ai:'cast'},robot:{hp:300,dmg:66,speed:90,r:36,s:.95,ai:'laser'},gear:{hp:190,dmg:50,speed:150,r:30,s:.9,fly:44},rat:{hp:210,dmg:58,speed:160,r:28,s:.9},magma:{hp:270,dmg:64,speed:115,r:36,s:.95,ai:'leap',burn:1},imp:{hp:200,dmg:52,speed:160,r:28,s:.9,fly:42,tri:1},shroom:{hp:190,dmg:55,speed:135,r:32,s:.95},slime:{hp:230,dmg:62,speed:120,r:36,s:.95},bee:{hp:130,dmg:42,speed:165,r:26,s:.85,fly:46},bloom:{hp:220,dmg:58,speed:95,r:32,s:.95},crab:{hp:260,dmg:66,speed:125,r:38,s:1},fish:{hp:160,dmg:48,speed:160,r:28,s:.95,fly:40},golem:{hp:2100,dmg:115,speed:95,r:62,s:.95},butterfly:{hp:240,dmg:0,speed:120,r:26,s:.9,fly:34},bunny:{hp:900,dmg:0,speed:285,r:30,s:.95},knight:{hp:9000,dmg:150,speed:150,r:58,s:1.7},pear:{hp:240,dmg:58,speed:105,r:34,s:.95},wisp:{hp:170,dmg:50,speed:150,r:28,s:.9,fly:40},yarn:{hp:240,dmg:60,speed:140,r:34,s:.95},button:{hp:180,dmg:52,speed:140,r:30,s:.95},bat:{hp:150,dmg:48,speed:170,r:26,s:.9,fly:46},snow:{hp:280,dmg:62,speed:95,r:36,s:.95},yeti:{hp:320,dmg:70,speed:90,r:40,s:.95},puff:{hp:180,dmg:56,speed:130,r:30,s:.95,fly:44},owl:{hp:270,dmg:64,speed:110,r:34,s:.95},jelly:{hp:170,dmg:54,speed:120,r:30,s:.95,fly:40},octo:{hp:260,dmg:62,speed:115,r:34,s:.95},ghost:{hp:180,dmg:58,speed:145,r:30,s:.95,fly:40},skull:{hp:280,dmg:66,speed:105,r:34,s:.95},crysbug:{hp:200,dmg:62,speed:165,r:30,s:.95},starling:{hp:170,dmg:60,speed:155,r:28,s:.95,fly:42}}
 const ELITE={},GUARD={},NAME={},KIND={},AFF={fire:['燃燒的','#ff7a2a'],split:['分裂的','#5ad0ff'],blink:['瞬移的','#b07aff']},proto={}
 function spawn(type,x,z,o={}){let g=new T.Group,k=proto[type]??=mobModel(type,false),b=k.clone();g.add(b);scene.add(g)
- let m={type,x,z,y:gy(x,z),h:rnd()*TAU,...MK[type],...o,g,b,born:clock,act:null,next:clock+1+rnd()*1.5,hit:-9,kx:0,kz:0,daze:0,ph:rnd()*9,hx:x,hz:z};if(!m.boss){let Z=ZONE[zoneAt(x,z)];m.hp=round(m.hp*(1+(clock-run.t0)/60*.16)*(Z.hp||1)*DF.hp);m.dmg*=(Z.dmg||1)*DF.dmg;m.xpk=Z.xp||1}m.mats=solid(g,true);m.max=m.hp;g.position.set(x,m.y,z);mobs.push(m);puff(x,30,z,'#ffffff',6,110);return m}
+ let m={type,x,z,y:gy(x,z),h:rnd()*TAU,...MK[type],...o,g,b,born:clock,act:null,next:clock+1+rnd()*1.5,hit:-9,kx:0,kz:0,daze:0,ph:rnd()*9,hx:x,hz:z};if(!m.boss){let Z=ZONE[zoneAt(x,z)],M=CF.M;m.hp=round(m.hp*(1+(clock-run.t0)/60*.16)*(Z.hp||1)*DF.hp*(M.tough?1.3:1));m.dmg*=(Z.dmg||1)*DF.dmg*(M.fury?1.3:1);m.speed*=M.swift?1.25:1;m.xpk=Z.xp||1}m.mats=solid(g,true);m.max=m.hp;g.position.set(x,m.y,z);mobs.push(m);puff(x,30,z,'#ffffff',6,110);return m}
 function rmMob(m){scene.remove(m.g);for(const q of m.mats)q.dispose()}
 function elite(x,z,o={}){let a=pick(['fire','split','blink']),t=ELITE[zoneAt(x,z)]||'golem';return spawn(t,x,z,{...MK.golem,s:t==='golem'?.95:t==='knight'?1.05:1.75,ai:'',burn:0,elite:1,aff:a,name:AFF[a][0]+NAME[t],affT:clock+2,awake:1,...o})}
 // 島主：每座島一隻，打倒拿星印（削弱最後首領）和遺物
@@ -383,7 +386,7 @@ function guards(){for(const q of WORLD.guards){let m=run.gm[q.k],d=hypot(q.x-P.x
 for(const k of 'gdfv'){let t=CF.TH[k];ELITE[k]=t.elite;GUARD[k]=t.guard;NAME[t.elite]??=t.eliteN;KIND[k]=t.mobs}KIND.h=[...KIND.g].reverse();KIND.b=CF.TH.g.beach||['crab','fish','crab','slime']
 const GOO_X=({pear:['#ffb04a','#ffe9a0'],wisp:['#8fa0ff','#e0e8ff'],yarn:['#f58aa8','#ffe0ea'],button:['#6fc0d8','#fff4c8'],bat:['#9a7ae0','#e0d0ff'],snow:['#ffffff','#cfe8ff'],yeti:['#e0f4ff','#8ae8ff'],puff:['#c8d4e8','#ffe86a'],owl:['#a8784a','#ffe0a0'],jelly:['#ff9ad8','#ffe0f4'],octo:['#b06ae0','#f0c8ff'],ghost:['#ff9a3a','#ffe0a0'],skull:['#f0ece0','#7affb0'],crysbug:['#8ae8ff','#ffffff'],starling:['#ffe46a','#ffffff'],scarab:['#3ad0a0','#ffe27a'],mummy:['#f0e4c8','#ffd84a'],robot:['#8ab0d8','#ffe27a'],gear:['#d8a03a','#ffffff'],rat:['#a88a8a','#ffd0d0'],magma:['#ff6a1a','#ffd05a'],imp:['#ff5a3a','#ffd05a']})
 function nests(){for(const s of WORLD.spots){let d=hypot(s.x-P.x,s.z-P.z);s.mobs=s.mobs.filter(m=>m.hp>0)
-  if(!s.mobs.length){if(s.live){s.live=0;s.next=clock+22}if(clock>=s.next&&d<1250&&d>(s.seen?620:300)&&mobs.length<(TOUCH?20:28)){s.live=s.seen=1;for(let i=0;i<s.n;i++){let a=i/s.n*TAU+rnd(),r=60+rnd()*90,[x,z]=reach(s.x,s.z,s.x+cos(a)*r,s.z+sin(a)*r);s.mobs.push(spawn(KIND[s.k][i%4],x,z))}}}
+  if(!s.mobs.length){if(s.live){s.live=0;s.next=clock+22}if(clock>=s.next&&d<1250&&d>(s.seen?620:300)&&mobs.length<(TOUCH?20:28)){s.live=s.seen=1;let N=s.n+(CF.M.horde?2:0);for(let i=0;i<N;i++){let a=i/N*TAU+rnd(),r=60+rnd()*90,[x,z]=reach(s.x,s.z,s.x+cos(a)*r,s.z+sin(a)*r);s.mobs.push(i===0&&CF.M.elite&&rnd()<.12?elite(x,z,{awake:0}):spawn(KIND[s.k][i%4],x,z))}}}
   else if(d>1750){for(const m of s.mobs){rmMob(m);mobs.splice(mobs.indexOf(m),1)}s.mobs=[];s.live=0;s.next=0}}}
 let zapping=0
 function hurtMob(m,n,o={}){if(m.hp<=0||clock-m.born<.25)return false
@@ -402,7 +405,7 @@ function died(m,o){let g=(GOO[m.type]||['#fff'])[0];run.kills++;burst(m);fxRing(
  if(m.thief){run.events++;shards(12,m.x,m.z,1);run.q.push('relic');run.ev=null;run.evT=clock+30+rnd()*15;say('抓到寶箱兔了！',2,'#ffe27a');sfx('clear')}
  if(R1('paw')&&!o.nc){fxRing(m.x,m.z,140,'#ff9a3a',.3);puff(m.x,30,m.z,'#ffb03a',10,240);for(const q of [...mobs])if(q!==m&&q.hp>0&&hypot(q.x-m.x,q.z-m.z)<140+q.r)hurtMob(q,DEF.atk*.9,{nc:1,one:1,x:m.x,z:m.z})}}
 function gainXp(n){run.xp+=n*(1+.25*BL0('xp'));while(run.xp>=need()){run.xp-=need();run.lv++;run.q.push('bless');run.qT=clock+.45;fxRing(P.x,P.z,150,'#6ad0ff',.5);puff(P.x,40,P.z,'#a8e8ff',16,220);sfx('clear')}}
-function shards(n,x,z,big){n=n*(big&&R1('magnet')?2:1);run.shards+=n;nums.push({x,y:170,z,n:'星屑 +'+n,t:clock,heal:1})}
+function shards(n,x,z,big){n=round(n*(big&&R1('magnet')?2:1)*(CF.M.gold?1.5:1));run.shards+=n;nums.push({x,y:170,z,n:'星屑 +'+n,t:clock,heal:1})}
 function orbMesh(x,z){let m=new T.Mesh(new T.SphereGeometry(12,14,10),new T.MeshBasicMaterial({color:HDR('#ff5a7a',1.5)}));m.position.set(x,22+gy(x,z),z);m.castShadow=true;scene.add(m);return m}
 function hurtMe(n,x,z){if(P.dead||P.inv>clock||P.dash>0)return false
  P.hp-=round(n);P.inv=clock+.75;run.hits++;run.combatT=clock;shake=max(shake,9);nums.push({x:P.x,y:140,z:P.z,n:round(n),t:clock,me:1});sfx('hurt');$('flash').style.opacity=.35;setTimeout(()=>$('flash').style.opacity=0,90)
@@ -473,6 +476,11 @@ $('cards').onclick=e=>{let b=e.target.closest('button');if(!b)return;let d=b.dat
  if(d.w){let s=WORLD.stones.find(o=>o.k===d.w);puff(P.x,50,P.z,'#7ad8ff',20,260);P.x=s.x;P.z=s.z+75;P.gx=P.x;P.gz=P.z;P.y=gy(P.x,P.z);P.vx=P.vz=0;camX=P.x;camZ=P.z;camY=P.y;puff(P.x,50,P.z,'#7ad8ff',24,300);sfx('door')}
  if(d.b){run.bl[d.b]=BL0(d.b)+1;if(d.b==='hp')P.hp=DEF.hp}else if(d.r){if(d.r==='feather')run.lives++;if(!run.rl.includes(d.r))run.rl.push(d.r)}
  show(null);running=true;P.inv=max(P.inv,clock+.8);if(d.yes!=null&&askF)askF();askF=null;ui()}
+
+// 島嶼詞綴：流星雨
+function modTick(){if(CF.M.meteor&&room.type==='field'&&clock>(run.metT||0)){if(run.metT){sfx('boom');for(let i=0;i<3;i++){let a=rnd()*TAU,r=i?120+rnd()*260:0;warn({k:'circle',x:P.x+cos(a)*r,z:P.z+sin(a)*r,r:90,hit:clock+1.4+i*.1,dmg:80*CF.C.dmg,col:'#ffd86a'})}}run.metT=clock+6}}
+// 首領挑戰：直接帶著一組祝福打章節首領
+function bossRush(){run.lv=17;run.bl={dmg:4,cast:3,crit:3,hp:3,cd:2,leech:1,spd:1,multi:1};run.rl=['boss','first','heart'];run.seal=['g','d'];P.hp=DEF.hp;setTimeout(()=>toBoss(true),500)}
 // ---------- 各職業技能（俯視版）：主遊戲的九種型態，參數照原本設定 ----------
 // proj 投射物、nova 範圍衝擊、rain 從天而降、orbit 環繞、dash 突進、chain 連鎖、summon 召喚、field 地面區域、beam 光束
 const SL=LINK&&LINK.sk&&LINK.sk.length?{}:null,BESPOKE={29:'V',43:'Q',140:'E'},SHOOT=LINK&&LINK.shoot||''
@@ -654,7 +662,7 @@ function heroPose(t){let wk=AK(hero.wk),rest=AN_REST[wk]||{},A=P.act
  if(P.inv-clock>.5&&!A)B=lp(B,pz({lean:-.36,aR:-1.6,aL:-1.8,zR:.9,zL:.9,hx:-.25}),.7)
  return B}
 // ---------- 結算 ----------
-function finish(win){if(ended)return;ended=true;run.win=win;run.endT=clock;running=false;hold={};keys={};let t=round(clock-run.t0),f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');$('title').textContent=CF.mode==='quick'?(win?'探險完成！':'探險結束'):win?'遠征成功！':'遠征失敗…';$('info').innerHTML='時間 '+f(t)+'　遠征等級 '+run.lv+'　擊敗 '+run.kills+' 隻<br>事件 '+run.events+' 次　精英 '+run.elites+' 隻'+(CF.mode==='quick'?'':'　星印 '+run.seal.length+' / '+CF.n)+'　寶箱 '+run.open.length+' / '+WORLD.chests.length+(win&&CF.mode!=='quick'?'　首領戰 '+f(clock-run.bossT):'')+'<br>祝福：'+(BLESS.filter(b=>BL0(b.k)).map(b=>b.n+'×'+BL0(b.k)).join('、')||'無')+'<br>遺物：'+(run.rl.map(k=>RELIC.find(r=>r.k===k)).map(r=>r.ic+r.n).join('、')||'無');$('go').textContent=LINK?'回主城領獎勵':'再玩一次';$('quit').hidden=true;show('sheet')}
+function finish(win){if(ended)return;ended=true;run.win=win;run.endT=clock;running=false;hold={};keys={};let t=round(clock-run.t0),f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');$('title').textContent=CF.mode==='boss'?(win?'挑戰成功！':'挑戰失敗…'):CF.mode==='quick'?(win?'探險完成！':'探險結束'):win?'遠征成功！':'遠征失敗…';$('info').innerHTML='時間 '+f(t)+'　遠征等級 '+run.lv+'　擊敗 '+run.kills+' 隻<br>事件 '+run.events+' 次　精英 '+run.elites+' 隻'+(CF.mode==='quick'?'':'　星印 '+run.seal.length+' / '+CF.n)+'　寶箱 '+run.open.length+' / '+WORLD.chests.length+(win&&CF.mode!=='quick'?'　首領戰 '+f(clock-run.bossT):'')+'<br>祝福：'+(BLESS.filter(b=>BL0(b.k)).map(b=>b.n+'×'+BL0(b.k)).join('、')||'無')+'<br>遺物：'+(run.rl.map(k=>RELIC.find(r=>r.k===k)).map(r=>r.ic+r.n).join('、')||'無');$('go').textContent=LINK?'回主城領獎勵':'再玩一次';$('quit').hidden=true;show('sheet')}
 function show(id){for(const k of ['sheet','bless'])$(k).hidden=k!==id;$('hudui').style.visibility=id==='sheet'?'hidden':'visible'}
 // ---------- 每幀 ----------
 function step(dt){
@@ -695,7 +703,7 @@ function hazards(dt){for(const q of WORLD.hz){let dx=P.x-q.x,dz=P.z-q.z;if(abs(d
  let z=zoneAt(P.x,P.z);if(z!==run.zone){run.zone=z;if(ZONE[z].st&&clock-run.t0>2)say(ZONE[z].n+'　'+'★'.repeat(ZONE[z].st),2,'#ffe9b0')}
  if(z==='v'&&clock>run.volT){if(run.volT){shake=max(shake,8);sfx('boom');for(let i=0;i<5;i++){let a=rnd()*TAU,r=i?110+rnd()*300:0;warn({k:'circle',x:P.x+cos(a)*r,z:P.z+sin(a)*r,r:82,hit:clock+1.25+i*.08,dmg:88*CF.C.dmg,col:CF.TH.v.erupt})}}run.volT=clock+7.5}}
 function world(dt){
- P.sand=0;if(room.type==='field'){nests();guards();events(dt);hazards(dt);let L=left();for(const w of [120,60,10])if(L<=w&&!run.warned[w]){run.warned[w]=1;say(CF.mode==='quick'?'快速探險還剩 '+(w>=60?w/60+' 分鐘':'10 秒'):w>=60?'還剩 '+w/60+' 分鐘就要打首領！':'10 秒後傳送！',2.4,'#ffb0b0');sfx('door')}if(L<=0&&!P.dead)return CF.mode==='quick'?finish(false):toBoss(false)}
+ P.sand=0;if(room.type==='field'){nests();guards();events(dt);hazards(dt);modTick();let L=left();for(const w of [120,60,10])if(L<=w&&!run.warned[w]){run.warned[w]=1;say(CF.mode==='quick'?'快速探險還剩 '+(w>=60?w/60+' 分鐘':'10 秒'):w>=60?'還剩 '+w/60+' 分鐘就要打首領！':'10 秒後傳送！',2.4,'#ffb0b0');sfx('door')}if(L<=0&&!P.dead)return CF.mode==='quick'?finish(false):toBoss(false)}
  run.fires=run.fires.filter(f=>{if(clock>f.until){kill(f.m);return false}f.m.material.opacity=.32+.16*sin(clock*14+f.x);if(rnd()<.12)puff(f.x+(rnd()-.5)*80,10,f.z+(rnd()-.5)*80,'#ffa03a',1,60);if(clock>f.t+.5&&clock>f.next&&hypot(f.x-P.x,f.z-P.z)<62&&abs(gy(f.x,f.z)-P.y)<40){f.next=clock+.7;hurtMe(f.dmg,f.x,f.z)}return true})
  if(R1('heart')&&clock>(run.heartT||0)){run.heartT=clock+15;if(P.hp<DEF.hp){P.hp=min(DEF.hp,P.hp+DEF.hp*.12);nums.push({x:P.x,y:150,z:P.z,n:'貓咪之心',t:clock,heal:1})}}
  if(room.type==='field'&&hypot(P.x,P.z)<560&&P.hp<DEF.hp)P.hp=min(DEF.hp,P.hp+DEF.hp*.05*dt)
@@ -780,7 +788,7 @@ function nub(){let p=$('pad'),R=min(W,H)*.13;if(!TOUCH)return;p.style.left=(stic
 for(const k of ['Z','V','Q','E','X','H','U']){let b=$('b'+k);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(k==='Z'||k==='V')hold[k]='b';act(k)});for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>delete hold[k])}
 function pause(){if(!running)return;running=false;keys={};hold={};$('title').textContent='暫停';$('quit').textContent='放棄，回主城';$('go').textContent='繼續';$('info').innerHTML=HELP;show('sheet')}
 $('pause').onclick=pause;mini.onclick=()=>{mini.classList.toggle('big');mT=0};$('snd').onclick=()=>{mute=!mute;$('snd').textContent=mute?'音效 關':'音效 開'}
-const RULE=(CF.mode==='quick'?'5 分鐘快速探險：打倒<b>'+ZONE[CF.isl].n+'</b>的<b>島主</b>就完成！<br>':Math.round(CF.time/60)+' 分鐘內在'+(CF.n>1?CF.n+' 座島':ZONE.g.n)+'練到最強，時間到就要打<b>'+CF.C.boss.n+'</b>！<br>')+'打怪升級選<b>祝福</b>，打贏<b>光圈、寶箱兔、精英怪</b>拿<b>遺物</b>。<br>'+(CF.mode==='quick'?'':'每座島的<b>島主</b>會掉<b>星印</b>，拿越多最後首領越弱。<br>'),HELP=RULE+(TOUCH?'左邊拖曳移動，右邊按鈕攻擊。<br>地上出現<b>紅圈、紅色長條</b>就走開，或按「翻滾」穿過去，翻滾也能翻上懸崖。':'<b>WASD／方向鍵</b> 移動　<b>滑鼠左鍵／Z</b> 普攻　<b>右鍵／V</b> 千刃月牙<br><b>Q</b> 月蝕連斬　<b>E</b> 影牙斷首　<b>空白鍵／X</b> 翻滾　<b>H</b> 補血　<b>F</b> 互動　<b>M</b> 大地圖<br>地上出現<b>紅圈、紅色長條</b>就走開，或翻滾穿過去。<b>翻滾也能翻上懸崖</b>。')
+const RULE=(CF.mode==='boss'?'首領挑戰：直接帶著一組祝福打<b>'+CF.C.boss.n+'</b>，看你能多快打倒牠！<br>':'')+(CF.mods.length?'今日詞綴：'+CF.mods.map(k=>'<b>'+MODS[k].n+'</b>（'+MODS[k].d+'）').join('、')+'<br>':'')+(CF.mode==='boss'?'':CF.mode==='quick'?'5 分鐘快速探險：打倒<b>'+ZONE[CF.isl].n+'</b>的<b>島主</b>就完成！<br>':Math.round(CF.time/60)+' 分鐘內在'+(CF.n>1?CF.n+' 座島':ZONE.g.n)+'練到最強，時間到就要打<b>'+CF.C.boss.n+'</b>！<br>')+'打怪升級選<b>祝福</b>，打贏<b>光圈、寶箱兔、精英怪</b>拿<b>遺物</b>。<br>'+(CF.mode==='quick'?'':'每座島的<b>島主</b>會掉<b>星印</b>，拿越多最後首領越弱。<br>'),HELP=RULE+(TOUCH?'左邊拖曳移動，右邊按鈕攻擊。<br>地上出現<b>紅圈、紅色長條</b>就走開，或按「翻滾」穿過去，翻滾也能翻上懸崖。':'<b>WASD／方向鍵</b> 移動　<b>滑鼠左鍵／Z</b> 普攻　<b>右鍵／V</b> 千刃月牙<br><b>Q</b> 月蝕連斬　<b>E</b> 影牙斷首　<b>空白鍵／X</b> 翻滾　<b>H</b> 補血　<b>F</b> 互動　<b>M</b> 大地圖<br>地上出現<b>紅圈、紅色長條</b>就走開，或翻滾穿過去。<b>翻滾也能翻上懸崖</b>。')
 $('go').onclick=()=>{if(LINK&&ended){let b=result();return parent.exDone(b)}try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}if(ended||!run)newRun();show(null);running=true;window.focus()}
 // 跑不順時自動降低畫質
 let qual=1,slow=0
