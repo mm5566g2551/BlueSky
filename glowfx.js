@@ -33,7 +33,7 @@ const GFX_SKY={
  20:['linear-gradient(#040c24b4,#0a2a549a 50%,#061630c0)','#88c8ff',.74,.4,'dust','#8ae8ff'],
  21:['linear-gradient(#04021444,#0a042033 60%,#04021066)','#c0a8ff',.84,.28,'star','#fff0a8'],
  22:[gfxMoon0(50,16,3,'#fff6d8','#c8b0ff')+',linear-gradient(#141444d0,#2c2c74b8 50%,#1c1c50c0)','#a8b0ff',.78,.36,'star','#fff0b0']}
-const gfxSky=()=>{if(portrait)return null;let id=mapId;if(typeof EX_ID!=='undefined'&&id===EX_ID)id=(maps[EX_ID]&&maps[EX_ID].sky)||21;if(typeof RD_ID!=='undefined'&&id===RD_ID){let t=typeof rd!=='undefined'&&rd?RD_THEMES[rd.t]:null;id=t?t.map:13}return GFX_SKY[id]||null}
+const gfxSky=()=>{if(portrait)return null;let id=mapId;if(typeof RD_ID!=='undefined'&&id===RD_ID){let t=typeof rd!=='undefined'&&rd?RD_THEMES[rd.t]:null;id=t?t.map:13}return GFX_SKY[id]||null}
 function gfxInit(){
  if(!R3||GFX.ok)return
  const T=THREE,main=document.querySelector('main'),cv=document.createElement('canvas'),dusk=document.createElement('div');cv.id='glow';cv.style.pointerEvents='none'

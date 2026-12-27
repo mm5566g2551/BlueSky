@@ -8,7 +8,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 [hidden]{display:none!important}
 #hudui{position:fixed;inset:0;pointer-events:none}
 .panel{position:absolute;background:var(--cream);border:calc(.2*var(--u)) solid var(--line);border-radius:calc(1.1*var(--u));box-shadow:0 calc(.2*var(--u)) 0 #0003;padding:calc(.6*var(--u)) calc(1*var(--u))}
-#me{left:max(calc(1.4*var(--u)),env(safe-area-inset-left));top:calc(1.2*var(--u));width:calc(19*var(--u))}
+#me{left:max(calc(1.4*var(--u)),max(env(safe-area-inset-left),var(--sl,0px)));top:calc(1.2*var(--u));width:calc(19*var(--u))}
 #me b{font-size:calc(1.35*var(--u))}#me small{margin-left:.5em;color:#a07a5e}
 .bar{position:relative;height:calc(1.35*var(--u));margin-top:calc(.35*var(--u));background:#4a2e28;border-radius:9em;padding:calc(.16*var(--u));overflow:hidden}
 .bar i{display:block;height:100%;border-radius:9em;background:linear-gradient(#ff9aa8,#e8485e);transition:width .12s}
@@ -18,10 +18,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #room{left:50%;top:calc(1.2*var(--u));transform:translateX(-50%);white-space:nowrap;color:#7a3a5a}
 #bossbar{left:50%;top:calc(6*var(--u));transform:translateX(-50%);width:min(40vw,calc(40*var(--u)));text-align:center;color:#7a2a6a}
 #bossbar .bar i{background:linear-gradient(#d88aff,#8a3ad0)}
-.top{position:absolute;right:max(calc(1.4*var(--u)),env(safe-area-inset-right));top:calc(1.2*var(--u));display:flex;gap:calc(.6*var(--u))}
+.top{position:absolute;right:max(calc(1.4*var(--u)),max(env(safe-area-inset-right),var(--sr,0px)));top:calc(1.2*var(--u));display:flex;gap:calc(.6*var(--u))}
 button{font:inherit;color:inherit;cursor:pointer;pointer-events:auto}
 .pill{background:var(--cream);border:calc(.2*var(--u)) solid var(--line);border-radius:9em;padding:calc(.4*var(--u)) calc(1.1*var(--u))}
-#acts{position:absolute;right:max(calc(1.6*var(--u)),env(safe-area-inset-right));bottom:calc(1.4*var(--u));display:flex;gap:calc(.8*var(--u));align-items:flex-end}
+#acts{position:absolute;right:max(calc(1.6*var(--u)),max(env(safe-area-inset-right),var(--sr,0px)));bottom:calc(1.4*var(--u));display:flex;gap:calc(.8*var(--u));align-items:flex-end}
 .sk{position:relative;width:calc(5*var(--u));height:calc(5*var(--u));padding:0;border-radius:50%;background:var(--cream);border:calc(.24*var(--u)) solid var(--line);box-shadow:0 calc(.25*var(--u)) 0 #0003;display:grid;place-items:center}
 .sk svg{width:62%;height:62%}.sk::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#3a2430b8 var(--c,0deg),transparent 0)}
 .sk em{position:absolute;z-index:1;font-style:normal;font-size:calc(1.7*var(--u));color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
@@ -31,7 +31,7 @@ button{font:inherit;color:inherit;cursor:pointer;pointer-events:auto}
 .sk:active{transform:scale(.94)}#bZ{background:#ff9a4a}
 #pad{display:none;position:absolute;width:26vmin;height:26vmin;margin:-13vmin 0 0 -13vmin;border-radius:50%;background:#fff6e455;border:3px solid #fff6e4aa;place-items:center}#pad i{width:44%;height:44%;border-radius:50%;background:#fff6e4ee;border:3px solid var(--line)}
 .touch #pad{display:grid}.touch .sk kbd,.touch .sk u{display:none}
-.touch #acts{width:58vmin;height:58vmin;right:max(2vmin,env(safe-area-inset-right));bottom:max(2vmin,env(safe-area-inset-bottom));display:block}
+.touch #acts{width:58vmin;height:58vmin;right:max(2vmin,max(env(safe-area-inset-right),var(--sr,0px)));bottom:max(2vmin,max(env(safe-area-inset-bottom),var(--sb,0px)));display:block}
 .touch .sk{position:absolute;width:14.5vmin;height:14.5vmin}
 .touch #bZ{width:22vmin;height:22vmin;right:2vmin;bottom:2vmin}.touch #bX{right:27vmin;bottom:2vmin}.touch #bV{right:25vmin;bottom:19vmin}.touch #bQ{right:12vmin;bottom:27vmin}.touch #bE{right:-1vmin;bottom:43vmin;right:0}.touch #bH{right:44vmin;bottom:2vmin;width:11vmin;height:11vmin}
 #bU{position:absolute;left:50%;bottom:12vmin;transform:translateX(-50%);background:#ff9a4a;color:#fff;font-size:calc(1.6*var(--u))}
@@ -45,7 +45,7 @@ h1{margin:0 0 .35em;font-size:calc(2.2*var(--u));color:#c8602a}.over p{margin:0 
 </style></head><body>
 <canvas id="world"></canvas><canvas id="hud"></canvas><div id="flash"></div>
 <div id="hudui">
-<div class="panel" id="me"><b>月影貓刺客</b><small>試玩角色</small><div class="bar"><i id="hpb"></i><span id="hpt"></span></div><div class="bar xp"><i id="xpb"></i></div><div class="st"><span id="lv"></span><span id="sh"></span></div><div id="blist"></div></div>
+<div class="panel" id="me"><b id="who">月影貓刺客</b><small id="job">試玩角色</small><div class="bar"><i id="hpb"></i><span id="hpt"></span></div><div class="bar xp"><i id="xpb"></i></div><div class="st"><span id="lv"></span><span id="sh"></span></div><div id="blist"></div></div>
 <div class="panel" id="room"><b id="tm">8:00</b><span id="zone"></span></div><div class="panel" id="rel" hidden></div><canvas id="mini" width="680" height="600"></canvas><div class="panel" id="bossbar" hidden>星落貓王<div class="bar"><i id="bb"></i></div></div>
 <div class="top"><button class="pill" id="snd">音效 開</button><button class="pill" id="pause">暫停</button></div>
 <div id="pad"><i></i></div>
@@ -59,6 +59,6 @@ h1{margin:0 0 .35em;font-size:calc(2.2*var(--u));color:#c8602a}.over p{margin:0 
 </div><button class="pill" id="bU" hidden>進入</button></div>
 <div id="fade"></div>
 <section class="over" id="bless" hidden><article><h1 id="ctitle"></h1><p id="csub"></p><div id="cards"></div></article></section>
-<section class="over" id="sheet"><article><h1 id="title">貓咪大遠征</h1><p id="info">載入中…</p><button class="cta" id="go" disabled>載入中</button></article></section>
+<section class="over" id="sheet"><article><h1 id="title">貓咪大遠征</h1><p id="info">載入中…</p><button class="cta" id="go" disabled>載入中</button> <button class="pill" id="quit" hidden>回主城</button></article></section>
 <script src="vendor/three.min.js"></script><script src="jobs.js"></script><script src="hero.js"></script><script src="catkit.js"></script><script src="hero3d.js"></script>
 <script>const POS={},kinds={},kindName={},kindCol={},speeds={},HUNT=[],STORY=[]</script><script src="world2.js"></script><script src="isle.js"></script></body></html>

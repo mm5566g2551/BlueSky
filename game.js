@@ -224,7 +224,7 @@ function hurt(n){if(gmGod)return;
  if(hp<=0)Ink.reset()
  if(hp<=0&&rift&&rift.state==='run'){hp=maxHP();inv=2;endRift(false);return}
  if(hp<=0&&cashRevive())return
- if(hp<=0&&(rdDeath()||exDeath()))return
+ if(hp<=0&&rdDeath())return
  if(hp<=0){
  hp=maxHP();x=maps[mapId].start;y=688;viewOffset=0;climb=null;vel=jumps=0;inv=3
  focus=chainUntil=0;motion=null;queued='';spells=[];rocks=[]
@@ -458,7 +458,7 @@ function press(k){
  if((k==='S'||k==='F')&&!portrait){
  queued=k;expires=clock+Math.max(.21,dash+.05)
  }
- if(k==='U'&&(rdUp()||exUp()||gardenUp()))return
+ if(k==='U'&&(rdUp()||gardenUp()))return
  if(k==='U'){let M=maps[mapId],G=M.rift
   if(G&&Math.abs(G-x)<70&&Math.abs(688-y)<40){openPanel('rift');return}
   if(M.stone&&Math.abs(M.stone-x)<80&&Math.abs(688-y)<40){openMap();return}
@@ -622,7 +622,7 @@ for(let o of damage){let a=clock-o.t
  if(o.crit){ctx.save();ctx.rotate(a*2);ctx.beginPath();for(let j=0;j<16;j++){let q=j*pi/8,b=j%2?30:56;ctx.lineTo(cos(q)*b,sin(q)*b*.7)}ctx.closePath();fill('#ff5a3acc','#ffffff',3);ctx.restore()}
  txt(String(o.n),0,0,sz,o.c||(o.crit?'#ffe23a':'#ffffff'),'center',o.c?'#3a1a10':o.crit?'#8a1a0a':'#3a2230',o.crit?8:6);ctx.restore();ctx.globalAlpha=1}
 ctx.restore();drawAmbient(t)
-drawHUD(t);cashHud();gardenHud();rdHud();exHud()
+drawHUD(t);cashHud();gardenHud();rdHud()
 drawDungeonHUD(t);Ink.overlay()
 }
 function drawPortals(t){
@@ -632,7 +632,7 @@ function drawPortals(t){
   for(let i=0;i<5;i++)star(P.x+sin(t*2+i*1.3)*34,Y-20-((t*50+i*28)%130),6,'#fff')
   if(Math.abs(P.x-x)<140)txt((touchUI?'▲ ':'↑  ')+P.label,P.x+(P.x<400?90:-90),Y-170,22,cream)}
 }
-function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,level,xp,coins,map:mapId===2?riftPrev.map:mapId===RD_ID||mapId===EX_ID?lastTown:mapId===DG_ID?(TOWNS.includes(dgPrev.map)?dgPrev.map:lastTown):mapId,dg:dgSave,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,loadouts,plv,pxp,ppts,bounty,wbDone,muted,orbs,tree,gemLv,gemXp,aslots:asnSave(),aslotLinks:asnLinksSave(),rd:rdSaveData(),ex:exSaveData(),slot1:{a:active,l:links},skillLegacyCredit,skillGMPoints,cash:cashSave()}))}catch{};if(typeof cloudSave==='function')cloudSave()}
+function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,level,xp,coins,map:mapId===2?riftPrev.map:mapId===RD_ID?lastTown:mapId===DG_ID?(TOWNS.includes(dgPrev.map)?dgPrev.map:lastTown):mapId,dg:dgSave,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,loadouts,plv,pxp,ppts,bounty,wbDone,muted,orbs,tree,gemLv,gemXp,aslots:asnSave(),aslotLinks:asnLinksSave(),rd:rdSaveData(),ex:exSaveData(),slot1:{a:active,l:links},skillLegacyCredit,skillGMPoints,cash:cashSave()}))}catch{};if(typeof cloudSave==='function')cloudSave()}
 function applyFilter(){let f=maps[mapId].filter,img=document.querySelector('img');img.style.filter=portrait?'blur(9px) brightness(.89)':maps[mapId].bg||f;land.style.filter=f;if(!portrait)img.style.visibility=maps[mapId].town||maps[mapId].art?'hidden':'visible';far.style.visibility=mid.style.visibility=portrait?'hidden':'visible'}
 function loadMap(id,ax){
  Ink.reset()
@@ -681,7 +681,7 @@ init3D()
  loadMap(v.sv===3&&maps[v.map]&&v.map!==2&&v.map!==DG_ID?v.map:fresh?7:TOWNS.includes(v.map)?v.map:7);hp=maxHP()
  if(fresh)say(INTRO)}
 display();let last=performance.now()
-function frame(now){let d=Math.min(.05,(now-last)/1000);last=now;if(modal){if(!frame.drawn&&!portrait){frame.drawn=1;draw()}requestAnimationFrame(frame);return}if(stop>0){stop-=d;d=0}
+function frame(now){if(exFrame){last=now;requestAnimationFrame(frame);return}let d=Math.min(.05,(now-last)/1000);last=now;if(modal){if(!frame.drawn&&!portrait){frame.drawn=1;draw()}requestAnimationFrame(frame);return}if(stop>0){stop-=d;d=0}
 if(!portrait){while(d>0){let h=Math.min(d,1/90);step(h);d-=h}}if(!portrait||!frame.idle)draw();frame.idle=portrait;requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 

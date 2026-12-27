@@ -232,9 +232,11 @@ const sameH=(a,b,c,d)=>abs(gy(a,b)-gy(c,d))<52
 // ---------- 狀態 ----------
 let clock=0,punch=0,wflash=0,running=false,W=1280,H=720,shake=0,stopT=0,mobs=[],shots=[],fx=[],orbs=[],nums=[],parts=[],room=null,run=null,msg='',msgT=0,msgC='',camX=0,camY=0,camZ=0,ended=false,warnsN=0
 let P,hero,keys={},stick=null,mouse={x:0,y:0,on:false},hold={}
+// LINK：從主城進來時帶的角色資料（直接打開這一頁就是試玩模式）
+const LINK=(()=>{try{return /[?&]run/.test(location.search)&&parent!==window&&parent.EXL||null}catch{return null}})(),PW=LINK?LINK.pow:{atk:1,hp:1,crit:0,spd:1},DF=LINK?LINK.diff:{n:'',hp:1,dmg:1}
 const CLS={job:'moonfang',tier:3},RUN_TIME=720
 const BL0=k=>run?(run.bl[k]||0):0,has=k=>BL0(k)>0,R1=k=>!!run&&run.rl.includes(k)
-const DEF={get hp(){return round(1000*(1+.15*BL0('hp')))},atk:62,speed:345,crit:.15}
+const DEF={get hp(){return round(1000*PW.hp*(1+.15*BL0('hp')))},atk:62*PW.atk,speed:345*PW.spd,crit:.15+PW.crit}
 const SK={V:{n:'千刃月牙',cd:.75},Q:{n:'月蝕連斬',cd:3},E:{n:'影牙斷首',cd:7},X:{n:'翻滾',cd:.65},H:{n:'貓罐頭',cd:1}}
 const BLESS=[{k:'dmg',n:'利爪',d:'所有傷害 +15%',max:5},{k:'cast',n:'疾風',d:'普攻速度 +12%',max:4},{k:'crit',n:'貓眼',d:'暴擊率 +8%',max:4},{k:'hp',n:'厚毛',d:'最大生命 +15%，並回滿',max:4},{k:'leech',n:'吸血爪',d:'傷害的 1.5% 變成生命',max:3},{k:'spd',n:'貓步',d:'移動速度 +8%',max:3},{k:'multi',n:'多一隻貓',d:'千刃月牙多射一發',max:3},{k:'cd',n:'時間貓',d:'技能冷卻 −12%',max:4},{k:'dash',n:'翻滾爆破',d:'翻滾結束時在腳下爆炸',max:3},{k:'xp',n:'好學',d:'遠征經驗 +25%',max:2}]
 const RELIC=[{k:'bell',n:'雷鳴鈴鐺',ic:'🔔',d:'命中時 15% 機率放出連鎖閃電'},{k:'paw',n:'爆裂肉球',ic:'🐾',d:'打倒敵人時爆炸，波及周圍'},{k:'feather',n:'鳳凰羽毛',ic:'🪶',d:'多一次倒下後復活的機會'},{k:'hourglass',n:'狂熱沙漏',ic:'⏳',d:'生命低於一半時，傷害 +35%'},{k:'first',n:'先手之爪',ic:'⚡',d:'對滿血的敵人傷害 +60%'},{k:'thorn',n:'荊棘毛',ic:'🌵',d:'受傷時反擊周圍敵人'},{k:'heart',n:'貓咪之心',ic:'💗',d:'每 15 秒回復 12% 生命'},{k:'magnet',n:'星屑磁鐵',ic:'🧲',d:'事件和寶箱的星屑加倍'},{k:'boss',n:'屠王之牙',ic:'👑',d:'對首領傷害 +30%'}]
@@ -242,20 +244,20 @@ function say(s,t=2,c='#fff8dc'){msg=s;msgT=clock+t;msgC=c}
 const need=()=>5+run.lv*3,left=()=>max(0,run.end-clock)
 function newRun(){for(const m of mobs)rmMob(m);mobs=[];for(const s of WORLD.spots){s.mobs=[];s.next=0}clearFx();for(const f of run&&run.fires||[])kill(f.m)
  run={t0:clock,end:clock+RUN_TIME,lv:1,xp:0,bl:{},rl:[],q:[],shards:0,lives:1,cost:12,hits:0,kills:0,elites:0,events:0,pots:3,open:[],fires:[],ev:null,evT:clock+28,warned:{},warp:{c:1},seal:[],gm:{},volT:0,combatT:-9}
- P={x:0,z:200,y:0,vy:0,vx:0,vz:0,h:PI,hp:1000,inv:0,dash:0,dx:0,dz:0,act:null,combo:0,comboT:0,stride:0,cd:{V:0,Q:0,E:0,X:0,H:0},queue:null,buff:0,dead:false}
+ P={x:0,z:200,y:0,vy:0,vx:0,vz:0,h:PI,hp:DEF.hp,inv:0,dash:0,dx:0,dz:0,act:null,combo:0,comboT:0,stride:0,cd:{V:0,Q:0,E:0,X:0,H:0},queue:null,buff:0,dead:false}
  ended=false;boss=null;room={type:'field'};camX=P.x;camY=0;camZ=P.z;for(const c of WORLD.chestM)c.g.visible=true;say('貓咪大遠征開始！四座島，自己選路線',3.4)}
 function clearFx(){for(const o of warns)dropWarn(o);warns=[];for(const s of shots)kill(s.m);shots=[];for(const o of orbs)kill(o.m);orbs=[];timers=[];nums=[];parts=[]}
 // 寶箱
 WORLD.chestM=WORLD.chests.map(c=>{let g=new T.Group;Cat.add(g,new T.BoxGeometry(74,38,50),'#c07a34',0,19,0,0);Cat.add(g,new T.CylinderGeometry(25,25,74,12,1,false,0,PI),'#d8923e',0,38,0,0,{r:[0,0,PI/2]});for(const q of [-28,0,28])Cat.add(g,new T.BoxGeometry(8,66,54),'#ffd24a',q,32,0,0);Cat.bake(g);solid(g);g.position.set(c.x,gy(c.x,c.z),c.z);g.scale.setScalar(.8);scene.add(g);return {...c,g}})
 function toBoss(early){if(!run||room.type==='boss')return;run.early=early;run.q=[];show(null);$('fade').style.opacity=1;running=false;setTimeout(()=>{$('fade').style.opacity=0;for(const m of mobs)rmMob(m);mobs=[];for(const s of WORLD.spots)s.mobs=[];clearFx();for(const f of run.fires)kill(f.m);run.fires=[];run.ev=null;room={type:'boss'};run.bossT=clock
   P.x=BOSSC[0];P.z=BOSSC[1]+330;P.y=0;P.vx=P.vz=0;P.h=PI;P.act=null;P.hp=DEF.hp;P.inv=clock+1.5;camX=P.x;camZ=P.z;camY=0
-  boss=spawn('knight',BOSSC[0],BOSSC[1]-120,{boss:1,name:'星落貓王',hp:round((30000+2300*run.lv)*(1-.08*run.seal.length)),dmg:150,r:72,s:2.3,speed:155});boss.next=clock+2.4;say((early?'提早挑戰！星落貓王':'時間到！最後決戰・星落貓王')+(run.seal.length?'（星印削弱 '+run.seal.length*8+'%）':''),3,'#ffd8ff');sfx('door');running=true},420)}
+  boss=spawn('knight',BOSSC[0],BOSSC[1]-120,{boss:1,name:'星落貓王',hp:round((30000+2300*run.lv)*(1-.08*run.seal.length)*DF.hp),dmg:150*DF.dmg,r:72,s:2.3,speed:155});boss.next=clock+2.4;say((early?'提早挑戰！星落貓王':'時間到！最後決戰・星落貓王')+(run.seal.length?'（星印削弱 '+run.seal.length*8+'%）':''),3,'#ffd8ff');sfx('door');running=true},420)}
 // ---------- 怪物 ----------
 let boss=null
 const MK={scarab:{hp:250,dmg:64,speed:135,r:34,s:.95,ai:'rush'},mummy:{hp:270,dmg:60,speed:85,r:34,s:.95,ai:'cast'},robot:{hp:300,dmg:66,speed:90,r:36,s:.95,ai:'laser'},gear:{hp:190,dmg:50,speed:150,r:30,s:.9,fly:44},rat:{hp:210,dmg:58,speed:160,r:28,s:.9},magma:{hp:270,dmg:64,speed:115,r:36,s:.95,ai:'leap',burn:1},imp:{hp:200,dmg:52,speed:160,r:28,s:.9,fly:42,tri:1},shroom:{hp:190,dmg:55,speed:135,r:32,s:.95},slime:{hp:230,dmg:62,speed:120,r:36,s:.95},bee:{hp:130,dmg:42,speed:165,r:26,s:.85,fly:46},bloom:{hp:220,dmg:58,speed:95,r:32,s:.95},crab:{hp:260,dmg:66,speed:125,r:38,s:1},fish:{hp:160,dmg:48,speed:160,r:28,s:.95,fly:40},golem:{hp:2100,dmg:115,speed:95,r:62,s:.95},butterfly:{hp:240,dmg:0,speed:120,r:26,s:.9,fly:34},bunny:{hp:900,dmg:0,speed:285,r:30,s:.95},knight:{hp:9000,dmg:150,speed:150,r:58,s:1.7}}
 const NAME={golem:'岩石大貓衛',mummy:'木乃伊大將',robot:'罐頭機甲',magma:'熔岩巨獸'},ELITE={g:'golem',d:'mummy',f:'robot',v:'magma'},GUARD={g:'花園守護石貓',d:'沙漠法老貓',f:'暴走罐頭機甲',v:'火山炎獸'},AFF={fire:['燃燒的','#ff7a2a'],split:['分裂的','#5ad0ff'],blink:['瞬移的','#b07aff']},proto={}
 function spawn(type,x,z,o={}){let g=new T.Group,k=proto[type]??=mobModel(type,false),b=k.clone();g.add(b);scene.add(g)
- let m={type,x,z,y:gy(x,z),h:rnd()*TAU,...MK[type],...o,g,b,born:clock,act:null,next:clock+1+rnd()*1.5,hit:-9,kx:0,kz:0,daze:0,ph:rnd()*9,hx:x,hz:z};if(!m.boss){let Z=ZONE[zoneAt(x,z)];m.hp=round(m.hp*(1+(clock-run.t0)/60*.16)*(Z.hp||1));m.dmg*=Z.dmg||1;m.xpk=Z.xp||1}m.mats=solid(g,true);m.max=m.hp;g.position.set(x,m.y,z);mobs.push(m);puff(x,30,z,'#ffffff',6,110);return m}
+ let m={type,x,z,y:gy(x,z),h:rnd()*TAU,...MK[type],...o,g,b,born:clock,act:null,next:clock+1+rnd()*1.5,hit:-9,kx:0,kz:0,daze:0,ph:rnd()*9,hx:x,hz:z};if(!m.boss){let Z=ZONE[zoneAt(x,z)];m.hp=round(m.hp*(1+(clock-run.t0)/60*.16)*(Z.hp||1)*DF.hp);m.dmg*=(Z.dmg||1)*DF.dmg;m.xpk=Z.xp||1}m.mats=solid(g,true);m.max=m.hp;g.position.set(x,m.y,z);mobs.push(m);puff(x,30,z,'#ffffff',6,110);return m}
 function rmMob(m){scene.remove(m.g);for(const q of m.mats)q.dispose()}
 function elite(x,z,o={}){let a=pick(['fire','split','blink']),t=ELITE[zoneAt(x,z)]||'golem';return spawn(t,x,z,{...MK.golem,s:t==='golem'?.95:1.75,ai:'',burn:0,elite:1,aff:a,name:AFF[a][0]+NAME[t],affT:clock+2,awake:1,...o})}
 // 島主：每座島一隻，打倒拿星印（削弱最後首領）和遺物
@@ -376,7 +378,7 @@ let timers=[]
 function setT(s,f){timers.push({t:clock+s,f,r:room})}
 // ---------- 投射物 ----------
 function shoot(x,z,h,v,dmg){let m=new T.Mesh(new T.SphereGeometry(13,12,8),new T.MeshBasicMaterial({color:HDR('#ffb02a',2.4)}));m.position.set(x,48+gy(x,z),z);m.castShadow=true;scene.add(m);shots.push({m,x,z,gh:gy(x,z),vx:sin(h)*v,vz:cos(h)*v,end:clock+3,dmg,foe:1,r:20})}
-function moon(h,mul){let R=moonGeo(18,58,-1.35,2.7),m=new T.Mesh(R,GLOW('#ff4aa0',.8,.9));m.rotation.set(-PI/2,0,h-PI/2);m.position.set(P.x+sin(h)*40,46+P.y,P.z+cos(h)*40);m.renderOrder=4;let tn=new T.Mesh(moonGeo(16,61,-1.4,2.8),TINT('#c81a78',.8));tn.position.z=-1;tn.renderOrder=3;m.add(tn)
+function moon(h,mul){let R=moonGeo(18,58,-1.35,2.7),m=new T.Mesh(R,GLOW(LINK&&LINK.col||'#ff4aa0',.8,.9));m.rotation.set(-PI/2,0,h-PI/2);m.position.set(P.x+sin(h)*40,46+P.y,P.z+cos(h)*40);m.renderOrder=4;let tn=new T.Mesh(moonGeo(16,61,-1.4,2.8),TINT(LINK&&LINK.col?'#'+new T.Color(LINK.col).offsetHSL(0,.1,-.2).getHexString():'#c81a78',.8));tn.position.z=-1;tn.renderOrder=3;m.add(tn)
  let c=new T.Mesh(moonGeo(42,56,-1.05,2.1),GLOW('#ffffff',1.8,.95));c.position.z=1;m.add(c);scene.add(m);shots.push({m,gh:P.y,x:m.position.x,z:m.position.z,vx:sin(h)*760,vz:cos(h)*760,end:clock+.72,mul,r:46,pierce:3,seen:new Set})}
 // ---------- 特效 ----------
 function slash(x,z,a,r,col,life=.2,half=1.15){let dk='#'+new T.Color(col).offsetHSL(0,.1,-.16).getHexString();for(const [r0,r1,o,L] of [[.3,1.02,.3,1.4],[.62,1,.85,1.1]]){let m=flat(moonGeo(r*r0,r*r1,a-half,half*2),dk,o,x,z,0,35);m.renderOrder=3;fx.push({m,t:clock,life:life*L,o,grow:.35})}for(const [r0,r1,c,k,o,L] of [[.7,.98,col,.9,.8,1.1],[.86,.95,'#ffffff',1.6,1,.8]]){let m=flat(moonGeo(r*r0,r*r1,a-half,half*2),c,o,x,z,0,36);m.material.dispose();m.material=GLOW(c,k,o);m.renderOrder=4;fx.push({m,t:clock,life:life*L,o,grow:.35})}
@@ -434,7 +436,7 @@ function player(dt){
   if(A&&A.k==='Q'&&clock-A.t0<.26){P.vx=sin(P.h)*1150;P.vz=cos(P.h)*1150}
   P.x+=P.vx*dt;P.z+=P.vz*dt;if(!A&&ml>.15)P.h+=angd(atan2(mx,mz),P.h)*min(1,dt*18);P.stride+=hypot(P.vx,P.vz)*dt*.034}
  if(A){let u=clock-A.t0
-  if(A.k==='Z'&&!A.done&&u>=A.at){A.done=1;let i=A.i,r=[118,118,140,175][i],a=dirA(sin(P.h),cos(P.h));slash(P.x,P.z,a,r+26,['#ff8ac0','#c88aff','#ff8ac0','#ff5a8a'][i],i===3?.28:.18,i===3?1.7:1.1);hitArc(r,i===3?1.75:1.15,[1,1,1.2,2.1][i],{k:i===3?620:220,stop:i===3?.08:.045,shake:i===3?9:4})}
+  if(A.k==='Z'&&!A.done&&u>=A.at){A.done=1;let i=A.i,r=[118,118,140,175][i],a=dirA(sin(P.h),cos(P.h));slash(P.x,P.z,a,r+26,(LINK&&LINK.col?[LINK.col,LINK.col,LINK.col,LINK.col]:['#ff8ac0','#c88aff','#ff8ac0','#ff5a8a'])[i],i===3?.28:.18,i===3?1.7:1.1);hitArc(r,i===3?1.75:1.15,[1,1,1.2,2.1][i],{k:i===3?620:220,stop:i===3?.08:.045,shake:i===3?9:4})}
   else if(A.k==='V'&&!A.done&&u>=A.at){A.done=1;let n=5+BL0('multi');for(let i=0;i<n;i++)moon(P.h+(i-(n-1)/2)*.17,.85)}
   else if(A.k==='Q'&&u<.3){for(const m of [...mobs])if(abs(m.y-P.y)<70&&m.hp>0&&!A.seen.has(m)&&hypot(m.x-P.x,m.z-P.z)<m.r+72){A.seen.add(m);if(hurtMob(m,DEF.atk*2.3,{k:120}))stopT=max(stopT,.035)}if(!A.tr||clock-A.tr>.05){A.tr=clock;lit(P.x,P.z,'#a05aff',1000,.3)}}
   else if(A.k==='Q'&&!A.done){A.done=1;A.sk.live=0;let nx=cos(P.h),nz=-sin(P.h);slash(P.x,P.z,dirA(sin(P.h),cos(P.h)),150,'#a05aff',.24,1.7);for(const s of [-1,0,1])bolt(A.x0+nx*s*34,A.z0+nz*s*34,P.x+nx*s*34,P.z+nz*s*34,s?'#a86aff':'#ffffff',.42+rnd()*.25,s?9:6);let L=hypot(P.x-A.x0,P.z-A.z0);for(let i=0;i<L/9;i++){let k=rnd();spark(A.x0+(P.x-A.x0)*k+nx*(rnd()-.5)*80,30+rnd()*30,A.z0+(P.z-A.z0)*k+nz*(rnd()-.5)*80,rnd()<.4?'#ffffff':'#b07aff',0,0)}}
@@ -454,7 +456,7 @@ function heroPose(t){let wk=AK(hero.wk),rest=AN_REST[wk]||{},A=P.act
  if(P.inv-clock>.5&&!A)B=lp(B,pz({lean:-.36,aR:-1.6,aL:-1.8,zR:.9,zL:.9,hx:-.25}),.7)
  return B}
 // ---------- 結算 ----------
-function finish(win){if(ended)return;ended=true;running=false;hold={};keys={};let t=round(clock-run.t0),f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');$('title').textContent=win?'遠征成功！':'遠征失敗…';$('info').innerHTML='時間 '+f(t)+'　遠征等級 '+run.lv+'　擊敗 '+run.kills+' 隻<br>事件 '+run.events+' 次　精英 '+run.elites+' 隻　星印 '+run.seal.length+' / 4　寶箱 '+run.open.length+' / '+WORLD.chests.length+(win?'　首領戰 '+f(clock-run.bossT):'')+'<br>祝福：'+(BLESS.filter(b=>BL0(b.k)).map(b=>b.n+'×'+BL0(b.k)).join('、')||'無')+'<br>遺物：'+(run.rl.map(k=>RELIC.find(r=>r.k===k)).map(r=>r.ic+r.n).join('、')||'無');$('go').textContent='再玩一次';show('sheet')}
+function finish(win){if(ended)return;ended=true;run.win=win;run.endT=clock;running=false;hold={};keys={};let t=round(clock-run.t0),f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');$('title').textContent=win?'遠征成功！':'遠征失敗…';$('info').innerHTML='時間 '+f(t)+'　遠征等級 '+run.lv+'　擊敗 '+run.kills+' 隻<br>事件 '+run.events+' 次　精英 '+run.elites+' 隻　星印 '+run.seal.length+' / 4　寶箱 '+run.open.length+' / '+WORLD.chests.length+(win?'　首領戰 '+f(clock-run.bossT):'')+'<br>祝福：'+(BLESS.filter(b=>BL0(b.k)).map(b=>b.n+'×'+BL0(b.k)).join('、')||'無')+'<br>遺物：'+(run.rl.map(k=>RELIC.find(r=>r.k===k)).map(r=>r.ic+r.n).join('、')||'無');$('go').textContent=LINK?'回主城領獎勵':'再玩一次';$('quit').hidden=true;show('sheet')}
 function show(id){for(const k of ['sheet','bless'])$(k).hidden=k!==id;$('hudui').style.visibility=id==='sheet'?'hidden':'visible'}
 // ---------- 每幀 ----------
 function step(dt){
@@ -578,19 +580,23 @@ addEventListener('pointerup',up);addEventListener('pointercancel',up)
 function stickTo(e){let R=min(W,H)*.13,dx=e.clientX-stick.cx,dz=e.clientY-stick.cy,l=hypot(dx,dz);if(l>R*1.5){stick.cx+=dx/l*(l-R*1.5);stick.cy+=dz/l*(l-R*1.5);dx=e.clientX-stick.cx;dz=e.clientY-stick.cy;l=hypot(dx,dz)}let k=l<R*.18?0:min(1,l/R)/l;stick.x=dx*k;stick.z=dz*k;nub()}
 function nub(){let p=$('pad'),R=min(W,H)*.13;if(!TOUCH)return;p.style.left=(stick?stick.cx:R*1.7)+'px';p.style.top=(stick?stick.cy:H-R*1.75)+'px';p.firstElementChild.style.transform=stick?'translate('+stick.x*R*.8+'px,'+stick.z*R*.8+'px)':''}
 for(const k of ['Z','V','Q','E','X','H','U']){let b=$('b'+k);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(k==='Z'||k==='V')hold[k]='b';act(k)});for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>delete hold[k])}
-function pause(){if(!running)return;running=false;keys={};hold={};$('title').textContent='暫停';$('go').textContent='繼續';$('info').innerHTML=HELP;show('sheet')}
+function pause(){if(!running)return;running=false;keys={};hold={};$('title').textContent='暫停';$('quit').textContent='放棄，回主城';$('go').textContent='繼續';$('info').innerHTML=HELP;show('sheet')}
 $('pause').onclick=pause;mini.onclick=()=>{mini.classList.toggle('big');mT=0};$('snd').onclick=()=>{mute=!mute;$('snd').textContent=mute?'音效 關':'音效 開'}
 const RULE='12 分鐘內在四座島練到最強，時間到就要打首領！<br>打怪升級選<b>祝福</b>，打贏<b>光圈、寶箱兔、精英怪</b>拿<b>遺物</b>。<br>每座島的<b>島主</b>會掉<b>星印</b>，拿越多最後首領越弱。<br>',HELP=RULE+(TOUCH?'左邊拖曳移動，右邊按鈕攻擊。<br>地上出現<b>紅圈、紅色長條</b>就走開，或按「翻滾」穿過去，翻滾也能翻上懸崖。':'<b>WASD／方向鍵</b> 移動　<b>滑鼠左鍵／Z</b> 普攻　<b>右鍵／V</b> 千刃月牙<br><b>Q</b> 月蝕連斬　<b>E</b> 影牙斷首　<b>空白鍵／X</b> 翻滾　<b>H</b> 補血　<b>F</b> 互動　<b>M</b> 大地圖<br>地上出現<b>紅圈、紅色長條</b>就走開，或翻滾穿過去。<b>翻滾也能翻上懸崖</b>。')
-$('go').onclick=()=>{try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}if(ended||!run)newRun();show(null);running=true;window.focus()}
+$('go').onclick=()=>{if(LINK&&ended){let b=result();return parent.exDone(b)}try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}if(ended||!run)newRun();show(null);running=true;window.focus()}
 // 跑不順時自動降低畫質
 let qual=1,slow=0
 function tune(ms){if(!running||document.hidden||ms>200)return;slow=slow*.97+ms*.03;if(slow>25&&qual>.5){qual*=.8;slow=12;if(qual<.65)sun.castShadow=false;size()}}
 function size(){W=innerWidth;H=innerHeight;let d=min(TOUCH?1.5:2,devicePixelRatio||1)*qual;ren.setPixelRatio(d);ren.setSize(W,H,false);BL.size(round(W*d),round(H*d));let e=min(2,devicePixelRatio||1);hud.width=W*e;hud.height=H*e;g2.setTransform(e,0,0,e,0,0);cam.aspect=W/H;cam.updateProjectionMatrix();nub()}
 addEventListener('resize',size)
-hero=Cat.build({kind:kindOf(CLS.job),job:CLS.job,tier:CLS.tier,girl:false,eq:{}});hero.ph=0;solid(hero.root);scene.add(hero.root)
+hero=Cat.build(LINK?LINK.opt:{kind:kindOf(CLS.job),job:CLS.job,tier:CLS.tier,girl:false,eq:{}});hero.ph=0;solid(hero.root);scene.add(hero.root)
+if(LINK){$('who').textContent=LINK.name;$('job').textContent=LINK.job+(DF.n!=='普通'?'・'+DF.n:'');$('quit').hidden=false;['t','r','b','l'].forEach((k,i)=>document.documentElement.style.setProperty('--s'+k,LINK.safe[i]));mute=!LINK.vol;$('snd').textContent=mute?'音效 關':'音效 開'}
+let quitT=-1e9;$('quit').onclick=()=>{if(!run||clock-run.t0<1||ended){return ended?parent.exDone(result()):parent.exQuit()}if(performance.now()-quitT>4000){quitT=performance.now();$('quit').textContent='確定放棄？再按一次';return}ended=true;run.win=false;parent.exDone(result())}
+function result(){return {win:run.win,lv:run.lv,kills:run.kills,elites:run.elites,events:run.events,seal:run.seal.length,chests:run.open.length,time:(run.endT||clock)-run.t0,boss:run.win?run.endT-run.bossT:0}}
+window.exBye=()=>{running=false;bye=true;try{ac&&ac.close();ren.dispose();ren.forceContextLoss()}catch{}}
 size();newRun();running=false;$('info').innerHTML=HELP;$('go').disabled=false;$('go').textContent='開始';show('sheet')
-let prev=performance.now()
-function frame(now){let dt=clamp((now-prev)/1000,0,.05);tune(now-prev);prev=now;if(running)step(dt);view(dt,now/1000);if(!ISLE.manual)requestAnimationFrame(frame)}
+let prev=performance.now(),bye=false
+function frame(now){let dt=clamp((now-prev)/1000,0,.05);tune(now-prev);prev=now;if(running)step(dt);view(dt,now/1000);if(!ISLE.manual&&!bye)requestAnimationFrame(frame)}
 // 測試用：手動一格一格跑
 window.ISLE={manual:/[?&]manual/.test(location.search),step(n=1){for(let i=0;i<n;i++)if(running)step(1/60)},draw(){view(1/60,clock)},act,get keys(){return keys},get hold(){return hold},spawn,elite,newEvent,toBoss,hurtMe,hurtMob,choose,hAt,tryMove,reach,WORLD,get s(){return {P,mobs,warns,shots,room,run,bushes,blocks,boss,clock,running,ended,cam,ren}},set go(v){running=v}}
 requestAnimationFrame(frame)
