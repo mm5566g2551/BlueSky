@@ -41,7 +41,11 @@ const BW=[0,1,2,3,4].map(i=>[[0,pz({})],[.28,pz({aL:-1.6,zL:-.02,aR:-1.45,zR:.35
 const ST=[SW[1],SW[0],SW[2],SW[3],SW[4]]
 const CS=[[0,pz({})],[.28,pz({aR:-2.7,zR:.45,gw:-3.4,aL:-2.2,zL:.7,gl:-2.8,lean:-.14,y:5,lR:.25,lL:-.2,hx:-.12,tail:.4})],[.5,pz({aR:-1.5,zR:.1,gw:-2.1,aL:-1.6,zL:.1,gl:-1.7,lean:.24,lR:.6,lL:-.7,tw:.2,tail:.8,cape:.8})],[1,pz({})]]
 const SETS_A={wood:SW,sword:SW,staff:ST,bow:BW,claw:CL}
+// 新武器借用舊武器的動作：手槍、長槍、鐮刀像劍；聖杖、靈珠、沙漏像法杖；苦無、雙刀、拳套像貓爪；十字弓單手拿
+const AKM={gun:'sword',spear:'sword',scythe:'sword',xbow:'sword',none:'sword',holy:'staff',orb:'staff',hourglass:'staff',kunai:'claw',blades:'claw',glove:'claw'}
+const AK=w=>SETS_A[w]?w:AKM[w]||'sword'
 function catPose(t,wk){
+ wk=AK(wk)
  let m=motion,u=m?(clock-m.start)/m.len:1,P,k=Math.min(1,Math.abs(vx)/maxRun())
  const rest=wk==='staff'?{gw:-3.05,zR:.42,aR:-.55}:wk==='bow'?{aL:-.45,zL:.35,aR:-.1}:wk==='claw'?{aR:-.75,aL:-.7,gw:-2.1,gl:-2.1,zR:.5,zL:.5,lean:.07}:{}
  if(climb){let p=y*.07;P=pz({aR:-2.9+.45*Math.sin(p),aL:-2.9-.45*Math.sin(p),zR:.12,zL:.12,lR:-.35+.5*Math.sin(p),lL:-.35-.5*Math.sin(p),back:1,tail:.3*Math.sin(p),gw:0,gl:0})}
@@ -119,7 +123,7 @@ function portraitURL(yaw=ptYaw){
  const T=R3.T
  if(!prR){prR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});prR.setPixelRatio(1);prR.setSize(440,560,false)}
  const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;G.add(r.root);sc.add(G)
- poseCat(r,pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:r.wk==='staff'?-3.05:-2.5,gl:-2.3,tail:.35,tw:.12,hz:-.04}),1,0,0,1,0,true);G.rotation.y=yaw*Math.PI/12
+ poseCat(r,pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:AK(r.wk)==='staff'?-3.05:-2.5,gl:-2.3,tail:.35,tw:.12,hz:-.04}),1,0,0,1,0,true);G.rotation.y=yaw*Math.PI/12
  const cam=new T.OrthographicCamera(-66,66,152,-16,1,4000);cam.position.z=1500;prR.render(sc,cam)
  Cat.dispose(r.root);return prC[k]=prR.domElement.toDataURL()}
 // 角色欄立繪：左右拖曳轉圈（手機直拿時畫面轉了 90 度，改看上下）
@@ -144,9 +148,9 @@ function sync3D(t){
  poseCat(r,P,dir,x-viewOffset,900-y,HS,160,!jumps&&!climb&&dash<=0)
  r.spin.rotation.x=dash>0?2*pi*ease(1-dash/.27):0;r.sh.visible=!jumps&&!climb;r.blink(t%4.2>4.05)
  let m=motion,u=m?(clock-m.start)/m.len:1
- if(m&&m.kind<5&&u>.15&&u<.6&&r.wk!=='bow')for(let i of r.wk==='claw'&&m.kind===1?[1]:[0]){let v=new R3.T.Vector3;r.root.updateMatrixWorld(true);r.w[i].userData.tip.getWorldPosition(v);let tx=v.x+viewOffset,ty=900-v.y;if(!trail.length||Math.hypot(tx-trail.at(-1).x,ty-trail.at(-1).y)>1)trail.push({x:tx,y:ty,t})}
+ if(m&&m.kind<5&&u>.15&&u<.6&&r.wk!=='bow')for(let i of AK(r.wk)==='claw'&&m.kind===1&&r.w[1]?[1]:[0]){if(!r.w[i])continue;let v=new R3.T.Vector3;r.root.updateMatrixWorld(true);r.w[i].userData.tip.getWorldPosition(v);let tx=v.x+viewOffset,ty=900-v.y;if(!trail.length||Math.hypot(tx-trail.at(-1).x,ty-trail.at(-1).y)>1)trail.push({x:tx,y:ty,t})}
  for(let n of R3.npcs){let N=n.n,vis=N.x>viewOffset-150&&N.x<viewOffset+VW+150;n.root.visible=vis;if(!vis)continue
-  let s=Math.sin(t*2.2+N.x),near=Math.abs(N.x-x)<120;poseCat(n,pz({y:s*.5,hz:s*.03,aR:near?-2.5+Math.sin(t*9)*.25:-.35,zR:near?.75:.35,aL:-.3,gw:n.wk==='staff'?-3.05:-2.4,gl:-2.3,tail:s*.4,tw:-.15}),x<N.x?-1:1,N.x-viewOffset,212,N.sc||1,-160);n.blink((t+N.x)%4.6>4.45)}
+  let s=Math.sin(t*2.2+N.x),near=Math.abs(N.x-x)<120;poseCat(n,pz({y:s*.5,hz:s*.03,aR:near?-2.5+Math.sin(t*9)*.25:-.35,zR:near?.75:.35,aL:-.3,gw:AK(n.wk)==='staff'?-3.05:-2.4,gl:-2.3,tail:s*.4,tw:-.15}),x<N.x?-1:1,N.x-viewOffset,212,N.sc||1,-160);n.blink((t+N.x)%4.6>4.45)}
  for(let m of mobs){let o=m.m;if(!o.root)continue;o.root.visible=o.visible;if(!o.visible)continue
   let face=x<m.x?-1:1,K=kinds[m.type],hop=K.hop?Math.max(0,Math.sin(m.hop||0)):0,bob=K.fly?10+Math.sin(t*3+m.home)*9:K.hop?hop*34:Math.abs(Math.sin(t*4+m.home))*5,sq=1+(K.hop?.12*(hop-.4):.035*Math.sin(t*6+m.home))+(m.wind?.1*Math.sin(t*30):0)
   let ku=m.kick?(clock-m.kick)/.16:1,kb=ku<1?Math.sin(ku*Math.PI)*(m.boss?6:14)*(m.kdir||1):0;if(ku<1)sq*=1-.12*Math.sin(ku*Math.PI)
