@@ -106,7 +106,7 @@ const sessionStart=performance.now();let playHour=1,toast=null
 function checkPlaytime(){let h=(performance.now()-sessionStart)/3.6e6;if(h>=playHour){toast={text:'已經連續玩了 '+playHour+' 小時，起來伸個懶腰、喝口水吧',t:clock};playHour++}}
 
 // ---------- 整個 HUD ----------
-const KEYN={GM:'F2',S:'Z',F:'V',Q:'Q',E:'E',D:'X',H:'H',I:'I',K:'K',P:'P',J2:'J',G:'G',O:'O'}
+const KEYN={GM:'F2',S:'Z',F:'V',Q:'Q',E:'E',D:'X',H:'H',I:'I',K:'K',P:'P',J2:'J',G:'G',O:'ESC'}
 function drawHUD(t){
  checkPlaytime()
  // 角色框
@@ -173,7 +173,7 @@ function drawButton([a,b,r,k],t){
  else if(k==='J'){ctx.beginPath();ctx.moveTo(0,-r*.5);ctx.lineTo(r*.48,r*.06);ctx.lineTo(r*.2,r*.06);ctx.lineTo(r*.2,r*.46);ctx.lineTo(-r*.2,r*.46);ctx.lineTo(-r*.2,r*.06);ctx.lineTo(-r*.48,r*.06);ctx.closePath();fill('#8ed04a',OLC,2.6)}
  else{ctx.scale(k==='L'?-1:1,1);ctx.beginPath();ctx.moveTo(-r*.3,-r*.42);ctx.lineTo(r*.44,0);ctx.lineTo(-r*.3,r*.42);ctx.closePath();ctx.lineJoin='round';fill(UI.or,UI.edge,3)}
  let n=k==='P'?freePts():k==='J2'&&canAdvance()?'!':0;if(n){oval(r*.72,-r*.7,r*.36,r*.36,'#e8485e',0,'#fff',2);lbl(n,r*.72,-r*.68,r*.42,'#fff','center',900)}
- if(!touchUI){box(-13,r-9,26,19,6,UI.edge,'#fff7ea',2);lbl(KEYN[k],0,r+1,13,'#fff','center',900)}
+ if(!touchUI){let kw=k==='O'?38:26;box(-kw/2,r-9,kw,19,6,UI.edge,'#fff7ea',2);lbl(KEYN[k],0,r+1,13,'#fff','center',900)}
  ctx.restore()
 }
 

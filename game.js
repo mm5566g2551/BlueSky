@@ -482,14 +482,13 @@ function press(k){
 onkeydown=e=>{audio();if(touchUI)setTouch(false)
  if(panel==='talk'){if(!e.repeat&&/Enter|Space|KeyZ|Escape/.test(e.code)){e.preventDefault();rpgClick({id:'next',dataset:{}})}return}
  if(e.target&&(e.target.id==='game-volume'||e.target.id==='bgm-volume')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.code))return
- if(e.code==='KeyO'){if(!e.repeat)press('O');return}
+ if(e.code==='Escape'){e.preventDefault();if(!e.repeat){if(modal)openPanel('');else press('O')}return}
  if(e.code==='KeyK'){if(!e.repeat)manage();return}
  if(e.code==='KeyI'){if(!e.repeat)openPanel(panel==='bag'?'':'bag');return}
  if(e.code==='KeyP'){if(!e.repeat)openPanel(panel==='tree'?'':'tree');return}
  if((e.code==='F2'||e.code==='Backquote')&&BS.gm){e.preventDefault();if(!e.repeat)openPanel(panel==='gm'?'':'gm');return}
  if(e.code==='KeyJ'){if(!e.repeat)openPanel(panel==='job'?'':'job');return}
  if(e.code==='KeyG'){if(!e.repeat){if(panel==='travel')openPanel('');else openMap()}return}
- if(modal&&e.code==='Escape'){openPanel('');return}
  if(modal||e.repeat)return
  if(e.code==='KeyH'){drink();return}
  if(e.code==='KeyT'){if(!maps[mapId].town&&mapId!==2){sfx('portal');flash('#bfefff',.4);loadMap(lastTown)}return}
