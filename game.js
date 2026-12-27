@@ -221,6 +221,7 @@ function hurt(n){if(gmGod)return;
  if(inv>0)return
  hp-=n;inv=.65;hits=0;hitEnd=0;shake=Math.max(shake,8);sfx('hurt')
  damage.push({x,y:y-110,n:'-'+n,t:clock,c:'#ff7a7a'})
+ if(hp<=0)Ink.reset()
  if(hp<=0&&rift&&rift.state==='run'){hp=maxHP();inv=2;endRift(false);return}
  if(hp<=0&&cashRevive())return
  if(hp<=0&&rdDeath())return
@@ -242,25 +243,28 @@ function combat(dt){
  stride+=dt*(13+3*gait)
  if(clock>expires)queued=''
  if(dash>0)return false
- if(queued&&motion?.hit&&clock-motion.start>motion.len*.48&&((queued==='F')!==(motion.kind>=5)))cd=0
+ if(queued&&motion?.hit&&clock-motion.start>motion.len*.48&&((queued==='F'||queued==='INK')!==(motion.kind>=5)))cd=0
  // 刺客欄位技能可以取消普攻的後搖
  if(queued&&queued[0]==='Q'&&motion?.hit&&clock-motion.start>motion.len*.35)cd=0
  let akey=cd>0?'':queued||(down('F')?'F':down('Q2')&&asnReady(0)?'Q2':down('Q3')&&asnReady(1)?'Q3':down('S')?'S':''),aslot=akey==='Q2'?0:akey==='Q3'?1:-1
  if(aslot>=0&&!asnReady(aslot)){queued='';akey=''}
  if(akey){
+ let ink=akey==='INK'?Ink.take():null
  let spell=akey!=='S';queued=''
+ if(akey==='INK'&&!ink)return false
+ if(ink)dir=ink.cx>=x?1:-1
  if(!spell&&jumps&&down('B')&&!plunge){startPlunge();sfx('swing');return false}
  if(!spell)combo=jumps?-1:clock<chainUntil?(combo+1)%4:0
  let kind=spell?5+casts%2:jumps?4:combo;sfx(spell?'spell':'swing')
  cd=aslot>=0?.34:spell?stats().delay:[.23,.25,.20,.37,.29][kind]
- motion={kind,len:cd*1.16,start:clock,from:lastPose,hit:false,slot:aslot}
+ motion={kind,ink,len:cd*(ink?.fast ? .92 : 1.16),start:clock,from:lastPose,hit:false,slot:aslot}
  chainUntil=clock+cd+.45;trail=[]
  }
  if(!motion)return false
  let a=motion
  if(!a.hit&&clock-a.start>=a.len*.31){
  a.hit=true
- if(a.kind>=5){if(a.slot>=0)asnCast(a.slot);else fire();return false}
+ if(a.kind>=5){if(a.ink)Ink.cast(a.ink);else if(a.slot>=0)asnCast(a.slot);else fire();return false}
  if(!isShooter())waves.push({x,y,dir,t:clock,k:a.kind,wk:heroWK()})
  if(!jumps&&!isShooter())vx+=dir*(a.kind===3?320:200)
  return true
@@ -309,6 +313,7 @@ menu.addEventListener('input',e=>{if(e.target.id==='game-volume'){setGameVolume(
 bar.onclick=manage;menu.onclick=e=>{
  let b=e.target.closest('button');if(!b||b.disabled)return
  audio()
+ if(b.hasAttribute('data-ink')){Ink.toggle();return}
  if(b.id==='ok'){openPanel('');return}
  if(b.dataset.tab&&b.dataset.tab[0]!=='w'){openPanel(b.dataset.tab);return}
  if(b.dataset.logout!=null){b.textContent='登出中…';logout();return}
@@ -437,7 +442,7 @@ function effects(){
 }
 
 let airVx=0,shopNpc=null,lastTown=7,saveAt=0,wiped=false,x=480,y=688,vel=0,dir=1,jumps=0,clock=0,cd=0,damage=[],hitfx=[],loot=[],coins=0,hp=320,inv=0,dx=0,dash=0,recharge=0
-let portrait=false;function toggle(){portrait=!portrait;display();hold={};applyFilter();save();land.style.visibility=portrait?'hidden':'visible';document.querySelector('img').style.visibility=portrait?'hidden':'visible';document.querySelector('main').style.background=portrait?'radial-gradient(#ffd9b0 12%,transparent 13%) 0 0/70px 70px,linear-gradient(#fff4e0,#ffd8b0)':''};let hold={},mapping={ArrowLeft:'L',ArrowRight:'R',KeyA:'L',KeyD:'R',Space:'J',ArrowUp:'U',ArrowDown:'B',KeyW:'U',KeyS:'B',ShiftLeft:'D',ShiftRight:'D',KeyV:'F',KeyQ:'Q2',KeyE:'Q3',KeyX:'D',KeyZ:'S'}
+let portrait=false;function toggle(){Ink.cancel();portrait=!portrait;display();hold={};applyFilter();save();land.style.visibility=portrait?'hidden':'visible';document.querySelector('img').style.visibility=portrait?'hidden':'visible';document.querySelector('main').style.background=portrait?'radial-gradient(#ffd9b0 12%,transparent 13%) 0 0/70px 70px,linear-gradient(#fff4e0,#ffd8b0)':''};let hold={},mapping={ArrowLeft:'L',ArrowRight:'R',KeyA:'L',KeyD:'R',Space:'J',ArrowUp:'U',ArrowDown:'B',KeyW:'U',KeyS:'B',ShiftLeft:'D',ShiftRight:'D',KeyV:'F',KeyQ:'Q2',KeyE:'Q3',KeyX:'D',KeyZ:'S'}
 function openMap(){if(mapId===2){damage.push({x,y:y-140,n:'先離開時光貓洞',t:clock,c:'#e2ccff'});return}wsel=null;openPanel('travel')}
 function press(k){
  if(k==='SHOP'){openPanel(modal&&panel==='cash'?'':'cash');return}
@@ -481,15 +486,15 @@ onkeydown=e=>{audio();if(touchUI)setTouch(false)
  if(e.code==='KeyH'){drink();return}
  if(e.code==='KeyT'){if(!maps[mapId].town&&mapId!==2){sfx('portal');flash('#bfefff',.4);loadMap(lastTown)}return}
  if(e.code==='Digit1'||e.code==='Digit2'){pick=e.code==='Digit1'?0:1;save();if(portrait)toggle();return}if(e.code==='KeyC'&&!e.repeat)toggle();let k=mapping[e.code];if(k){e.preventDefault();if(!e.repeat)press(k);hold[e.code]=k}}
-onkeyup=e=>delete hold[e.code];onblur=()=>hold={}
+onkeyup=e=>delete hold[e.code];onblur=()=>{hold={};Ink.cancel()}
 const uiPt=e=>[e.offsetX*VW/ui.clientWidth,e.offsetY*900/ui.clientHeight]
 const hitBtn=(px,py,pad)=>{let best=null,bd=1e9;for(let b of buttons){let d=Math.hypot(px-b[0],py-b[1])-b[2];if(d<pad&&d<bd){bd=d;best=b[3]}}return best}
 ui.onpointerdown=e=>{audio();if(e.pointerType==='touch'&&!touchUI)setTouch(true);let [px,py]=uiPt(e)
  if(portrait){if(py>110&&kindOf(job)==='human')pick=px>VW/2?1:0;toggle();return}
  if(px<20+372*HK&&py<30+118*HK){toggle();return}
- let k=hitBtn(px,py,touchUI?18:8);if(k){ui.setPointerCapture(e.pointerId);hold[e.pointerId]=k;press(k)}else if(!touchUI&&!modal)press('S')}
-ui.onpointermove=e=>{let h=hold[e.pointerId];if(!h||!'LRUB'.includes(h))return;let k=hitBtn(...uiPt(e),30);if(k&&k!==h&&'LRUB'.includes(k)){hold[e.pointerId]=k;if(k==='U'||k==='B')press(k)}}
-ui.onpointercancel=ui.onpointerup=e=>delete hold[e.pointerId]
+ let k=hitBtn(px,py,touchUI?18:8);if(k){ui.setPointerCapture(e.pointerId);hold[e.pointerId]=k;press(k)}else if(!Ink.start(e,[px,py])&&!touchUI&&!modal)press('S')}
+ui.onpointermove=e=>{Ink.move(e);let h=hold[e.pointerId];if(!h||!'LRUB'.includes(h))return;let k=hitBtn(...uiPt(e),30);if(k&&k!==h&&'LRUB'.includes(k)){hold[e.pointerId]=k;if(k==='U'||k==='B')press(k)}}
+ui.onpointercancel=ui.onpointerup=ui.onlostpointercapture=e=>{Ink.end(e);delete hold[e.pointerId]}
 // 面板捲動自己處理：直拿手機時畫面是轉過來的，瀏覽器內建捲動方向會不對
 let drag=null
 menu.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!touchUI)setTouch(true);let b=e.target.closest('.wb');if(b&&e.pointerType!=='mouse')drag={b,s:b.scrollTop,p:turned?-e.clientX:e.clientY,m:false}})
@@ -498,7 +503,7 @@ addEventListener('pointerup',()=>{if(drag&&drag.m){noClick=performance.now()+60}
 let noClick=0
 menu.addEventListener('click',e=>{if(performance.now()<noClick){e.stopPropagation();e.preventDefault()}},true)
 for(let n of ['touchmove','gesturestart','dblclick','contextmenu'])document.addEventListener(n,e=>e.preventDefault(),{passive:false})
-let rzT=0;const onRz=()=>{clearTimeout(rzT);rzT=setTimeout(()=>{resizeStage();drawBackdrop();land.style.width=(width/VW*100)+'%';camera(0,true);if(modal||portrait)draw()},80)}
+let rzT=0;const onRz=()=>{Ink.cancel();clearTimeout(rzT);rzT=setTimeout(()=>{resizeStage();drawBackdrop();land.style.width=(width/VW*100)+'%';camera(0,true);if(modal||portrait)draw()},80)}
 addEventListener('resize',onRz);addEventListener('orientationchange',onRz)
 // 近戰普攻的打擊特效：依武器不同
 const heroWK=()=>R3&&R3.hero?R3.hero.wk:{novice:'wood',warrior:'sword',thief:'claw',priest:'holy',ninja:'kunai',necro:'scythe',pirate:'glove'}[jobPath()[1]||'novice']||'sword'
@@ -555,7 +560,7 @@ hit(m,{p:(R(59,78)+level*4+flatAtk())*(1+stat('atk')/100),k:-1,g:[]},[.9,1,.85,1
 }
 enemy(m)
 }
-magic(dt);stones(dt);updFX(dt);updSK(dt);loot=loot.filter(o=>{if(Math.hypot(o.x-x,o.y-y)<74){coins+=o.coin;sfx('coin');save();return false}return clock-o.t<35})
+Ink.tick();magic(dt);stones(dt);updFX(dt);updSK(dt);loot=loot.filter(o=>{if(Math.hypot(o.x-x,o.y-y)<74){coins+=o.coin;sfx('coin');save();return false}return clock-o.t<35})
 pickDrops();cashTick(dt);asnTick(dt);hitN=0
 if(clock>saveAt){saveAt=clock+5;save()}
 damage=damage.filter(o=>clock-o.t<(o.dmg?.8:.68));{let n=0;for(let i=damage.length-1;i>=0;i--)if(damage[i].dmg&&++n>40)damage.splice(i,1)}hitfx=hitfx.filter(o=>clock-o.t<.18)
@@ -603,7 +608,7 @@ effects();slashes();drawSK(t);drawFX(t)
  ctx.restore()
  }
 drawDrops(t);cashDraw(t);asnDraw(t)
-drawDungeon(t);drawCosmetic(t)
+Ink.draw();drawDungeon(t);drawCosmetic(t)
 cashNameTag()
 for(let m of mobs)if(m.m.visible&&m.flash>clock)glow(m.x,m.y-m.mid*m.r,75*m.r+20,'#ffffffdd')
 for(let o of loot){let a=o.x,h=o.y-24+sin(t*4+a)*4,w=Math.abs(cos(t*3+a))*15+3;glow(a,h,42,'#ffc83a99');oval(a,h,w,17,'#ffc52e',0,'#a8640e',3);if(w>10)pawShape(a,h+1,9*w/18,'#fff0b0')}
@@ -617,7 +622,7 @@ for(let o of damage){let a=clock-o.t
  txt(String(o.n),0,0,sz,o.c||(o.crit?'#ffe23a':'#ffffff'),'center',o.c?'#3a1a10':o.crit?'#8a1a0a':'#3a2230',o.crit?8:6);ctx.restore();ctx.globalAlpha=1}
 ctx.restore();drawAmbient(t)
 drawHUD(t);cashHud();gardenHud();rdHud()
-drawDungeonHUD(t)
+drawDungeonHUD(t);Ink.overlay()
 }
 function drawPortals(t){
  for(let P of maps[mapId].portals||[]){let Y=688,lk=P.lock&&P.lock()
@@ -629,6 +634,7 @@ function drawPortals(t){
 function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,level,xp,coins,map:mapId===2?riftPrev.map:mapId===RD_ID?lastTown:mapId===DG_ID?(TOWNS.includes(dgPrev.map)?dgPrev.map:lastTown):mapId,dg:dgSave,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,loadouts,plv,pxp,ppts,bounty,wbDone,muted,orbs,tree,gemLv,gemXp,aslots:asnSave(),aslotLinks:asnLinksSave(),rd:rdSaveData(),slot1:{a:active,l:links},skillLegacyCredit,skillGMPoints,cash:cashSave()}))}catch{};if(typeof cloudSave==='function')cloudSave()}
 function applyFilter(){let f=maps[mapId].filter,img=document.querySelector('img');img.style.filter=portrait?'blur(9px) brightness(.89)':maps[mapId].bg||f;land.style.filter=f;if(!portrait)img.style.visibility=maps[mapId].town||maps[mapId].art?'hidden':'visible';far.style.visibility=mid.style.visibility=portrait?'hidden':'visible'}
 function loadMap(id,ax){
+ Ink.reset()
  for(let m of mobs)scene.remove(m.m);mobs.length=0
  if(id!==2&&rift)rift=null
  mapId=id;let M=maps[id];width=M.width;ladders=M.ladders;stages=M.stages

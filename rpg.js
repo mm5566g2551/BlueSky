@@ -130,7 +130,7 @@ function syncGameVolume(){
 }
 function setGameVolume(v){gameVolume=Math.max(0,Math.min(100,Number(v)||0));LS.set('blue-volume',gameVolume);syncGameVolume()}
 function settingsHTML(){
- return win('遊戲設定','', '<div class="settings-card"><div class="settings-line"><b>遊戲音量</b><output id="volume-value">'+gameVolume+'%</output></div><input id="game-volume" aria-label="遊戲音量" type="range" min="0" max="100" step="5" value="'+gameVolume+'"><div class="settings-line"><small>控制目前的遊戲音效</small><button class="ghost" data-volume-mute>'+ (muted?'解除靜音':'靜音')+'</button></div></div>'+bgmHTML()+dgFxHTML()+'<div class="settings-card"><b>切換角色</b><small>'+(BS.offline?'離線模式需登入帳號才能切換角色。':'儲存目前進度，返回角色選擇畫面。')+'</small><button class="cta" data-switch '+(BS.offline?'disabled':'')+'>切換角色</button><p id="switch-status" role="status"></p></div>')
+ return win('遊戲設定','', '<div class="settings-card"><div class="settings-line"><b>遊戲音量</b><output id="volume-value">'+gameVolume+'%</output></div><input id="game-volume" aria-label="遊戲音量" type="range" min="0" max="100" step="5" value="'+gameVolume+'"><div class="settings-line"><small>控制目前的遊戲音效</small><button class="ghost" data-volume-mute>'+ (muted?'解除靜音':'靜音')+'</button></div></div>'+bgmHTML()+Ink.guide()+dgFxHTML()+'<div class="settings-card"><b>切換角色</b><small>'+(BS.offline?'離線模式需登入帳號才能切換角色。':'儲存目前進度，返回角色選擇畫面。')+'</small><button class="cta" data-switch '+(BS.offline?'disabled':'')+'>切換角色</button><p id="switch-status" role="status"></p></div>')
 }
 function audio(){if(ac||muted)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();gameGain=ac.createGain();gameGain.gain.value=gameVolume/100;gameGain.connect(ac.destination);syncGameVolume()}catch{}}
 function tone(f,f2,len,type='sine',vol=.12,delay=0){
@@ -201,6 +201,7 @@ function openPanel(name){
  if(portrait)return
  let was=panel
  if(was==='bag'&&name!=='bag')resetBatchSell()
+ if(name)Ink.cancel()
  modal=!!name;panel=name;
  if(was==='riftEnd'&&name!=='riftEnd'&&rift&&rift.state==='end'){panel=name;leaveRift()}
 note='';hold={};queued='';display()
@@ -279,7 +280,7 @@ function skillsHTML(){
  let compare='<div class="skill-compare"><b>升級效果</b><span>技能等級 <strong>Lv.'+lv+(max?'（已滿級）':' → Lv.'+(lv+1))+'</strong></span><span>技能威力倍率 <strong>'+mult(lv)+'%'+(max?'':' → '+mult(lv+1)+'% <i>（＋8 百分點）</i>')+'</strong></span>'+(max?'':'<span>技能威力估算 <strong>'+now.power.toLocaleString()+' → '+next.power.toLocaleString()+' <i>（＋'+(next.power-now.power).toLocaleString()+'）</i></strong></span>')+'<small>依目前裝備、輔助毛球與角色屬性估算；實際傷害依技能段數、暴擊及戰鬥效果而異。範圍與技能機制不因這次升級改變。</small></div>'
  let detail='<div class="skill-detail"><img src="'+artURL('s',skillInspect)+'" alt=""><div><b>'+esc(cur[0])+' · Lv.'+gemLv[skillInspect]+'</b><small>'+esc(cur[1])+'</small></div><div class="skill-actions"><button class="ghost" data-skill-equip="'+skillInspect+'" '+(skillInspect===active?'disabled':'')+'>'+(skillInspect===active?'使用中':asnLine()?'放到欄位 1（V）':'裝備技能')+'</button>'+asnSlotBtns(skillInspect)+'<button class="cta" data-skill-up="'+skillInspect+'" '+(max||!points?'disabled':'')+'>'+(max?'已滿級':'升級 ＋1')+'</button></div></div>'+compare
  let gm=gems.map((v,i)=>({v,i})).filter(o=>gemOK(o.i)).map(({v,i})=>'<button class="gemc'+(on(i)?' on':'')+'" data-gem="'+i+'" aria-pressed="'+on(i)+'"><img src="'+artURL('g',i)+'" alt=""><div><span class="gh"><b>'+esc(v[0])+'</b>'+(on(i)?'<em>已裝備</em>':'')+'</span><small>'+esc(v[1])+'</small></div></button>').join('')
- let body='<div class="statline"><span>職業 <b>'+JOBS[job].n+'</b></span><span>單次傷害 <b>'+q.power+'</b></span><span>每秒 <b>'+(1/q.delay).toFixed(1)+'</b> 次</span><span>範圍 <b>×'+q.aoe.toFixed(2)+'</b></span></div>'+asnSlotsHTML()+'<div class="skill-heading"><h4>主動技能 <small>選擇技能查看，再配點升級或裝備</small></h4><b class="skill-points">技能點數 '+points+'</b></div><div class="grid g4">'+sk+'</div>'+detail+''+asnEditTabs()+'<h4>輔助毛球'+asnEditName()+' <small>'+EL.length+' / '+gemSlots()+'　'+(note?'<em>'+esc(note)+'</em>':'再點一次可卸下，轉職會增加欄位')+'</small></h4><div class="grid g4">'+gm+'</div>'
+ let body='<div class="statline"><span>職業 <b>'+JOBS[job].n+'</b></span><span>單次傷害 <b>'+q.power+'</b></span><span>每秒 <b>'+(1/q.delay).toFixed(1)+'</b> 次</span><span>範圍 <b>×'+q.aoe.toFixed(2)+'</b></span></div>'+Ink.guide()+asnSlotsHTML()+'<div class="skill-heading"><h4>主動技能 <small>選擇技能查看，再配點升級或裝備</small></h4><b class="skill-points">技能點數 '+points+'</b></div><div class="grid g4">'+sk+'</div>'+detail+''+asnEditTabs()+'<h4>輔助毛球'+asnEditName()+' <small>'+EL.length+' / '+gemSlots()+'　'+(note?'<em>'+esc(note)+'</em>':'再點一次可卸下，轉職會增加欄位')+'</small></h4><div class="grid g4">'+gm+'</div>'
  return win('角色','技能連結',body,'<span class="keys">Z 普攻　X 翻滾　V 施放已裝備技能'+(asnLine()?'　Q／E 欄位 2、3':'')+'　M 世界地圖</span>',CHAR_TABS)
 }
 function orbBtns(it,ref){
