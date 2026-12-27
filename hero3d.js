@@ -40,25 +40,102 @@ const CL=[
 const BW=[0,1,2,3,4].map(i=>[[0,pz({})],[.28,pz({aL:-1.6,zL:-.02,aR:-1.45,zR:.35,draw:1,lean:i===3?-.16:-.04,lR:.45,lL:-.45,y:i===3?7:0,tw:.2,hx:0})],[.33,pz({aL:-1.6,zL:-.02,aR:-.9,zR:.75,draw:0,lean:-.1,lR:.45,lL:-.45,y:i===3?7:0,tw:.25,tail:.6})],[1,pz({})]])
 const ST=[SW[1],SW[0],SW[2],SW[3],SW[4]]
 const CS=[[0,pz({})],[.28,pz({aR:-2.7,zR:.45,gw:-3.4,aL:-2.2,zL:.7,gl:-2.8,lean:-.14,y:5,lR:.25,lL:-.2,hx:-.12,tail:.4})],[.5,pz({aR:-1.5,zR:.1,gw:-2.1,aL:-1.6,zL:.1,gl:-1.7,lean:.24,lR:.6,lL:-.7,tw:.2,tail:.8,cape:.8})],[1,pz({})]]
-const SETS_A={wood:SW,sword:SW,staff:ST,bow:BW,claw:CL}
-// 新武器借用舊武器的動作：手槍、長槍、鐮刀像劍；聖杖、靈珠、沙漏像法杖；苦無、雙刀、拳套像貓爪；十字弓單手拿
-const AKM={gun:'sword',spear:'sword',scythe:'sword',xbow:'sword',none:'sword',holy:'staff',orb:'staff',hourglass:'staff',kunai:'claw',blades:'claw',glove:'claw'}
-const AK=w=>SETS_A[w]?w:AKM[w]||'sword'
+// ---------- 新武器各自的動作（0–2 三連擊、3 跳步重擊、4 空中攻擊） ----------
+const AN_TAU=Math.PI*2,AN_R0=pz({})
+// 手槍：拔槍速射、轉槍射擊、蹲射、後跳連射、空中朝下射
+const AN_GUN=[
+ [[0,AN_R0],[.2,pz({aR:-1.57,zR:.05,gw:-1.57,aL:-.5,lean:.04,lR:.3,lL:-.25,tw:.15})],[.32,pz({aR:-1.95,zR:.05,gw:-2.15,aL:-.6,lean:-.1,lR:.3,lL:-.25,tw:.1,hx:-.05})],[1,AN_R0]],
+ [[0,AN_R0],[.22,pz({aR:-1.2,zR:.4,gw:-2.35-AN_TAU,aL:-.4,lean:-.05,tw:-.3})],[.3,pz({aR:-1.57,zR:.05,gw:-1.57-AN_TAU,aL:-.5,lean:.08,tw:.25,lR:.4,lL:-.3})],[.4,pz({aR:-1.9,gw:-2.1-AN_TAU,lean:-.08,tw:.2,lR:.4,lL:-.3})],[1,AN_R0]],
+ [[0,AN_R0],[.22,pz({aR:-1.57,zR:0,gw:-1.57,aL:-1.3,zL:-.1,gl:-1.5,y:-9,lR:1.15,lL:-.25,lean:.12,tw:.45})],[.34,pz({aR:-1.85,gw:-2,aL:-1.4,y:-9,lR:1.15,lL:-.25,lean:-.02,tw:.4})],[1,AN_R0]],
+ [[0,AN_R0],[.24,pz({aR:-1.35,zR:.1,gw:-1.3,aL:-1.9,zL:.6,y:16,lean:-.32,lR:.9,lL:.5,hx:.1,tail:-.6,cape:-.5})],[.36,pz({aR:-1.9,gw:-2.2,aL:-1.9,zL:.6,y:16,lean:-.4,lR:.9,lL:.5,tail:-.6})],[1,AN_R0]],
+ [[0,pz({lR:.6,lL:-.8})],[.2,pz({aR:-.85,zR:.05,gw:-.75,aL:-1.8,zL:.5,lR:.6,lL:-.8,lean:.2})],[.34,pz({aR:-1.2,gw:-1.3,aL:-1.8,zL:.5,lR:.6,lL:-.8,lean:.05})],[1,pz({lR:.6,lL:-.8})]]]
+// 拳套：右直拳、左直拳、上勾拳、衝刺重拳、空中雙拳砸
+const AN_GLV=[
+ [[0,pz({aR:-1.4,zR:.5,aL:-1.9,zL:.35})],[.18,pz({aR:-1.62,zR:-.05,aL:-2.05,zL:.4,lean:.28,tw:.35,lR:.55,lL:-.5})],[.36,pz({aR:-1.62,zR:-.05,aL:-2.05,zL:.4,lean:.24,tw:.3,lR:.55,lL:-.5})],[1,AN_R0]],
+ [[0,pz({aR:-1.9,zR:.35,aL:-1.4,zL:.5})],[.18,pz({aL:-1.62,zL:-.05,aR:-2.05,zR:.4,lean:.28,tw:-.35,lR:-.5,lL:.55})],[.36,pz({aL:-1.62,zL:-.05,aR:-2.05,zR:.4,lean:.24,tw:-.3,lR:-.5,lL:.55})],[1,AN_R0]],
+ [[0,AN_R0],[.18,pz({aR:.45,zR:.2,aL:-1.9,zL:.4,y:-6,lean:.15,lR:.7,lL:-.5,tw:-.4})],[.38,pz({aR:-2.95,zR:.05,aL:-1.7,zL:.4,y:9,lean:-.22,lR:.3,lL:-.6,tw:.45,hx:-.15,tail:.6})],[1,AN_R0]],
+ [[0,AN_R0],[.24,pz({aR:.9,aL:.9,zR:.3,zL:.3,y:-5,lean:-.15,lR:.4,lL:-.3,tw:-.6})],[.42,pz({aR:-1.6,zR:-.1,aL:.6,zL:.3,lean:.68,lR:1.1,lL:-1.15,tw:.75,hx:-.25,tail:1,cape:1.1})],[1,AN_R0]],
+ [[0,pz({lR:.6,lL:-.8})],[.22,pz({aR:-3,aL:-3,zR:.15,zL:.15,lean:-.2,lR:.6,lL:-.8,hx:-.1})],[.42,pz({aR:-.55,aL:-.55,zR:-.1,zL:-.1,lean:.5,lR:.7,lL:-.9,tail:.8})],[1,pz({lR:.6,lL:-.8})]]]
+// 長槍：弓步突刺、迴旋橫掃、上挑、躍起龍擊、空中下刺
+const AN_SPR=[
+ [[0,AN_R0],[.2,pz({aR:.35,zR:.2,gw:-1.57,aL:-1.2,zL:.1,gl:-1.5,lean:-.12,lR:.2,lL:-.2,tw:-.55})],[.4,pz({aR:-1.45,zR:0,gw:-1.57,aL:-1.5,lean:.42,lR:.95,lL:-1.05,tw:.35,tail:.6,cape:.8})],[1,AN_R0]],
+ [[0,AN_R0],[.18,pz({aR:-2.4,zR:.6,gw:-3.6,aL:-.4,lean:-.1,tw:-.85,lR:.3,lL:-.3})],[.44,pz({aR:-1.3,zR:.9,gw:-.15,aL:-.6,lean:.3,tw:.95,lR:.6,lL:-.7,tail:.7,cape:.6})],[1,AN_R0]],
+ [[0,AN_R0],[.18,pz({aR:.4,zR:.1,gw:-.9,aL:-.9,lean:.25,y:-5,lR:.7,lL:-.6,tw:-.3})],[.4,pz({aR:-2.3,zR:.1,gw:-2.65,aL:-.5,lean:-.2,y:8,lR:.3,lL:-.5,tw:.4,hx:-.12})],[1,AN_R0]],
+ [[0,AN_R0],[.28,pz({aR:-3,zR:.2,gw:-4.1,aL:-2.6,zL:.4,y:20,lean:-.35,lR:.8,lL:.6,hx:-.2,tail:-.5,cape:-.6})],[.48,pz({aR:-.55,zR:0,gw:-.3,aL:-.6,lean:.65,lR:1,lL:-1.05,hx:-.3,tail:1,cape:1.2})],[1,AN_R0]],
+ [[0,pz({lR:.6,lL:-.8})],[.2,pz({aR:-2.8,gw:-3.2,lR:.6,lL:-.8,lean:-.15})],[.44,pz({aR:-.45,zR:0,gw:-.2,aL:-1,lean:.5,lR:.8,lL:-1,tail:.7})],[1,pz({lR:.6,lL:-.8})]]]
+// 鐮刀：大橫掃、反手上撩、扭身迴斬、躍起下劈、空中旋劈
+const AN_SCY=[
+ [[0,AN_R0],[.2,pz({aR:-2.4,zR:.5,gw:-3.7,aL:-1.1,lean:-.12,tw:-.75,lR:.3,lL:-.3,hx:-.05})],[.44,pz({aR:-.9,zR:.3,gw:-.55,aL:.5,lean:.32,tw:.85,lR:.7,lL:-.8,tail:.6,cape:.7})],[1,AN_R0]],
+ [[0,AN_R0],[.18,pz({aR:.5,zR:.2,gw:.35,aL:-1,lean:.3,y:-4,tw:.5,lR:.6,lL:-.5})],[.42,pz({aR:-2.8,zR:.15,gw:-3.45,aL:.4,lean:-.22,y:6,tw:-.55,lR:.3,lL:-.5,tail:-.4})],[1,AN_R0]],
+ [[0,AN_R0],[.16,pz({aR:-1.6,zR:1.1,gw:-1.2,aL:-1.6,zL:1.1,lean:.05,tw:-1.15,lR:.4,lL:-.4})],[.46,pz({aR:-1.5,zR:1.1,gw:-1.9,aL:-1.5,zL:1.1,lean:.18,tw:1.3,lR:-.4,lL:.5,tail:.9,cape:1})],[1,AN_R0]],
+ [[0,AN_R0],[.26,pz({aR:-3.1,zR:.1,gw:-4.35,aL:-2.7,zL:.3,y:15,lean:-.3,lR:.6,lL:-.7,hx:-.15})],[.47,pz({aR:-.45,zR:0,gw:-.35,aL:-.4,lean:.62,lR:.95,lL:-1.05,hx:-.3,tail:.9,cape:1.1})],[1,AN_R0]],
+ [[0,pz({lR:.6,lL:-.8})],[.2,pz({aR:-2.6,gw:-3.5,lR:.6,lL:-.8,tw:-.6})],[.46,pz({aR:-.5,gw:.25,aL:.8,lean:.45,lR:.8,lL:-1.1,tw:.7,tail:.8})],[1,pz({lR:.6,lL:-.8})]]]
+// 十字弓：舉弓瞄準、腰射、蹲姿狙擊、跳射、空中朝下射
+const AN_XBW=[
+ [[0,AN_R0],[.22,pz({aR:-1.57,zR:.05,gw:-1.57,aL:-1.45,zL:-.15,lean:.02,lR:.35,lL:-.3,tw:.2,hx:.05})],[.34,pz({aR:-1.75,gw:-1.85,aL:-1.55,zL:-.15,lean:-.12,lR:.35,lL:-.3,tw:.15})],[1,AN_R0]],
+ [[0,AN_R0],[.2,pz({aR:-1.15,zR:.25,gw:-1.45,aL:-.3,zL:.6,lean:.1,tw:.55,lR:.5,lL:-.4})],[.32,pz({aR:-1.3,gw:-1.75,aL:-.3,zL:.6,lean:-.04,tw:.5,lR:.5,lL:-.4})],[1,AN_R0]],
+ [[0,AN_R0],[.24,pz({aR:-1.57,zR:0,gw:-1.57,aL:-1.5,zL:-.15,y:-10,lR:1.2,lL:-.2,lean:.18,hx:.08})],[.36,pz({aR:-1.72,gw:-1.82,aL:-1.55,y:-10,lR:1.2,lL:-.2,lean:.05})],[1,AN_R0]],
+ [[0,AN_R0],[.26,pz({aR:-1.7,zR:.05,gw:-1.75,aL:-1.6,zL:-.1,y:17,lean:-.22,lR:.8,lL:.55,tail:-.5})],[.38,pz({aR:-1.95,gw:-2.1,aL:-1.7,y:17,lean:-.32,lR:.8,lL:.55,tail:-.5})],[1,AN_R0]],
+ [[0,pz({lR:.6,lL:-.8})],[.22,pz({aR:-.95,gw:-.9,aL:-.9,zL:-.1,lR:.6,lL:-.8,lean:.25})],[.34,pz({aR:-1.15,gw:-1.2,aL:-1,lR:.6,lL:-.8,lean:.12})],[1,pz({lR:.6,lL:-.8})]]]
+// 聖杖：高舉敲擊、掌推聖光、頭頂轉杖、躍起聖槌、空中下敲
+const AN_HLY=[
+ [[0,AN_R0],[.22,pz({aR:-3,zR:.1,gw:-3.14,aL:-1.6,zL:.5,lean:-.15,y:4,hx:-.15,lR:.2,lL:-.2})],[.44,pz({aR:-1,zR:.05,gw:-1.15,aL:-.6,lean:.35,lR:.65,lL:-.7,tail:.5,cape:.6})],[1,AN_R0]],
+ [[0,AN_R0],[.2,pz({aR:-.6,zR:.4,gw:-2.6,aL:.3,zL:.2,lean:-.08,tw:-.4})],[.4,pz({aR:-.8,zR:.4,gw:-2.8,aL:-1.6,zL:-.05,lean:.32,tw:.45,lR:.6,lL:-.65,hx:-.05})],[1,AN_R0]],
+ [[0,AN_R0],[.16,pz({aR:-2.8,zR:.3,gw:-3.14,aL:-2.2,zL:.6,y:6,hx:-.2})],[.6,pz({aR:-2.8,zR:.3,gw:-3.14-AN_TAU*1.5,aL:-2.2,zL:.6,y:6,hx:-.2,tail:.5})],[.75,pz({aR:-1.5,gw:-1.57-AN_TAU*2,aL:-1.2,lean:.25,lR:.5,lL:-.5})],[1,AN_R0]],
+ [[0,AN_R0],[.28,pz({aR:-3.1,aL:-3.1,zR:.1,zL:.1,gw:-3.3,y:18,lean:-.3,lR:.7,lL:.5,hx:-.25})],[.48,pz({aR:-.7,aL:-.7,zR:0,zL:0,gw:-.75,lean:.6,lR:1,lL:-1.05,hx:-.3,tail:1,cape:1.1})],[1,AN_R0]],
+ [[0,pz({lR:.6,lL:-.8})],[.22,pz({aR:-2.9,gw:-3.3,aL:-2,zL:.6,lR:.6,lL:-.8})],[.44,pz({aR:-.5,gw:-.4,aL:-1,lean:.45,lR:.8,lL:-1,tail:.7})],[1,pz({lR:.6,lL:-.8})]]]
+// 靈珠杖：前推靈珠、繞圈畫符、雙手召喚、躍起砸地、空中下指
+const AN_ORB=[
+ [[0,AN_R0],[.22,pz({aR:-1.65,zR:.15,gw:-1.95,aL:-1.45,zL:.15,lean:.18,lR:.45,lL:-.4,tw:.2,hx:-.05})],[.36,pz({aR:-1.75,gw:-2.05,aL:-1.5,lean:.1,lR:.45,lL:-.4,tw:.15})],[1,AN_R0]],
+ [[0,AN_R0],[.14,pz({aR:-1.1,zR:.6,gw:-2.35,aL:-.6,tw:-.3})],[.3,pz({aR:-2.6,zR:.3,gw:-2.35-AN_TAU*.5,aL:-1,zL:.5,tw:.3,y:3})],[.42,pz({aR:-1.6,zR:.1,gw:-2.35-AN_TAU,aL:-1.4,zL:.2,lean:.15,tw:.2})],[1,AN_R0]],
+ [[0,AN_R0],[.26,pz({aR:-2.95,zR:.25,gw:-3.14,aL:-2.9,zL:.55,y:9,hx:-.25,lean:-.12,lR:.25,lL:-.25,tail:.6})],[.4,pz({aR:-2.4,zR:.4,gw:-2.6,aL:-2.3,zL:.8,y:7,hx:-.2,tail:.6})],[1,AN_R0]],
+ [[0,AN_R0],[.28,pz({aR:-3,zR:.15,gw:-3.4,aL:-2.5,zL:.5,y:15,lean:-.28,lR:.6,lL:-.6,hx:-.2})],[.48,pz({aR:-.8,zR:0,gw:-.6,aL:-.4,zL:.6,y:-6,lean:.55,lR:1.05,lL:-.9,hx:-.25,tail:.9})],[1,AN_R0]],
+ [[0,pz({lR:.6,lL:-.8})],[.22,pz({aR:-1.4,gw:-1.6,aL:-1.3,zL:.3,lR:.6,lL:-.8})],[.36,pz({aR:-1,gw:-.75,aL:-1.1,zL:.3,lean:.3,lR:.6,lL:-.8})],[1,pz({lR:.6,lL:-.8})]]]
+// 沙漏杖：時鐘擺錘（左→右、右→左）、定格停時、跳起連轉、空中下指
+const AN_HRG=[
+ [[0,AN_R0],[.2,pz({aR:-2.3,zR:.2,gw:-3.7,aL:-.8,hz:.12,tw:-.3,lR:.2,lL:-.2})],[.42,pz({aR:-.85,zR:.15,gw:-1,aL:-.5,hz:-.12,lean:.25,tw:.35,lR:.55,lL:-.6,tail:.5})],[1,AN_R0]],
+ [[0,AN_R0],[.2,pz({aR:-.6,zR:.2,gw:-.5,aL:-.9,hz:-.12,lean:.15,tw:.3,lR:.4,lL:-.4})],[.42,pz({aR:-2.5,zR:.2,gw:-3.8,aL:-.5,hz:.12,lean:-.12,tw:-.3,y:4,tail:-.4})],[1,AN_R0]],
+ [[0,AN_R0],[.18,pz({aR:-2.9,zR:.15,gw:-3.14,aL:-1.55,zL:-.05,lean:-.05,y:3,hx:-.1})],[.3,pz({aR:-2.9,zR:.15,gw:-3.14,aL:-1.6,zL:-.05,lean:-.05,y:3,hx:-.1})],[.42,pz({aR:-1.4,gw:-1.57,aL:-.6,lean:.35,lR:.7,lL:-.75,tail:.6})],[1,AN_R0]],
+ [[0,AN_R0],[.2,pz({aR:-2.6,zR:.4,gw:-2.35,aL:-2.2,zL:.6,y:14,lean:-.2,lR:.7,lL:.5})],[.5,pz({aR:-2.6,zR:.4,gw:-2.35-AN_TAU*2,aL:-2.2,zL:.6,y:16,lean:-.1,lR:.7,lL:.5,tail:.7})],[.62,pz({aR:-1.2,gw:-1.3-AN_TAU*2,aL:-1,lean:.45,lR:.9,lL:-1,tail:.8})],[1,AN_R0]],
+ [[0,pz({lR:.6,lL:-.8})],[.22,pz({aR:-2.4,gw:-2.6,aL:-1.5,zL:.6,lR:.6,lL:-.8})],[.4,pz({aR:-.9,gw:-.7,aL:-1.2,zL:.5,lean:.35,lR:.6,lL:-.8})],[1,pz({lR:.6,lL:-.8})]]]
+// 苦無：右反手斬、左反手斬、雙手連刺、後空翻踢斬、空中十字斬
+const AN_KUN=[
+ [[0,pz({aR:-.8,aL:-.8,gw:-.6,gl:-.6})],[.16,pz({aR:-2.1,zR:.8,gw:-.4,aL:-.7,gl:-.5,lean:-.05,tw:-.45})],[.36,pz({aR:-.7,zR:-.35,gw:.7,aL:-.9,gl:-.5,lean:.35,lR:.7,lL:-.75,tw:.55,tail:.5})],[1,AN_R0]],
+ [[0,pz({aR:-.8,aL:-.8,gw:-.6,gl:-.6})],[.16,pz({aL:-2.1,zL:.8,gl:-.4,aR:-.7,gw:-.5,lean:-.05,tw:.45})],[.36,pz({aL:-.7,zL:-.35,gl:.7,aR:-.9,gw:-.5,lean:.35,lL:.7,lR:-.75,tw:-.55,tail:.5})],[1,AN_R0]],
+ [[0,AN_R0],[.14,pz({aR:-1.57,zR:0,gw:-1.57-AN_TAU*.5,aL:-.7,gl:-.5,lean:.3,lR:.6,lL:-.6})],[.26,pz({aR:-.6,gw:-.5,aL:-1.57,zL:0,gl:-1.57-AN_TAU*.5,lean:.3,lR:-.6,lL:.6})],[.38,pz({aR:-1.57,zR:0,gw:-1.57-AN_TAU,aL:-1.57,zL:0,gl:-1.57-AN_TAU,lean:.45,lR:.8,lL:-.85,tail:.7})],[1,AN_R0]],
+ [[0,AN_R0],[.22,pz({aR:-1.7,aL:-1.7,zR:1.25,zL:1.25,gw:-1.8,gl:-1.8,y:18,lean:-.55,lR:-1.25,lL:.55,hx:.2,tail:-.8})],[.44,pz({aR:-.5,aL:-.5,zR:-.25,zL:-.25,gw:.4,gl:.4,y:4,lean:.55,lR:.9,lL:-.95,hx:-.25,tail:.9})],[1,AN_R0]],
+ [[0,pz({lR:.6,lL:-.8})],[.2,pz({aR:-2.7,aL:-2.7,zR:.95,zL:.95,gw:-3.2,gl:-3.2,lR:.6,lL:-.8,lean:-.15})],[.42,pz({aR:-.45,aL:-.45,zR:-.45,zL:-.45,gw:-.2,gl:-.2,lean:.5,lR:.7,lL:-.9,tail:.8})],[1,pz({lR:.6,lL:-.8})]]]
+// 雙刀：X 字交叉斬、雙刀橫掃、雙刀上撩、拔刀衝斬、空中迴旋斬
+const AN_BLD=[
+ [[0,AN_R0],[.2,pz({aR:-2.8,aL:-2.8,zR:-.35,zL:-.35,gw:-3.7,gl:-3.5,lean:-.15,y:3,lR:.2,lL:-.2})],[.42,pz({aR:-.6,aL:-.6,zR:.95,zL:.95,gw:-.4,gl:-.4,lean:.38,lR:.7,lL:-.8,tail:.6,cape:.7})],[1,AN_R0]],
+ [[0,AN_R0],[.18,pz({aR:-1.6,zR:1.2,gw:-1.3,aL:-1.6,zL:-.25,gl:-1.6,tw:-.85,lean:.05,lR:.35,lL:-.3})],[.42,pz({aR:-1.6,zR:-.25,gw:-1.8,aL:-1.6,zL:1.2,gl:-1.3,tw:.95,lean:.25,lR:.6,lL:-.7,tail:.7,cape:.6})],[1,AN_R0]],
+ [[0,AN_R0],[.18,pz({aR:.55,aL:.45,zR:.3,zL:.3,gw:.5,gl:.4,y:-6,lean:.3,lR:.75,lL:-.6})],[.42,pz({aR:-2.9,aL:-2.7,zR:.35,zL:.35,gw:-3.3,gl:-3.1,y:9,lean:-.25,lR:.3,lL:-.55,hx:-.15,tail:-.4})],[1,AN_R0]],
+ [[0,AN_R0],[.26,pz({aR:.9,aL:.95,zR:.2,zL:.2,gw:.85,gl:.9,y:-7,lean:-.08,lR:.55,lL:-.35,tw:-.25})],[.36,pz({aR:-1.55,zR:0,gw:-1.57,aL:-1.05,zL:.15,gl:-1.25,lean:.7,lR:1.15,lL:-1.2,tw:.35,hx:-.25,tail:1,cape:1.2})],[1,AN_R0]],
+ [[0,pz({lR:.6,lL:-.8})],[.2,pz({aR:-2.9,gw:-3.8,aL:-1,gl:-.8,lR:.6,lL:-.8,tw:-.5})],[.44,pz({aR:-.4,gw:-.2,aL:-2.3,gl:-2.8,lean:.45,lR:.8,lL:-1.1,tw:.6,tail:.8})],[1,pz({lR:.6,lL:-.8})]]]
+const SETS_A={wood:SW,sword:SW,staff:ST,bow:BW,claw:CL,gun:AN_GUN,glove:AN_GLV,spear:AN_SPR,scythe:AN_SCY,xbow:AN_XBW,holy:AN_HLY,orb:AN_ORB,hourglass:AN_HRG,kunai:AN_KUN,blades:AN_BLD}
+// 待機姿勢
+const AN_REST={staff:{gw:-3.05,zR:.42,aR:-.55},holy:{gw:-3.05,zR:.42,aR:-.55},orb:{gw:-2.9,zR:.4,aR:-.7},hourglass:{gw:-3,zR:.42,aR:-.6},bow:{aL:-.45,zL:.35,aR:-.1},
+ claw:{aR:-.75,aL:-.7,gw:-2.1,gl:-2.1,zR:.5,zL:.5,lean:.07},kunai:{aR:-.85,aL:-.8,gw:-.7,gl:-.7,zR:.45,zL:.45,lean:.1},blades:{aR:-.6,aL:-.55,gw:-2.6,gl:-2.5,zR:.45,zL:.45,lean:.05},
+ glove:{aR:-1.35,zR:.5,aL:-1.55,zL:.4,lean:.08},gun:{aR:-.5,zR:.35,gw:-2.7},xbow:{aR:-.85,zR:.15,gw:-1.75,aL:-.7,zL:.1},spear:{aR:-.45,zR:.3,gw:-2.9},scythe:{aR:-.5,zR:.35,gw:-3.1}}
+// 轉圈的武器：和待機角度差超過半圈時取最短路徑，收招時才不會倒轉回去
+const wrapA=(a,b)=>b+((a-b+Math.PI)%AN_TAU+AN_TAU)%AN_TAU-Math.PI
+const AK=w=>SETS_A[w]?w:'sword'
+const DUAL=w=>['claw','kunai','blades','glove'].includes(w)
 function catPose(t,wk){
  wk=AK(wk)
  let m=motion,u=m?(clock-m.start)/m.len:1,P,k=Math.min(1,Math.abs(vx)/maxRun())
- const rest=wk==='staff'?{gw:-3.05,zR:.42,aR:-.55}:wk==='bow'?{aL:-.45,zL:.35,aR:-.1}:wk==='claw'?{aR:-.75,aL:-.7,gw:-2.1,gl:-2.1,zR:.5,zL:.5,lean:.07}:{}
+ const rest=AN_REST[wk]||{}
  if(climb){let p=y*.07;P=pz({aR:-2.9+.45*Math.sin(p),aL:-2.9-.45*Math.sin(p),zR:.12,zL:.12,lR:-.35+.5*Math.sin(p),lL:-.35-.5*Math.sin(p),back:1,tail:.3*Math.sin(p),gw:0,gl:0})}
  else if(dash>0)P=pz({aR:-1.4,aL:-1.4,lR:-1.35,lL:-1.35,lean:.7,hx:.3,gw:-1.2,gl:-1.2,tail:1})
  else if(plunge)P=pz({aR:-.5,zR:0,aL:-2.5,gw:-.1,gl:-.1,lean:.22,lR:-.9,lL:-.5,tail:-1,cape:-.6})
  else if(jumps)P=vel<0?pz({...rest,aR:-1.9,zR:.6,aL:-2.3,zL:.6,lR:.45,lL:-.95,lean:.06,tail:-.6,hx:-.1,cape:-.3}):pz({...rest,aR:-2.3,zR:.95,aL:-2.4,zL:.95,lR:-.35,lL:.3,lean:.1,tail:.8,hx:.1,cape:1.1})
  else{
   let s=Math.sin(stride),b=Math.sin(t*2.6)
-  P=lp(pz({...rest,y:b*.5,hz:b*.02,aL:(rest.aL??A0.aL)+b*.05,tail:Math.sin(t*1.7)*.3}),pz({...rest,lR:-1.0*s,lL:1.0*s,aR:.75*s-.35,aL:-.75*s-.35,zR:.22,zL:.22,lean:.26,y:Math.abs(Math.cos(stride))*5,hx:-.12,hz:s*.05,tw:s*.12,gw:wk==='staff'?-2.7:-2.2+.5*s,gl:-2.2-.5*s,tail:.6+Math.sin(stride*2)*.25,cape:.9}),k)
+  P=lp(pz({...rest,y:b*.5,hz:b*.02,aL:(rest.aL??A0.aL)+b*.05,tail:Math.sin(t*1.7)*.3}),pz({...rest,lR:-1.0*s,lL:1.0*s,aR:.75*s-.35,aL:-.75*s-.35,zR:.22,zL:.22,lean:.26,y:Math.abs(Math.cos(stride))*5,hx:-.12,hz:s*.05,tw:s*.12,gw:['staff','holy','orb','hourglass'].includes(wk)?-2.7:-2.2+.5*s,gl:-2.2-.5*s,tail:.6+Math.sin(stride*2)*.25,cape:.9}),k)
   let L=clock-landT;if(L<.17){let d=Math.min(1,landV/1200)*(1-L/.17);P.lean+=.3*d;P.sq=.2*d;P.aR-=.5*d;P.aL-=.5*d}
  }
  if(m&&u<1&&!plunge){
-  let A=m.kind>=5?kf(CS,u):kf(SETS_A[wk][Math.min(4,m.kind)],u),w=u<.12?ease(u/.12):u>.75?1-ease((u-.75)/.25):1
+  let A=m.kind>=5?kf(CS,u):kf(SETS_A[wk][Math.min(4,m.kind)],u);A.gw=wrapA(A.gw,P.gw);A.gl=wrapA(A.gl,P.gl);let w=u<.12?ease(u/.12):u>.75?1-ease((u-.75)/.25):1
   let legs=[P.lR,P.lL];P=Object.assign({sq:P.sq},lp(P,Object.assign({},A),w));if(jumps||(k>.5&&m.kind>=5))[P.lR,P.lL]=legs
  }
  if(inv>.45&&inv<.65)P=lp(P,pz({lean:-.36,aR:-1.6,aL:-1.8,zR:.9,zL:.9,hx:-.25}),.8)
@@ -148,7 +225,7 @@ function sync3D(t){
  poseCat(r,P,dir,x-viewOffset,900-y,HS,160,!jumps&&!climb&&dash<=0)
  r.spin.rotation.x=dash>0?2*pi*ease(1-dash/.27):0;r.sh.visible=!jumps&&!climb;r.blink(t%4.2>4.05)
  let m=motion,u=m?(clock-m.start)/m.len:1
- if(m&&m.kind<5&&u>.15&&u<.6&&r.wk!=='bow')for(let i of AK(r.wk)==='claw'&&m.kind===1&&r.w[1]?[1]:[0]){if(!r.w[i])continue;let v=new R3.T.Vector3;r.root.updateMatrixWorld(true);r.w[i].userData.tip.getWorldPosition(v);let tx=v.x+viewOffset,ty=900-v.y;if(!trail.length||Math.hypot(tx-trail.at(-1).x,ty-trail.at(-1).y)>1)trail.push({x:tx,y:ty,t})}
+ if(m&&m.kind<5&&u>.15&&u<.6&&!['bow','gun','xbow','orb'].includes(r.wk))for(let i of DUAL(AK(r.wk))&&m.kind===1&&r.w[1]?[1]:[0]){if(!r.w[i])continue;let v=new R3.T.Vector3;r.root.updateMatrixWorld(true);r.w[i].userData.tip.getWorldPosition(v);let tx=v.x+viewOffset,ty=900-v.y;if(!trail.length||Math.hypot(tx-trail.at(-1).x,ty-trail.at(-1).y)>1)trail.push({x:tx,y:ty,t})}
  for(let n of R3.npcs){let N=n.n,vis=N.x>viewOffset-150&&N.x<viewOffset+VW+150;n.root.visible=vis;if(!vis)continue
   let s=Math.sin(t*2.2+N.x),near=Math.abs(N.x-x)<120;poseCat(n,pz({y:s*.5,hz:s*.03,aR:near?-2.5+Math.sin(t*9)*.25:-.35,zR:near?.75:.35,aL:-.3,gw:AK(n.wk)==='staff'?-3.05:-2.4,gl:-2.3,tail:s*.4,tw:-.15}),x<N.x?-1:1,N.x-viewOffset,212,N.sc||1,-160);n.blink((t+N.x)%4.6>4.45)}
  for(let m of mobs){let o=m.m;if(!o.root)continue;o.root.visible=o.visible;if(!o.visible)continue

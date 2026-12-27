@@ -139,6 +139,7 @@ function noise(len,f1,f2,vol=.15,delay=0){
 }
 const SFX={
  swing:()=>noise(.13,2600,500,.12),
+ gun:()=>{noise(.08,4200,900,.2);tone(320,90,.09,'square',.07)},
  hit:()=>{tone(190,55,.09,'square',.08);noise(.06,1200,300,.14)},
  crit:()=>{tone(220,50,.14,'square',.11);noise(.1,3000,400,.18);tone(1320,1760,.12,'triangle',.07,.02)},
  spell:()=>tone(560,980,.12,'triangle',.05),

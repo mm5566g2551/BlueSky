@@ -515,9 +515,11 @@ let rzT=0;const onRz=()=>{clearTimeout(rzT);rzT=setTimeout(()=>{resizeStage();dr
 addEventListener('resize',onRz);addEventListener('orientationchange',onRz)
 function down(k){return Object.values(hold).includes(k)}
 // 弓箭手與法師的普攻是遠程：射箭、丟魔法毛球
-const isShooter=()=>['archer','mage'].includes(jobPath()[1])
-function shoot(kind){let bow=jobPath()[1]==='archer',p=(R(59,78)+level*4+flatAtk())*(1+stat('atk')/100)*[.9,1,.85,1.65,1.18][kind]*.92,n=kind===3?3:1,T=nearest(x,y-46,new Set,560,dir),a=T&&Math.abs(T.y-y)<190?Math.atan2(T.y-T.mid*T.r-y+46,T.x-x):dir>0?0:pi
- for(let i=0;i<n;i++)spells.push({x:x+dir*34,y:y-46,a:a+(i-(n-1)/2)*.12,p:n>1?p*.5:p,color:bow?'#ffe0a0':'#9ad8ff',k:-1,arrow:bow,g:[],r:14,life:.62,seen:new Set,chain:0,pierce:kind===3?1:0,split:false})}
+// 海盜（拳霸路線除外）開槍、召喚師丟靈珠
+const isShooter=()=>{let p=jobPath();return ['archer','mage','summoner'].includes(p[1])||p[1]==='pirate'&&p[2]!=='brawler'}
+function shoot(kind){let base=jobPath()[1],bow=base==='archer',gun=base==='pirate',orb=base==='summoner',p=(R(59,78)+level*4+flatAtk())*(1+stat('atk')/100)*[.9,1,.85,1.65,1.18][kind]*.92,n=kind===3?3:1,T=nearest(x,y-46,new Set,560,dir),a=T&&Math.abs(T.y-y)<190?Math.atan2(T.y-T.mid*T.r-y+46,T.x-x):dir>0?0:pi
+ for(let i=0;i<n;i++)spells.push({x:x+dir*(gun?58:34),y:y-(gun?52:46),a:a+(i-(n-1)/2)*.12,p:n>1?p*.5:p,color:bow?'#ffe0a0':gun?'#ffd27a':orb?'#8affd8':'#9ad8ff',k:-1,arrow:bow,gl:gun?'shot':orb?'spirit':undefined,v:gun?1250:undefined,g:[],r:14,life:.62,seen:new Set,chain:0,pierce:kind===3?1:0,split:false})
+ if(gun){burst(x+dir*62,y-54,9,'#ffd27a',260,.18,4,0);sfx('gun')}}
 function step(dt){
 clock+=dt;cd-=dt;inv-=dt;dash-=dt;recharge-=dt;
 movePlayer(dt)
