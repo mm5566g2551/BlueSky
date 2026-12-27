@@ -187,10 +187,10 @@ function treeHTML(){
 }
 // 技能寶石等級：用哪個技能擊殺，哪個技能就升級（最高 20）
 // 舊技能等級全部保留；legacyCredit 防止已練技能超過等級點數時，之後升級拿不到點。
-let skillLegacyCredit=0,skillInspect=null
+let skillLegacyCredit=0,skillGMPoints=0,skillInspect=null
 const skillSpent=()=>gemLv.reduce((sum,n)=>sum+Math.max(0,(Number.isInteger(n)?n:1)-1),0)
-const skillPoints=()=>Math.max(0,level-1+skillLegacyCredit-skillSpent())
-function initSkillCredit(v){skillLegacyCredit=Number.isInteger(v.skillLegacyCredit)&&v.skillLegacyCredit>=0?v.skillLegacyCredit:Math.max(0,skillSpent()-(level-1))}
+const skillPoints=()=>Math.max(0,level-1+skillLegacyCredit+skillGMPoints-skillSpent())
+function initSkillCredit(v){skillGMPoints=Number.isInteger(v.skillGMPoints)&&v.skillGMPoints>=0&&v.skillGMPoints<=1000000?v.skillGMPoints:0;skillLegacyCredit=Number.isInteger(v.skillLegacyCredit)&&v.skillLegacyCredit>=0?v.skillLegacyCredit:Math.max(0,skillSpent()-(level-1))}
 const gemMul=i=>1+.08*(gemLv[i]-1)
 
 // ---------- 主線 ----------
