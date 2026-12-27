@@ -617,6 +617,7 @@ effects();slashes();drawSK(t);drawFX(t)
  ctx.restore()
  }
 drawDrops(t)
+if(BS.charName)txt(BS.charName,x,y-163,17,'#fff8db','center','#49392b',3)
 for(let m of mobs)if(m.m.visible&&m.flash>clock)glow(m.x,m.y-m.mid*m.r,75*m.r+20,'#ffffffdd')
 for(let o of loot){let a=o.x,h=o.y-24+sin(t*4+a)*4,w=Math.abs(cos(t*3+a))*15+3;glow(a,h,42,'#ffc83a99');oval(a,h,w,17,'#ffc52e',0,'#a8640e',3);if(w>10)pawShape(a,h+1,9*w/18,'#fff0b0')}
 for(let o of hitfx){let a=(clock-o.t)/.18,r=(o.crit?70:46)*(.4+a);ctx.globalAlpha=1-a;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.x*.13);ctx.beginPath();for(let j=0;j<8;j++){let q=j*pi/4,b=j%2?r*.18:r;ctx.lineTo(cos(q)*b,sin(q)*b)}ctx.closePath();fill('#ffffff',o.c,3);if(o.crit){ctx.rotate(pi/8);ctx.beginPath();for(let j=0;j<8;j++){let q=j*pi/4,b=j%2?r*.12:r*.7;ctx.lineTo(cos(q)*b,sin(q)*b)}ctx.closePath();fill('#ffe27a')}ctx.restore();ctx.globalAlpha=1}
@@ -684,4 +685,5 @@ display();let last=performance.now()
 function frame(now){let d=Math.min(.05,(now-last)/1000);last=now;if(modal){if(!frame.drawn&&!portrait){frame.drawn=1;draw()}requestAnimationFrame(frame);return}if(stop>0){stop-=d;d=0}
 if(!portrait){while(d>0){let h=Math.min(d,1/90);step(h);d-=h}}if(!portrait||!frame.idle)draw();frame.idle=portrait;requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
+
 

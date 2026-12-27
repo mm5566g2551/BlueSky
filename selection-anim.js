@@ -27,8 +27,8 @@ const SelectionAnim=(()=>{
   }
   return {p:base,x:0,face:1,blink:t%3.1>2.92}
  }
- function effect(ctx,w,state,scale,ox,feet,size){
-  ctx.clearRect(0,0,size,size)
+ function effect(ctx,w,state,scale,ox,feet,width,height){
+  ctx.clearRect(0,0,width,height)
   const x=ox+state.x*scale,y=feet-53*scale,c=tint[w]||'#ffedaa'
   ctx.save();ctx.lineCap='round';ctx.lineJoin='round'
   if(state.attack!=null){
@@ -61,30 +61,44 @@ const SelectionAnim=(()=>{
  }
  function mount(stage,ch){
   const T=THREE,job=JOBS[ch.job]?ch.job:'novice',kind=kindOf(job),img=stage.querySelector('img')
-  const canvas=document.createElement('canvas'),fx=document.createElement('canvas')
+  let canvas=document.createElement('canvas');const fx=document.createElement('canvas')
   canvas.className='select-model';fx.className='select-fx';canvas.setAttribute('aria-hidden','true');fx.setAttribute('aria-hidden','true')
   stage.append(canvas,fx)
   let ren,rig,scene,cam,raf=0,disposed=false,manualAt=-Infinity,index=-1,start=performance.now(),last=0,webgl=false
-  const S=Math.min(640,Math.max(340,Math.round(stage.clientHeight*Math.min(1.5,devicePixelRatio||1)))),ctx=fx.getContext('2d')
-  fx.width=fx.height=S
-  let span=160,feet=S*.95,scale=S/span,w='wood'
+  const ctx=fx.getContext('2d'),groundY=-1.2,groundX=1.87652
+  let W=0,H=0,feet=0,scale=1,w='wood',fallbackCtx=null,bounds=null
+  // 同一舞台尺寸、同一世界單位倍率、同一腳底線。不再由每種武器的攻擊包圍盒決定鏡頭底部。
+  function resize(){
+   const cw=Math.max(1,stage.clientWidth),ch=Math.max(1,stage.clientHeight),dpr=Math.min(1.5,window.devicePixelRatio||1,960/cw,640/ch)
+   const ww=Math.max(1,Math.round(cw*dpr)),hh=Math.max(1,Math.round(ch*dpr))
+   if(W===ww&&H===hh)return
+   W=ww;H=hh;fx.width=W;fx.height=H
+   // 窄畫面保留左右的攻擊空間，所有職業縮放比例依然一致。
+   const span=Math.max(169,202*H/W),bottom=-3,top=bottom+span
+   scale=H/span;feet=H+(bottom-groundY)*scale
+   if(ren&&cam){ren.setSize(W,H,false);cam.left=-W/(2*scale)+groundX;cam.right=W/(2*scale)+groundX;cam.top=top;cam.bottom=bottom;cam.updateProjectionMatrix()}
+   else if(fallbackCtx){canvas.width=W;canvas.height=H}
+  }
   try{
-   ren=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});ren.setPixelRatio(1);ren.setSize(S,S,false);ren.setClearColor(0,0)
+   ren=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});ren.setPixelRatio(1);ren.setClearColor(0,0)
    Cat.init();scene=new T.Scene();Cat.light(scene)
    rig=Cat.build({kind,job,tier:JOBS[job].tier,girl:Number(ch.pick)===1});rig.ph=0;scene.add(rig.root);w=AK(rig.wk)
-   // 以多個攻擊關鍵影格決定視野，長槍、法杖、弓箭都不會被裁切。
-   let maxX=0,maxY=0,minY=0
-   for(let i=0;i<SETS_A[w].length;i++)for(const [,p] of SETS_A[w][i]){
-    rig.fy=null;poseCat(rig,p,1,0,0,1,0,true);rig.root.updateMatrixWorld(true)
-    let b=new T.Box3().setFromObject(rig.root);maxX=Math.max(maxX,Math.abs(b.min.x),Math.abs(b.max.x));maxY=Math.max(maxY,b.max.y);minY=Math.min(minY,b.min.y)
-   }
-   const bottom=Math.min(-4,minY-3),top=Math.max(145,maxY+5)
-   span=Math.max(top-bottom,(maxX+14)*2,145);scale=S/span;feet=S+bottom*scale
-   cam=new T.OrthographicCamera(-span/2,span/2,bottom+span,bottom,1,4000);cam.position.z=1500;rig.fy=null
+   cam=new T.OrthographicCamera(-100,100,166,-3,1,4000);cam.position.z=1500;rig.fy=null
+   resize()
    webgl=true;stage.classList.add('model-ready')
   }catch(e){
    console.warn('選角 3D 預覽無法使用，改用圖片動態展示',e)
    if(ren){ren.dispose();ren.forceContextLoss();ren=null}canvas.remove()
+   canvas=document.createElement('canvas');canvas.className='select-model';canvas.setAttribute('aria-hidden','true');stage.insertBefore(canvas,fx)
+   fallbackCtx=canvas.getContext('2d');W=H=0;resize()
+   // 透明 PNG 邊界並不相同，裁去透明邊後使用同一腳底位置。
+   const measure=()=>{if(disposed||!fallbackCtx||!img.naturalWidth)return
+    try{const tmp=document.createElement('canvas');tmp.width=img.naturalWidth;tmp.height=img.naturalHeight;const cc=tmp.getContext('2d');cc.drawImage(img,0,0);const a=cc.getImageData(0,0,tmp.width,tmp.height).data;let L=tmp.width,R=0,T=tmp.height,B=0
+     for(let yy=0;yy<tmp.height;yy++)for(let xx=0;xx<tmp.width;xx++)if(a[(yy*tmp.width+xx)*4+3]>32){L=Math.min(L,xx);R=Math.max(R,xx);T=Math.min(T,yy);B=Math.max(B,yy)}
+     if(R>L&&B>T){bounds=[L,T,R-L+1,B-T+1];stage.classList.add('model-ready')}
+    }catch{}
+   }
+   if(img.complete)measure();else img.addEventListener('load',measure,{once:true})
    const path=jobPath(job),line=path[2],fallback={gunner:'gun',brawler:'glove',dragoon:'spear',engineer:'xbow',chrono:'hourglass',blademaster:'blades',shinobi:'kunai',bladenin:'blades',tamer:'orb',elementer:'orb',bonemage:'scythe',hexer:'staff',cleric:'holy',inquisitor:'holy'}
    w=fallback[line]||({warrior:'sword',mage:'staff',archer:'bow',thief:'claw',pirate:'gun',priest:'holy',ninja:'kunai',summoner:'orb',necro:'scythe'}[kind])||'wood'
   }
@@ -96,19 +110,21 @@ const SelectionAnim=(()=>{
    if(disposed||!stage.isConnected)return
    raf=requestAnimationFrame(loop)
    if(document.hidden||now-last<31)return
-   last=now
+   last=now;resize()
    const age=(now-start)/1000,m=(now-manualAt)/1000,manual=m<1.08?m:null
    const state=pose(w,reduced&&manual===null?0:age,manual,index)
    if(webgl){
     poseCat(rig,state.p,state.face,state.x,0,1,0,true);rig.blink(state.blink);ren.render(scene,cam)
-   }else{
+   }else if(fallbackCtx&&bounds){
     let a=state.attack!=null?pulse(state.attack,.08,.96):0,c=state.cute!=null?pulse(state.cute,0,1):0
-    img.style.transform='translate('+((ranged.has(w)?3:9)*a)+'%,'+(-3*c-1.2*Math.sin(age*3))+'%) rotate('+(a*8+c*Math.sin(age*10)*4)+'deg) scale('+(1+.035*a)+')'
+    const [sx,sy,sw,sh]=bounds,h=scale*(kind==='human'?112:kind==='mage'||kind==='necro'?143:122),ww=h*sw/sh
+    fallbackCtx.clearRect(0,0,W,H);fallbackCtx.save();fallbackCtx.translate(W/2+state.x*scale,feet-state.p.y*scale);fallbackCtx.rotate((a*8+c*Math.sin(age*10)*4)*Math.PI/180);fallbackCtx.drawImage(img,sx,sy,sw,sh,-ww/2,-h,ww,h);fallbackCtx.restore()
    }
-   if(ctx)effect(ctx,w,state,scale,S/2,feet,S)
+   if(ctx)effect(ctx,w,state,scale,W/2,feet,W,H)
   }
   raf=requestAnimationFrame(loop)
   return ()=>{disposed=true;cancelAnimationFrame(raf);stage.removeEventListener('click',tap);stage.removeEventListener('keydown',key);if(rig)Cat.dispose(rig.root);if(ren){ren.dispose();ren.forceContextLoss()}canvas.remove();fx.remove()}
  }
  return {mount}
 })()
+

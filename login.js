@@ -1,6 +1,6 @@
 // 登入畫面：帳號＋密碼（不用 email），雲端存檔放在 Supabase 的 bs_ 函式裡。
 // 登入成功才依序載入遊戲程式；沒網路時可以先離線玩，進度只存在這台裝置。
-const BS={user:null,ukey:null,token:null,gm:false,offline:false,char:null,chars:[],stash:[]}
+const BS={user:null,ukey:null,token:null,gm:false,offline:false,char:null,charName:'',chars:[],stash:[]}
 const SB_URL='https://loppsqagbgtclziidpnw.supabase.co',SB_KEY='sb_publishable_7WDQ1q0u53a3yMnF0wcxNw_gDmdr2_i'
 const GAME_JS=['vendor/three.min.js','ui.js','world.js','rpg.js','jobs.js','union.js','diff.js','endgame.js','builds.js','rift.js','fx.js','hero.js','catkit.js','hero3d.js','move.js','towns.js','world2.js','skills2.js','gm.js','game.js']
 // 選角預先載入模型模組，進入遊戲時重用，避免重複宣告全域物件。
@@ -141,6 +141,14 @@ const LCSS=`#login{--cream:#fff5df;--teal:#09575b;--ink:#243e3b;--gold:#bd9454;-
 .preview-stage .select-fx{z-index:3}
 @media(orientation:landscape) and (max-height:560px){.preview-stage{height:clamp(105px,46dvh,300px)}.preview-stage img{height:100%}}
 @media(orientation:portrait){.preview-stage{height:20dvh}.preview-stage img{height:100%}}
+
+.preview-stage canvas{object-fit:fill}
+.previewlabel{max-width:95%;width:min(85%,360px)}.previewlabel span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc .ccname{font-size:.79em;font-weight:900;max-width:95%}.cc .ccjob{font-size:.68em;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc img{height:65%}.char-name-field{margin:.7em 0 .5em}.char-name-field small{font-size:.75em;color:#795d3f;line-height:1.3}
+.lname{flex:none;border:1.5px solid #ac925d;background:#fff5da;color:#245b51;border-radius:9px;padding:.62em .7em;font-weight:900!important;font-size:.8em!important}
+@media(orientation:landscape) and (max-height:560px){.cc img{height:52%}.cc .ccname{font-size:.7em}.cc .ccjob{font-size:.6em}.char-name-field{margin:.3em 0}.char-name-field small{font-size:.66em}}
+@media(orientation:portrait){.cc img{height:57%}.cc .ccjob{font-size:.58em}.lname{font-size:.72em!important;padding:.52em .4em}}
 `
 const paw='<svg viewBox="-50 -50 100 100"><g fill="#fff"><ellipse cx="-30" cy="-12" rx="11" ry="15" transform="rotate(-20 -30 -12)"/><ellipse cx="-11" cy="-32" rx="11" ry="15" transform="rotate(-6 -11 -32)"/><ellipse cx="11" cy="-32" rx="11" ry="15" transform="rotate(6 11 -32)"/><ellipse cx="30" cy="-12" rx="11" ry="15" transform="rotate(20 30 -12)"/><path d="M0 -6C18 -6 30 12 24 26C18 36 8 28 0 28C-8 28-18 36-24 26C-30 12-18-6 0-6Z"/></g></svg>'
 let lmode='login'
@@ -164,7 +172,37 @@ function loginUI(){
 }
 const cardKind=ch=>{let k=jn(ch.job)[2];return k==='human'?(ch.pick?'girl':'boy'):k}
 const iconArt=k=>'assets/c-'+k+'.png'
-let creatingPick=0,creatingBusy=false,selectBusy=false
+let creatingPick=0,creatingBusy=false,selectBusy=false,creatingName='',namingId=null,namingBusy=false
+const normalizeCharName=v=>String(v??'').trim().normalize('NFKC')
+function charNameError(v){
+ let n=normalizeCharName(v)
+ if(!/^[\p{L}\p{N}_]{2,12}$/u.test(n))return '請輸入 2～12 個字（文字、數字或底線）'
+ if(['gm','admin','administrator','bluesky','管理員','官方','未命名'].includes(n.toLowerCase()))return '這個名稱是系統保留名稱'
+ return ''
+}
+const charTitle=ch=>ch.display_name||'未命名'
+function nameField(value,disabled=false){
+ return '<div class="lf char-name-field"><label for="char-name">角色 ID</label><input id="char-name" name="char-name" type="text" placeholder="例如：月光貓" maxlength="24" autocomplete="off" value="'+esc0(value)+'" '+(disabled?'disabled':'')+'><small>2～12 字・文字、數字或底線・全伺服器不可重複</small></div>'
+}
+function drawName(id,msg=''){
+ let ch=BS.chars.find(c=>c.id===id);if(!ch||ch.display_name){drawSelect();return}
+ namingId=id;screen('create','設定角色 ID','← 返回')
+ let nav=document.querySelector('.lnav');nav.disabled=namingBusy;nav.onclick=()=>{if(!namingBusy){namingId=null;drawSelect()}}
+ document.getElementById('lart').innerHTML=brand()+'<div class="preview"><img src="'+iconArt(cardKind(ch))+'" alt="'+jn(ch.job)[0]+'"><div class="pedestal"></div><div class="previewlabel">'+jn(ch.job)[0]+'<small>Lv. '+Number(ch.level)+'</small></div></div>'
+ let c=document.getElementById('lcard')
+ c.innerHTML='<div class="create-info"><h2 class="ltitle">替你的角色取名</h2><p class="lnote">只設定角色 ID，不會更動等級、裝備或存檔。</p><form id="name-form">'+nameField(creatingName,namingBusy)+'<p class="lmsg" role="status">'+esc0(msg)+'</p><button class="lgo" '+(namingBusy?'disabled':'')+' type="submit">'+paw+(namingBusy?'儲存中…':'確認角色 ID')+'</button></form></div>'
+ c.querySelector('#char-name').oninput=e=>creatingName=e.target.value
+ c.querySelector('#name-form').onsubmit=e=>{e.preventDefault();setExistingName()}
+}
+async function setExistingName(){
+ if(namingBusy||!namingId)return
+ let name=normalizeCharName(creatingName),err=charNameError(name)
+ if(err){drawName(namingId,err);return}
+ let id=namingId;namingBusy=true;drawName(id)
+ try{let r=await rpc('bs_char_set_name',{p_token:BS.token,p_id:id,p_name:name});if(r.error){namingBusy=false;drawName(id,r.error);return}
+  await refreshChars();selId=id;namingBusy=false;namingId=null;drawSelect('角色 ID 已設定')}
+ catch{namingBusy=false;drawName(id,'無法儲存角色 ID，請稍後再試')}
+}
 function drawSelect(msg=''){
  document.querySelector('.lnav').disabled=false
  screen('select','選擇角色','登出')
@@ -172,15 +210,16 @@ function drawSelect(msg=''){
  if(!L.some(ch=>ch.id===selId))selId=(L.slice().sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at))[0]||{}).id||null
  let current=L.find(ch=>ch.id===selId)
  let cards=L.map(ch=>{let [n,t]=jn(ch.job),img=cardKind(ch)
- return '<button class="cc'+(ch.id===selId?' on':'')+'" aria-pressed="'+(ch.id===selId)+'" aria-label="'+n+' Lv.'+Number(ch.level)+'" data-cid="'+esc0(ch.id)+'"><img src="'+iconArt(img)+'" alt=""><span>'+n+'</span><b>Lv.'+Number(ch.level)+'</b>'+(t?'<i>'+['','一','二','三','四'][t]+'轉</i>':'')+'</button>'}).join('')
+ return '<button class="cc'+(ch.id===selId?' on':'')+'" aria-pressed="'+(ch.id===selId)+'" aria-label="'+esc0(charTitle(ch))+' '+n+' Lv.'+Number(ch.level)+'" data-cid="'+esc0(ch.id)+'"><img src="'+iconArt(img)+'" alt=""><span class="ccname">'+esc0(charTitle(ch))+'</span><b class="ccjob">'+n+' · Lv.'+Number(ch.level)+'</b>'+(t?'<i>'+['','一','二','三','四'][t]+'轉</i>':'')+'</button>'}).join('')
  for(let i=L.length;i<8;i++)cards+='<button class="cc add" data-new aria-label="建立新角色"><b>＋</b><span>建立角色</span></button>'
- document.getElementById('lart').innerHTML=brand()+(current?'<div class="preview"><div class="preview-stage" tabindex="0" role="button" aria-label="播放角色攻擊動作" title="點擊播放攻擊"><img src="'+iconArt(cardKind(current))+'" alt="'+jn(current.job)[0]+'"></div><div class="pedestal"></div><div class="previewlabel">'+jn(current.job)[0]+'<small>Lv. '+Number(current.level)+'</small></div></div>':'<div class="preview"><img src="'+iconArt('boy')+'" alt="初心者"><div class="pedestal"></div><div class="previewlabel">新的冒險<small>選擇空白欄位建立角色</small></div></div>')
+ document.getElementById('lart').innerHTML=brand()+(current?'<div class="preview"><div class="preview-stage" tabindex="0" role="button" aria-label="播放角色攻擊動作" title="點擊播放攻擊"><img src="'+iconArt(cardKind(current))+'" alt="'+jn(current.job)[0]+'"></div><div class="pedestal"></div><div class="previewlabel"><span>'+esc0(charTitle(current))+'</span><small>'+jn(current.job)[0]+' · Lv. '+Number(current.level)+'</small></div></div>':'<div class="preview"><img src="'+iconArt('boy')+'" alt="初心者"><div class="pedestal"></div><div class="previewlabel">新的冒險<small>選擇空白欄位建立角色</small></div></div>')
  let u=unionPreview()
  c.innerHTML='<div class="sh"><b class="sn">'+esc0(BS.user)+'</b><small>角色 '+L.length+' / 8</small></div><div class="cgrid">'+cards+'</div>'
  +'<p class="uni">聯盟加成'+(u?'：'+u:' · Lv.30、70、120 解鎖永久加成')+'</p>'
- +'<p class="lmsg" id="lmsg" role="status">'+esc0(msg)+'</p><div class="sacts">'+(selId?'<button class="ldel" id="ldel">'+(delSure?'確認刪除':'刪除角色')+'</button>':'')+'<button class="lgo" id="lgo" '+(selId?'':'disabled')+'>'+paw+'開始冒險</button></div>'
+ +'<p class="lmsg" id="lmsg" role="status">'+esc0(msg)+'</p><div class="sacts">'+(current&&!current.display_name?'<button class="lname" id="lname">設定角色 ID</button>':'')+(selId?'<button class="ldel" id="ldel">'+(delSure?'確認刪除':'刪除角色')+'</button>':'')+'<button class="lgo" id="lgo" '+(selId?'':'disabled')+'>'+paw+'開始冒險</button></div>'
  c.querySelectorAll('[data-cid]').forEach(b=>b.onclick=()=>{if(selectBusy)return;selId=b.dataset.cid;delSure=false;drawSelect()})
- c.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>{if(!selectBusy){creatingPick=0;delSure=false;drawCreate()}})
+ c.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>{if(!selectBusy){creatingPick=0;creatingName='';delSure=false;drawCreate()}})
+ let nb=c.querySelector('#lname');if(nb)nb.onclick=()=>{if(!selectBusy){creatingName='';drawName(selId)}}
  let db=c.querySelector('#ldel');if(db)db.onclick=()=>{if(!selectBusy)delChar()}
  c.querySelector('#lgo').onclick=()=>{if(selId&&!selectBusy){selectBusy=true;playChar(selId).finally(()=>selectBusy=false)}}
  if(current)mountSelectionPreview(current)
@@ -190,16 +229,19 @@ function drawCreate(msg=''){
  let c=document.getElementById('lcard'),art=document.getElementById('lart')
  let nav=document.querySelector('.lnav');nav.disabled=creatingBusy;nav.onclick=()=>{if(!creatingBusy)drawSelect()}
  art.innerHTML=brand()+'<div class="create-avatars">'+['boy','girl'].map((k,i)=>'<button class="avatar'+(creatingPick===i?' on':'')+'" data-pick="'+i+'" aria-pressed="'+(creatingPick===i)+'" aria-label="'+(i?'女':'男')+'初心者" '+(creatingBusy?'disabled':'')+'><img src="'+iconArt(k)+'" alt=""><div class="pedestal"></div><span>'+(i?'女':'男')+'</span></button>').join('')+'</div>'
- c.innerHTML='<div class="create-info"><h2 class="ltitle">初心者</h2><span class="leveltag">Lv. 1</span><h3>選擇性別</h3><div class="genderrow">'+['♂ 男','♀ 女'].map((n,i)=>'<button class="gender'+(creatingPick===i?' on':'')+'" data-pick="'+i+'" aria-pressed="'+(creatingPick===i)+'" '+(creatingBusy?'disabled':'')+'>'+n+'</button>').join('')+'</div><p class="lnote">Lv.10 可進行第一次轉職</p><div class="future" aria-label="未來職業預覽">'+['warrior','mage','archer','thief','pirate','priest','ninja','summoner','necro'].map(k=>'<img src="'+iconArt(k)+'" alt="'+Object.values(JOBN).find(j=>j[1]===1&&j[2]===k)[0]+'">').join('')+'</div><p class="lmsg" id="lmsg" role="status">'+esc0(msg)+'</p><button class="lgo" id="lgo" '+(creatingBusy?'disabled':'')+'>'+paw+(creatingBusy?'建立中…':'建立角色')+'</button></div>'
+ c.innerHTML='<div class="create-info"><h2 class="ltitle">初心者</h2><span class="leveltag">Lv. 1</span>'+nameField(creatingName,creatingBusy)+'<h3>選擇性別</h3><div class="genderrow">'+['♂ 男','♀ 女'].map((n,i)=>'<button class="gender'+(creatingPick===i?' on':'')+'" data-pick="'+i+'" aria-pressed="'+(creatingPick===i)+'" '+(creatingBusy?'disabled':'')+'>'+n+'</button>').join('')+'</div><p class="lnote">Lv.10 可進行第一次轉職</p><div class="future" aria-label="未來職業預覽">'+['warrior','mage','archer','thief','pirate','priest','ninja','summoner','necro'].map(k=>'<img src="'+iconArt(k)+'" alt="'+Object.values(JOBN).find(j=>j[1]===1&&j[2]===k)[0]+'">').join('')+'</div><p class="lmsg" id="lmsg" role="status">'+esc0(msg)+'</p><button class="lgo" id="lgo" '+(creatingBusy?'disabled':'')+'>'+paw+(creatingBusy?'建立中…':'建立角色')+'</button></div>'
  document.querySelectorAll('#login [data-pick]').forEach(b=>b.onclick=()=>{if(!creatingBusy){creatingPick=Number(b.dataset.pick);drawCreate()}})
+ c.querySelector('#char-name').oninput=e=>creatingName=e.target.value
+ c.querySelector('#char-name').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();newChar()}}
  c.querySelector('#lgo').onclick=()=>newChar()
 }
 function unionPreview(){let p={},out=[];for(let ch of BS.chars){let k=jn(ch.job)[2],v=(ch.level>=30)+(ch.level>=70)+(ch.level>=120);if(k!=='human'&&v)p[k]=Math.min(6,(p[k]||0)+v)}
  const N={warrior:'劍士系',mage:'法師系',archer:'弓箭手系',thief:'盜賊系',pirate:'海盜系',priest:'牧師系',ninja:'忍者系',summoner:'召喚師系',necro:'死靈法師系'};for(let k in p)out.push(N[k]+' '+p[k]+' 點');return out.join('、')}
 async function newChar(){
  if(creatingBusy||BS.chars.length>=8)return
+ const name=normalizeCharName(creatingName),err=charNameError(name);if(err){drawCreate(err);return}
  creatingBusy=true;drawCreate()
- try{let r=await rpc('bs_char_new',{p_token:BS.token,p_data:{pick:creatingPick}})
+ try{let r=await rpc('bs_char_new',{p_token:BS.token,p_data:{pick:creatingPick,display_name:name}})
  if(r.error){creatingBusy=false;drawCreate(r.error);return}
  await refreshChars();selId=r.id;creatingBusy=false;drawSelect('角色已建立')}
  catch{creatingBusy=false;try{await refreshChars();drawSelect('連線中斷，請確認角色是否已建立')}catch{drawCreate('連不上伺服器，請稍後再試')}}
@@ -209,7 +251,7 @@ async function delChar(){if(!delSure){delSure=true;drawSelect('刪除後這個�
 async function refreshChars(){let r=await rpc('bs_chars_list',{p_token:BS.token});if(r.error)throw new Error(r.error);BS.user=r.username;BS.ukey=r.username.toLowerCase();BS.gm=!!r.gm;BS.chars=r.chars||[];BS.stash=Array.isArray(r.stash)?r.stash:[];return r}
 async function playChar(id){busy(true,'讀取中…')
  try{let r=await rpc('bs_char_load',{p_token:BS.token,p_id:id});if(r.error){drawSelect(r.error);return}
-  BS.char=id;let key=BS.ukey+':'+id,owner=LS.get('blue-owner'),local=LS.get('blue-save'),localAt=+LS.get('blue-saved-at')||0,cloudAt=r.updated_at?Date.parse(r.updated_at):0
+  BS.char=id;BS.charName=r.display_name||BS.chars.find(c=>c.id===id)?.display_name||'';let key=BS.ukey+':'+id,owner=LS.get('blue-owner'),local=LS.get('blue-save'),localAt=+LS.get('blue-saved-at')||0,cloudAt=r.updated_at?Date.parse(r.updated_at):0
   let keepLocal=local&&owner===key&&localAt>cloudAt+5000
   if(!keepLocal){if(r.data){LS.set('blue-save',JSON.stringify(r.data));if(r.links)LS.set('blue-links',JSON.stringify(r.links));else LS.del('blue-links')}else{LS.del('blue-save');LS.del('blue-links')}}
   LS.set('blue-owner',key);LS.set('blue-stash',JSON.stringify(BS.stash));if(keepLocal){cloudDirty=true;cloudFlush()}
@@ -268,5 +310,6 @@ function start(){
 lmode=LS.get('blue-session')?'resume':'login'
 function boot(){loginUI();let s=JSON.parse(LS.get('blue-session')||'null');if(s)resume(s)}
 if(document.readyState==='loading')addEventListener('DOMContentLoaded',boot);else boot()
+
 
 

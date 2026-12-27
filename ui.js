@@ -113,7 +113,10 @@ function drawHUD(t){
  ctx.save();ctx.translate(20,touchUI?18:30);ctx.scale(HK,HK)
  hudPanel(0,0,372,118,18,'f4',true)
  oval(56,59,40,40,'#ffe4c0',0,UI.edge,3);{let c=kindOf(job),f={human:'#ffdcc0',warrior:'#f7a03e',mage:'#fbf0e0',archer:'#ee9a3e',thief:'#2c2834',pirate:'#9aa0a8',priest:'#fffdf8',ninja:'#f8ead4',summoner:'#a8784a',necro:'#2e2a38'}[c];if(c==='human')pawShape(56,62,24,UI.or);else{for(let s of [-1,1]){ctx.beginPath();ctx.moveTo(56+s*25,52);ctx.lineTo(56+s*23,26);ctx.lineTo(56+s*5,38);ctx.closePath();fill(c==='mage'?'#8a6a62':c==='archer'&&s>0?'#4a3634':f,OLC,2.4)}oval(56,62,27,22,c==='archer'?'#fffaf0':f,0,OLC,2.4);if(c==='thief')oval(56,72,13,9,'#fff');for(let s of [-1,1]){oval(56+s*10,60,5,7,c==='thief'?'#ffe27a':OLC);oval(56+s*10,60,2.4,5,OLC)}oval(56,70,2.6,1.8,'#f0808c')}}
- lbl('Lv.'+level,112,31,24,UI.ink,'left',900);lbl(JOBS[job].n+(level>=120?'　✦巔峰 '+plv:''),level>=100?198:186,33,16,level>=120?'#c88a00':UI.mute,'left',800);if(!touchUI)lbl('C 角色',352,33,12,UI.mute,'right')
+ if(BS.charName){
+  lbl(BS.charName,112,18,18,UI.ink,'left',900)
+  lbl('Lv.'+level+'　'+JOBS[job].n+(level>=120?' ✦'+plv:''),112,37,14,level>=120?'#c88a00':UI.mute,'left',800)
+ }else{lbl('Lv.'+level,112,31,24,UI.ink,'left',900);lbl(JOBS[job].n+(level>=120?'　✦巔峰 '+plv:''),level>=100?198:186,33,16,level>=120?'#c88a00':UI.mute,'left',800);if(!touchUI)lbl('C 角色',352,33,12,UI.mute,'right')}
  hudBar(110,49,244,23,hp/maxHP(),UI.hp,UI.hp2);lbl(Math.ceil(hp)+' / '+maxHP(),232,61.5,14,'#fff','center',900)
  hudBar(110,80,244,13,xp/needXp(),'#ffe08a','#f5a62a');lbl('EXP '+Math.floor(xp*100/needXp())+'%',352,104,11,UI.mute,'right',800)
  oval(118,104,7,7,'#ffb92e',0,UI.edge,2);lbl(coins.toLocaleString(),130,105,14,UI.ink,'left',900)
@@ -180,4 +183,5 @@ function win(title,sub,body,foot='',tabs=null){
  return '<div class="win"><div class="wh"><div class="wt">'+pawIc()+'<h2>'+title+'</h2>'+(sub?'<span>'+sub+'</span>':'')+'</div>'+tb+'<button id="ok" class="x" aria-label="關閉">✕</button></div><div class="wb">'+body+'</div>'+(foot?'<div class="wf">'+foot+'</div>':'')+'</div>'
 }
 const CHAR_TABS=[['bag','裝備'],['skills','技能'],['tree','天賦'],['job','職業'],['union','聯盟']]
+
 
