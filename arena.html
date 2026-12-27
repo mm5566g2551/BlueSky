@@ -21,9 +21,15 @@ article{padding:1.25em 1.8em;background:#fff6de;color:#57392a;border-radius:24px
 h1{font-size:1.7em;margin:.2em;color:#186253}p{line-height:1.7;margin:.7em 0}small{color:#a26136;letter-spacing:.15em}
 nav{display:flex;gap:6px;justify-content:center}a,#again{background:#9b613c}
 @media(orientation:portrait){footer{bottom:26%}#boss{width:46%;left:27%}aside{font-size:11px}#pause{padding:.4em}}
+article{border:1px solid #f7d697;background:linear-gradient(150deg,#fffbed,#ffebcb);outline:2px solid #fff6e2;outline-offset:-6px;padding:1.6em 2em}
+h1{letter-spacing:.12em}#go{background:linear-gradient(#168c75,#075345);min-width:9em}
+footer{display:flex;justify-content:center;gap:.65em;bottom:3%}footer span{background:#113431cc;border:1px solid #ffe7aa99;padding:.3em .75em;border-radius:30px;display:flex;align-items:center;gap:.36em}
+footer b{font-size:1.4em;color:#7effd3;line-height:1}footer span:first-child b{color:#ffcd64}footer span:last-child b{color:#dfadff}
+#roll{background:radial-gradient(circle at 45% 30%,#289c86,#094740);outline:1px solid #fce6a8;outline-offset:-6px}
+@media(orientation:portrait){footer{bottom:26%}}@media(max-height:420px){article{padding:.8em 1.4em}}
 </style>
 <canvas id="world"></canvas><canvas id="paint"></canvas>
 <main><aside>神射貓王 <span id="hp"></span><div class="bar"><i id="life"></i></div></aside><div id="boss">森林守衛 <span id="pct"></span><div class="bar"><i id="blood"></i></div></div>
-<button id="pause">Ⅱ 說明</button><footer>— 穿心箭　 ○ 箭雨　 螺旋聚怪</footer><div id="pad"><div id="nub"></div></div><button id="roll">閃避</button>
+<button id="pause">Ⅱ 說明</button><footer><span><b>↗</b>穿心箭</span><span><b>○</b>箭雨</span><span><b>◎</b>漩渦</span></footer><div id="pad"><div id="nub"></div></div><button id="roll">閃避</button>
 <section class="over" id="sheet"><article><small>BLUE SKY ・ 3D 試玩場</small><h1 id="title">森林試煉</h1><p id="info">準備森林場景中…</p><nav><a href="./">回遊戲首頁</a><button id="again" hidden>重來</button><button id="go" disabled>開始挑戰</button></nav></article></section></main>
 <script src="vendor/three.min.js"></script><script src="jobs.js"></script><script src="hero.js"></script><script src="catkit.js"></script><script src="hero3d.js"></script><script src="ink.js"></script><script src="arena.js"></script></html>
