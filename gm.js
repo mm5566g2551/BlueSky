@@ -24,7 +24,7 @@ function gmHTML(){
  let lv='<div class=gmrow><span class=gml>等級</span><div class=gmlv>'+[-10,-1].map(d=>'<button class=ghost data-gmlv="'+d+'">'+d+'</button>').join('')+'<b class=gmnow>Lv.'+level+'</b>'+[1,10].map(d=>'<button class=ghost data-gmlv="+'+d+'">+'+d+'</button>').join('')+'</div></div>'
   +'<div class=gmrow><span class=gml>快速</span><div class=gmlv>'+[1,10,30,50,70,90,120].map(L=>'<button class="gmq'+(L===level?' on':'')+'" data-gmset="'+L+'">'+L+'</button>').join('')+'</div></div>'
  let sp='<div class=gmrow><span class=gml>技能點</span><div class=gmlv><b>可用 '+skillPoints()+' 點</b>'+[1,10,100].map(n=>'<button class=ghost data-gmskill="'+n+'">技能點 +'+n+'</button>').join('')+'</div></div>'
- let misc='<div class=gmrow><span class=gml>其他</span><div class=gmlv><button class=ghost data-gm="gear">換一整套目前等級的裝備</button><button class=ghost data-gm="coin">金幣 +10000</button><button class=ghost data-gm="cashpt">貓掌點 +1000</button><button class=ghost data-gm="orb">毛線球、鈴鐺 +10</button><button class=ghost data-gm="heal">補滿血、罐頭 +10</button><button class="ghost'+(gmGod?' gmon':'')+'" data-gm="god">無敵 '+(gmGod?'開':'關')+'</button><button class=ghost data-gm="boss">所有王標為已打倒</button><button class=ghost data-gm="diff">解鎖惡夢、地獄</button><button class=ghost data-gm="anc">拿一件遠古裝</button><button class=ghost data-gm="bu">拿這張地圖的王專屬裝</button><button class=ghost data-gm="cset">拿一整套流派套裝（輪流換）</button><button class=ghost data-gm="aspect">拿一件傳說特效裝</button></div></div>'
+ let misc='<div class=gmrow><span class=gml>其他</span><div class=gmlv><button class=ghost data-gm="gear">換一整套目前等級的裝備</button><button class=ghost data-gm="coin">金幣 +10000</button><button class=ghost data-gm="cashpt">貓掌點 +1000</button><button class=ghost data-gm="asn">拿刺客測試裝備</button><button class=ghost data-gm="asnset">切到刺客＋測試技能組合</button><button class=ghost data-gm="orb">毛線球、鈴鐺 +10</button><button class=ghost data-gm="heal">補滿血、罐頭 +10</button><button class="ghost'+(gmGod?' gmon':'')+'" data-gm="god">無敵 '+(gmGod?'開':'關')+'</button><button class=ghost data-gm="boss">所有王標為已打倒</button><button class=ghost data-gm="diff">解鎖惡夢、地獄</button><button class=ghost data-gm="anc">拿一件遠古裝</button><button class=ghost data-gm="bu">拿這張地圖的王專屬裝</button><button class=ghost data-gm="cset">拿一整套流派套裝（輪流換）</button><button class=ghost data-gm="aspect">拿一件傳說特效裝</button></div></div>'
  return win('GM 工具','只在這台裝置有效，會寫進存檔','<div class=gm>'+(note?'<p class=inote>'+note+'</p>':'')+lv+sp+jobs+misc+'</div>','<span class="keys">F2 或 ` 開關這個視窗</span>')
 }
 function gmClick(b){
@@ -38,6 +38,8 @@ function gmClick(b){
   if(k==='gear')gmGear()
   else if(k==='coin'){coins+=10000;note='金幣 +10000'}
   else if(k==='cashpt'){cash.pts+=1000;note='貓掌點 +1000'}
+  else if(k==='asn'){let n=asnGive();note=n?'背包多了 '+n+' 件刺客測試裝備（不會自動穿上）':'背包滿了'}
+  else if(k==='asnset')note=asnGMSet()
   else if(k==='orb'){orbs.chaos+=10;orbs.exalt+=10;note='混沌毛線球、金色鈴鐺各 +10'}
   else if(k==='heal'){hp=maxHP();potions+=10;note='血補滿，貓罐頭 +10'}
   else if(k==='god'){gmGod=!gmGod;note='無敵'+(gmGod?'開啟':'關閉')}

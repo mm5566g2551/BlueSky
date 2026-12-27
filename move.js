@@ -21,7 +21,9 @@ function tryDash(){
  if(recharge>0||(jumps&&airDashed))return
  if(jumps)airDashed=true
  dash=.27;recharge=.62*(1-stat('roll')/100);rollDir=dx||dir;dir=rollDir;dashBuff=clock+2.27
- motion=null;trail=[];cd=0;queued='';chainUntil=Math.max(chainUntil,clock+.5);plunge=false
+ motion=null;trail=[];cd=0;chainUntil=Math.max(chainUntil,clock+.5);plunge=false
+ // 刺客：翻滾中按的攻擊／技能保留到翻滾結束，翻滾後多 0.12 秒無敵
+ if(asnLine()){expires=Math.max(expires,clock+.27+.14);asnIfr=clock+.27+.12}else queued=''
  if(!jumps)burst(x-rollDir*20,y-4,10,'#e8dcc0',200,.4,4,200)
  sfx('swing')
 }

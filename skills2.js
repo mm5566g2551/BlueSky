@@ -216,7 +216,7 @@ function cast2(i,q){
  if(d.t==='nova'){for(let w=0;w<(d.w||1)+(uHas('iceHeart')?1:0);w++)novaQ.push({t:clock+w*.2,i,p:P*(w?.75:1),r:d.r*q.aoe*(1+w*.22)*(asp(1)?1.4:1),el,col,g,kb:d.kb,gl:d.g});sfx(el==='fire'?'boom':'vortex')}
  else if(d.t==='proj'){let tg=nearest(x,y-52,new Set,880,dir),a0=tg?Math.atan2(tg.y-tg.mid*tg.r-y+52,tg.x-x):dir>0?0:pi,n=(d.n||1)+more()*(d.ring?4:d.n>1?2:1)
   for(let k=0;k<n;k++){let a=d.ring?k*2*pi/n:a0+(k-(n-1)/2)*(d.sp||.12)
-   spells.push({x:x+dir*32,y:y-52,a,p:P,color:col,k:i,g,r:15*(d.sz||1)*Math.sqrt(q.aoe),life:d.life||1.15,seen:new Set,chain:links.includes(3)?3:0,pierce:d.pierce??(links.includes(1)?3:0),split:links.includes(2)||asp(8),v:d.v||820,home:d.home||asp(5),boom:d.boom?d.boom*q.aoe:0,ret:d.ret,ret0:d.life||1.15,el,gl:d.g,spin:d.spin,delay:d.seq?k*.1:0})}
+   spells.push({x:x+dir*32,y:y-52,a,p:P,color:col,k:i,g,r:15*(d.sz||1)*Math.sqrt(q.aoe),life:d.life||1.15,seen:new Set,chain:(links.includes(3)?3:0)+asnBounce(),pierce:d.pierce??(links.includes(1)?3:0),split:links.includes(2)||asp(8),v:d.v||820,home:d.home||asp(5),boom:d.boom?d.boom*q.aoe:0,ret:d.ret,ret0:d.life||1.15,el,gl:d.g,spin:d.spin,delay:d.seq?k*.1:0})}
   sfx('vortex')}
  else if(d.t==='rain'){let n=Math.round(((d.n||1)+more()*Math.max(1,Math.round((d.n||1)*.3)))*(uHas('pharaoh')?1.5:1)*(asp(11)?1.3:1)),seen=new Set,tg=d.target||cs(3,4)&&CSETS[3][3].includes(i),near=cs(7,4)&&CSETS[7][3].includes(i)
   for(let k=0;k<n;k++){let m=tg&&nearest(x,y-52,seen,800*q.aoe);if(m&&d.target)seen.add(m);let tx=m?m.x+(d.target?0:(Math.random()*2-1)*50):x+(near?0:dir*300)+(Math.random()*2-1)*(d.spread||260)*q.aoe,ty=m?m.y:y
@@ -247,8 +247,8 @@ function elHit(m,el,n){
 }
 // 每幀
 function updSK(dt){
- for(let e of echoQ)if(clock>=e){echoMul=.6;try{fire0()}finally{echoMul=1}}
- echoQ=echoQ.filter(e=>clock<e)
+ for(let e of echoQ)if(clock>=e.t){let a0=active;active=e.sk;echoMul=.6;try{fire0()}finally{echoMul=1;active=a0}}
+ echoQ=echoQ.filter(e=>clock<e.t)
  for(let n of novaQ){if(n.done||clock<n.t)continue;n.done=true
   if(n.line){let [a,b,yy]=n.line,L=mobs.filter(m=>m.h>0&&!m.dead&&m.wait<=clock&&m.x>=a&&m.x<=b&&Math.abs(m.y-yy)<110),dk=csDashMul(L.length,n.i);for(let m of L){hit(m,{p:n.p*dk,k:n.i,g:n.g,color:n.col,el:n.el},1);burst(m.x,m.y-m.mid*m.r,8,n.col,300,.4,4,100)};continue}
   for(let m of mobs)if(m.h>0&&!m.dead&&m.wait<=clock&&Math.hypot(m.x-x,m.y-m.mid*m.r-(y-52))<n.r+30*m.r){hit(m,{p:n.p,k:n.i,g:n.g,color:n.col,el:n.el},1);if(n.kb&&!m.boss){m.x+=Math.sign(m.x-x||1)*60;if(!m.fly)m.x=Math.max(m.lo,Math.min(m.hi,m.x))}}

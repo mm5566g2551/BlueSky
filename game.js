@@ -58,7 +58,7 @@ const maps=[
   npcs:[{x:1300,name:'乳牛貓師父 凱',role:'job',job:'thief',girl:false,hair:'#2a2a3a',top:'#2a2a3a',trim:'#c0a0ff',weapon:'claw',wcol:'#ff6a8a',line:'屋頂上的路，比大街快。'},{x:800,name:'黑貓商人 萊',role:'shop',girl:false,hair:'#c84a6a',top:'#3a1a3a',weapon:'claw',line:'不問來路，只問有幾條小魚乾。'}],
   spawn(){}}
 ]
-addWorld(maps);addWorld2(maps);addThemes2();addArt2()
+addWorld(maps);addWorld2(maps);asnInit();addThemes2();addArt2()
 let width=0,ladders=[],stages=[],mapId=0,rocks=[]
 const mobs=[]
 function mob(type,x,y,r,boss=false,mini=false){
@@ -215,7 +215,7 @@ function enemy(m){
 function hurt(n){if(gmGod)return;
  n=csHurt(n);if(uHas('golemHeart'))n=Math.round(n*.8);if(uHas('nightmareCrown'))n=Math.round(n*1.15)
  if(uHas('pearGuard')&&dash<=0&&inv<=0&&hp-n<maxHP()*.3&&clock>shieldCd){shieldCd=clock+30;inv=3;damage.push({x,y:y-150,n:'守衛護盾！',t:clock,c:'#ffe27a'});return}
- if(dash>0){focus=clock+.9;damage.push({x,y:y-125,n:'閃避',t:clock});return}
+ if(dash>0||clock<asnIfr){focus=clock+.9;damage.push({x,y:y-125,n:'閃避',t:clock});return}
  if(inv>0)return
  hp-=n;inv=.65;hits=0;hitEnd=0;shake=Math.max(shake,8);sfx('hurt')
  damage.push({x,y:y-110,n:'-'+n,t:clock,c:'#ff7a7a'})
@@ -240,20 +240,24 @@ function combat(dt){
  if(clock>expires)queued=''
  if(dash>0)return false
  if(queued&&motion?.hit&&clock-motion.start>motion.len*.48&&((queued==='F')!==(motion.kind>=5)))cd=0
- if(cd<=0&&(queued||down('S')||down('F'))){
- let spell=(queued||(down('F')?'F':'S'))==='F';queued=''
+ // 刺客欄位技能可以取消普攻的後搖
+ if(queued&&queued[0]==='Q'&&motion?.hit&&clock-motion.start>motion.len*.35)cd=0
+ let akey=cd>0?'':queued||(down('F')?'F':down('Q2')&&asnReady(0)?'Q2':down('Q3')&&asnReady(1)?'Q3':down('S')?'S':''),aslot=akey==='Q2'?0:akey==='Q3'?1:-1
+ if(aslot>=0&&!asnReady(aslot)){queued='';akey=''}
+ if(akey){
+ let spell=akey!=='S';queued=''
  if(!spell&&jumps&&down('B')&&!plunge){startPlunge();sfx('swing');return false}
  if(!spell)combo=jumps?-1:clock<chainUntil?(combo+1)%4:0
  let kind=spell?5+casts%2:jumps?4:combo;sfx(spell?'spell':'swing')
- cd=spell?stats().delay:[.23,.25,.20,.37,.29][kind]
- motion={kind,len:cd*1.16,start:clock,from:lastPose,hit:false}
+ cd=aslot>=0?.34:spell?stats().delay:[.23,.25,.20,.37,.29][kind]
+ motion={kind,len:cd*1.16,start:clock,from:lastPose,hit:false,slot:aslot}
  chainUntil=clock+cd+.45;trail=[]
  }
  if(!motion)return false
  let a=motion
  if(!a.hit&&clock-a.start>=a.len*.31){
  a.hit=true
- if(a.kind>=5){fire();return false}
+ if(a.kind>=5){if(a.slot>=0)asnCast(a.slot);else fire();return false}
  if(!isShooter())waves.push({x,y,dir,t:clock,k:a.kind,wk:heroWK()})
  if(!jumps&&!isShooter())vx+=dir*(a.kind===3?320:200)
  return true
@@ -306,7 +310,7 @@ bar.onclick=manage;menu.onclick=e=>{
  if(b.dataset.tab&&b.dataset.tab[0]!=='w'){openPanel(b.dataset.tab);return}
  if(b.dataset.logout!=null){b.textContent='登出中…';logout();return}
  if(b.dataset.switch!=null){b.disabled=true;b.textContent='儲存中…';save();switchChar().then(ok=>{if(!ok){b.disabled=false;b.textContent='切換角色';let s=document.querySelector('#switch-status');if(s)s.textContent='雲端存檔尚未完成，請稍後再試。';else alert('雲端存檔尚未完成，請稍後再試。')}});return}
- if(cashClick(b)||gmClick(b)||rpgClick(b)||riftClick(b)||jobClick(b)||travelClick(b))return
+ if(cashClick(b)||asnClick(b)||gmClick(b)||rpgClick(b)||riftClick(b)||jobClick(b)||travelClick(b))return
  if(b.id==='reset'){if(b.dataset.sure){wiped=true;try{localStorage.removeItem('blue-save')}catch{};(typeof cloudWipe==='function'?cloudWipe():Promise.resolve()).finally(()=>location.reload())}else{b.dataset.sure=1;b.textContent='再按一次確認清除'}return}
  if(b.dataset.skill!=null){let i=+b.dataset.skill;if(!skillOK(i))return;active=i;note=''}
  else if(b.dataset.gem!=null){let i=+b.dataset.gem;if(!gemOK(i))return;note='';if(links.includes(i))links=links.filter(n=>n!==i);else if(links.length<gemSlots())links.push(i);else note=JOBS[job].n+'最多裝 '+gemSlots()+' 顆，先卸下一顆'}
@@ -320,7 +324,7 @@ function nearest(a,b,seen,range,front=0){
  let d=Math.hypot(m.x-a,m.y-m.mid*m.r-b);if(d<range){best=m;range=d}}
  return best
 }
-function fire(){csOnCast(active);fire0();if(links.includes(10))echoQ.push(clock+.35);else if(uHas('catnipCrown')&&Math.random()<.2)echoQ.push(clock+.3)}
+function fire(){csOnCast(active);asnOnCast(active);fire0();if(links.includes(10))echoQ.push({t:clock+.35,sk:active});else if(uHas('catnipCrown')&&Math.random()<.2)echoQ.push({t:clock+.3,sk:active})}
 function fire0(){
  let q=stats();casts++
  if(active>=14){cast2(active,q);return}
@@ -336,7 +340,7 @@ function fire0(){
  if(more()&&active!==12)fan=fan.length===1?[-.5,.5]:[...fan,fan.length/2+.5]
  for(let i of fan){
  let a=active===12?i*2*pi/fan.length:angle+i*.155
- spells.push({x:x+dir*32,y:active===5?y-22:y-52,a:active===5?(dir===1?0:pi)+i*.04:a,p:q.power*(active===3&&casts%3===0?2:1),color:q.col,k:active,g:links.slice(),r:(links.includes(4)?30:15)*(1+stat('aoe')/100),life:1.18,seen:new Set,chain:links.includes(3)?3:0,pierce:active===5?99:links.includes(1)?3:0,split:links.includes(2)})}
+ spells.push({x:x+dir*32,y:active===5?y-22:y-52,a:active===5?(dir===1?0:pi)+i*.04:a,p:q.power*(active===3&&casts%3===0?2:1),color:q.col,k:active,g:links.slice(),r:(links.includes(4)?30:15)*(1+stat('aoe')/100),life:1.18,seen:new Set,chain:(links.includes(3)?3:0)+asnBounce(),pierce:active===5?99:links.includes(1)?3:0,split:links.includes(2)})}
 }
 let hitN=0
 function hit(m,s,scale){
@@ -347,7 +351,7 @@ function hit(m,s,scale){
  m.ice=0
  rings.push({x:m.x,y:m.y-56,t:clock,r:97,c:'#ffd772'})
  }
- if(!crit&&s.k!==-2&&(s.g.includes(9)&&Math.random()<.25||Math.random()*100<stat('crit'))){scale*=tstat('keyDex')?2.4:2;if(uHas('thunderRing')&&!s.nc)chainFrom(m.x,m.y-m.mid*m.r,3,s.p*.5,'#ffe04a');rings.push({x:m.x,y:m.y-m.mid*m.r,t:clock,r:80,c:'#fff27a'})}
+ if(!crit&&s.k!==-2&&(s.g.includes(9)&&Math.random()<.25||Math.random()*100<stat('crit')+(clock<asnCritT&&asnLine()?40:0))){scale*=tstat('keyDex')?2.4:2;if(uHas('thunderRing')&&!s.nc)chainFrom(m.x,m.y-m.mid*m.r,3,s.p*.5,'#ffe04a');rings.push({x:m.x,y:m.y-m.mid*m.r,t:clock,r:80,c:'#fff27a'})}
  if(tstat('keyDex')&&clock<dashBuff)scale*=1.3
  if(m.boss&&uHas('crabClaw'))scale*=1.4
  if(uHas('snowPaw'))scale*=1+stat('spd')/100
@@ -429,7 +433,7 @@ function effects(){
 }
 
 let airVx=0,shopNpc=null,lastTown=7,saveAt=0,wiped=false,x=480,y=688,vel=0,dir=1,jumps=0,clock=0,cd=0,damage=[],hitfx=[],loot=[],coins=0,hp=320,inv=0,dx=0,dash=0,recharge=0
-let portrait=false;function toggle(){portrait=!portrait;display();hold={};applyFilter();save();land.style.visibility=portrait?'hidden':'visible';document.querySelector('img').style.visibility=portrait?'hidden':'visible';document.querySelector('main').style.background=portrait?'radial-gradient(#ffd9b0 12%,transparent 13%) 0 0/70px 70px,linear-gradient(#fff4e0,#ffd8b0)':''};let hold={},mapping={ArrowLeft:'L',ArrowRight:'R',KeyA:'L',KeyD:'R',Space:'J',ArrowUp:'U',ArrowDown:'B',KeyW:'U',KeyS:'B',ShiftLeft:'D',ShiftRight:'D',KeyV:'F',KeyX:'D',KeyZ:'S'}
+let portrait=false;function toggle(){portrait=!portrait;display();hold={};applyFilter();save();land.style.visibility=portrait?'hidden':'visible';document.querySelector('img').style.visibility=portrait?'hidden':'visible';document.querySelector('main').style.background=portrait?'radial-gradient(#ffd9b0 12%,transparent 13%) 0 0/70px 70px,linear-gradient(#fff4e0,#ffd8b0)':''};let hold={},mapping={ArrowLeft:'L',ArrowRight:'R',KeyA:'L',KeyD:'R',Space:'J',ArrowUp:'U',ArrowDown:'B',KeyW:'U',KeyS:'B',ShiftLeft:'D',ShiftRight:'D',KeyV:'F',KeyQ:'Q2',KeyE:'Q3',KeyX:'D',KeyZ:'S'}
 function openMap(){if(mapId===2){damage.push({x,y:y-140,n:'先離開時光貓洞',t:clock,c:'#e2ccff'});return}wsel=null;openPanel('travel')}
 function press(k){
  if(k==='SHOP'){openPanel(modal&&panel==='cash'?'':'cash');return}
@@ -441,6 +445,7 @@ function press(k){
  if(k==='H'){drink();return}
  if(k==='P'){openPanel('tree');return}
  if(k==='O'){openPanel(panel==='settings'?'':'settings');return}
+ if((k==='Q2'||k==='Q3')&&!portrait){asnPress(k);return}
  if((k==='S'||k==='F')&&!portrait){
  queued=k;expires=clock+Math.max(.21,dash+.05)
  }
@@ -545,7 +550,7 @@ hit(m,{p:(R(59,78)+level*4+flatAtk())*(1+stat('atk')/100),k:-1,g:[]},[.9,1,.85,1
 enemy(m)
 }
 magic(dt);stones(dt);updFX(dt);updSK(dt);loot=loot.filter(o=>{if(Math.hypot(o.x-x,o.y-y)<74){coins+=o.coin;sfx('coin');save();return false}return clock-o.t<35})
-pickDrops();cashTick(dt);hitN=0
+pickDrops();cashTick(dt);asnTick(dt);hitN=0
 if(clock>saveAt){saveAt=clock+5;save()}
 damage=damage.filter(o=>clock-o.t<(o.dmg?.8:.68));{let n=0;for(let i=damage.length-1;i>=0;i--)if(damage[i].dmg&&++n>40)damage.splice(i,1)}hitfx=hitfx.filter(o=>clock-o.t<.18)
 }
@@ -591,7 +596,7 @@ effects();slashes();drawSK(t);drawFX(t)
  for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(p.x,p.y+i*21);ctx.lineTo(p.to,p.y-i*18);fill(null,i?'#a890ff':'white',i?5:10)}
  ctx.restore()
  }
-drawDrops(t);cashDraw(t)
+drawDrops(t);cashDraw(t);asnDraw(t)
 cashNameTag()
 for(let m of mobs)if(m.m.visible&&m.flash>clock)glow(m.x,m.y-m.mid*m.r,75*m.r+20,'#ffffffdd')
 for(let o of loot){let a=o.x,h=o.y-24+sin(t*4+a)*4,w=Math.abs(cos(t*3+a))*15+3;glow(a,h,42,'#ffc83a99');oval(a,h,w,17,'#ffc52e',0,'#a8640e',3);if(w>10)pawShape(a,h+1,9*w/18,'#fff0b0')}
@@ -613,7 +618,7 @@ function drawPortals(t){
   for(let i=0;i<5;i++)star(P.x+sin(t*2+i*1.3)*34,Y-20-((t*50+i*28)%130),6,'#fff')
   if(Math.abs(P.x-x)<140)txt((touchUI?'▲ ':'↑  ')+P.label,P.x+(P.x<400?90:-90),Y-170,22,cream)}
 }
-function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,level,xp,coins,map:mapId===2?riftPrev.map:mapId,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,loadouts,plv,pxp,ppts,bounty,wbDone,muted,orbs,tree,gemLv,gemXp,skillLegacyCredit,skillGMPoints,cash:cashSave()}))}catch{};if(typeof cloudSave==='function')cloudSave()}
+function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,level,xp,coins,map:mapId===2?riftPrev.map:mapId,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,loadouts,plv,pxp,ppts,bounty,wbDone,muted,orbs,tree,gemLv,gemXp,aslots:asnSave(),skillLegacyCredit,skillGMPoints,cash:cashSave()}))}catch{};if(typeof cloudSave==='function')cloudSave()}
 function applyFilter(){let f=maps[mapId].filter,img=document.querySelector('img');img.style.filter=portrait?'blur(9px) brightness(.89)':maps[mapId].bg||f;land.style.filter=f;if(!portrait)img.style.visibility=maps[mapId].town||maps[mapId].art?'hidden':'visible';far.style.visibility=mid.style.visibility=portrait?'hidden':'visible'}
 function loadMap(id,ax){
  for(let m of mobs)scene.remove(m.m);mobs.length=0
@@ -632,7 +637,7 @@ init3D()
  const ok=n=>Number.isInteger(n)&&n>=0
  if(ok(v.level)&&v.level>0)level=v.level;if(ok(v.xp))xp=v.xp;if(ok(v.coins))coins=v.coins;if(v.pick===0||v.pick===1)pick=v.pick
  for(let [slot] of SLOTS)gear[slot]=validItem(v.gear?.[slot])&&v.gear[slot].slot===slot?v.gear[slot]:null
- cashLoad(v.cash)
+ cashLoad(v.cash);asnLoad(v.aslots)
  if(Array.isArray(v.bag))bag=v.bag.filter(validItem).slice(0,BAG_MAX)
  if(ok(v.potions))potions=v.potions;muted=v.muted===true
  if(Array.isArray(v.loadouts))loadouts=[0,1,2].map(i=>v.loadouts[i]&&v.loadouts[i].gear?v.loadouts[i]:null)
