@@ -338,6 +338,7 @@ function fire0(){
  let a=active===12?i*2*pi/fan.length:angle+i*.155
  spells.push({x:x+dir*32,y:active===5?y-22:y-52,a:active===5?(dir===1?0:pi)+i*.04:a,p:q.power*(active===3&&casts%3===0?2:1),color:q.col,k:active,g:links.slice(),r:(links.includes(4)?30:15)*(1+stat('aoe')/100),life:1.18,seen:new Set,chain:links.includes(3)?3:0,pierce:active===5?99:links.includes(1)?3:0,split:links.includes(2)})}
 }
+let hitN=0
 function hit(m,s,scale){
  if(m.h<=0)return
  const crit=s.k===-1&&(m.ice>clock||focus>clock||motion?.kind===3)
@@ -356,15 +357,15 @@ function hit(m,s,scale){
  if(uHas('streakDmg')&&s.k!==-2&&streakT>clock)scale*=1+Math.min(.5,Math.floor(streak/10)*.05)
  hits=clock<hitEnd?hits+1:1;hitEnd=clock+1.38
  let n=Math.round(s.p*scale),actual=Math.min(n,m.h)
- let big=crit||scale>=1.9;damage.push({x:m.x+R(-12,12),y:m.y-m.top*m.r-8,n,t:clock,c:s.k===-2?s.c:null,dmg:1,crit:big,vx:R(30,90)*(m.x>=x?1:-1)})
- if(s.k!==-2){hitfx.push({x:m.x-Math.sign(m.x-x||1)*18*m.r,y:m.y-m.mid*m.r+R(-12,12),t:clock,crit:big,c:s.color||'#fff4c0'});m.kick=clock;m.kdir=Math.sign(m.x-x)||1}
+ hitN++;let big=crit||scale>=1.9;if(hitN<=45)damage.push({x:m.x+R(-12,12),y:m.y-m.top*m.r-8,n,t:clock,c:s.k===-2?s.c:null,dmg:1,crit:big,vx:R(30,90)*(m.x>=x?1:-1)})
+ if(s.k!==-2&&hitN<=45){hitfx.push({x:m.x-Math.sign(m.x-x||1)*18*m.r,y:m.y-m.mid*m.r+R(-12,12),t:clock,crit:big,c:s.color||'#fff4c0'});m.kick=clock;m.kdir=Math.sign(m.x-x)||1}
  m.h-=n
  if(s.el)elHit(m,s.el,n)
  csAfterHit(m,s,n)
  if(s.g&&s.g.includes(11)&&s.k>=0&&!s.nb&&(s.bbT||0)<clock&&Math.random()<.55&&gemBoomOK()){s.bbT=clock+.5;explode(m.x,m.y-m.mid*m.r,n*.4,'#ff9a3a',80,4,10)}
  if(s.g.includes(6))hp=Math.min(maxHP(),hp+actual*.08)
  if(s.k!==-2&&stat('leech'))hp=Math.min(maxHP(),hp+actual*stat('leech')/100)
- if(s.k!==-2)burst(m.x,m.y-m.mid*m.r,s.k===-1?9:6,s.color||(s.k===-1?'#ffd27a':'#ffffff'),s.k===-1?300:240,.4,4)
+ if(s.k!==-2&&hitN<=30)burst(m.x,m.y-m.mid*m.r,s.k===-1?9:6,s.color||(s.k===-1?'#ffd27a':'#ffffff'),s.k===-1?300:240,.4,4)
  m.flash=clock+.09
  if(s.k!==-2){shake=Math.max(shake,crit?11:s.k===-1?5:2.5);sfx(crit?'crit':'hit')}
  if(crit)stop=.07
@@ -544,7 +545,7 @@ hit(m,{p:(R(59,78)+level*4+flatAtk())*(1+stat('atk')/100),k:-1,g:[]},[.9,1,.85,1
 enemy(m)
 }
 magic(dt);stones(dt);updFX(dt);updSK(dt);loot=loot.filter(o=>{if(Math.hypot(o.x-x,o.y-y)<74){coins+=o.coin;sfx('coin');save();return false}return clock-o.t<35})
-pickDrops();cashTick(dt)
+pickDrops();cashTick(dt);hitN=0
 if(clock>saveAt){saveAt=clock+5;save()}
 damage=damage.filter(o=>clock-o.t<(o.dmg?.8:.68));{let n=0;for(let i=damage.length-1;i>=0;i--)if(damage[i].dmg&&++n>40)damage.splice(i,1)}hitfx=hitfx.filter(o=>clock-o.t<.18)
 }
