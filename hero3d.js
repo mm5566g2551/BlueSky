@@ -111,16 +111,21 @@ function removeMob3D(o){if(R3&&o&&o.root)R3.scene.remove(o.root)}
 // ---------- 每幀同步 ----------
 function npcRigs(){for(let r of R3.npcs)drop3D(r);R3.npcs=(maps[mapId].npcs||[]).map(n=>{let r=rig3D({npc:1,kind:'cream',weapon:'none',...n.look});r.n=n;return r})}
 // 角色欄的全身立繪：用另一個渲染器拍一張，換裝或轉職才重拍
-let prR=null;const prC={}
-function portraitURL(){
+// 可以拖曳旋轉：每 15 度拍一張（共 24 個角度），拍過就留著
+let prR=null,ptYaw=0,ptDrag=null;const prC={}
+function portraitURL(yaw=ptYaw){
  if(!R3)return ''
- let o=heroOpt(),k=JSON.stringify(o);if(prC[k])return prC[k]
+ let o=heroOpt(),k=JSON.stringify(o)+'|'+yaw;if(prC[k])return prC[k]
  const T=R3.T
  if(!prR){prR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});prR.setPixelRatio(1);prR.setSize(440,560,false)}
- const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o);r.ph=0;sc.add(r.root)
- poseCat(r,pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:r.wk==='staff'?-3.05:-2.5,gl:-2.3,tail:.35,tw:.12,hz:-.04}),1,0,0,1,0,true)
+ const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;G.add(r.root);sc.add(G)
+ poseCat(r,pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:r.wk==='staff'?-3.05:-2.5,gl:-2.3,tail:.35,tw:.12,hz:-.04}),1,0,0,1,0,true);G.rotation.y=yaw*Math.PI/12
  const cam=new T.OrthographicCamera(-66,66,152,-16,1,4000);cam.position.z=1500;prR.render(sc,cam)
  Cat.dispose(r.root);return prC[k]=prR.domElement.toDataURL()}
+// 角色欄立繪：左右拖曳轉圈（手機直拿時畫面轉了 90 度，改看上下）
+document.addEventListener('pointerdown',e=>{let s=e.target.closest&&e.target.closest('.stage');if(!s)return;ptDrag={p:turned?e.clientY:e.clientX,y:ptYaw};try{s.setPointerCapture(e.pointerId)}catch{};e.preventDefault()})
+document.addEventListener('pointermove',e=>{if(!ptDrag)return;let d=(turned?e.clientY:e.clientX)-ptDrag.p,y=((ptDrag.y-Math.round(d/16))%24+24)%24;if(y===ptYaw)return;ptYaw=y;let im=document.querySelector('.stage .pt');if(im)im.src=portraitURL()})
+for(let ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>{ptDrag=null})
 function heroRig(){let o=heroOpt(),k=JSON.stringify(o);if(R3.key!==k){drop3D(R3.hero);R3.hero=rig3D(o);R3.key=k}return R3.hero}
 function sync3D(t){
  if(!R3)return

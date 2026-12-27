@@ -232,7 +232,7 @@ function bagHTML(){
  let cc=csCount(),chips2=Object.entries(cc).map(([id,n])=>'<button class="chip'+(invSel==='k'+id?' on':'')+'" data-sel="k'+id+'" style="--c:'+CSETS[id][2]+'">'+CSETS[id][0]+' '+n+'/6</button>').join('')
  let sc=setCount(),chips=chips2+sc.map((n,i)=>n?'<button class="chip'+(invSel==='s'+i?' on':'')+'" data-sel="s'+i+'" style="--c:'+SETS[i].c+'">'+SETS[i].n+' '+n+'/6</button>':'').join('')
  let st=[['攻擊',flatAtk()+level*3,''],['生命',maxHP(),''],['近戰',stat('atk'),'%'],['技能',stat('spell'),'%'],['暴擊',stat('crit'),'%'],['移速',stat('spd'),'%'],['範圍',stat('aoe'),'%'],['施法',stat('cast'),'%'],['吸血',stat('leech'),'%'],['金幣',stat('gold'),'%']]
- let doll='<div class="doll"><div class="scol">'+SLOT_L.map(slotTile).join('')+'</div><div class="stage"><div class=lvtag>Lv.'+level+'　'+JOBS[job].n+'</div><img class=pt src="'+portraitURL()+'" alt="角色"><div class=chips>'+chips+'</div></div><div class="scol">'+SLOT_R.map(slotTile).join('')+'</div>'
+ let doll='<div class="doll"><div class="scol">'+SLOT_L.map(slotTile).join('')+'</div><div class="stage"><div class=lvtag>Lv.'+level+'　'+JOBS[job].n+'</div><img class=pt src="'+portraitURL()+'" alt="角色"><small class=rothint>↔ 拖曳旋轉</small><div class=chips>'+chips+'</div></div><div class="scol">'+SLOT_R.map(slotTile).join('')+'</div>'
   +'<div class="pow"><span>戰力</span><b>'+power().toLocaleString()+'</b></div><dl class="stats">'+st.map(([n,v,u])=>'<div><dt>'+n+'</dt><dd>'+(u?'+':'')+v+u+'</dd></div>').join('')+'</dl>'+(det?'<div class=detw>'+det+'</div>':'')+'</div>'
  let gearT=invTab==='stash'?BS.stash.map((it,i)=>tile(it,'s_'+i)):bag.map((it,i)=>({it,i})).filter(()=>invTab!=='item').map(({it,i})=>tile(it,'b'+i,ilvlNew(it)))
  let cons=invTab==='gear'||invTab==='stash'?[]:[['pot',artURL('can',0),potions],['chaos',orbArt('chaos'),orbs.chaos],['exalt',orbArt('exalt'),orbs.exalt]].map(([k,src,n])=>'<button class="tile cons'+(invSel==='o'+k?' on':'')+'" data-sel="o'+k+'"><img src="'+src+'" alt=""><i class=cnt>'+n+'</i></button>')
@@ -246,12 +246,12 @@ function skillsHTML(){
  let q=stats(),on=i=>links.includes(i)
  const lockTag=(list,i)=>{let J=unlockBy(list,i);return '<small class=lock>'+(J?J.n+'解鎖':'')+'</small>'}
  // 只列出自己這一系的技能（初心者看得到一轉技能）
- const mineSk=i=>{if(skillOK(i))return true;let k=Object.keys(JOBS).find(k=>JOBS[k].skills.includes(i)),b=jobPath()[1];return k&&(b?jobPath(k)[1]===b:JOBS[k].tier<=1)}
+ const mineSk=i=>skillOK(i)
  let order=a=>a.map((v,i)=>i).sort((p,r)=>(a===skills?skillOK(r)-skillOK(p):gemOK(r)-gemOK(p)))
  const cell=(kind,i,v,ok,sel,ex)=>'<button class="gemc'+(sel?' on':'')+(ok?'':' locked')+'" data-'+(kind==='s'?'skill':'gem')+'="'+i+'" '+(ok?'':'disabled')+'><img src="'+artURL(kind,i)+'" alt=""><div><span class=gh><b>'+v[0]+'</b>'+(ok&&kind==='s'?'<em>Lv.'+gemLv[i]+'</em>':'')+'</span><small>'+v[1]+'</small>'+ex+'</div></button>'
  let sk='<div class="grid g4">'+order(skills).filter(mineSk).map(i=>{let ok=skillOK(i);return cell('s',i,skills[i],ok,i===active,ok?'<span class="xpb"><i style="width:'+Math.floor(100*gemXp[i]/(gemLv[i]*60))+'%"></i></span>':lockTag('skills',i))}).join('')+'</div>'
- let gm='<div class="grid g4">'+order(gems).map(i=>{let ok=gemOK(i);return cell('g',i,gems[i],ok,on(i),ok?'':lockTag('gems',i))}).join('')+'</div>'
- let body='<div class="statline"><span>職業 <b>'+JOBS[job].n+'</b></span><span>單次傷害 <b>'+q.power+'</b></span><span>每秒 <b>'+(1/q.delay).toFixed(1)+'</b> 次</span><span>範圍 <b>×'+q.aoe.toFixed(2)+'</b></span></div><h4>主動技能 <small>選 1 顆，用它擊殺就會升級；轉職解鎖更多</small></h4>'+sk+'<h4>輔助毛球 <small>'+links.length+' / '+gemSlots()+'　'+(note?'<em>'+note+'</em>':'再點一次可卸下，轉職會增加欄位')+'</small></h4>'+gm
+ let gm='<div class="grid g4">'+order(gems).filter(gemOK).map(i=>{let ok=gemOK(i);return cell('g',i,gems[i],ok,on(i),ok?'':lockTag('gems',i))}).join('')+'</div>'
+ let body='<div class="statline"><span>職業 <b>'+JOBS[job].n+'</b></span><span>單次傷害 <b>'+q.power+'</b></span><span>每秒 <b>'+(1/q.delay).toFixed(1)+'</b> 次</span><span>範圍 <b>×'+q.aoe.toFixed(2)+'</b></span></div><h4>主動技能 <small>目前職業學會的技能，選 1 顆，用它擊殺就會升級；轉職解鎖更多</small></h4>'+sk+'<h4>輔助毛球 <small>'+links.length+' / '+gemSlots()+'　'+(note?'<em>'+note+'</em>':'再點一次可卸下，轉職會增加欄位')+'</small></h4>'+gm
  return win('角色','技能連結',body,'<span class="keys">Z 四連擊　X 翻滾　Q 貓步背刺　E 哈氣結冰　V 主動技能　空中再按跳 閃跳</span>',CHAR_TABS)
 }
 function orbBtns(it,ref){
