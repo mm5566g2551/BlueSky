@@ -277,7 +277,7 @@ function combat(dt){
  if(!a.hit&&clock-a.start>=a.len*.31){
  a.hit=true
  if(a.kind>=5){fire();return false}
- if(!isShooter())waves.push({x,y,dir,t:clock,k:a.kind})
+ if(!isShooter())waves.push({x,y,dir,t:clock,k:a.kind,wk:heroWK()})
  if(!jumps&&!isShooter())vx+=dir*(a.kind===3?320:200)
  return true
  }
@@ -296,10 +296,7 @@ function slashes(){
  let a=(clock-w.t)/.24,k=w.k,p=1-(1-a)**3
  ctx.save();ctx.translate(w.x,w.y-58);ctx.scale(w.dir*.7,.7)
  ctx.globalAlpha=(1-a*a)*.95
- let col=['#ffb03a','#5ad0f0','#ff8fa3','#ff7a3a','#8ad868'][k],n=k===3?4:3
- ctx.scale(1,k===1?-1:1);if(k===2)ctx.rotate(-.9)
- for(let j=0;j<n;j++){let o=(j-(n-1)/2)*46,L=(k===3?190:150),r=96+p*92+o*.8,w=(k===3?26:20)*(1-a*.6)
- ctx.beginPath();ctx.moveTo(r+58,-L+o*.3);ctx.quadraticCurveTo(r+66+w,0,r-46,L*.92+o*.3);ctx.quadraticCurveTo(r+44-w,0,r+58,-L+o*.3);ctx.closePath();fill('#fffaf0',col,6)}
+ meleeFX(w,a,p,k)
  ctx.restore()
  }
  for(let p of sparks){let q=(clock-p.t)*4;ctx.globalAlpha=1-q;let X=p.x+p.vx*q,Y=p.y+p.vy*q+40*q*q;ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(X-p.vx*.23,Y-p.vy*.23);fill(null,p.color,4*(1-q))}
@@ -513,6 +510,31 @@ menu.addEventListener('click',e=>{if(performance.now()<noClick){e.stopPropagatio
 for(let n of ['touchmove','gesturestart','dblclick','contextmenu'])document.addEventListener(n,e=>e.preventDefault(),{passive:false})
 let rzT=0;const onRz=()=>{clearTimeout(rzT);rzT=setTimeout(()=>{resizeStage();drawBackdrop();land.style.width=(width/VW*100)+'%';camera(0,true);if(modal||portrait)draw()},80)}
 addEventListener('resize',onRz);addEventListener('orientationchange',onRz)
+// 近戰普攻的打擊特效：依武器不同
+const heroWK=()=>R3&&R3.hero?R3.hero.wk:{novice:'wood',warrior:'sword',thief:'claw',priest:'holy',ninja:'kunai',necro:'scythe',pirate:'glove'}[jobPath()[1]||'novice']||'sword'
+function meleeFX(w,a,p,k){const wk=w.wk||'claw'
+ const crescent=(r,L,wd,c,edge='#fffaf0')=>{ctx.beginPath();ctx.moveTo(r+40,-L);ctx.quadraticCurveTo(r+70+wd,0,r+40,L);ctx.quadraticCurveTo(r+50-wd*.2,0,r+40,-L);ctx.closePath();fill(edge,c,6)}
+ if(k===1)ctx.scale(1,-1);else if(k===2)ctx.rotate(-.9);else if(k===4)ctx.rotate(.9);if(k===3)ctx.scale(1.25,1.25)
+ if(wk==='claw'){let col=['#ffb03a','#5ad0f0','#ff8fa3','#ff7a3a','#8ad868'][k],n=k===3?4:3
+  for(let j=0;j<n;j++){let o=(j-(n-1)/2)*46,L=(k===3?190:150),r=96+p*92+o*.8,ww=(k===3?26:20)*(1-a*.6)
+   ctx.beginPath();ctx.moveTo(r+58,-L+o*.3);ctx.quadraticCurveTo(r+66+ww,0,r-46,L*.92+o*.3);ctx.quadraticCurveTo(r+44-ww,0,r+58,-L+o*.3);ctx.closePath();fill('#fffaf0',col,6)}}
+ else if(wk==='sword'||wk==='wood'){let c=wk==='wood'?'#8ad868':['#ffb03a','#ff7a3a','#ffd24a','#ff5a3a','#ffb03a'][k];crescent(60+p*70,wk==='wood'?120:165,(wk==='wood'?28:44)*(1-a*.5),c)
+  if(wk==='wood')for(let j=0;j<3;j++){let q=j*2.1+a*4;ctx.save();ctx.translate(150+Math.cos(q)*60*p,Math.sin(q)*70*p);ctx.rotate(q);oval(0,0,9,5,'#8ed04a',0,'#3a6a2a',2);ctx.restore()}}
+ else if(wk==='spear'){let L=150+p*230,c=['#9ab8ff','#7a9ad8','#ffb03a','#ff8a3a','#9ab8ff'][k]
+  box(20,-9*(1-a),L,18*(1-a)+1,9,c+'cc');box(20,-3,L,6,3,'#ffffff');ctx.beginPath();ctx.moveTo(L+70,0);ctx.lineTo(L+10,-26*(1-a*.5));ctx.lineTo(L+10,26*(1-a*.5));ctx.closePath();fill('#fffaf0',c,5)
+  for(let j=-1;j<=1;j+=2){ctx.beginPath();ctx.moveTo(40,j*22);ctx.lineTo(L*.7,j*30);fill(null,c,3)}}
+ else if(wk==='scythe'){let c=['#2ac85a','#7aff9a','#9a3aff','#2ac85a','#b0ffc8'][k];ctx.rotate(-.35);crescent(20+p*70,220,60*(1-a*.4),c,'#1e2a22')
+  for(let j=0;j<4;j++){let q=j/3-.5;oval(140+p*90,q*300,10*(1-a)+1,10*(1-a)+1,c)}}
+ else if(wk==='glove'){let c=['#ff5a3a','#ffb03a','#ffe04a','#ff3a2a','#ff8a3a'][k],R=40+p*80
+  ctx.save();ctx.translate(130,0);for(let j=0;j<10;j++){let q=j*Math.PI/5+.3;ctx.beginPath();ctx.moveTo(Math.cos(q)*R*.55,Math.sin(q)*R*.55);ctx.lineTo(Math.cos(q)*R*1.25,Math.sin(q)*R*1.25);fill(null,c,7*(1-a)+.5)}
+  ctx.beginPath();for(let j=0;j<16;j++){let q=j*Math.PI/8,rr=j%2?R*.38:R*.72;ctx.lineTo(Math.cos(q)*rr,Math.sin(q)*rr)}ctx.closePath();fill('#fff6d0',c,5);oval(0,0,R*1.1,R*1.1,null,0,c,4*(1-a)+.5);ctx.restore()}
+ else if(wk==='kunai'){let c=['#c8d8e8','#ff6a8a','#c8a4ff','#ff6a8a','#c8d8e8'][k];for(let j=0;j<(k===3?3:2);j++){ctx.save();ctx.translate(120+p*60,(j-.5)*30);ctx.rotate(j%2?.5:-.5);box(-120*p-40,-4*(1-a)-1,240*p+80,8*(1-a)+2,4,'#ffffff',c,3);ctx.restore()}
+  for(let j=0;j<5;j++){let q=j*1.3;oval(120+Math.cos(q)*90*p,Math.sin(q)*70*p,4,4,c)}}
+ else if(wk==='blades'){let c=['#ff5a3a','#ff8a6a','#ffb03a','#ff3a2a','#ff6a4a'][k];for(let s of [-1,1]){ctx.save();ctx.rotate(s*.55);crescent(40+p*70,150,34*(1-a*.5),c);ctx.restore()}
+  oval(150+p*60,0,18*(1-a)+1,18*(1-a)+1,'#fff6e0',0,c,3)}
+ else if(wk==='holy'){let c='#ffd84a',R=50+p*90;ctx.save();ctx.translate(130,0);ctx.globalCompositeOperation='lighter';glow(0,0,R*1.4,'#fff2a888');ctx.restore()
+  ctx.save();ctx.translate(130,0);ctx.rotate(a*.6);box(-10,-R,20,R*2,8,'#fffbe8',c,4);box(-R*.7,-R*.45,R*1.4,20,8,'#fffbe8',c,4);oval(0,0,R*1.1,R*1.1,null,0,c,5*(1-a)+.5);for(let j=0;j<6;j++){let q=j*1.05+a*3;star(Math.cos(q)*R*1.2,Math.sin(q)*R*1.2,8*(1-a)+1,'#fff2a8')}ctx.restore()}
+ else crescent(60+p*70,160,40*(1-a*.5),'#ffb03a')}
 function down(k){return Object.values(hold).includes(k)}
 // 弓箭手與法師的普攻是遠程：射箭、丟魔法毛球
 // 海盜（拳霸路線除外）開槍、召喚師丟靈珠
