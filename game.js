@@ -321,13 +321,14 @@ function display(){
  let mn=document.querySelector('main');mn.scrollLeft=mn.scrollTop=0
 }
 function manage(){openPanel(modal&&panel==='skills'?'':'skills')}
+menu.addEventListener('input',e=>{if(e.target.id==='game-volume'){setGameVolume(e.target.value);let label=menu.querySelector('#volume-value');if(label)label.textContent=gameVolume+'%'}})
 bar.onclick=manage;menu.onclick=e=>{
  let b=e.target.closest('button');if(!b||b.disabled)return
  audio()
  if(b.id==='ok'){openPanel('');return}
  if(b.dataset.tab&&b.dataset.tab[0]!=='w'){openPanel(b.dataset.tab);return}
  if(b.dataset.logout!=null){b.textContent='登出中…';logout();return}
- if(b.dataset.switch!=null){b.textContent='儲存中…';switchChar();return}
+ if(b.dataset.switch!=null){b.disabled=true;b.textContent='儲存中…';save();switchChar().then(ok=>{if(!ok){b.disabled=false;b.textContent='切換角色';let s=document.querySelector('#switch-status');if(s)s.textContent='雲端存檔尚未完成，請稍後再試。';else alert('雲端存檔尚未完成，請稍後再試。')}});return}
  if(gmClick(b)||rpgClick(b)||riftClick(b)||jobClick(b)||travelClick(b))return
  if(b.id==='reset'){if(b.dataset.sure){wiped=true;try{localStorage.removeItem('blue-save')}catch{};(typeof cloudWipe==='function'?cloudWipe():Promise.resolve()).finally(()=>location.reload())}else{b.dataset.sure=1;b.textContent='再按一次確認清除'}return}
  if(b.dataset.skill!=null){let i=+b.dataset.skill;if(!skillOK(i))return;active=i;note=''}
@@ -461,7 +462,8 @@ function press(k){
  if(k==='G'){openMap();return}
  if(k==='H'){drink();return}
  if(k==='P'){openPanel('tree');return}
- if(k==='M'){muted=!muted;if(!muted)audio();save();return}
+ if(k==='O'){openPanel(panel==='settings'?'':'settings');return}
+ if(k==='M'){muted=!muted;if(!muted)audio();syncGameVolume();save();return}
  if((k==='S'||k==='F'||k==='Q'||k==='E')&&!portrait){
  queued=k;expires=clock+Math.max(.21,dash+.05)
  }
@@ -479,6 +481,8 @@ function press(k){
 }
 onkeydown=e=>{audio();if(touchUI)setTouch(false)
  if(panel==='talk'){if(!e.repeat&&/Enter|Space|KeyZ|Escape/.test(e.code)){e.preventDefault();rpgClick({id:'next',dataset:{}})}return}
+ if(e.target&&e.target.id==='game-volume'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.code))return
+ if(e.code==='KeyO'){if(!e.repeat)press('O');return}
  if(e.code==='KeyK'){if(!e.repeat)manage();return}
  if(e.code==='KeyI'){if(!e.repeat)openPanel(panel==='bag'?'':'bag');return}
  if(e.code==='KeyP'){if(!e.repeat)openPanel(panel==='tree'?'':'tree');return}
@@ -680,3 +684,4 @@ display();let last=performance.now()
 function frame(now){let d=Math.min(.05,(now-last)/1000);last=now;if(modal){if(!frame.drawn&&!portrait){frame.drawn=1;draw()}requestAnimationFrame(frame);return}if(stop>0){stop-=d;d=0}
 if(!portrait){while(d>0){let h=Math.min(d,1/90);step(h);d-=h}}if(!portrait||!frame.idle)draw();frame.idle=portrait;requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
+

@@ -122,20 +122,29 @@ function drink(){
 }
 
 // ---------- 音效（WebAudio 即時合成，不用音檔） ----------
-let ac=null,noiseBuf=null,lastSfx={}
-function audio(){if(ac||muted)return;try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch{}}
+let ac=null,noiseBuf=null,lastSfx={},gameGain=null
+const storedVolume=LS.get('blue-volume')
+let gameVolume=storedVolume!=null&&Number.isFinite(+storedVolume)?Math.max(0,Math.min(100,+storedVolume)):100
+function syncGameVolume(){
+ if(ac&&gameGain)gameGain.gain.setTargetAtTime(muted?0:gameVolume/100,ac.currentTime,.035)
+}
+function setGameVolume(v){gameVolume=Math.max(0,Math.min(100,Number(v)||0));LS.set('blue-volume',gameVolume);syncGameVolume()}
+function settingsHTML(){
+ return win('遊戲設定','', '<div class="settings-card"><div class="settings-line"><b>遊戲音量</b><output id="volume-value">'+gameVolume+'%</output></div><input id="game-volume" aria-label="遊戲音量" type="range" min="0" max="100" step="5" value="'+gameVolume+'"><div class="settings-line"><small>控制目前的遊戲音效</small><button class="ghost" data-volume-mute>'+ (muted?'解除靜音':'靜音')+'</button></div></div><div class="settings-card"><b>切換角色</b><small>'+(BS.offline?'離線模式需登入帳號才能切換角色。':'儲存目前進度，返回角色選擇畫面。')+'</small><button class="cta" data-switch '+(BS.offline?'disabled':'')+'>切換角色</button><p id="switch-status" role="status"></p></div>')
+}
+function audio(){if(ac||muted)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();gameGain=ac.createGain();gameGain.gain.value=gameVolume/100;gameGain.connect(ac.destination);syncGameVolume()}catch{}}
 function tone(f,f2,len,type='sine',vol=.12,delay=0){
  let t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain()
  o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+len)
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len)
- o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.02)
+ o.connect(g).connect(gameGain||ac.destination);o.start(t);o.stop(t+len+.02)
 }
 function noise(len,f1,f2,vol=.15,delay=0){
  if(!noiseBuf){noiseBuf=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);let d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
  let t=ac.currentTime+delay,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain()
  s.buffer=noiseBuf;b.type='bandpass';b.Q.value=1.2;b.frequency.setValueAtTime(f1,t);b.frequency.exponentialRampToValueAtTime(f2,t+len)
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len)
- s.connect(b).connect(g).connect(ac.destination);s.start(t);s.stop(t+len+.02)
+ s.connect(b).connect(g).connect(gameGain||ac.destination);s.start(t);s.stop(t+len+.02)
 }
 const SFX={
  swing:()=>noise(.13,2600,500,.12),
@@ -191,13 +200,22 @@ function say(lines){talk={lines,i:0};openPanel('talk')}
 function openPanel(name){
  if(portrait)return
  let was=panel
+ if(was==='bag'&&name!=='bag')resetBatchSell()
  modal=!!name;panel=name;
  if(was==='riftEnd'&&name!=='riftEnd'&&rift&&rift.state==='end'){panel=name;leaveRift()}
 note='';hold={};queued='';display()
 }
 function setsHTML(){let c=setCount(),h=c.map((n,i)=>n?'<div class=set style="--sc:'+SETS[i].c+'"><b>'+SETS[i].n+'套裝 '+n+' / 6</b>'+SETS[i].b.map(([t],j)=>'<i class="'+(n>=(j+1)*2?'on':'')+'">'+(j+1)*2+' 件：'+t+'</i>').join('')+'</div>':'').join('');return h?'<h4>套裝效果</h4><div class=sets>'+h+'</div>':''}
 // ---------- 角色欄：中間立繪、兩側裝備格、下方戰力與屬性，右邊背包 ----------
-let invSel=null,invTab='all'
+let invSel=null,invTab='all',sellMode=false,sellConfirm=false,sellReturnTab='all'
+const sellChecked=new Set()
+function resetBatchSell(){sellMode=false;sellConfirm=false;sellChecked.clear()}
+const sellList=()=>bag.filter(it=>sellChecked.has(it)&&!Object.values(gear).includes(it))
+function batchSellBar(){
+ if(!sellMode)return '<button class="ghost sell-entry" data-sell-mode>販售裝備</button>'
+ let list=sellList(),total=list.reduce((n,it)=>n+sellPrice(it),0),all=bag.length>0&&list.length===bag.length
+ return '<div class="sellbox"><div class="sellrow"><button class="ghost sell-all" data-sell-checkall role="checkbox" aria-checked="'+all+'"><span class="sellcheck">'+(all?'✓':'')+'</span>全部勾選</button><span>已選 '+list.length+' 件 · <b>'+total.toLocaleString()+' 金幣</b></span></div><div class="sellrow"><button class="ghost" data-sell-mode>取消販售</button><button class="cta sell-submit" '+(!list.length?'disabled':'')+' data-sell-batch>'+(sellConfirm?'確認出售 '+list.length+' 件':'出售已勾選')+'</button></div>'+(sellConfirm?'<p class="sellwarn">再次點擊確認，包含稀有及強化裝備，出售後無法復原。</p>':'<p class="sellhint">點裝備打勾；身上裝備、倉庫與道具不會被出售。</p>')+'</div>'
+}
 const SLOT_L=['weapon','hat','armor'],SLOT_R=['boots','ring','amulet']
 function itemStats(it){let o={},B=BASESTAT[it.slot];if(it)o[B[0]]=baseOf(it);for(let [k,v] of Object.entries(it.mods))o[k]=(o[k]||0)+v;return o}
 const STATN={flat:['攻擊',''],hp:['生命',''],atk:['近戰傷害','%'],spell:['技能傷害','%'],crit:['暴擊率','%'],spd:['移動速度','%'],aoe:['技能範圍','%'],cast:['施法速度','%'],leech:['吸血','%'],gold:['金幣掉落','%']}
@@ -227,7 +245,7 @@ function consDetail(k){
 function setDetail(i){let S=SETS[i],n=setCount()[i]
  return '<div class="idet"><button class="x sm" data-sel="s'+i+'" aria-label="關閉">✕</button><b class=nm style="color:'+S.c+'">'+S.n+'套裝　'+n+' / 6</b><ul>'+S.b.map(([t],j)=>'<li class="'+(n>=(j+1)*2?'gd':'')+'"><span>'+(j+1)*2+' 件</span><b>'+t+'</b></li>').join('')+'</ul><p class=note>裝備等級 '+SET_BAND[i][0]+(i<7?'–'+SET_BAND[i][1]:' 以上')+' 屬於這一套。</p></div>'}
 function bagHTML(){
- let sel=invSel,det=''
+ let sel=sellMode?null:invSel,det=''
  if(sel){let k=sel[0],v=sel.slice(1)
   if(sel.startsWith('s_')&&BS.stash[+sel.slice(2)])det=itemDetail(BS.stash[+sel.slice(2)],sel);else if(k==='e'&&gear[v])det=itemDetail(gear[v],sel);else if(k==='b'&&bag[+v])det=itemDetail(bag[+v],sel);else if(k==='o')det=consDetail(v);else if(k==='s')det=setDetail(+v);else if(k==='k'&&CSETS[+v])det='<div class=idet><button class="x sm" data-sel="'+sel+'" aria-label="關閉">✕</button>'+csDetail({cs:+v})+'</div>';else invSel=null}
  let cc=csCount(),chips2=Object.entries(cc).map(([id,n])=>'<button class="chip'+(invSel==='k'+id?' on':'')+'" data-sel="k'+id+'" style="--c:'+CSETS[id][2]+'">'+CSETS[id][0]+' '+n+'/6</button>').join('')
@@ -235,11 +253,14 @@ function bagHTML(){
  let st=[['攻擊',flatAtk()+level*3,''],['生命',maxHP(),''],['近戰',stat('atk'),'%'],['技能',stat('spell'),'%'],['暴擊',stat('crit'),'%'],['移速',stat('spd'),'%'],['範圍',stat('aoe'),'%'],['施法',stat('cast'),'%'],['吸血',stat('leech'),'%'],['金幣',stat('gold'),'%']]
  let doll='<div class="doll"><div class="scol">'+SLOT_L.map(slotTile).join('')+'</div><div class="stage"><div class=lvtag>Lv.'+level+'　'+JOBS[job].n+'</div><img class=pt src="'+portraitURL()+'" alt="角色"><small class=rothint>↔ 拖曳旋轉</small><div class=chips>'+chips+'</div></div><div class="scol">'+SLOT_R.map(slotTile).join('')+'</div>'
   +'<div class="pow"><span>戰力</span><b>'+power().toLocaleString()+'</b></div><dl class="stats">'+st.map(([n,v,u])=>'<div><dt>'+n+'</dt><dd>'+(u?'+':'')+v+u+'</dd></div>').join('')+'</dl>'+(det?'<div class=detw>'+det+'</div>':'')+'</div>'
- let gearT=invTab==='stash'?BS.stash.map((it,i)=>tile(it,'s_'+i)):bag.map((it,i)=>({it,i})).filter(()=>invTab!=='item').map(({it,i})=>tile(it,'b'+i,ilvlNew(it)))
+ let gearT=invTab==='stash'?BS.stash.map((it,i)=>tile(it,'s_'+i)):bag.map((it,i)=>({it,i})).filter(()=>invTab!=='item').map(({it,i})=>{
+  let h=tile(it,'b'+i,ilvlNew(it)+(sellMode?'<span class="sellcheck">'+(sellChecked.has(it)?'✓':'')+'</span>':''))
+  return sellMode?h.replace('data-sel="b'+i+'"','data-sell-pick="'+i+'" role="checkbox" aria-checked="'+sellChecked.has(it)+'"'):h
+ })
  let cons=invTab==='gear'||invTab==='stash'?[]:[['pot',artURL('can',0),potions],['chaos',orbArt('chaos'),orbs.chaos],['exalt',orbArt('exalt'),orbs.exalt]].map(([k,src,n])=>'<button class="tile cons'+(invSel==='o'+k?' on':'')+'" data-sel="o'+k+'"><img src="'+src+'" alt=""><i class=cnt>'+n+'</i></button>')
- let cells=[...cons,...gearT],cap=Math.max(invTab==='stash'?STASH_MAX:24,Math.ceil(cells.length/6)*6)
+ let cells=[...cons,...gearT],cap=Math.ceil(Math.max(invTab==='stash'?STASH_MAX:invTab==='all'?BAG_MAX+cons.length:invTab==='item'?8:BAG_MAX,cells.length)/8)*8
  while(cells.length<cap)cells.push('<span class="tile empty"></span>')
- let inv='<div class="inv">'+loHTML()+'<div class="ihd"><nav class="itabs">'+[['all','全部'],['gear','裝備'],['item','道具'],['stash','倉庫']].map(([k,n])=>'<button data-itab="'+k+'" class="'+(invTab===k?'on':'')+'">'+n+'</button>').join('')+'</nav><small>'+(invTab==='stash'?'倉庫 '+BS.stash.length+' / '+STASH_MAX+(inTown()?'':'　回城才能存取'):bag.length+' / '+BAG_MAX)+'</small></div>'+(note?'<p class=inote>'+note+'</p>':'')+'<div class="igrid">'+cells.join('')+'</div><div class=ift><button class="ghost" data-sellall>賣掉普通裝備</button>'+(BS.offline?'':'<button class="ghost" data-switch>換角色</button><button class="ghost" data-logout>登出 '+esc(BS.user)+'</button>')+'<button class="ghost danger" id="reset">清除存檔</button></div></div>'
+ let inv='<div class="inv">'+loHTML()+'<div class="ihd"><nav class="itabs">'+[['all','全部'],['gear','裝備'],['item','道具'],['stash','倉庫']].map(([k,n])=>'<button data-itab="'+k+'" class="'+(invTab===k?'on':'')+'">'+n+'</button>').join('')+'</nav><small>'+(invTab==='stash'?'倉庫 '+BS.stash.length+' / '+STASH_MAX+(inTown()?'':'　回城才能存取'):bag.length+' / '+BAG_MAX)+'</small></div>'+(note?'<p class=inote>'+note+'</p>':'')+'<div class="igrid'+(sellMode?' selling':'')+'">'+cells.join('')+'</div>'+batchSellBar()+'<div class=ift>'+(BS.offline?'':'<button class="ghost" data-switch>換角色</button><button class="ghost" data-logout>登出 '+esc(BS.user)+'</button>')+'<button class="ghost danger" id="reset">清除存檔</button></div></div>'
  return win('角色','金幣 <b>'+coins.toLocaleString()+'</b>',' <div class="eqv">'+doll+inv+'</div>','<span class="keys">點裝備看詳細資料　I 背包　K 技能　P 天賦　J 職業　G 世界地圖</span>',CHAR_TABS)
 }
 const ilvlNew=it=>{let c=gear[it.slot];return !c||baseOf(it)+Object.values(it.mods).reduce((a,b)=>a+b,0)>baseOf(c)+Object.values(c.mods).reduce((a,b)=>a+b,0)?'<i class=better>▲</i>':''}
@@ -278,12 +299,31 @@ function talkHTML(){
  if(touchUI)for(let [a,b] of [['按 G 可以打開世界地圖','點上方的地圖按鈕可以打開世界地圖'],['按 G 打開世界地圖','點上方的地圖按鈕打開世界地圖'],['Z 是連續揮砍，空中按住 ↓ 再按 Z 可以往下砸。X 翻滾時不會受傷。','大貓掌是連續揮砍，空中按住 ▼ 再按大貓掌可以往下砸。旋轉箭頭是翻滾，翻滾時不會受傷。']])line=line.replace(a,b)
  return '<div class="talkbox"><div class="who">'+pawIc('#fff7ea')+who+'</div><p>'+line+'</p><div class="tf"><small>'+(talk.i+1)+' / '+talk.lines.length+'</small><button id="next" class="cta">'+(talk.i<talk.lines.length-1?'繼續 ▸':'出發 ▸')+'</button></div></div>'
 }
-function panelHTML(){return ({union:unionHTML,gm:gmHTML,travel:travelHTML,job:jobHTML,tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
+function panelHTML(){return ({settings:settingsHTML,union:unionHTML,gm:gmHTML,travel:travelHTML,job:jobHTML,tree:treeHTML,bag:bagHTML,skills:skillsHTML,shop:shopHTML,talk:talkHTML,rift:riftHTML,riftEnd:riftEndHTML})[panel]?.()||''}
 function rpgClick(b){
  let d=b.dataset
+ if(d.volumeMute!=null){muted=!muted;if(!muted)audio();syncGameVolume();save();display();return true}
+ if(d.sellMode!=null){
+  if(sellMode){resetBatchSell();invTab=sellReturnTab}
+  else{sellReturnTab=invTab;resetBatchSell();sellMode=true;invTab='gear'}
+  invSel=null;note='';display();return true
+ }
+ if(d.sellPick!=null&&sellMode){let it=bag[+d.sellPick];if(it&&!Object.values(gear).includes(it)){if(sellChecked.has(it))sellChecked.delete(it);else sellChecked.add(it)}sellConfirm=false;display();return true}
+ if(d.sellCheckall!=null&&sellMode){
+  if(sellList().length===bag.length)sellChecked.clear();else{sellChecked.clear();for(let it of bag)if(!Object.values(gear).includes(it))sellChecked.add(it)}
+  sellConfirm=false;display();return true
+ }
+ if(d.sellBatch!=null&&sellMode){
+  const list=sellList();if(!list.length){sellConfirm=false;display();return true}
+  if(!sellConfirm){sellConfirm=true;display();return true}
+  const selected=new Set(list),g=list.reduce((sum,it)=>sum+sellPrice(it),0)
+  bag=bag.filter(it=>!selected.has(it));coins+=g;resetBatchSell();invTab=sellReturnTab;invSel=null
+  note='已販售 '+list.length+' 件裝備，獲得 '+g.toLocaleString()+' 金幣';sfx('coin');save();display();return true
+ }
+ if(sellMode&&d.sel!=null)return true
  if(d.sel!=null){invSel=invSel===d.sel?null:d.sel;note='';sfx('ok');display();return true}
- if(d.itab){invTab=d.itab;invSel=null;display();return true}
- if(d.lo!=null){loUse(+d.lo);invSel=null;display();return true}
+ if(d.itab){resetBatchSell();invTab=d.itab;invSel=null;display();return true}
+ if(d.lo!=null){resetBatchSell();loUse(+d.lo);invSel=null;display();return true}
  if(d.los!=null){loSave(+d.los);display();return true}
  if(d.para){let k=d.para,cap=PARA[k][3];if(pFree()>0&&(!cap||ppts[k]<cap)){ppts[k]++;hp=Math.min(hp,maxHP());sfx('ok');save()}display();return true}
  if(d.put!=null){stashPut(+d.put);display();return true}
@@ -364,3 +404,4 @@ function drawChests(t){
   if(open){let s=Math.ceil(c.wait-clock);if(Math.abs(c.x-x)<300)txt(s+' 秒後重生',c.x,c.y-80,15,'#d8cbb0','center',dark,3)}
  }
 }
+

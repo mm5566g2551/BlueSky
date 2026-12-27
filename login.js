@@ -3,6 +3,24 @@
 const BS={user:null,ukey:null,token:null,gm:false,offline:false,char:null,chars:[],stash:[]}
 const SB_URL='https://loppsqagbgtclziidpnw.supabase.co',SB_KEY='sb_publishable_7WDQ1q0u53a3yMnF0wcxNw_gDmdr2_i'
 const GAME_JS=['vendor/three.min.js','ui.js','world.js','rpg.js','jobs.js','union.js','diff.js','endgame.js','builds.js','rift.js','fx.js','hero.js','catkit.js','hero3d.js','move.js','towns.js','world2.js','skills2.js','gm.js','game.js']
+// 選角預先載入模型模組，進入遊戲時重用，避免重複宣告全域物件。
+const menuScripts=new Map()
+function menuLoadScript(path){
+ if(menuScripts.has(path))return menuScripts.get(path)
+ let promise=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=path;s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('無法載入 '+path))};document.body.appendChild(s)})
+ menuScripts.set(path,promise);promise.catch(()=>{if(menuScripts.get(path)===promise)menuScripts.delete(path)});return promise
+}
+let selectionStop=null,selectionEpoch=0
+function stopSelectionPreview(){selectionEpoch++;if(selectionStop){selectionStop();selectionStop=null}}
+async function mountSelectionPreview(ch){
+ const stage=document.querySelector('#lart .preview-stage');if(!stage)return
+ const epoch=selectionEpoch
+ try{
+  for(let path of ['vendor/three.min.js','jobs.js','hero.js','catkit.js','hero3d.js','selection-anim.js']){if(epoch!==selectionEpoch)return;await menuLoadScript(path)}
+  if(epoch===selectionEpoch&&stage.isConnected)selectionStop=SelectionAnim.mount(stage,ch)
+ }catch(e){console.warn('選角展示載入失敗，保留原本圖片',e)}
+}
+addEventListener('pagehide',stopSelectionPreview)
 async function rpc(fn,args,keep){
  let r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',keepalive:!!keep,headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)})
  if(!r.ok)throw new Error('伺服器回應 '+r.status)
@@ -24,7 +42,15 @@ async function cloudFlush(keep){
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')cloudFlush(true)})
 addEventListener('pagehide',()=>cloudFlush(true))
 async function cloudWipe(){if(BS.offline||!BS.token||!BS.char)return;try{await rpc('bs_char_save',{p_token:BS.token,p_id:BS.char,p_data:null,p_links:null})}catch{}}
-async function switchChar(){await cloudFlush();LS.set('blue-select','1');location.reload()}
+async function switchChar(){
+ if(BS.offline||!BS.token)return false
+ let end=Date.now()+12000
+ while(cloudBusy&&Date.now()<end)await new Promise(r=>setTimeout(r,120))
+ if(cloudBusy)return false
+ await cloudFlush()
+ if(cloudDirty||stashDirty)return false
+ LS.set('blue-select','1');location.reload();return true
+}
 async function logout(){await cloudFlush();try{if(BS.token)await rpc('bs_logout',{p_token:BS.token})}catch{};LS.del('blue-session');location.reload()}
 
 // ---------- 畫面 ----------
@@ -106,6 +132,15 @@ const LCSS=`#login{--cream:#fff5df;--teal:#09575b;--ink:#243e3b;--gold:#bd9454;-
 @media(orientation:landscape) and (max-height:560px){#login{--sz:clamp(11px,1.4vw,15px);padding:8px 14px}.lwrap{min-height:calc(100dvh - 18px);gap:18px}.lart{min-height:0;padding:1vh 0 5vh}.brand b{font-size:clamp(44px,7vw,86px)}.brand span{font-size:clamp(13px,1.6vw,23px)}.lcard{padding:14px 18px}.ltitle{font-size:clamp(21px,3.2vw,34px);margin-bottom:.35em}.lcrest{margin-bottom:8px}.ltabs{margin-bottom:8px}.lf{margin-bottom:6px}.lf input{padding:5px 9px}.lgo{padding:.43em .75em}.lnote{margin-top:.5em}.lwrap.sel,.lwrap.create{padding-top:42px;gap:15px}.menuhead{font-size:clamp(17px,2.8vw,27px)}.cc{height:clamp(55px,19vh,105px);border-radius:9px;padding:2px}.cc img{height:59%}.cc b{font-size:.77em}.cc span{font-size:.66em}.sh{margin-bottom:5px}.uni{min-height:0;margin-top:4px}.lmsg{min-height:1em;margin:.15em 0 .35em}.preview{min-height:0}.preview img{height:clamp(105px,46dvh,300px)}.create-info h3{margin:.5em 0 .4em}.future{margin:.35em 0}.future img{height:clamp(21px,6vh,38px)}.gender{padding:.45em}.avatar img{height:44dvh}}
 @media(orientation:portrait){#login{background-position:40% center;align-items:start;padding:16px max(12px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));--sz:15px}.lwrap,.lwrap.sel,.lwrap.create{width:min(100%,560px);display:flex;flex-direction:column;justify-content:center;min-height:calc(100dvh - 38px);gap:15px;padding-top:0}.lart{align-self:stretch;width:100%;min-height:180px;padding:0;justify-content:center;gap:22px}.brand{align-self:center}.brand b{font-size:clamp(52px,14vw,84px)}.brand span{font-size:19px}.lhero{max-height:21dvh}.lcard{width:100%;padding:20px}.lwrap.sel,.lwrap.create{padding-top:65px;justify-content:flex-start;gap:12px}.lwrap.sel .lart,.lwrap.create .lart{align-self:stretch}.lwrap.sel .brand,.lwrap.create .brand{display:none}.menuhead{left:0;right:26%;font-size:22px}.lnav{font-size:13px}.preview{min-height:0}.preview img{height:20dvh}.pedestal{height:24px;max-width:200px}.previewlabel{font-size:.95em;min-width:140px;margin-top:5px}.cc{height:clamp(80px,13dvh,130px)}.lwrap.create .lart{min-height:0}.avatar img{height:23dvh}.ltitle{font-size:30px}.future img{height:48px}.lgo{font-size:20px!important}}
 @media(prefers-reduced-motion:reduce){#login *{animation:none!important;transition:none!important}}
+
+.preview-stage{height:clamp(130px,48dvh,480px);width:95%;position:relative;display:grid;place-items:center;z-index:2;cursor:pointer;border-radius:18px;outline-offset:2px}
+.preview-stage img{height:100%;width:100%;grid-area:1/1;animation:none;transform-origin:center 92%}
+.preview-stage canvas{position:absolute;inset:0;margin:auto;height:100%;width:100%;object-fit:contain;pointer-events:none}
+.preview-stage.model-ready img{visibility:hidden}
+.preview-stage .select-model{filter:drop-shadow(0 4px 2px #132f3335)}
+.preview-stage .select-fx{z-index:3}
+@media(orientation:landscape) and (max-height:560px){.preview-stage{height:clamp(105px,46dvh,300px)}.preview-stage img{height:100%}}
+@media(orientation:portrait){.preview-stage{height:20dvh}.preview-stage img{height:100%}}
 `
 const paw='<svg viewBox="-50 -50 100 100"><g fill="#fff"><ellipse cx="-30" cy="-12" rx="11" ry="15" transform="rotate(-20 -30 -12)"/><ellipse cx="-11" cy="-32" rx="11" ry="15" transform="rotate(-6 -11 -32)"/><ellipse cx="11" cy="-32" rx="11" ry="15" transform="rotate(6 11 -32)"/><ellipse cx="30" cy="-12" rx="11" ry="15" transform="rotate(20 30 -12)"/><path d="M0 -6C18 -6 30 12 24 26C18 36 8 28 0 28C-8 28-18 36-24 26C-30 12-18-6 0-6Z"/></g></svg>'
 let lmode='login'
@@ -115,6 +150,7 @@ let selId=null,delSure=false
 const brand=()=>'<div class="brand"><b>BlueSky'+paw+'</b><span>貓咪大冒險</span></div>'
 const crest=()=>'<div class="lcrest">'+paw+'</div>'
 function screen(mode,title='',nav=''){
+ stopSelectionPreview()
  let d=document.getElementById('login'),w=d.querySelector('.lwrap')
  d.dataset.screen=mode;w.className='lwrap'+(mode==='login'?'':' '+(mode==='select'?'sel':'create'))
  w.querySelector('.menuhead').textContent=title
@@ -138,7 +174,7 @@ function drawSelect(msg=''){
  let cards=L.map(ch=>{let [n,t]=jn(ch.job),img=cardKind(ch)
  return '<button class="cc'+(ch.id===selId?' on':'')+'" aria-pressed="'+(ch.id===selId)+'" aria-label="'+n+' Lv.'+Number(ch.level)+'" data-cid="'+esc0(ch.id)+'"><img src="'+iconArt(img)+'" alt=""><span>'+n+'</span><b>Lv.'+Number(ch.level)+'</b>'+(t?'<i>'+['','一','二','三','四'][t]+'轉</i>':'')+'</button>'}).join('')
  for(let i=L.length;i<8;i++)cards+='<button class="cc add" data-new aria-label="建立新角色"><b>＋</b><span>建立角色</span></button>'
- document.getElementById('lart').innerHTML=brand()+(current?'<div class="preview"><img src="'+iconArt(cardKind(current))+'" alt="'+jn(current.job)[0]+'"><div class="pedestal"></div><div class="previewlabel">'+jn(current.job)[0]+'<small>Lv. '+Number(current.level)+'</small></div></div>':'<div class="preview"><img src="'+iconArt('boy')+'" alt="初心者"><div class="pedestal"></div><div class="previewlabel">新的冒險<small>選擇空白欄位建立角色</small></div></div>')
+ document.getElementById('lart').innerHTML=brand()+(current?'<div class="preview"><div class="preview-stage" tabindex="0" role="button" aria-label="播放角色攻擊動作" title="點擊播放攻擊"><img src="'+iconArt(cardKind(current))+'" alt="'+jn(current.job)[0]+'"></div><div class="pedestal"></div><div class="previewlabel">'+jn(current.job)[0]+'<small>Lv. '+Number(current.level)+'</small></div></div>':'<div class="preview"><img src="'+iconArt('boy')+'" alt="初心者"><div class="pedestal"></div><div class="previewlabel">新的冒險<small>選擇空白欄位建立角色</small></div></div>')
  let u=unionPreview()
  c.innerHTML='<div class="sh"><b class="sn">'+esc0(BS.user)+'</b><small>角色 '+L.length+' / 8</small></div><div class="cgrid">'+cards+'</div>'
  +'<p class="uni">聯盟加成'+(u?'：'+u:' · Lv.30、70、120 解鎖永久加成')+'</p>'
@@ -147,6 +183,7 @@ function drawSelect(msg=''){
  c.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>{if(!selectBusy){creatingPick=0;delSure=false;drawCreate()}})
  let db=c.querySelector('#ldel');if(db)db.onclick=()=>{if(!selectBusy)delChar()}
  c.querySelector('#lgo').onclick=()=>{if(selId&&!selectBusy){selectBusy=true;playChar(selId).finally(()=>selectBusy=false)}}
+ if(current)mountSelectionPreview(current)
 }
 function drawCreate(msg=''){
  screen('create','建立角色','← 返回')
@@ -223,11 +260,13 @@ async function enter(token,user){
 }
 function start(){
  if(BS.offline)try{BS.stash=JSON.parse(LS.get('blue-stash')||'[]')}catch{BS.stash=[]}
+ stopSelectionPreview()
  let d=document.getElementById('login');if(d)d.remove()
- let i=0;const next=()=>{if(i>=GAME_JS.length)return;let s=document.createElement('script');s.src=GAME_JS[i++];s.onload=next;document.body.appendChild(s)};next()
+ ;(async()=>{for(let path of GAME_JS)await menuLoadScript(path)})().catch(e=>{console.error(e);alert('遊戲載入失敗，請重新整理再試一次。')})
 }
 // 有登入過就直接顯示「歡迎回來」
 lmode=LS.get('blue-session')?'resume':'login'
 function boot(){loginUI();let s=JSON.parse(LS.get('blue-session')||'null');if(s)resume(s)}
 if(document.readyState==='loading')addEventListener('DOMContentLoaded',boot);else boot()
+
 

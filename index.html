@@ -100,7 +100,7 @@ button.ghost{padding:calc(.5*var(--u)) calc(1.2*var(--u));font-weight:800;font-s
 .ihd{display:flex;align-items:center;justify-content:space-between}.ihd small{font-weight:800;color:#8a6656}
 .itabs{display:flex;gap:calc(.3*var(--u))}.itabs button{padding:calc(.35*var(--u)) calc(1.1*var(--u));font-weight:900;font-size:calc(1.05*var(--u));color:#8a6656;background:#fff;border:calc(.15*var(--u)) solid #ecd0b0;border-radius:calc(9*var(--u))}.itabs button.on{color:#fff;background:#c8743a;border-color:#8a5640}
 .inote{font-size:calc(1*var(--u));font-weight:800;color:#c8602a}
-.igrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(.55*var(--u))}
+.igrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:calc(.36*var(--u))}
 .ift{display:flex;justify-content:flex-end;gap:calc(.5*var(--u))}
 .touch .doll{--t:calc(5.4*var(--u));gap:calc(.6*var(--u)) calc(.7*var(--u))}.touch .eqv{gap:calc(.8*var(--u))}.touch .stats{grid-template-columns:repeat(5,minmax(0,1fr))}.touch .stats div{flex-direction:column;align-items:center;gap:0;padding:calc(.15*var(--u)) calc(.2*var(--u))}.touch .stats dt{font-size:calc(.8*var(--u))}.touch .stats dd{font-size:calc(.9*var(--u))}.touch .pow b{font-size:calc(1.8*var(--u))}.touch .igrid{gap:calc(.4*var(--u))}.touch .inv{padding:calc(.55*var(--u))}.touch .tile .lv,.touch .tile .sd{display:none}.touch .idet{padding:calc(.7*var(--u)) calc(.8*var(--u))}
 
@@ -150,8 +150,24 @@ button.ghost{padding:calc(.5*var(--u)) calc(1.2*var(--u));font-weight:800;font-s
 .csd{display:flex;flex-direction:column;gap:calc(.15*var(--u));padding:calc(.5*var(--u)) calc(.7*var(--u));background:#f0fff4;border:calc(.16*var(--u)) solid var(--sc);border-radius:calc(.9*var(--u))}.csd b{font-weight:900;color:#1f8a4a}.csd small{font-size:calc(.95*var(--u));color:#4a6a52;line-height:1.4}.csd .css{color:#94705f}
 .cset{background:#f4fff8}
 .lo{display:flex;align-items:center;gap:calc(.5*var(--u));font-size:calc(1*var(--u))}.lo>b{font-weight:900;color:#8a6656}.lob{display:flex}.lob button{padding:calc(.25*var(--u)) calc(.8*var(--u));font-weight:900;background:#fff;border:calc(.14*var(--u)) solid #ecd0b0}.lob button:first-child{border-radius:calc(9*var(--u)) 0 0 calc(9*var(--u))}.lob .los{border-left:0;border-radius:0 calc(9*var(--u)) calc(9*var(--u)) 0;color:#94705f;font-size:calc(.85*var(--u))}.lob button.set{background:#c8743a;color:#fff;border-color:#8a5640}
+
+.igrid .tile{border-radius:calc(.78*var(--u));border-width:calc(.16*var(--u));box-shadow:0 calc(.15*var(--u)) 0 color-mix(in srgb,var(--rc) 55%,#8a5640)}
+.igrid .tile img{width:78%;height:78%}
+.igrid .tile .cnt,.igrid .tile .lv{font-size:calc(.86*var(--u))}
+.igrid .tile.empty{box-shadow:inset 0 calc(.15*var(--u)) calc(.35*var(--u)) #b99b792c}
+.ift{flex-wrap:wrap}.sell-entry{align-self:flex-start}
+.sellbox{display:grid;gap:calc(.45*var(--u));padding:calc(.65*var(--u));border:calc(.15*var(--u)) solid #ddba88;border-radius:calc(.85*var(--u));background:#fffcf4}
+.sellrow{display:flex;justify-content:space-between;align-items:center;gap:calc(.4*var(--u));flex-wrap:wrap;font-size:calc(1*var(--u))}
+.sellrow b{color:#af6a21}.sellcheck{display:grid;place-items:center;color:white;width:calc(1.5*var(--u));height:calc(1.5*var(--u));background:#fffaf0;border:calc(.15*var(--u)) solid #b39064;border-radius:calc(.3*var(--u));font-weight:900;line-height:1;font-size:calc(1.13*var(--u))}
+.sell-all{display:flex;align-items:center;gap:calc(.4*var(--u))}.selling .tile .sellcheck{position:absolute;right:calc(.2*var(--u));top:calc(.2*var(--u));z-index:2;pointer-events:none}
+[aria-checked=true] .sellcheck{background:#28796d;border-color:#216252}.selling .tile[aria-checked=true]{outline:calc(.2*var(--u)) solid #399b86;outline-offset:0;background:#e4f8e3}
+.sellwarn{color:#b44832;font-size:calc(.92*var(--u));font-weight:900}.sellhint{font-size:calc(.86*var(--u));color:#89664e}
+.sell-submit{padding:calc(.45*var(--u)) calc(.8*var(--u));font-size:calc(1*var(--u))}.sell-submit:disabled{opacity:.45}
+.settings .win{max-width:min(92%,calc(42*var(--u)))}.settings-card{display:flex;flex-direction:column;gap:calc(.7*var(--u));padding:calc(1*var(--u));margin-bottom:calc(.8*var(--u));background:#fff6e8;border:calc(.15*var(--u)) solid #e7c8a0;border-radius:calc(1.1*var(--u))}
+.settings-card b{font-size:calc(1.3*var(--u))}.settings-card small{color:#89664e}.settings-line{display:flex;align-items:center;justify-content:space-between;gap:calc(.5*var(--u))}.settings-line output{font-weight:900;color:#b96c33}.settings-card input[type=range]{width:100%;accent-color:#cb803f;touch-action:pan-x;cursor:pointer}.settings-card #switch-status{font-weight:800;color:#a84e35;font-size:calc(.9*var(--u))}
 </style></head><body>
 <main><img src="assets/valley.png" alt=""><canvas id=land width=1600 height=900></canvas><canvas id=actors></canvas><canvas id=ui width=1600 height=900></canvas>
 <button id="bar" aria-label="技能連結"></button><div id="menu" hidden></div></main>
 <script src="login.js"></script>
 </body></html>
+
