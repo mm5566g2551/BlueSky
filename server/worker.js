@@ -1,0 +1,127 @@
+// BlueSky 多人連線伺服器（Cloudflare Worker + Durable Objects）
+// 網站檔案照舊由 ASSETS 提供；/mp/ 開頭的網址交給這裡：
+//   GET  /mp/new           建立隊伍代碼
+//   GET  /mp/list          列出可加入的隊伍
+//   WS   /mp/party/CODE    隊伍房間（同時也是這支隊伍自己的副本實例）
+// 每支隊伍一個 Party 物件，彼此完全隔開。副本裡的怪物由「主機」（隊長的瀏覽器）計算，
+// 伺服器負責：隊伍、準備、開始、轉發、主機交接、斷線重連，以及每位玩家各自的通關獎勵（伺服器擲骰，一場只能領一次）。
+const SB_URL='https://loppsqagbgtclziidpnw.supabase.co',SB_KEY='sb_publishable_7WDQ1q0u53a3yMnF0wcxNw_gDmdr2_i'
+const MAX=4,GRACE_HOST=8000,GRACE_LOBBY=60000,GRACE_RUN=180000
+const REWARD={mat:[3,5],firstMat:5,eliteMat:1,uniq:.3,cos:.05,uniqKinds:['starBlade','starCrown','starCloak','starPaw']}
+const json=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json','cache-control':'no-store'}})
+const code=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint8Array(5));return [...b].map(n=>A[n%A.length]).join('')}
+const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296
+
+export default {
+ async fetch(req,env){
+  const u=new URL(req.url)
+  if(!u.pathname.startsWith('/mp/'))return env.ASSETS.fetch(req)
+  if(u.pathname==='/mp/new')return json({code:code()})
+  if(u.pathname==='/mp/list')return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby/list')
+  let m=u.pathname.match(/^\/mp\/party\/([A-Z2-9]{5})$/)
+  if(m){if(req.headers.get('Upgrade')!=='websocket')return json({error:'需要 WebSocket'},426);return env.PARTY.get(env.PARTY.idFromName(m[1])).fetch(req)}
+  return json({error:'找不到'},404)}}
+
+// ---------- 大廳：可加入的隊伍清單 ----------
+export class Lobby{
+ constructor(state,env){this.state=state;this.list=new Map}
+ async fetch(req){const u=new URL(req.url)
+  if(u.pathname==='/up'){let p=await req.json();if(p.gone||p.state!=='lobby'||p.n>=MAX)this.list.delete(p.code);else this.list.set(p.code,{...p,at:Date.now()});return json({ok:1})}
+  let now=Date.now();for(const [k,v] of this.list)if(now-v.at>120000)this.list.delete(k)
+  return json({parties:[...this.list.values()].sort((a,b)=>b.at-a.at).slice(0,20)})}}
+
+// ---------- 隊伍房間 ----------
+export class Party{
+ constructor(state,env){this.state=state;this.env=env;this.m=new Map;this.leader=null;this.host=null;this.phase='lobby';this.created=false;this.diff=0;this.run=null;this.timer=null}
+ async fetch(req){
+  const u=new URL(req.url),pair=new WebSocketPair(),[c,s]=Object.values(pair);s.accept()
+  const create=u.searchParams.get('create')==='1'
+  let me=null
+  s.addEventListener('message',async e=>{let d;try{d=JSON.parse(e.data)}catch{return}
+   try{if(!me){if(d.t==='hello')me=await this.hello(s,d,create);return}await this.onMsg(me,d)}catch(err){this.send(s,{t:'err',msg:String(err.message||err)})}})
+  const bye=()=>{if(me)this.offline(me)}
+  s.addEventListener('close',bye);s.addEventListener('error',bye)
+  return new Response(null,{status:101,webSocket:c})}
+ send(s,o){try{s.send(JSON.stringify(o))}catch{}}
+ to(id,o){let M=this.m.get(id);if(M&&M.ws)this.send(M.ws,o)}
+ all(o,except){for(const [id,M] of this.m)if(id!==except&&M.ws)this.send(M.ws,o)}
+ view(){return {t:'party',code:this.code,leader:this.leader,host:this.host,phase:this.phase,diff:this.diff,run:this.run?{seed:this.run.seed,n:this.run.n}:null,
+  members:[...this.m.values()].map(M=>({id:M.id,name:M.name,job:M.job,lv:M.lv,ready:M.ready,on:!!M.ws,dg:!!M.inDg}))}}
+ sync(){this.all(this.view());this.lobby()}
+ async lobby(gone){try{let L=this.env.LOBBY.get(this.env.LOBBY.idFromName('main'));let lead=this.m.get(this.leader)
+  await L.fetch('https://lobby/up',{method:'POST',body:JSON.stringify({code:this.code,gone:gone||!this.m.size,state:this.phase,n:this.m.size,leader:lead?lead.name:'',lv:lead?lead.lv:0,dungeon:'星落聖殿'})})}catch{}}
+ // 驗證帳號：用 Supabase 的登入憑證確認角色屬於這個帳號（開發模式略過）
+ async auth(d){
+  if(this.env.DEV==='1')return {user:String(d.name||'測試').slice(0,16),cid:String(d.cid||d.name||'dev')}
+  if(!d.tok||!d.cid)throw new Error('請先登入（離線模式不能組隊）')
+  let r=await fetch(SB_URL+'/rest/v1/rpc/bs_chars_list',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:d.tok})})
+  let j=await r.json();if(!r.ok||j.error||!Array.isArray(j.chars))throw new Error('登入已過期，請重新登入')
+  if(!j.chars.some(c=>String(c.id)===String(d.cid)))throw new Error('角色不屬於這個帳號')
+  return {user:j.username,cid:String(d.cid)}}
+ async hello(s,d,create){
+  if(!this.code)this.code=d.code
+  let a=await this.auth(d),id=a.cid,M=this.m.get(id)
+  if(M){if(M.rk!==d.rk&&M.ws)throw new Error('這個角色已經在隊伍裡');if(M.ws&&M.ws!==s){try{M.ws.close()}catch{}}M.ws=s;M.left=0}
+  else{
+   if(!this.created&&!create)throw new Error('找不到這個隊伍代碼')
+   if(this.phase!=='lobby')throw new Error('隊伍已經在副本裡，不能中途加入')
+   if(this.m.size>=MAX)throw new Error('隊伍滿了（最多 4 人）')
+   this.created=true
+   M={id,name:String(d.name||a.user).slice(0,16),job:String(d.job||'novice').slice(0,20),lv:Math.max(1,Math.min(120,d.lv|0)),ready:false,ws:s,rk:code()+code(),left:0}
+   this.m.set(id,M);if(!this.leader)this.leader=id}
+  this.pickHost()
+  this.send(s,{t:'welcome',you:id,rk:M.rk,reward:this.run&&this.run.rewards&&this.run.rewards[id]||null})
+  this.sync()
+  // 副本進行中重新連線：請主機補一份完整狀態
+  if(this.phase==='run'){this.send(s,{t:'start',seed:this.run.seed,diff:this.diff,n:this.run.n,rejoin:1});if(this.host&&this.host!==id)this.to(this.host,{t:'need',from:id})}
+  return id}
+ // 主機：隊長在線（副本中還要人在副本裡）就由隊長；否則換下一位
+ pickHost(){let L=this.m.get(this.leader),ok=M=>M&&M.ws&&(this.phase!=='run'||M.inDg)
+  let h=ok(L)?this.leader:([...this.m.values()].find(ok)||[...this.m.values()].find(M=>M.ws)||{}).id||null
+  if(h!==this.host){this.host=h;this.all({t:'host',id:h})}}
+ offline(id){let M=this.m.get(id);if(!M)return;M.ws=null;M.left=Date.now();this.sync()
+  if(this.timer)return
+  this.timer=setInterval(()=>this.sweep(),2000)}
+ sweep(){let now=Date.now(),changed=false
+  for(const [id,M] of [...this.m]){if(M.ws)continue
+   let gone=now-M.left
+   if(id===this.leader&&gone>GRACE_HOST){let nx=[...this.m.values()].find(o=>o.ws);if(nx){this.leader=nx.id;changed=true;this.all({t:'note',msg:M.name+' 斷線了，'+nx.name+' 成為新隊長'})}}
+   if(gone>(this.phase==='run'?GRACE_RUN:GRACE_LOBBY)){this.m.delete(id);changed=true}}
+  if(changed){this.pickHost();this.sync()}else this.pickHost()
+  if(![...this.m.values()].some(M=>!M.ws)){clearInterval(this.timer);this.timer=null}
+  if(!this.m.size){this.phase='lobby';this.run=null;this.created=false;this.lobby(true)}}
+ async onMsg(id,d){let M=this.m.get(id);if(!M)return
+  switch(d.t){
+   case 'ready':if(this.phase==='lobby'){M.ready=!!d.v;this.sync()}break
+   case 'info':M.job=String(d.job||M.job).slice(0,20);M.lv=Math.max(1,Math.min(120,d.lv|0));M.fc=!!d.fc;let w=!!d.dg;if(w!==M.inDg){M.inDg=w;this.pickHost()}this.sync();break
+   case 'start':
+    if(id!==this.leader)throw new Error('只有隊長可以開始')
+    if(this.phase!=='lobby')return
+    if([...this.m.values()].some(o=>o.ws&&!o.ready&&o.id!==this.leader))throw new Error('還有隊員沒有準備好')
+    this.phase='run';this.diff=0;this.run={seed:Math.floor(rnd()*1e9),n:[...this.m.values()].filter(o=>o.ws).length,members:[...this.m.keys()],cleared:false,elites:0,rewards:{}}
+    this.all({t:'start',seed:this.run.seed,diff:this.diff,n:this.run.n});this.sync();break
+   case 'leave':this.m.delete(id);try{M.ws&&M.ws.close()}catch{}
+    if(id===this.leader){let nx=[...this.m.values()].find(o=>o.ws)||[...this.m.values()][0];this.leader=nx?nx.id:null;if(nx)this.all({t:'note',msg:M.name+' 離開了，'+nx.name+' 成為新隊長'})}
+    else this.all({t:'note',msg:M.name+' 離開了隊伍'})
+    if(!this.m.size){this.phase='lobby';this.run=null;this.created=false}
+    this.pickHost();this.sync();break
+   case 'lead':if(id===this.leader&&this.m.has(d.to)){this.leader=d.to;this.pickHost();this.all({t:'note',msg:this.m.get(d.to).name+' 成為新隊長'});this.sync()}break
+   case 'end':if(id===this.leader&&this.phase==='run'){this.phase='lobby';this.run=null;for(const o of this.m.values())o.ready=false;this.all({t:'ended'});this.sync()}break
+   // 主機送出的世界狀態與事件：轉給其他人（受傷事件只給被打的人）
+   case 'snap':case 'ev':
+    if(id!==this.host)return
+    if(d.t==='ev'&&d.k==='clear'){this.clear(d);return}
+    if(d.to){this.to(d.to,d);return}
+    this.all(d,id);break
+   // 隊員打怪的傷害交給主機結算
+   case 'dmg':if(this.host&&id!==this.host)this.to(this.host,{...d,from:id});break
+   // 玩家自己的位置、動作、技能特效：轉給其他人
+   case 'st':case 'fx':case 'sw':this.all({...d,from:id},id);break
+   case 'ping':this.send(M.ws,{t:'pong',c:d.c});break}}
+ // 首領倒下：伺服器替每位參加的玩家各自擲獎勵（一場只算一次）
+ clear(d){let R=this.run;if(!R||R.cleared)return;R.cleared=true;R.elites=Math.max(0,Math.min(10,d.elites|0))
+  for(const id of R.members){let M=this.m.get(id);if(!M)continue
+   let first=!!M.fc,mat=REWARD.mat[0]+Math.floor(rnd()*(REWARD.mat[1]-REWARD.mat[0]+1))+(first?REWARD.firstMat:0)+R.elites*REWARD.eliteMat
+   let rw={t:'reward',mat,uniq:rnd()<REWARD.uniq?REWARD.uniqKinds[Math.floor(rnd()*REWARD.uniqKinds.length)]:null,cos:rnd()<REWARD.cos,time:d.time|0}
+   R.rewards[id]=rw;this.to(id,rw)}
+  this.all({t:'ev',k:'clear',time:d.time|0,elites:R.elites},this.host);this.to(this.host,{t:'ev',k:'clearok'})}}

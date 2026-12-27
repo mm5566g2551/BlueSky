@@ -98,5 +98,5 @@ function gardenHud(){if(!gdnOn()||portrait||modal)return;let E=gdn.ev,s=''
 function gardenInit(){
  {const f=ai;ai=function(m,dt){if(m.daze>clock)return;if(m.thief)return gdnThiefAI(m,dt);return f(m,dt)}}
  {const f=enemy;enemy=function(m){if(m.daze>clock||m.thief){m.wind=0;return}return f(m)}}
- {const f=csHitMul;csHitMul=function(m,s){return f(m,s)*(m.daze>clock?1.3:1)*(clock<gdn.buffT&&mapId===GDN?1.2:1)}}
+ {const f=csHitMul;csHitMul=function(m,s){return f(m,s)*(m.daze>clock?1.3:1)*(clock<gdn.buffT&&gdnOn()?1.2:1)}}
  {const f=loadMap;loadMap=function(...a){gdn.ev=null;gdn.buffT=0;return f(...a)}}}

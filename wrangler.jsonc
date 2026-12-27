@@ -1,0 +1,9 @@
+// Cloudflare 設定：網站檔案 + 多人連線伺服器（/mp/ 開頭的網址）
+{
+  "name": "bluesky",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": ["/mp/*"] },
+  "durable_objects": { "bindings": [ { "name": "PARTY", "class_name": "Party" }, { "name": "LOBBY", "class_name": "Lobby" } ] },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": ["Party", "Lobby"] } ]
+}

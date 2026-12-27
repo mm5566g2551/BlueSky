@@ -186,7 +186,7 @@ function drawFXScreen(t){
  if(streak>=5&&streakT>clock){
   let k=Math.min(streak,60),col=streak>=50?'#ff6a3d':streak>=25?'#ffb03a':'#ffe27a'
   ctx.globalAlpha=Math.min(1,(streakT-clock)*1.5)
-  txt('連殺 ×'+streak,VW/2,touchUI?250:170,34+k*.45,col,'center','#5a2140',7)
+  txt('連殺 ×'+streak,VW/2,(touchUI?250:170)+(mapId===DG_ID&&dg?(touchUI?110:110):0),34+k*.45,col,'center','#5a2140',7)
   box(VW/2-100,(touchUI?278:198)+k*.2,200*(streakT-clock)/3,5,2,col)
   ctx.globalAlpha=1
  }

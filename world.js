@@ -165,7 +165,8 @@ let wreg=null
 const R1=[8,0,9,1,10,11,12]
 const SVG2='<svg viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true"><rect width="1000" height="520" fill="#8ac8f0"/><g fill="#ffffff" opacity=".9"><ellipse cx="120" cy="90" rx="90" ry="26"/><ellipse cx="520" cy="60" rx="120" ry="28"/><ellipse cx="860" cy="120" rx="100" ry="26"/><ellipse cx="300" cy="470" rx="140" ry="30"/><ellipse cx="760" cy="480" rx="160" ry="30"/></g><g stroke="#8aa0c8" stroke-width="8"><ellipse cx="100" cy="330" rx="80" ry="40" fill="#c8eab0"/><ellipse cx="220" cy="200" rx="70" ry="36" fill="#d8dee8"/><ellipse cx="330" cy="370" rx="80" ry="40" fill="#f8dca0"/><ellipse cx="450" cy="230" rx="76" ry="38" fill="#7a4a4a"/><ellipse cx="560" cy="110" rx="80" ry="36" fill="#ffffff"/><ellipse cx="640" cy="370" rx="80" ry="40" fill="#7ac0d8"/><ellipse cx="760" cy="230" rx="76" ry="38" fill="#5a5070"/><ellipse cx="860" cy="380" rx="76" ry="38" fill="#c8e8ff"/><ellipse cx="910" cy="140" rx="70" ry="36" fill="#4a3a8a"/></g></svg>'
 function travelHTML(){
- if(wreg===3)return win('世界地圖','每日懸賞與世界王','<div class=bpanel>'+wbHTML()+bountyHTML()+'</div>','',[['w1','貓咪島 Lv.1-30'],['w2','雲海大陸 Lv.30-120'],['w3','每日懸賞']])
+ if(wreg===4)return win('世界地圖','特殊副本',dgTravelHTML(),'',WTABS)
+ if(wreg===3)return win('世界地圖','每日懸賞與世界王','<div class=bpanel>'+wbHTML()+bountyHTML()+'</div>','',WTABS)
  let reg=wreg||(HUNT2.includes(mapId)||level>=30&&!TOWNS.includes(mapId)&&!R1.includes(mapId)?2:1),list=reg===2?HUNT2:R1
  let id=wsel??(list.find(i=>level>=maps[i].lv[0]&&level<=maps[i].lv[1])??(reg===2?(level>=120?21:13):(level>30?12:8))),M=maps[id]
  let line=list.map((v,i)=>(i?'L':'M')+POS[v][0]*10+' '+POS[v][1]*5.2).join('')
@@ -176,10 +177,11 @@ function travelHTML(){
   let BU=UNIQUES.find(u=>u.boss===id);info='<h3>'+M.name+'</h3>'+diffHTML()+'<p class="lvb '+f+'">Lv.'+lvOf(M).join('–')+'　'+ft+'</p><p class="note">'+M.desc+'</p><ul><li><span>怪物</span><b>'+M.mobs.map(k=>kinds[k].n).join('、')+'</b></li><li><span>王</span><b>'+M.boss[1]+(bosses[id]?'　✓':'')+'</b></li>'+(BU?'<li><span>專屬</span><b class=bu>'+BU.name+'</b></li>':'')+'<li><span>掉落</span><b>'+sets.map(s=>SETS[s].n).join('、')+'套裝</b></li></ul>'+(f==='easy'?'<p class="note">等級超出太多，經驗會減少。</p>':f==='hard'?'<p class="note">怪物比你強很多，小心一點。</p>':'')}
  else info='<h3>'+M.name+'</h3><p class="lvb town">'+M.sub+'</p><p class="note">'+TOWNJOB[id]+'。有商店、傳送石和時光貓洞。</p><ul>'+(M.npcs||[]).map(n=>'<li><span>'+(n.role==='job'?'轉職':n.role==='shop'?'商店':'村民')+'</span><b>'+n.name+'</b></li>').join('')+'</ul>'
  let body='<div class="world"><div class="wmap">'+svg+(reg===2?HUNT2:[...TOWNS,...R1]).map(node).join('')+'</div><div class="winfo">'+info+(id===mapId?'<button class="cta" disabled>目前位置</button>':'<button class="cta" data-travel="'+id+'">前往</button>')+'</div></div>'
- return win('世界地圖','目前 Lv.<b>'+level+'</b>，想去哪裡自己選',body,'',[['w1','貓咪島 Lv.1-30'],['w2','雲海大陸 Lv.30-120'],['w3','每日懸賞']])}
+ return win('世界地圖','目前 Lv.<b>'+level+'</b>，想去哪裡自己選',body,'',WTABS)}
+const WTABS=[['w1','貓咪島 Lv.1-30'],['w2','雲海大陸 Lv.30-120'],['w3','每日懸賞'],['w4','特殊副本']]
 function travelClick(b){let d=b.dataset
  if(bountyClick(d))return true
- if(d.tab==='w1'||d.tab==='w2'||d.tab==='w3'){wreg=+d.tab[1];wsel=null;sfx('ok');display();return true}
+ if(d.tab==='w1'||d.tab==='w2'||d.tab==='w3'||d.tab==='w4'){wreg=+d.tab[1];wsel=null;sfx('ok');display();return true}
  if(d.wsel!=null){wsel=+d.wsel;sfx('ok');display();return true}
  if(d.diff!=null){setDiff(+d.diff);sfx('ok');display();return true}
  if(d.travel==null)return false
