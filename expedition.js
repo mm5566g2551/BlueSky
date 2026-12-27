@@ -47,5 +47,5 @@ function exClick(b){let d=b.dataset
  return false}
 // 遠征隊長放進每座主城
 function exInit(){for(const t of TOWNS){let M=maps[t];if(!M||!M.npcs)continue;let used=[...M.npcs.map(n=>n.x),...(M.portals||[]).map(p=>p.x),M.stone||-999,M.rift||-999],xx=null
- for(let c=M.start+260;c<M.width-200;c+=90)if(used.every(u=>Math.abs(u-c)>150)){xx=c;break}
+ for(const gap of [150,120,95,75])if(xx==null)for(const from of [M.start+260,160])if(xx==null)for(let c=from;c<M.width-160;c+=20)if(used.every(u=>Math.abs(u-c)>gap)){xx=c;break}
  if(xx!=null)M.npcs.push({x:xx,name:'遠征隊長',role:'ex',look:{kind:'tabby',cloth:'#2a5a8a',scarf:'#ffb03a'},line:'四座島、十二分鐘。練到多強，就打多強！'})}}
