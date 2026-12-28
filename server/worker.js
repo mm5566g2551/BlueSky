@@ -37,8 +37,8 @@ export class Town{
   s.addEventListener('message',async e=>{let d;try{d=JSON.parse(e.data)}catch{return}
    try{if(!me){if(d.t!=='hello')return;if(this.m.size>=TOWN_MAX)throw new Error('主城人太多了，等一下再試');let a=await authChar(this.env,d),id=a.cid,old=this.m.get(id);if(old){try{old.ws.close()}catch{}}
      me={id,ws:s,name:String(d.name||a.user).slice(0,16),st:null,t:0};this.m.set(id,me);send(s,{t:'welcome',me:id,peers:[...this.m.values()].filter(o=>o!==me&&o.st).map(o=>({...o.st,from:o.id}))});return}
-    if(d.t==='st'){let now=Date.now();if(now-me.t<60)return;me.t=now
-     let o={t:'st',x:+d.x||0,z:+d.z||0,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:0,da:d.da?1:0,lv:Math.max(1,Math.min(999,d.lv|0)),nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0}
+    if(d.t==='st'){let now=Date.now();if(now-me.t<35)return;me.t=now
+     let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:+d.x||0,z:+d.z||0,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:0,da:d.da?1:0,lv:Math.max(1,Math.min(999,d.lv|0)),nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0}
      if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
      me.st={...o,o:me.o};let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}}
    catch(err){send(s,{t:'err',msg:String(err.message||err)})}})
@@ -70,12 +70,12 @@ export class Field{
    try{if(!me){if(d.t!=='hello')return;if(this.m.size>=FIELD_MAX)throw new Error('這座島人太多了，等一下再試');let a=await authChar(this.env,d),cid=a.cid,old=this.m.get(cid);if(old){try{old.ws.close()}catch{}}
      me={id:cid,ws:s,name:String(d.name||a.user).slice(0,16),lv:Math.max(1,Math.min(200,d.lv|0)),x:this.F.start[0],z:this.F.start[1],dead:0,st:null,t:0,o:null};this.m.set(cid,me)
      send(s,{t:'welcome',me:cid,peers:[...this.m.values()].filter(o=>o!==me&&o.st).map(o=>({...o.st,from:o.id,o:o.o}))});this.start();return}
-    if(d.t==='st'){let now=Date.now();if(now-me.t<60)return;me.t=now;me.x=+d.x||0;me.z=+d.z||0;me.dead=d.dead?1:0;me.lv=Math.max(1,Math.min(200,d.lv|0))
-     let o={t:'st',x:me.x,z:me.z,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:me.dead,da:d.da?1:0,lv:me.lv,nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0}
+    if(d.t==='st'){let now=Date.now();if(now-me.t<35)return;me.t=now;me.x=+d.x||0;me.z=+d.z||0;me.dead=d.dead?1:0;me.lv=Math.max(1,Math.min(200,d.lv|0))
+     let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:me.x,z:me.z,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:me.dead,da:d.da?1:0,lv:me.lv,nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0}
      if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
      me.st=o;let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
     else if(d.t==='dmg'){let M=this.mobs.find(q=>q.i===d.i);if(!M||M.hp<=0||me.dead)return;if(Math.hypot(M.x-me.x,M.z-me.z)>1100)return
-     let n=Math.max(0,Math.min(+d.n||0,hitCap(me.lv)));if(!n)return;M.hp-=n;M.by[me.id]=(M.by[me.id]||0)+n;if(M.st!=='chase'){M.st='chase';M.tg=me.id}if(M.hp<=0)this.kill(M)}
+     let n=Math.max(0,Math.min(+d.n||0,hitCap(me.lv)));if(!n)return;M.hp-=n;M.by[me.id]=(M.by[me.id]||0)+n;{let out=JSON.stringify({t:'hd',i:M.i,n:Math.round(n),from:me.id});for(const q of this.m.values())if(q!==me&&Math.hypot(q.x-M.x,q.z-M.z)<1800)try{q.ws.send(out)}catch{}}if(M.st!=='chase'){M.st='chase';M.tg=me.id}if(M.hp<=0)this.kill(M)}
     else if(d.t==='fx'){let out=JSON.stringify({...d,from:me.id});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}}
    catch(err){send(s,{t:'err',msg:String(err.message||err)})}})
   const bye=()=>{if(me&&this.m.get(me.id)===me){this.m.delete(me.id);let out=JSON.stringify({t:'gone',id:me.id});for(const q of this.m.values())try{q.ws.send(out)}catch{}}}

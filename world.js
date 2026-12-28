@@ -64,7 +64,7 @@ function addWorld(maps){
    {x:1880,name:'橘子師傅',role:'talk',look:{kind:'warrior',job:'warrior',weapon:'sword'},lines:[
     ['橘子師傅','喵。Z 是連續揮砍，空中按住 ↓ 再按 Z 可以往下砸。X 翻滾時不會受傷。'],
     ['橘子師傅','裝備有五套：毛線、魚骨、鈴鐺、月光、貓王。同一套湊齊 2、4、6 件，會有額外加成。']]},
-   {x:2380,name:'小豆',role:'talk',sc:.8,look:{kind:'cream',girl:1,cloth:'#7ab8e8',scarf:'#ff8fa3',acc:'bow'},lines:[['小豆','那個紫色的洞是時光貓洞！大家都說，裡面有打不完的怪和很厲害的寶箱。']]}],
+   {x:2380,name:'小豆',role:'talk',sc:.8,look:{kind:'cream',girl:1,cloth:'#7ab8e8',scarf:'#ff8fa3',acc:'bow'},lines:[['小豆','城門外面就是野外的島！每座島都標了建議等級，等級夠了再往下一座走。'],['小豆','打不過的時候先回主城補一補，按 M 可以看整個世界地圖喔！']]}],
   spawn(){}}
  const hunt=(id,o)=>{maps[id]={filter:'',bg:'',art:true,start:200,...o,spawn(){fillMobs(this)}}}
  hunt(8,{name:'嫩芽草原',sub:'Lv.1-4',lv:[1,4],style:'meadow',width:4000,mobs:['shroom','bee'],boss:['shroom','菇菇女王',1.9],desc:'軟綿綿的草地，新手第一站',

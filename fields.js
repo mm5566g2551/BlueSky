@@ -16,7 +16,7 @@ function fieldGo(id){if(!maps[id]||!FIELD_ORDER.includes(id)||exFrame)return
  save();hubHide();openPanel('')
  let p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(p);let S=getComputedStyle(p),safe=[S.paddingTop,S.paddingRight,S.paddingBottom,S.paddingLeft];p.remove()
  let sk=isleSk()
- window.EXL={name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,pow:fieldPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'field',field:id,isl:'',mods:'',party:null,me:String(BS.char),dr:Math.max(.3,1-Math.min(70,stat('def')||0)/100)}
+ window.EXL={pfx:(typeof dgSave!=='undefined'&&dgSave.fx)||'full',name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,pow:fieldPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'field',field:id,isl:'',mods:'',party:null,me:String(BS.char),dr:Math.max(.3,1-Math.min(70,stat('def')||0)/100)}
  fieldId=id;mapId=id
  let f=document.createElement('iframe');f.src='isle.html?run';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
  fieldConnect()}
@@ -85,3 +85,44 @@ try{resizeStage()}catch{}
 
 // 升級時通知目前看得到的 3D 畫面放特效（主城、野外都會有）
 {let lv0=null;setInterval(()=>{if(typeof level==='undefined')return;if(lv0===null){lv0=level;return}if(level>lv0){let f=(typeof fieldFrame!=='undefined'&&fieldFrame)||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);try{f&&f.contentWindow.levelUpFx&&f.contentWindow.levelUpFx(level)}catch{}}lv0=level},300)}
+
+// ---------- 世界地圖（M）：只能看，不能傳送；出門一律從主城城門 ----------
+const WM_COL={meadow:['#a8e07a','#6ab04a'],valley:['#ffd08a','#e8a04a'],orchard:['#ffd08a','#e8a04a'],yarn:['#ffb8d8','#e07aa8'],swamp:['#8ac0a0','#4a806a'],beach:['#ffe8a8','#e8c06a'],mine:['#c8a888','#8a6a4a'],snow:['#f0f8ff','#a8c8e8'],garden:['#c8f0a8','#7ac06a'],factory:['#c0c8d8','#7a8498'],desert:['#ffe0a0','#d8a85a'],volcano:['#ff9a6a','#c8482a'],cloud:['#ffffff','#b8d8f8'],reef:['#8ae0f0','#3aa0c8'],grave:['#b8a8d8','#6a5a98'],crystal:['#c8f0ff','#7ac8e8'],star:['#c8b8ff','#6a5ad8'],starsky:['#c8b8ff','#6a5ad8'],arcane:['#d8b8ff','#8a5ad8'],rock:['#d0c0a8','#8a7a5a']}
+// 島的位置：蛇行排列，主城在左邊中間
+const WM_POS=[[16,30],[28,18],[40,26],[52,16],[64,22],[78,16],[88,30],[80,44],[66,47],[52,51],[38,52],[26,62],[38,74],[54,68],[70,76],[86,68]]
+function worldMapHTML(){
+ const ids=FIELD_ORDER,here=exFrame&&typeof fieldId!=='undefined'?fieldId:null
+ const V=document.body.classList.contains('vport'),PO=V?WM_POS.map(([x,y])=>[12+(y-14)/64*76,15+(x-6)/84*80]):WM_POS,T0=V?[45,11]:[6,46]
+ let path=ids.map((id,i)=>PO[i]),pts='M'+T0[0]+','+T0[1]+' L'+path.map(p=>p[0]+','+p[1]).join(' L')
+ let nodes=ids.map((id,i)=>{let M=maps[id]||{},[a,b]=M.lv||[1,1],[x,y]=PO[i],C=WM_COL[M.style]||['#e8e0d0','#a89880'],st=level<a-2?'hard':level>b+3?'easy':'good',me=here===id
+  return '<div class="wm-i '+st+(me?' me':'')+'" style="left:'+x+'%;top:'+y+'%;--c1:'+C[0]+';--c2:'+C[1]+'"><span class="wm-blob"></span>'+(me?'<em class="wm-me">你在這裡</em>':'')+'<b>'+(M.name||'')+'</b><small>Lv.'+a+'–'+b+'</small></div>'}).join('')
+ let town='<div class="wm-i town'+(!here?' me':'')+'" style="left:'+T0[0]+'%;top:'+T0[1]+'%;--c1:#c8a8ff;--c2:#7a5ad8"><span class="wm-blob"></span>'+(!here?'<em class="wm-me">你在這裡</em>':'')+'<b>霓虹貓街</b><small>主城</small></div>'
+ return win('世界地圖','只能瀏覽',''+'<div class="wm"><div class="wm-head"><span class="wm-leg"><i class="good"></i>適合你的等級　<i class="hard"></i>怪物很強　<i class="easy"></i>經驗變少</span></div>'
+  +'<div class="wm-sea"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="'+pts+'" class="wm-path"/></svg>'+town+nodes+'</div>'
+  +'<p class="wm-note">地圖只能瀏覽。要出門請從主城的城門走，或在野外走到島邊的傳送門前往下一座島。</p></div>')}
+{const _ph=panelHTML;panelHTML=function(){return panel==='worldmap'?worldMapHTML():_ph()}}
+window.worldMapOpen=()=>setTimeout(()=>{window.focus();if(modal&&panel==='worldmap'){closePanel&&closePanel();return}openPanel('worldmap')},0)
+addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){let ex=typeof exFrame!=='undefined'&&exFrame;if(ex||(typeof HUB_ON!=='undefined'&&HUB_ON)){e.preventDefault();e.stopPropagation();worldMapOpen()}}},true)
+{const st=document.createElement('style');st.textContent=`
+.win:has(.wm){width:min(96vw,calc(62*var(--u)))!important;max-width:none!important}.wm{display:flex;flex-direction:column;gap:calc(.6*var(--u));height:100%}.wm-sea{aspect-ratio:16/9}body.vport .wm-sea{aspect-ratio:auto;height:calc(100dvh - 15*var(--u));min-height:0;flex:none}body.vport .wm-blob{width:calc(2.6*var(--u));height:calc(1.9*var(--u))}body.vport .wm-i.town .wm-blob{width:calc(3.2*var(--u));height:calc(2.3*var(--u))}
+.wm-head{display:flex;align-items:center;justify-content:center;gap:1em;flex-wrap:wrap}
+.wm-head b{font-size:calc(1.3*var(--u));color:#8a4a2a}
+.wm-leg{font-size:calc(.8*var(--u));color:#8a6a4e}.wm-leg i{display:inline-block;width:.9em;height:.9em;border-radius:50%;vertical-align:-.1em;margin-left:.6em}
+.wm-leg i.good,.wm-i.good b{--k:#3ab070}.wm-leg i.good{background:#3ab070}.wm-leg i.hard{background:#e0604a}.wm-leg i.easy{background:#a8a098}
+.wm-sea{position:relative;flex:1;min-height:calc(24*var(--u));border-radius:calc(1.2*var(--u));overflow:hidden;border:3px solid #e8cfae;
+ background:radial-gradient(circle at 30% 20%,#bfeaf5 0,transparent 40%),radial-gradient(circle at 80% 80%,#a8dcef 0,transparent 45%),repeating-radial-gradient(circle at 50% 50%,#8fd0e6 0 2px,#9ad6ea 2px 26px)}
+.wm-sea svg{position:absolute;inset:0;width:100%;height:100%}
+.wm-path{fill:none;stroke:#fff8ec;stroke-width:.5;stroke-dasharray:1.2 1;stroke-linecap:round;opacity:.9;vector-effect:non-scaling-stroke;stroke-width:3px}
+.wm-i{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;text-align:center;width:calc(7*var(--u))}
+.wm-blob{width:calc(3.6*var(--u));height:calc(2.6*var(--u));border-radius:52% 48% 44% 56%/58% 52% 48% 42%;background:radial-gradient(circle at 35% 35%,var(--c1),var(--c2));box-shadow:0 0 0 3px #fff8ec,0 3px 0 4px #e8cfae,0 6px 10px #0003}
+.wm-i.town .wm-blob{width:calc(4.4*var(--u));height:calc(3.2*var(--u))}
+.wm-i b{margin-top:.35em;font-size:calc(.78*var(--u));color:#5a3a2a;background:#fff8ecee;border-radius:99px;padding:.1em .6em;white-space:nowrap;border:2px solid #e8cfae}
+.wm-i small{font-size:calc(.68*var(--u));font-weight:800;color:#fff;border-radius:99px;padding:0 .5em;margin-top:.2em;background:#a8a098}
+.wm-i.good small{background:#3ab070}.wm-i.hard small{background:#e0604a}.wm-i.town small{background:#8a6ad8}
+.wm-i.hard .wm-blob{filter:saturate(.75) brightness(.92)}
+.wm-me{position:absolute;top:calc(-1.6*var(--u));font-style:normal;font-size:calc(.72*var(--u));font-weight:900;color:#fff;background:#ff7a5a;border-radius:99px;padding:.1em .6em;white-space:nowrap;animation:wmb 1s ease-in-out infinite;box-shadow:0 2px 0 #c8502a}
+.wm-me::after{content:'';position:absolute;left:50%;bottom:-.45em;margin-left:-.4em;border:.4em solid transparent;border-top-color:#ff7a5a;border-bottom:0}
+@keyframes wmb{50%{transform:translateY(-4px)}}
+.wm-i.me .wm-blob{box-shadow:0 0 0 3px #ff7a5a,0 3px 0 4px #e8cfae,0 0 18px #ff7a5a}
+.wm-note{margin:0;font-size:calc(.8*var(--u));color:#8a6a4e;text-align:center}
+body.vport .wm-i{width:calc(5.6*var(--u))}body.vport .wm-i b{font-size:calc(.68*var(--u))}`;document.head.append(st)}
