@@ -110,18 +110,55 @@ function ctDraw2D(id){let c=document.createElement('canvas');c.width=c.height=25
  else if(id==='cans'){for(const [x,y] of [[-46,40],[46,40],[0,-34]])sh(()=>{rr(x-40,y-34,80,68,12);g.fillStyle=grad(y-34,y+34,'#e8ecf2','#a8b0bc');g.fill();g.fillStyle='#ff7a8a';g.fillRect(x-40,y-14,80,28);g.fillStyle='#fff';g.beginPath();g.ellipse(x-4,y,14,8,0,0,7);g.fill();g.beginPath();g.moveTo(x+8,y);g.lineTo(x+18,y-8);g.lineTo(x+18,y+8);g.fill();g.fillStyle='#d8dce4';g.beginPath();g.ellipse(x,y-34,40,8,0,0,7);g.fill()})}
  else if(/^tag_/.test(id)){let t=Cos3D.tagCanvas(id,'名牌');if(t){g.drawImage(t,-124,-31,248,62)}}
  return c.toDataURL()}
+// 商城縮圖：只畫物品本身（帽子、披風、武器外觀、寵物、坐騎、光環），不放角色
 function ctRender3D(p){const T=R3.T;if(!ctR){ctR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});ctR.setPixelRatio(1);ctR.setSize(256,256,false)}
+ if(p.slot==='dye')return ctDye(p)
+ if(p.slot==='aura')return ctAura(p)
  const sc=new T.Scene;Cat.light(sc);let base={...heroOpt()};delete base.cos;delete base.cosHat;delete base.cosCape;delete base.wskin
- let cam=(x0,x1,y0,y1)=>{let c=new T.OrthographicCamera(x0,x1,y1,y0,1,4000);c.position.z=1500;return c},view,root=null,rig=null,cos=null,yaw=.35
- if(p.slot==='pet'||p.slot==='mount'||p.slot==='aura'){cos=Cos3D.build(T,{[p.slot]:p.id,name:''});sc.add(cos.root);cos.update(1.2)
-  if(p.slot==='pet'){let g=cos.root.children.find(q=>q.userData&&q.userData.cat);if(g){g.position.set(0,0,0);g.scale.setScalar(1);g.rotation.y=.4}view=cam(-80,80,-12,148)}
-  else if(p.slot==='mount')view=cam(-85,85,-70,100),cos.root.rotation.x=1.05
-  else{rig=Cat.build({...base,weapon:'none'});rig.ph=0;sc.add(rig.root);poseCat(rig,pz({aR:-.4,aL:-.4,tail:.3}),1,0,0,1,0,true);view=cam(-100,100,-20,180)}}
- else{let o={...base};if(p.slot==='hat')o.cosHat=p.id;else if(p.slot==='cape')o.cosCape=p.id;else if(p.slot==='wskin')o.wskin=p.id;else if(p.slot==='dye'){o.cloth=p.dye[0];o.scarf=p.dye[1]}
-  rig=Cat.build(o);rig.ph=0;let G=new T.Group;G.add(rig.root);sc.add(G);poseCat(rig,pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:-2.5,gl:-2.3,tail:.35,tw:.12}),1,0,0,1,0,true)
-  if(p.slot==='hat'){view=cam(-62,62,46,170);G.rotation.y=.35}else if(p.slot==='cape'){view=cam(-75,75,-10,140);G.rotation.y=2.5}else{view=cam(-68,68,-6,130);G.rotation.y=.3}}
- ctR.setClearColor(0,0);ctR.render(sc,view);let url=ctR.domElement.toDataURL()
- if(rig)Cat.dispose(rig.root);if(cos)Cos3D.dispose(cos);return url}
+ let rig=null,cos=null,obj=null,ry=0,rx=0,rz=0
+ if(p.slot==='pet'||p.slot==='mount'||p.slot==='aura'){cos=Cos3D.build(T,{[p.slot]:p.id,name:''});cos.update(1.2);obj=cos.root
+  if(p.slot==='pet'){let g=cos.root.children.find(q=>q.userData&&q.userData.cat);if(g){g.position.set(0,0,0);obj=g}ry=.4}
+  else if(p.slot==='mount')rx=.5,ry=.5
+  else rx=.35}
+ else{let o={...base};if(p.slot==='hat')o.cosHat=p.id;else if(p.slot==='cape')o.cosCape=p.id;else if(p.slot==='wskin')o.wskin=p.id
+  rig=Cat.build(o);rig.ph=0;sc.add(rig.root);poseCat(rig,pz({}),1,0,0,1,0,true);rig.root.updateMatrixWorld(true)
+  obj=p.slot==='hat'?rig.cosHat:p.slot==='cape'?rig.cape:(rig.w[0]||rig.w[1])
+  if(p.slot==='hat'){ry=.45;rx=.22}else if(p.slot==="cape"){ry=Math.PI+.3;rx=.08;obj.traverse(m=>{if(m.isMesh&&m.material&&(m.material.isMeshBasicMaterial||m.material.side===T.BackSide))m.visible=false})}else{rz=-.75;ry=.25}}
+ if(!obj){if(rig)Cat.dispose(rig.root);if(cos)Cos3D.dispose(cos);return ctDraw2D(p.id)}
+ if(rig){obj.updateMatrixWorld(true)}
+ const piv=new T.Group;sc.add(piv);piv.attach(obj);if(rig){rig.root.visible=false;obj.quaternion.identity();obj.updateMatrixWorld(true)}
+ let b0=new T.Box3().setFromObject(obj),c0=b0.getCenter(new T.Vector3());obj.position.sub(c0)
+ piv.rotation.set(rx,ry,rz);piv.updateMatrixWorld(true)
+ let bx=new T.Box3().setFromObject(obj),c=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3()),h=Math.max(sz.x,sz.y)*.62+2
+ let cam=new T.OrthographicCamera(c.x-h,c.x+h,c.y+h,c.y-h,1,4000);cam.position.set(c.x,c.y,1500);cam.lookAt(c.x,c.y,0)
+ ctR.setClearColor(0,0);ctR.render(sc,cam);let url=ctR.domElement.toDataURL()
+ if(rig){Cat.dispose(rig.root);Cat.dispose(piv)}if(cos)Cos3D.dispose(cos);return url}
+// 特效：發光圓盤＋該特效的小圖樣
+function ctAura(p){let c=document.createElement('canvas');c.width=c.height=256;let g=c.getContext('2d');g.translate(128,128)
+ const K={pawglow:['#ffe27a','paw'],stardust:['#a8d8ff','star'],hearts:['#ff8ab6','heart'],petals:['#ffb0d0','petal'],rainbow:['#b0f0d0','ring']}[p.id]||['#ffe27a','star'],col=K[0]
+ let rg=g.createRadialGradient(0,0,8,0,0,110);rg.addColorStop(0,'#ffffff');rg.addColorStop(.35,col+'cc');rg.addColorStop(1,col+'00');g.fillStyle=rg;g.beginPath();g.arc(0,0,110,0,7);g.fill()
+ const ol='#5a3a2a';g.lineJoin='round';g.lineWidth=5;g.strokeStyle=ol
+ const star=(x,y,r,f)=>{g.beginPath();for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.closePath();g.fillStyle=f;g.fill();g.stroke()}
+ const heart=(x,y,r,f)=>{g.beginPath();g.moveTo(x,y+r*.9);g.bezierCurveTo(x-r*1.4,y-r*.1,x-r*.7,y-r*1.2,x,y-r*.45);g.bezierCurveTo(x+r*.7,y-r*1.2,x+r*1.4,y-r*.1,x,y+r*.9);g.fillStyle=f;g.fill();g.stroke()}
+ const paw=(x,y,r,f)=>{g.fillStyle=f;g.beginPath();g.ellipse(x,y+r*.35,r*.62,r*.5,0,0,7);g.fill();g.stroke();for(const [dx,dy] of [[-.62,-.35],[-.22,-.72],[.22,-.72],[.62,-.35]]){g.beginPath();g.arc(x+dx*r,y+dy*r,r*.24,0,7);g.fill();g.stroke()}}
+ const petal=(x,y,r,f,a)=>{g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(0,-r);g.quadraticCurveTo(r*.8,0,0,r);g.quadraticCurveTo(-r*.8,0,0,-r);g.fillStyle=f;g.fill();g.stroke();g.restore()}
+ if(K[1]==='ring'){const R=['#ff6a8a','#ffb84a','#ffe24a','#6ad88a','#5ab0ff','#a87aff'];g.lineWidth=9;R.forEach((cc,i)=>{g.strokeStyle=cc;g.beginPath();g.ellipse(0,18,78-i*7,30-i*2.6,0,0,7);g.stroke()})}
+ else if(K[1]==='paw'){paw(0,4,44,'#ffe27a');paw(-62,48,18,'#fff2b0');paw(60,-50,16,'#fff2b0')}
+ else if(K[1]==='star'){star(0,0,46,'#ffe27a');star(-64,-34,16,'#bfe4ff');star(62,40,14,'#bfe4ff');star(50,-60,10,'#fff')}
+ else if(K[1]==='heart'){heart(0,6,46,'#ff6a9a');heart(-60,-44,17,'#ffb0cc');heart(62,48,14,'#ffb0cc')}
+ else{petal(0,0,44,'#ffb0d0',.3);petal(-58,-42,18,'#ffd0e4',-.6);petal(58,46,16,'#ff8ab6',1)}
+ return c.toDataURL()}
+// 染色：畫一件衣服＋圍巾的色票
+function ctDye(p){let c=document.createElement('canvas');c.width=c.height=256;let g=c.getContext('2d');g.lineJoin='round';g.lineCap='round'
+ const [a,b]=p.dye||['#ffb0c8','#ff7aa8'],ol='#5a3a2a'
+ g.translate(128,134)
+ g.beginPath();g.moveTo(-46,-62);g.lineTo(-86,-36);g.lineTo(-66,-4);g.lineTo(-50,-14);g.lineTo(-50,70);g.quadraticCurveTo(0,80,50,70);g.lineTo(50,-14);g.lineTo(66,-4);g.lineTo(86,-36);g.lineTo(46,-62);g.quadraticCurveTo(0,-40,-46,-62);g.closePath()
+ g.fillStyle=a;g.fill();g.lineWidth=7;g.strokeStyle=ol;g.stroke()
+ g.globalAlpha=.25;g.fillStyle='#fff';g.beginPath();g.ellipse(-22,10,14,40,-.2,0,7);g.fill();g.globalAlpha=1
+ g.beginPath();g.moveTo(-40,-56);g.quadraticCurveTo(0,-30,40,-56);g.lineTo(40,-40);g.quadraticCurveTo(0,-12,-40,-40);g.closePath();g.fillStyle=b;g.fill();g.lineWidth=6;g.stroke()
+ g.beginPath();g.moveTo(14,-36);g.lineTo(28,20);g.lineTo(10,16);g.lineTo(4,-30);g.closePath();g.fill();g.stroke()
+ for(const [x,y,r] of [[60,48,13],[76,22,8]]){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=b;g.fill();g.lineWidth=5;g.stroke()}
+ return c.toDataURL()}
 function cashThumb(p){if(CTH[p.id])return CTH[p.id];if(!CTQ.includes(p.id))CTQ.push(p.id);ctPump();return ''}
 function ctPump(){if(ctBusy||!CTQ.length||typeof R3==='undefined'||!R3)return;ctBusy=true;setTimeout(()=>{let id=CTQ.shift(),p=cashItem(id);try{if(p)CTH[id]=p.slot&&!/^tag/.test(p.slot)?ctRender3D(p):ctDraw2D(id)}catch(e){CTH[id]='x'}ctBusy=false
  for(const im of document.querySelectorAll('img[data-th="'+id+'"]'))if(CTH[id]&&CTH[id]!=='x'){im.src=CTH[id];im.parentNode.classList.add('th')}

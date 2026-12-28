@@ -193,7 +193,7 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
   else if(id==='unicorn'){add(h,taper(tube([[0,2,14],[0,16,18],[0,34,23]],6.4,16),t=>1-.9*t),'#ffe6a8',0,0,0,1);for(let k=0;k<4;k++)add(h,tor(5.6-k*1.2,1,12),['#ff8ab6','#8ad0ff','#b48aff','#8ae8a8'][k],0,6+k*6.4,15.2+k*1.9,.4,{r:[PI/2-.3,0,0]});for(let s of [-1,1])ball(h,['#ffb0d8','#a8e0ff'][s>0?1:0],s*14,6,6,5,4,4,.6)}
   return h}
  function cosCape(to,id,R){const C={cloudcape:['#f4fbff','#bfe4ff'],starcape:['#2c3a72','#ffe27a'],sakura:['#ffc8dc','#ff8ab6'],batcape:['#3a2a4a','#a86ad8']}[id]||['#fff','#ccc']
-  let g;if(R.cape){g=R.cape;g.clear()}else{g=grp(to,0,24,-12);R.cape=g}
+  let g;if(R.cape){g=R.cape;g.clear()}else{g=grp(to,0,24,-12);R.cape=g};R.capeCol=C[1]
   let cg=new T.PlaneGeometry(1,1,14,14),Q=cg.attributes.position;for(let i=0;i<Q.count;i++){let u=Q.getX(i)*2,v=.5-Q.getY(i),wd=14+15*v,edge=id==='batcape'?-3*Math.abs(Math.sin(u*9))*v:0;Q.setXYZ(i,u*wd+v*v*5,-v*43+edge,-1-v*13-4*v*v+6*Math.abs(u)*(1-v)+2.2*v*Math.sin(u*7))}cg.computeVertexNormals();add(g,cg,C[0],0,0,0,0)
   let o=cg.clone(),q=o.attributes.position;for(let i=0;i<q.count;i++)q.setXYZ(i,(q.getX(i)-2)*1.045+2,(q.getY(i)+21)*1.03-21,q.getZ(i)-1.2);g.add(new T.Mesh(o,OLD))
   if(id==='cloudcape')for(let k=-2;k<=2;k++)ball(g,'#ffffff',k*7,1-Math.abs(k),1,5.4,4.4,4,.7)
@@ -366,7 +366,7 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
    if(k==='hammer'){let g=grp(hand[0],0,0,3);g.rotation.z=-.3;add(g,caps(1.8,26),'#8a5a32',0,8,0,.9);add(g,new T.BoxGeometry(20,11,11),'#9aa6b8',0,24,0,1.1)}}
   // 三轉：毛領和胸前寶石；四轉：光環和翅膀
   if(o.tier>=3&&!H){add(to,tor(12,4.6,28),pal.w||pal.c2,0,28.5,0,1,{r:[PI/2,0,0]});ball(to,pal.m||'#ffe070',0,18,17.5,3.6,3.6,2.4,.9)}
-  if(o.cosHat)cosHat(hc,o.cosHat)
+  if(o.cosHat)R.cosHat=cosHat(hc,o.cosHat)
   else if(E.hat!=null)hat(hc,E.hat)
   else if(id==='novice'){if(!o.npc){let lf=grp(hc,0,27.5,2);lf.rotation.z=-.15;add(lf,caps(.9,5),'#5a9a3a',0,2,0,.7);ball(lf,'#8ed04a',6,7,0,7,2.4,3.6,.9,[0,0,.45]);ball(lf,'#6eb83a',-5,6.4,0,5.6,2.2,3.2,.9,[0,0,-.5])}}
   else if(id==='warrior'){add(hc,tube([[-31,8,6],[-20,12,20],[0,14.5,26.4],[20,12,20],[31,8,6]],2.6),pal.c2,0,0,0,.9);ball(hc,trim,0,14.6,27.4,4.4,4.4,2,.9)}
@@ -375,6 +375,10 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
   else{add(hc,tube([[-31.5,10,5],[-20,14,19],[0,16,25],[20,14,19],[31.5,10,5]],2.9),pal.c2,0,0,0,.9);for(let k of [0,1])add(hc,taper(tube([[27,10,-8],[36,8-k*4,-14],[46,11-k*10,-17]],2.6,12),t=>.7+.6*t),pal.c2,0,0,0,.9)}
   if(!H)tierGear(o,R,to,hc,pal,id)
   if(o.cosCape)cosCape(to,o.cosCape,R)
+  // 有披風時：尾巴從披風上的尾巴洞伸出來，整條走在披風外側，不再穿進布料
+  if(R.cape&&R.tail&&!R.tail.userData.cz){R.tail.userData.cz=1;R.tail.position.z-=9.5;R.tail.position.y+=1
+   let cm=null;R.cape.traverse(m=>{if(!cm&&m.isMesh&&m.material&&m.material.color&&m.material!==OLD)cm=m.material});let col=R.capeCol||(cm?'#'+cm.color.getHexString():'#ffffff')
+   add(to,tor(4.8,1.7,18),col,R.tail.position.x+.6,R.tail.position.y-.4,R.tail.position.z+1.2,.9,{r:[-.35,0,0]})}
   bake(root);return R}
  function hair(hc,d,o,a,b,z){
   const c2=shade(d.hair,.2),pt=(az,el,k)=>[a*Math.sin(az)*Math.cos(el)*k,b*Math.sin(el)*k,z*Math.cos(az)*Math.cos(el)*k]

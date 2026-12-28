@@ -140,6 +140,28 @@ function catPose(t,wk){
  }
  if(inv>.45&&inv<.65)P=lp(P,pz({lean:-.36,aR:-1.6,aL:-1.8,zR:.9,zL:.9,hx:-.25}),.8)
  return P}
+// 直立握持的武器：抵銷手臂外張造成的內倒，杖頭不會往臉靠
+const UPW={staff:1.25,holy:1.25,orb:1.2,hourglass:1.2,gun:.6}
+// 防穿模：武器當成一條線段、頭當成球，撞到就把那隻手往外張開直到不碰頭
+const _cv=[],CV=()=>_cv.length?_cv.pop():new THREE.Vector3(),CVr=(...v)=>_cv.push(...v)
+function wSeg(r,i){let w=r.w[i],L=w.userData.len||40;return {a:new THREE.Vector3(0,L*.3,0),b:new THREE.Vector3(0,L,0),th:{orb:11,hourglass:9,glove:9,bow:7,xbow:7,holy:5,staff:4}[r.wk]||3}}
+function segD(p,a,b){let ab=CV().subVectors(b,a),ap=CV().subVectors(p,a),t=Math.max(0,Math.min(1,ap.dot(ab)/(ab.lengthSq()||1))),q=CV().copy(a).addScaledVector(ab,t),d=q.distanceTo(p);CVr(ab,ap,q);return d}
+function unclip(r,P){let hc=r.hd.children[0];if(!hc)return
+ let c=CV(),sc=CV(),A=CV(),B=CV(),done=false;r._fz=r._fz||[0,0];r._fx=r._fx||[0,0]
+ for(let i of [0,1]){let w=r.w[i];if(!w)continue
+  if(!done){r.root.updateMatrixWorld(true);done=true}
+  let sg=wSeg(r,i),arm=r.arm[i],z0=arm.rotation.z,x0=w.rotation.x,wz0=w.rotation.z,sgn=i?1:-1,tz=0,tx=0
+  c.setFromMatrixPosition(hc.matrixWorld);sc.setFromMatrixScale(hc.matrixWorld);let R=(24+sg.th)*sc.x
+  const hit=()=>{arm.updateMatrixWorld(true);A.copy(sg.a).applyMatrix4(w.matrixWorld);B.copy(sg.b).applyMatrix4(w.matrixWorld);return segD(c,A,B)<R}
+  if(hit()){let ok=false,best=-1
+   for(let k=1;k<=14&&!ok;k++)for(const m of [0,1,2]){
+    let dz=m===0?sgn*.12*k:sgn*.05*k,dx=m===1?.22*k:m===2?-.22*k:0
+    arm.rotation.z=z0+dz;w.rotation.x=x0+dx
+    if(!hit()){ok=true;tz=dz;tx=dx;break}let d=segD(c,A,B);if(d>best){best=d;tz=dz;tx=dx}}}
+  // 平滑過渡，避免一幀一幀跳動
+  let k=r.noSmooth?1:.4;r._fz[i]+=(tz-r._fz[i])*k;r._fx[i]+=(tx-r._fx[i])*k
+  arm.rotation.z=z0+r._fz[i];w.rotation.x=x0+r._fx[i];w.rotation.z=wz0}
+ CVr(c,sc,A,B)}
 function poseCat(r,P,face,px,py,s,z,grounded=true){
  const t=performance.now()/1000+r.ph,q=P.sq||0
  r.root.position.set(px,py,z);r.root.scale.setScalar(s)
@@ -150,7 +172,8 @@ function poseCat(r,P,face,px,py,s,z,grounded=true){
  r.to.rotation.x=P.lean;r.hd.rotation.set(P.hx-P.lean*.6,0,P.hz)
  r.arm[0].rotation.set(P.aR,0,-P.zR);r.arm[1].rotation.set(P.aL,0,P.zL)
  for(let i of [0,1]){let w=r.w[i];if(!w)continue;let a=i?P.aL:P.aR
-  if(r.wk==='bow')w.rotation.set(-a-P.lean,P.draw>.05||P.lR>.3?0:.7,0);else w.rotation.set(Math.PI+(i?P.gl:P.gw)-a,0,0)}
+  if(r.wk==='bow')w.rotation.set(-a-P.lean,P.draw>.05||P.lR>.3?0:.7,0);else w.rotation.set(Math.PI+(i?P.gl:P.gw)-a,0,UPW[r.wk]?(i?-1:1)*(i?P.zL:P.zR)*UPW[r.wk]:0)}
+ if(r.w&&r.hd&&!r.noClip&&r.wk!=='glove')unclip(r,P)
  if(r.arrow)r.arrow.visible=P.draw>.3
  if(r.shield)r.shield.rotation.set(-P.aL*.9,.25,0)
  if(r.tail)r.tail.rotation.set(-.12-P.tail*.32+Math.sin(t*2.1)*.05,Math.sin(t*2.3)*.16,Math.sin(t*1.8)*.1+P.tail*.12)
