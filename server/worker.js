@@ -81,12 +81,12 @@ export class Field{
    try{if(!me){if(d.t!=='hello')return;if(this.m.size>=FIELD_MAX)throw new Error('這座島人太多了，等一下再試');let a=await authChar(this.env,d),cid=a.cid,old=this.m.get(cid);if(old){try{old.ws.close()}catch{}}
      me={id:cid,ws:s,name:String(d.name||a.user).slice(0,16),lv:Math.max(1,Math.min(200,d.lv|0)),x:this.F.start[0],z:this.F.start[1],dead:0,st:null,t:0,o:null};this.m.set(cid,me)
      send(s,{t:'welcome',me:cid,peers:[...this.m.values()].filter(o=>o!==me&&o.st).map(o=>({...o.st,from:o.id,o:o.o}))});this.start();return}
-    if(d.t==='st'){let now=Date.now();if(now-me.t<35)return;me.t=now;me.x=+d.x||0;me.z=+d.z||0;me.dead=d.dead?1:0;me.lv=Math.max(1,Math.min(200,d.lv|0))
+    if(d.t==='st'){let now=Date.now();if(now-me.t<35)return;me.t=now;me.x=+d.x||0;me.z=+d.z||0;me.dead=d.dead?1:0;me.lv=Math.max(1,Math.min(200,d.lv|0));me.gl=Math.max(me.lv,Math.min(200,d.gl|0))
      let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:me.x,z:me.z,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:me.dead,da:d.da?1:0,lv:me.lv,nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0,rd:String(d.rd||'').slice(0,16),pc:String(d.pc||'').slice(0,16)}
      if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
      me.pt=d.pt?1:0;me.pc=String(d.pc||'').slice(0,16);me.st={...o,o:me.o};let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
     else if(d.t==='dmg'){let M=this.mobs.find(q=>q.i===d.i);if(!M||M.hp<=0||me.dead)return;if(Math.hypot(M.x-me.x,M.z-me.z)>1100)return
-     let n=Math.max(0,Math.min(+d.n||0,hitCap(me.lv)*gapP(me.lv,M.lv)));if(!n)return;M.hp-=n;M.by[me.id]=(M.by[me.id]||0)+n;{let out=JSON.stringify({t:'hd',i:M.i,n:Math.round(n),from:me.id});for(const q of this.m.values())if(q!==me&&Math.hypot(q.x-M.x,q.z-M.z)<1800)try{q.ws.send(out)}catch{}}if(M.st!=='chase'){M.st='chase';M.tg=me.id}if(M.hp<=0)this.kill(M)}
+     let n=Math.max(0,Math.min(+d.n||0,hitCap(me.gl||me.lv)*gapP(me.gl||me.lv,M.lv)));if(!n)return;M.hp-=n;M.by[me.id]=(M.by[me.id]||0)+n;{let out=JSON.stringify({t:'hd',i:M.i,n:Math.round(n),from:me.id});for(const q of this.m.values())if(q!==me&&Math.hypot(q.x-M.x,q.z-M.z)<1800)try{q.ws.send(out)}catch{}}if(M.st!=='chase'){M.st='chase';M.tg=me.id}if(M.hp<=0)this.kill(M)}
     else if(d.t==='pm')relayPm(this.m,me,d)
     else if(d.t==='fx'){let out=JSON.stringify({...d,from:me.id});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}}
    catch(err){send(s,{t:'err',msg:String(err.message||err)})}})
@@ -118,7 +118,7 @@ export class Field{
     if(!p||Math.hypot(M.x-M.hx,M.z-M.hz)>(M.boss?1400:1000)){M.st='home';M.tg=null;continue}
     let dx=p.x-M.x,dz=p.z-M.z,d=Math.hypot(dx,dz),reach=M.boss?150:80
     M.h=Math.atan2(dx,dz);if(d>reach){let v=M.sp*(M.boss?1.1:1)*dt;M.x+=dx/d*Math.min(v,d-reach+5);M.z+=dz/d*Math.min(v,d-reach+5)}
-    else if(now>M.atk){M.atk=now+(M.boss?1600:1300);M.swing=now;let q=p;try{q.ws.send(JSON.stringify({t:'ev',k:'hurt',n:Math.round(M.dmg*gapD(q.lv,M.lv)),x:Math.round(M.x),z:Math.round(M.z),i:M.i}))}catch{}}}
+    else if(now>M.atk){M.atk=now+(M.boss?1600:1300);M.swing=now;let q=p;try{q.ws.send(JSON.stringify({t:'ev',k:'hurt',n:Math.round(M.dmg*gapD(q.gl||q.lv,M.lv)),x:Math.round(M.x),z:Math.round(M.z),i:M.i}))}catch{}}}
    else if(M.st==='home'){let dx=M.hx-M.x,dz=M.hz-M.z,d=Math.hypot(dx,dz);if(d<40){M.st='idle';M.hp=M.max;M.by={}}else{M.h=Math.atan2(dx,dz);let v=M.sp*1.6*dt;M.x+=dx/d*Math.min(v,d);M.z+=dz/d*Math.min(v,d)}}
    else{for(const q of P)if(Math.hypot(q.x-M.x,q.z-M.z)<(M.boss?500:340)){M.st='chase';M.tg=q.id;break}
     if(M.st==='idle'){if(now>M.wt){M.wt=now+2000+Math.random()*4000;let N=M.boss?{x:M.hx,z:M.hz,r:200}:this.F.nests[M.k],a=Math.random()*Math.PI*2,r=Math.random()*N.r;M.tx=N.x+Math.cos(a)*r;M.tz=N.z+Math.sin(a)*r}

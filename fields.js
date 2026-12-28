@@ -1,7 +1,7 @@
 // 野外島：2D 的每張狩獵地圖變成一座 3D 大島（isle.html 的野外模式）。
 // 怪物由伺服器（/mp/field/ID）計算；打倒怪物的經驗、金幣、掉寶照 2D 的規則在這裡發。
 // 在 hub.js 之後載入。
-const FIELD_ORDER=[8,0,9,1,10,11,12,13,14,15,16,17,18,19,20,21]
+const FIELD_ORDER=[8,0,9,1,10,11,12,13,14,15,16,17,18,19,20,21,31,32,33,34,35,36,37,38]
 let fieldFrame=null,fieldId=null,fieldSaveT=0
 const FN={ws:null,want:false,tries:0,timer:null}
 window.fieldNet={send:o=>{if(FN.ws&&FN.ws.readyState===1)FN.ws.send(JSON.stringify(o))}}
@@ -9,14 +9,16 @@ const fieldIn=()=>!!fieldFrame
 // 玩家在野外的戰鬥數值：照 2D 的攻擊、血量、暴擊、防禦
 // 低等級時傷害打折：Lv.1 打同等怪大約 4 下，Lv.25 以後照原本公式（不然新手一刀秒殺）
 function fieldPowNow(){let B=(68+level*4+flatAtk())*(1+stat('atk')/100)*Math.min(1,.3+(level-1)*.03);return {atk:B/62,hp:maxHP()/1000,crit:Math.min(.75,stat('crit')/100),spd:1+Math.min(.5,stat('spd')/100),as:1+Math.min(.6,stat('cast')/100)}}
-function fieldUiNow(){let o={lv:level,xp:level>=120?0:xp/needXp()};for(const f of [fieldFrame,typeof hubFrame!=='undefined'?hubFrame:null])try{f&&f.contentWindow.fieldUi&&f.contentWindow.fieldUi(o)}catch{}}
+// 等級差用的等級：120 以後角色等級不再升，改用「120＋巔峰等級」（最多算到 200）
+function fieldGapLv(){return level<120?level:Math.min(200,120+(typeof plv!=='undefined'?plv|0:0))}
+function fieldUiNow(){let o={lv:level,gl:fieldGapLv(),xp:level>=120?0:xp/needXp()};for(const f of [fieldFrame,typeof hubFrame!=='undefined'?hubFrame:null])try{f&&f.contentWindow.fieldUi&&f.contentWindow.fieldUi(o)}catch{}}
 setInterval(fieldUiNow,2000)
 function fieldGo(id){if(!maps[id]||!FIELD_ORDER.includes(id)||exFrame)return
  if(fieldFrame)fieldClose(true)
  save();hubHide();openPanel('')
  let p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(p);let S=getComputedStyle(p),safe=[S.paddingTop,S.paddingRight,S.paddingBottom,S.paddingLeft];p.remove()
  let sk=isleSk()
- window.EXL={pfx:(typeof dgSave!=='undefined'&&dgSave.fx)||'full',name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,pow:fieldPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'field',field:id,isl:'',mods:'',party:null,me:String(BS.char),dr:Math.max(.3,1-Math.min(70,stat('def')||0)/100)}
+ window.EXL={pfx:(typeof dgSave!=='undefined'&&dgSave.fx)||'full',name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,gl:fieldGapLv(),pow:fieldPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'field',field:id,isl:'',mods:'',party:null,me:String(BS.char),dr:Math.max(.3,1-Math.min(70,stat('def')||0)/100)}
  fieldId=id;mapId=id
  let f=document.createElement('iframe');f.src='isle.html?run';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
  fieldConnect()}
@@ -90,12 +92,13 @@ try{resizeStage()}catch{}
 {let lv0=null;setInterval(()=>{if(typeof level==='undefined')return;if(lv0===null){lv0=level;return}if(level>lv0){let f=(typeof fieldFrame!=='undefined'&&fieldFrame)||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);try{f&&f.contentWindow.levelUpFx&&f.contentWindow.levelUpFx(level)}catch{}}lv0=level},300)}
 
 // ---------- 世界地圖（M）：只能看，不能傳送；出門一律從主城城門 ----------
-const WM_COL={meadow:['#a8e07a','#6ab04a'],valley:['#ffd08a','#e8a04a'],orchard:['#ffd08a','#e8a04a'],yarn:['#ffb8d8','#e07aa8'],swamp:['#8ac0a0','#4a806a'],beach:['#ffe8a8','#e8c06a'],mine:['#c8a888','#8a6a4a'],snow:['#f0f8ff','#a8c8e8'],garden:['#c8f0a8','#7ac06a'],factory:['#c0c8d8','#7a8498'],desert:['#ffe0a0','#d8a85a'],volcano:['#ff9a6a','#c8482a'],cloud:['#ffffff','#b8d8f8'],reef:['#8ae0f0','#3aa0c8'],grave:['#b8a8d8','#6a5a98'],crystal:['#c8f0ff','#7ac8e8'],star:['#c8b8ff','#6a5ad8'],starsky:['#c8b8ff','#6a5ad8'],arcane:['#d8b8ff','#8a5ad8'],rock:['#d0c0a8','#8a7a5a']}
+const WM_COL={jungle:['#7ad86a','#3a8a3a'],clock:['#e8c890','#a8784a'],candy:['#ffd0e8','#ff8ac0'],aurora:['#d8fff0','#5ad8b0'],dragon:['#ffb08a','#c8583a'],abyss:['#b88ad8','#5a2a8a'],rift:['#c8b8ff','#7a5ad8'],heaven:['#fff4c8','#e8b84a'],meadow:['#a8e07a','#6ab04a'],valley:['#ffd08a','#e8a04a'],orchard:['#ffd08a','#e8a04a'],yarn:['#ffb8d8','#e07aa8'],swamp:['#8ac0a0','#4a806a'],beach:['#ffe8a8','#e8c06a'],mine:['#c8a888','#8a6a4a'],snow:['#f0f8ff','#a8c8e8'],garden:['#c8f0a8','#7ac06a'],factory:['#c0c8d8','#7a8498'],desert:['#ffe0a0','#d8a85a'],volcano:['#ff9a6a','#c8482a'],cloud:['#ffffff','#b8d8f8'],reef:['#8ae0f0','#3aa0c8'],grave:['#b8a8d8','#6a5a98'],crystal:['#c8f0ff','#7ac8e8'],star:['#c8b8ff','#6a5ad8'],starsky:['#c8b8ff','#6a5ad8'],arcane:['#d8b8ff','#8a5ad8'],rock:['#d0c0a8','#8a7a5a']}
 // 島的位置：蛇行排列，主城在左邊中間
-const WM_POS=[[16,30],[28,18],[40,26],[52,16],[64,22],[78,16],[88,30],[80,44],[66,47],[52,51],[38,52],[26,62],[38,74],[54,68],[70,76],[86,68]]
+// 三排蛇行：第一排往右、第二排往左、第三排（Lv.120 以上）再往右
+const WM_POS=[[16,20],[26.5,11],[37,20],[47.5,11],[58,20],[68.5,11],[79,20],[90,11],[90,37],[79,46],[68.5,37],[58,46],[47.5,37],[37,46],[26.5,37],[16,46],[16,64],[26.5,74],[37,64],[47.5,74],[58,64],[68.5,74],[79,64],[90,74]]
 function worldMapHTML(){
  const ids=FIELD_ORDER,here=exFrame&&typeof fieldId!=='undefined'?fieldId:null
- const V=document.body.classList.contains('vport'),PO=V?WM_POS.map(([x,y])=>[12+(y-14)/64*76,15+(x-6)/84*80]):WM_POS,T0=V?[45,11]:[6,46]
+ const V=document.body.classList.contains('vport'),PO=V?WM_POS.map(([x,y])=>[10+(y-10)/80*78,18+(x-10)/84*70]):WM_POS,T0=V?[45,11]:[6,46]
  let path=ids.map((id,i)=>PO[i]),pts='M'+T0[0]+','+T0[1]+' L'+path.map(p=>p[0]+','+p[1]).join(' L')
  let nodes=ids.map((id,i)=>{let M=maps[id]||{},[a,b]=M.lv||[1,1],[x,y]=PO[i],C=WM_COL[M.style]||['#e8e0d0','#a89880'],st=level<a-2?'hard':level>b+3?'easy':'good',me=here===id
   return '<div class="wm-i '+st+(me?' me':'')+'" style="left:'+x+'%;top:'+y+'%;--c1:'+C[0]+';--c2:'+C[1]+'"><span class="wm-blob"></span>'+(me?'<em class="wm-me">你在這裡</em>':'')+'<b>'+(M.name||'')+'</b><small>Lv.'+a+'–'+b+'</small></div>'}).join('')

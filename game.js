@@ -58,7 +58,7 @@ const maps=[
   npcs:[{x:1300,name:'乳牛貓師父 凱',role:'job',job:'thief',girl:false,hair:'#2a2a3a',top:'#2a2a3a',trim:'#c0a0ff',weapon:'claw',wcol:'#ff6a8a',line:'屋頂上的路，比大街快。'},{x:800,name:'黑貓商人 萊',role:'shop',girl:false,hair:'#c84a6a',top:'#3a1a3a',weapon:'claw',line:'不問來路，只問有幾條小魚乾。'}],
   spawn(){}}
 ]
-addWorld(maps);addWorld2(maps);addDungeon(maps);asnInit();gardenInit();rdInit();exInit();addThemes2();addArt2()
+addWorld(maps);addWorld2(maps);if(typeof addWorld3==='function')addWorld3(maps);addDungeon(maps);asnInit();gardenInit();rdInit();exInit();addThemes2();if(typeof addThemes3==='function')addThemes3();addArt2()
 let width=0,ladders=[],stages=[],mapId=0,rocks=[]
 const mobs=[]
 function mob(type,x,y,r,boss=false,mini=false){
