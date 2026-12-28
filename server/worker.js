@@ -22,6 +22,7 @@ export default {
   if(!u.pathname.startsWith('/mp/'))return env.ASSETS.fetch(req)
   if(u.pathname==='/mp/new')return json({code:code()})
   if(u.pathname==='/mp/list')return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby/list')
+  if(u.pathname==='/mp/where')return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby/where?cid='+encodeURIComponent(u.searchParams.get('cid')||''))
   let fm=u.pathname.match(/^\/mp\/field\/(\d{1,2})$/)
   if(fm&&FD.fields.some(f=>f.id===+fm[1])){if(req.headers.get('Upgrade')!=='websocket')return json({error:'需要 WebSocket'},426);return env.FIELD.get(env.FIELD.idFromName('field-'+fm[1])).fetch(req)}
   if(u.pathname==='/mp/towns'){let L=await Promise.all([1,2,3,4,5].map(async c=>{try{let r=await env.TOWN.get(env.TOWN.idFromName('town-'+c)).fetch('https://town/n');return (await r.json()).n|0}catch{return 0}}));return json({ch:L,max:TOWN_MAX})}
@@ -129,6 +130,8 @@ export class Field{
 export class Lobby{
  constructor(state,env){this.state=state;this.list=new Map}
  async fetch(req){const u=new URL(req.url)
+  if(u.pathname==='/mem'){let p=await req.json(),code=String(p.code||'');for(const id of p.ids||[])await this.state.storage.put('m:'+id,code);for(const id of p.gone||[]){let c=await this.state.storage.get('m:'+id);if(c===code)await this.state.storage.delete('m:'+id)}return json({ok:1})}
+  if(u.pathname==='/where'){let c=await this.state.storage.get('m:'+String(u.searchParams.get('cid')||''));return json({code:c||null})}
   if(u.pathname==='/up'){let p=await req.json();if(p.gone||p.state!=='lobby'||p.n>=MAX)this.list.delete(p.code);else this.list.set(p.code,{...p,at:Date.now()});return json({ok:1})}
   let now=Date.now();for(const [k,v] of this.list)if(now-v.at>120000)this.list.delete(k)
   return json({parties:[...this.list.values()].sort((a,b)=>b.at-a.at).slice(0,20)})}}
@@ -163,6 +166,7 @@ export class Party{
   return {user:j.username,cid:String(d.cid)}}
  async hello(s,d,create){
   if(!this.code)this.code=d.code
+  await this.load()
   let a=await this.auth(d),id=a.cid,M=this.m.get(id)
   if(M){if(M.rk!==d.rk&&M.ws)throw new Error('這個角色已經在隊伍裡');if(M.ws&&M.ws!==s){try{M.ws.close()}catch{}}M.ws=s;M.left=0}
   else{
@@ -172,7 +176,7 @@ export class Party{
    this.created=true
    M={id,name:String(d.name||a.user).slice(0,16),job:String(d.job||'novice').slice(0,20),lv:Math.max(1,Math.min(120,d.lv|0)),ready:false,ws:s,rk:code()+code(),left:0}
    this.m.set(id,M);if(!this.leader)this.leader=id}
-  this.pickHost()
+  this.pickHost();this.save()
   this.send(s,{t:'welcome',you:id,rk:M.rk,reward:this.run&&this.run.rewards&&this.run.rewards[id]||null})
   this.sync()
   // 副本進行中重新連線：請主機補一份完整狀態
@@ -191,10 +195,15 @@ export class Party{
   for(const [id,M] of [...this.m]){if(M.ws)continue
    let gone=now-M.left
    if(id===this.leader&&gone>GRACE_HOST){let nx=[...this.m.values()].find(o=>o.ws);if(nx){this.leader=nx.id;changed=true;this.all({t:'note',msg:M.name+' 斷線了，'+nx.name+' 成為新隊長'})}}
-   if(gone>(this.phase==='run'?GRACE_RUN:GRACE_LOBBY)){this.m.delete(id);changed=true}}
+  }
+  if(this.phase==='run'&&![...this.m.values()].some(M=>M.ws)&&Math.min(...[...this.m.values()].map(M=>now-M.left))>GRACE_RUN){this.phase='lobby';this.run=null;changed=true}
   if(changed){this.pickHost();this.sync()}else this.pickHost()
-  if(![...this.m.values()].some(M=>!M.ws)){clearInterval(this.timer);this.timer=null}
+  if(![...this.m.values()].some(M=>!M.ws)||![...this.m.values()].some(M=>M.ws)&&this.phase==='lobby'){clearInterval(this.timer);this.timer=null}
+  if(changed)this.save()
   if(!this.m.size){this.phase='lobby';this.run=null;this.created=false;this.lobby(true)}}
+ // 隊伍成員存起來：伺服器重開或所有人都下線，隔天上線還是同一隊（只有按「離開隊伍」才會退出）
+ async load(){if(this.loaded)return;this.loaded=true;try{let p=await this.state.storage.get('p');if(p&&p.members&&!this.m.size){for(const o of p.members)this.m.set(o.id,{...o,ready:false,ws:null,left:Date.now()-GRACE_RUN-1});this.leader=p.leader||(p.members[0]||{}).id||null;this.created=this.m.size>0}}catch{}}
+ save(gone){try{this.env.LOBBY.get(this.env.LOBBY.idFromName('main')).fetch('https://lobby/mem',{method:'POST',body:JSON.stringify({code:this.code,ids:[...this.m.keys()],gone:gone||[]})})}catch{}try{if(!this.m.size)this.state.storage.delete('p');else this.state.storage.put('p',{leader:this.leader,members:[...this.m.values()].map(M=>({id:M.id,name:M.name,job:M.job,lv:M.lv,rk:M.rk}))})}catch{}}
  async onMsg(id,d){let M=this.m.get(id);if(!M)return
   switch(d.t){
    case 'ready':if(this.phase==='lobby'){M.ready=!!d.v;this.sync()}break
@@ -219,6 +228,7 @@ export class Party{
     if(id===this.leader){let nx=[...this.m.values()].find(o=>o.ws)||[...this.m.values()][0];this.leader=nx?nx.id:null;if(nx)this.all({t:'note',msg:M.name+' 離開了，'+nx.name+' 成為新隊長'})}
     else this.all({t:'note',msg:M.name+' 離開了隊伍'})
     if(!this.m.size){this.phase='lobby';this.run=null;this.created=false}
+    this.save([id])
     this.pickHost();this.sync();break
    case 'lead':if(id===this.leader&&this.m.has(d.to)){this.leader=d.to;this.pickHost();this.all({t:'note',msg:this.m.get(d.to).name+' 成為新隊長'});this.sync()}break
    case 'end':if(id===this.leader&&this.phase==='run'){this.phase='lobby';this.run=null;for(const o of this.m.values())o.ready=false;this.all({t:'ended'});this.sync()}break

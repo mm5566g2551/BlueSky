@@ -201,4 +201,9 @@ function mpClick(b){let d=b.dataset
 // 輸入代碼時不要觸發遊戲按鍵
 addEventListener('keydown',e=>{if(e.target&&e.target.id==='mpcode')e.stopImmediatePropagation()},true)
 // 重新整理或重開後，自動回到原本的隊伍
-setTimeout(()=>{let s=null;try{s=JSON.parse(localStorage.getItem('blue-party'))}catch{}if(s&&s.code&&mpCan()&&String(BS.char)===s.cid){MP.rk=s.rk;mpConnect(s.code,false,s.rk)}},800)
+// 換裝置登入時也問伺服器：這個角色在哪一隊（只有按「離開隊伍」才會退出）
+{let tries=0;const go=async()=>{if(MP.ws||MP.on||MP.code)return;if(!mpCan()){if(++tries<30)setTimeout(go,2000);return}
+ let s=null;try{s=JSON.parse(localStorage.getItem('blue-party'))}catch{}
+ if(s&&s.code&&String(BS.char)===s.cid){MP.rk=s.rk;mpConnect(s.code,false,s.rk);return}
+ try{let r=await (await fetch('/mp/where?cid='+encodeURIComponent(String(BS.char)))).json();if(r&&r.code&&!MP.ws&&!MP.code)mpConnect(r.code,false)}catch{}}
+ setTimeout(go,800)}
