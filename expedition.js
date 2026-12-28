@@ -98,7 +98,7 @@ function exClick(b){let d=b.dataset
  if(d.exb!=null){exGo(+d.exb,null,1);return true}
  if(d.exdq!=null){exDQClaim(+d.exdq);display();return true}
  if(d.exch!=null){let c=+d.exch;if(exChOk(c)){exSave.c=c;save();sfx('ok');display()}return true}
- if(d.exsk!=null){let i=+d.exsk,s=exSel();if(!exAll().includes(i))return true;if(s.includes(i)){if(s.length>1)s=s.filter(q=>q!==i)}else{s.push(i);if(s.length>3)s.shift()}exSave.sk[job]=s;save();display();return true}
+ if(d.exsk!=null){let i=+d.exsk,s=exSel();if(!exAll().includes(i))return true;if(s.includes(i)){if(s.length>1)s=s.filter(q=>q!==i)}else{s.push(i);if(s.length>3)s.shift()}exSave.sk[job]=s;if(s[0]!=null&&skillOK(s[0]))active=s[0];if(typeof asnLine==='function'&&asnLine())aslots=[s[1]??null,s[2]??null];save();display();return true}
  if(d.exagain!=null){openPanel('ex');return true}
  if(d.exclose!=null){openPanel('');return true}
  return false}

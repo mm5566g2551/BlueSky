@@ -13,7 +13,7 @@ function fieldGo(id){if(!maps[id]||!FIELD_ORDER.includes(id)||exFrame)return
  if(fieldFrame)fieldClose(true)
  save();hubHide();openPanel('')
  let p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(p);let S=getComputedStyle(p),safe=[S.paddingTop,S.paddingRight,S.paddingBottom,S.paddingLeft];p.remove()
- let sk=exSel().map(i=>({i,n:skills[i][0],col:skills[i][2],p:skills[i][3],cd:skills[i][4],d:i>=14?SK2[i-14][5]:EX_OLD[i],lv:Math.max(1,gemLv[i]|0),k:EX_K[i]||1}))
+ let sk=isleSk()
  window.EXL={name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,pow:fieldPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'field',field:id,isl:'',mods:'',party:null,me:String(BS.char),dr:Math.max(.3,1-Math.min(70,stat('def')||0)/100)}
  fieldId=id;mapId=id
  let f=document.createElement('iframe');f.src='isle.html?run';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
@@ -51,3 +51,9 @@ document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('
 {const _d=display;display=function(){let r=_d();let m=document.querySelector('main'),on=fieldFrame&&modal;if(fieldFrame){m.classList.toggle('hubm',!!on);m.style.zIndex=on?9500:''}return r}}
 // 野外裡面的等級、能力有變（轉職、換裝備）就更新
 setInterval(()=>{if(fieldFrame&&!modal)try{fieldFrame.contentWindow.fieldPow(fieldPowNow())}catch{}},3000)
+
+// 島上的技能跟著角色面板走：V＝目前裝備的技能，刺客的 Q／E＝欄位 2、3，其餘用遠征選的補滿
+{const _es=exSel;exSel=function(){let A=exAll(),r=[];const add=i=>{if(Number.isInteger(i)&&A.includes(i)&&!r.includes(i)&&r.length<3)r.push(i)};add(active);if(typeof asnLine==='function'&&asnLine())aslots.forEach(add);_es().forEach(add);return r}}
+function isleSk(){return exSel().map(i=>({i,n:skills[i][0],col:skills[i][2],p:skills[i][3],cd:skills[i][4],d:i>=14?SK2[i-14][5]:EX_OLD[i],lv:Math.max(1,gemLv[i]|0),k:EX_K[i]||1}))}
+// 在主城、野外換技能或升級，馬上套用到島上
+{let last='';setInterval(()=>{let f=fieldFrame||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);if(!f)return;let sk=isleSk(),k=JSON.stringify(sk.map(s=>[s.i,s.lv]))+job;if(k===last)return;try{if(f.contentWindow.skSet){f.contentWindow.skSet(sk);last=k}}catch{}},700)}

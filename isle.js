@@ -599,8 +599,12 @@ function modTick(){if(CF.M.meteor&&room.type==='field'&&clock>(run.metT||0)){if(
 function bossRush(){run.lv=17;run.bl={dmg:4,cast:3,crit:3,hp:3,cd:2,leech:1,spd:1,multi:1};run.rl=['boss','first','heart'];run.seal=['g','d'];P.hp=DEF.hp;setTimeout(()=>toBoss(true),500)}
 // ---------- 各職業技能（俯視版）：主遊戲的九種型態，參數照原本設定 ----------
 // proj 投射物、nova 範圍衝擊、rain 從天而降、orbit 環繞、dash 突進、chain 連鎖、summon 召喚、field 地面區域、beam 光束
-const SL=LINK&&LINK.sk&&LINK.sk.length?{}:null,BESPOKE={29:'V',43:'Q',140:'E'},SHOOT=LINK&&LINK.shoot||''
-if(SL)LINK.sk.forEach((s,n)=>{let k='VQE'[n],tk=[1,1,1,1.1,1.25][s.d.tier|0]||1;SL[k]={...s,b:BESPOKE[s.i]===k,mul:s.p/34*tk*(s.k||1)*(1+.08*min(19,s.lv-1)),cd:clamp(s.cd*1.8,.55,6)};if(!SL[k].b)SK[k]={n:s.n,cd:SL[k].cd}})
+let SL=null;const BESPOKE={29:'V',43:'Q',140:'E'},SHOOT=LINK&&LINK.shoot||'',SK0={V:{...SK.V},Q:{...SK.Q},E:{...SK.E}}
+// 技能可以在遊戲中途換（主城、野外換技能時主遊戲會呼叫 skSet）
+function skBuild(sk){SL=sk&&sk.length?{}:null;for(const k of 'VQE')SK[k]={...SK0[k]};if(SL)sk.forEach((s,n)=>{let k='VQE'[n],tk=[1,1,1,1.1,1.25][s.d.tier|0]||1;SL[k]={...s,b:BESPOKE[s.i]===k,mul:s.p/34*tk*(s.k||1)*(1+.08*min(19,s.lv-1)),cd:clamp(s.cd*1.8,.55,6)};if(!SL[k].b)SK[k]={n:s.n,cd:SL[k].cd}})}
+skBuild(LINK&&LINK.sk)
+function skBtns(){for(const k of 'VQE'){let b=document.getElementById('b'+k);if(!b)continue;if(b.dataset.o==null)b.dataset.o=b.innerHTML;let s=SL&&SL[k];if(SL&&!s){b.hidden=true;continue}b.hidden=false;b.innerHTML=b.dataset.o;if(!s||s.b)continue;b.querySelector('u').textContent=s.n;b.querySelector('svg').outerHTML='<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="'+s.col+'" stroke="#5a3a2a" stroke-width="2.4"/><text x="20" y="26.5" text-anchor="middle" font-size="18" font-weight="900" fill="#fff" stroke="#5a3a2a" stroke-width="3" paint-order="stroke">'+s.n[0]+'</text></svg>'}}
+window.skSet=sk=>{skBuild(sk);skBtns()};window.SK_=()=>({SK,SL})
 let gObj=[],gOrb=[],gZone=[],gPet=[]
 const gGeo={s:new T.IcosahedronGeometry(1,1),c:new T.CircleGeometry(1,40),r:new T.RingGeometry(.86,1,48),p:new T.PlaneGeometry(1,1)}
 const gMesh=(geo,c,k,o=1,ord=5)=>{let m=new T.Mesh(gGeo[geo],GLOW(c,k,o));m.userData.own=false;m.renderOrder=ord;scene.add(m);return m}
@@ -1068,7 +1072,7 @@ function tune(ms){if(!running||document.hidden||ms>200)return;slow=slow*.97+ms*.
 function size(){W=innerWidth;H=innerHeight;let d=min(TOUCH?1.5:2,devicePixelRatio||1)*qual;ren.setPixelRatio(d);ren.setSize(W,H,false);BL.size(round(W*d),round(H*d));let e=min(2,devicePixelRatio||1);hud.width=W*e;hud.height=H*e;g2.setTransform(e,0,0,e,0,0);cam.aspect=W/H;cam.updateProjectionMatrix();nub()}
 addEventListener('resize',size)
 hero=Cat.build(LINK?LINK.opt:{kind:kindOf(CLS.job),job:CLS.job,tier:CLS.tier,girl:false,eq:{}});hero.ph=0;solid(hero.root);scene.add(hero.root)
-if(LINK){$('who').textContent=LINK.name;$('job').textContent=LINK.job+(DF.n!=='普通'?'・'+DF.n:'');$('quit').hidden=false;['t','r','b','l'].forEach((k,i)=>document.documentElement.style.setProperty('--s'+k,LINK.safe[i]));mute=!LINK.vol;if(SL)for(const k of 'VQE'){let b=$('b'+k),s=SL[k];if(!s){b.hidden=true;continue}if(s.b)continue;b.querySelector('u').textContent=s.n;b.querySelector('svg').outerHTML='<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="'+s.col+'" stroke="#5a3a2a" stroke-width="2.4"/><text x="20" y="26.5" text-anchor="middle" font-size="18" font-weight="900" fill="#fff" stroke="#5a3a2a" stroke-width="3" paint-order="stroke">'+s.n[0]+'</text></svg>'}$('snd').textContent=mute?'音效 關':'音效 開'}
+if(LINK){$('who').textContent=LINK.name;$('job').textContent=LINK.job+(DF.n!=='普通'?'・'+DF.n:'');$('quit').hidden=false;['t','r','b','l'].forEach((k,i)=>document.documentElement.style.setProperty('--s'+k,LINK.safe[i]));mute=!LINK.vol;skBtns();$('snd').textContent=mute?'音效 關':'音效 開'}
 let quitT=-1e9;$('quit').onclick=()=>{if(!run||clock-run.t0<1||ended){return ended?parent.exDone(result()):parent.exQuit()}if(performance.now()-quitT>4000){quitT=performance.now();$('quit').textContent='確定放棄？再按一次';return}ended=true;run.win=false;parent.exDone(result())}
 function result(){return {win:run.win,lv:run.lv,kills:run.kills,elites:run.elites,events:run.events,seal:run.seal.length,chests:run.open.length,time:(run.endT||clock)-run.t0,boss:run.win?run.endT-run.bossT:0}}
 window.exBye=()=>{running=false;bye=true;try{ac&&ac.close();ren.dispose();ren.forceContextLoss()}catch{}}
