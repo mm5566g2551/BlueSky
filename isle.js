@@ -939,8 +939,29 @@ if(TOWN){window.TOWN_=TOWN
 function townView(t){if(!TOWN)return
  for(const q of TOWN.npcs){if(!q.m)continue;let d=hypot(P.x-q.x,P.z-q.z),want=d<320?atan2(P.x-q.x,P.z-q.z):q.face;q.ry+=angd(want,q.ry)*.12
   poseCat(q.m,pz({y:sin(t*2+q.m.ph)*1.5,tail:sin(t*1.7+q.m.ph)*.35,aR:d<220?-.4+sin(t*6)*.25:0}),1,q.x,0,1.25,q.z);q.m.yaw.rotation.y=q.ry}
- // 夜晚霓虹燈光
- hemi.color.set('#8a7ac8');hemi.groundColor.set('#2a2040');hemi.intensity=1.3;sun.color.set('#d8c4ff');sun.intensity=1.7;WORLD.sea.material.color.set('#1a1a46');if(!townView.bg){townView.bg=1;scene.background=new T.Color('#120c22')}}
+ // 時間變化：清晨 → 烈日 → 黃昏 → 夜晚，照真實時間輪替（大家看到的一樣），每段 5 分鐘，交界 40 秒慢慢過渡
+ townTOD()}
+const TOD=[
+ {k:'dawn',day:.65,tint:'#ffd6c8',n:'清晨',bg:'#f6c8c0',hc:'#ffe0d0',hg:'#8a7898',hi:2.7,sc:'#ffc0a0',si:2.8,sea:'#6a8ac8',neon:.45},
+ {k:'noon',day:1,tint:'#ffe8b0',n:'烈日',bg:'#8ed4ff',hc:'#fff4dc',hg:'#d8c090',hi:3.6,sc:'#fff2d8',si:3.9,sea:'#3aa8e0',neon:.2},
+ {k:'dusk',day:.45,tint:'#ffb080',n:'黃昏',bg:'#f08a6a',hc:'#ffb898',hg:'#5a3a5a',hi:2.3,sc:'#ff9a5a',si:2.6,sea:'#4a3a7a',neon:.75},
+ {k:'night',day:0,tint:'#ffffff',n:'夜晚',bg:'#120c22',hc:'#8a7ac8',hg:'#2a2040',hi:1.3,sc:'#d8c4ff',si:1.7,sea:'#1a1a46',neon:1}]
+const TOD_LEN=300,TOD_FADE=40,_c1=new T.Color(),_c2=new T.Color()
+let todNeon=null,todMat=null,todLast=''
+function todNow(){if(window.townTOD!=null){let i=TOD.findIndex(o=>o.k===window.townTOD);return {a:TOD[i<0?3:i],b:TOD[i<0?3:i],u:0}}
+ let t=Date.now()/1000,c=t%(TOD_LEN*4),i=Math.floor(c/TOD_LEN),r=c-i*TOD_LEN,u=r>TOD_LEN-TOD_FADE?(r-(TOD_LEN-TOD_FADE))/TOD_FADE:0;return {a:TOD[i],b:TOD[(i+1)%4],u:u*u*(3-2*u)}}
+const todMix=(x,y,u)=>_c1.set(x).lerp(_c2.set(y),u)
+function townTOD(){let {a,b,u}=todNow(),L=(x,y)=>x+(y-x)*u
+ if(!todNeon){todNeon=[];todMat=[];let skip=new Set;const sk=r=>r&&r.traverse(o=>skip.add(o));sk(hero&&hero.root);for(const q of TOWN.npcs)sk(q.m&&q.m.root);sk(WORLD.sea)
+  scene.traverse(m=>{let q=m.material;if(!m.isMesh||!q||skip.has(m)||q.userData.todSeen||Array.isArray(q))return;q.userData.todSeen=1;if(q.emissive&&q.emissiveIntensity>.5)todNeon.push([q,q.emissiveIntensity]);else if(q.vertexColors&&q.emissive){todMat.push([q,null,q.emissive.clone(),q.color.clone()])}
+  else if(q.color&&!q.transparent){let c=q.color.clone(),h={};c.getHSL(h);let d=new T.Color().setHSL(h.h,Math.max(0,h.s*.75),Math.min(.86,h.l*.55+.42));todMat.push([q,c,d])}})}
+ let dy=L(a.day,b.day),tt=todMix(a.tint,b.tint,u).clone();for(const [q,c,d,vc] of todMat){if(!c){q.emissive.copy(d).lerp(_c2.copy(tt).multiplyScalar(.3),dy);q.color.copy(vc).multiply(_c2.setRGB(1+.5*dy,1+.38*dy,1-.12*dy));continue}q.color.copy(c).lerp(_c2.copy(d).multiply(tt),dy)}
+ hemi.color.copy(todMix(a.hc,b.hc,u));hemi.groundColor.copy(todMix(a.hg,b.hg,u));hemi.intensity=L(a.hi,b.hi)
+ sun.color.copy(todMix(a.sc,b.sc,u));sun.intensity=L(a.si,b.si);WORLD.sea.material.color.copy(todMix(a.sea,b.sea,u))
+ if(!scene.background||!scene.background.isColor)scene.background=new T.Color();scene.background.copy(todMix(a.bg,b.bg,u))
+ let nk=L(a.neon,b.neon);for(const [q,k] of todNeon)q.emissiveIntensity=k*nk
+ let cur=u>.5?b:a;if(cur.k!==todLast){if(todLast)try{say({dawn:'天亮了，清晨的霓虹貓街',noon:'太陽好大，正中午',dusk:'黃昏了，路燈一盞一盞亮起來',night:'夜深了，霓虹燈全開'}[cur.k],2.6,'#fff8dc')}catch(e){}todLast=cur.k}}
+window.townTODNow=()=>todLast
 function townLabels(U){if(!TOWN)return
  for(const G of TOWN.gates){if(hypot(G.x-P.x,G.z-P.z)>1400)continue;let [x,y]=proj(G.x,330,G.z);label(G.n+'　野外島',x,y,20*U+1,G.c,'#1a0a2a',6)}
  for(const q of TOWN.npcs){let d=hypot(P.x-q.x,P.z-q.z);if(d>1300)continue;let [x,y]=proj(q.x,175,q.z);label(q.n.name,x,y,(d<260?17:14)*U+1,'#fff','#2a1040',5);let [a,b]=proj(q.sx??q.x,q.n.role==='ex'?360:230,q.sz??q.z);label(q.n.tag||TOWN.ROLE[q.n.role]||'',a,b,(q.n.role==='ex'?24:19)*U+1,q.c,'#1a0a2a',6)}
@@ -953,6 +974,7 @@ if(TOWN){window.TOWN_=TOWN
  {let t=setInterval(()=>{let g=$('go');if(g&&g.textContent==='開始'&&!g.disabled){clearInterval(t);if(!/manual/.test(location.search))g.click()}},200)}
 }
 window.townSay=(t,d,c)=>{window.__say=t;say(t,d,c)}
+window.__todDbg=()=>{let v=0,mp=0,n=0;scene.traverse(m=>{if(m.isMesh&&m.material&&!Array.isArray(m.material)){n++;if(m.material.vertexColors)v++;if(m.material.map)mp++}});return [todNeon&&todNeon.length,todMat&&todMat.length,n,v,mp]}
 
 // ---------- 野外島模式：怪物來自伺服器，打怪拿 2D 的經驗和掉寶 ----------
 const FIELD=CF.mode==='field'?{F:CF.FLD,deadT:0}:null
