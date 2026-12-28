@@ -662,7 +662,7 @@ init3D()
  for(let [slot] of SLOTS)gear[slot]=validItem(v.gear?.[slot])&&v.gear[slot].slot===slot?v.gear[slot]:null
  cashLoad(v.cash);asnLoad(v.aslots,v.aslotLinks);rdLoad(v.rd);exLoad(v.ex)
  if(v.slot1&&Number.isInteger(v.slot1.a)&&skills[v.slot1.a]&&Array.isArray(v.slot1.l)&&v.slot1.l.length<=5&&v.slot1.l.every(i=>Number.isInteger(i)&&gems[i])){active=v.slot1.a;links=v.slot1.l.slice()}
- if(Array.isArray(v.bag))bag=v.bag.filter(validItem).slice(0,BAG_MAX)
+ if(Array.isArray(v.bag))bag=v.bag.filter(validItem).slice(0,Math.max(BAG_MAX,56))
  if(ok(v.potions))potions=v.potions;muted=v.muted===true
  if(Array.isArray(v.loadouts))loadouts=[0,1,2].map(i=>v.loadouts[i]&&v.loadouts[i].gear?v.loadouts[i]:null)
  if(ok(v.plv))plv=v.plv;if(ok(v.pxp))pxp=v.pxp;if(v.ppts&&typeof v.ppts==='object')for(let k in ppts)if(ok(v.ppts[k]))ppts[k]=v.ppts[k]

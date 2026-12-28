@@ -74,6 +74,7 @@ function cashLoad(v){
   c.pts=Math.max(0,Math.floor(+v.pts||0));c.owned=(Array.isArray(v.owned)?v.owned:[]).filter(id=>cashItem(id)&&cashItem(id).slot)
   for(let s in CASH_SLOTS)if(v.on&&c.owned.includes(v.on[s])&&cashItem(v.on[s]).slot===s)c.on[s]=v.on[s]
   for(let k of ['xp2','drop2','charm'])c.items[k]=Math.max(0,Math.floor(+(v.items||{})[k]||0)),c.buffs[k]=Math.max(0,+(v.buffs||{})[k]||0)
+  for(let k of ['gxp','ggold'])c.buffs[k]=Math.min(36000,Math.max(0,+(v.buffs||{})[k]||0))
   c.bagLv=Math.max(0,Math.min(4,v.bagLv|0));c.day=String(v.day||'');c.dayEarn=v.dayEarn|0;c.gift=v.gift?1:0;c.play=+v.play||0;c.lastLv=v.lastLv|0}
  else{// 以前小舖測試版買過的東西搬過來
   try{let a=JSON.parse(localStorage.getItem('blue-demo-shop-v1:'+(BS.ukey||'offline'))||'null');if(a&&Array.isArray(a.owned))c.owned=a.owned.filter(id=>cashItem(id)&&cashItem(id).slot)}catch{}}
