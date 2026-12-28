@@ -178,12 +178,17 @@ const TREE={
 const freePts=()=>Math.max(0,level-1-tree.str-tree.dex-tree.int)
 function tstat(k){let s=0;for(let b in TREE)TREE[b].nodes.slice(0,tree[b]).forEach(([,kk,v])=>{if(kk===k)s+=v});return s}
 const respecCost=()=>level*60
+// 大招三選一：同時只能有一條分支點到第 6 格；舊存檔有多個大招時只留一個，其餘退回 1 點
+const keyOf=()=>['str','dex','int'].find(b=>tree[b]>=6)||''
+function treeFix(){let k=0;for(const b of ['str','dex','int'])if(tree[b]>=6){if(k)tree[b]=5;k=1}}
+function treeKey(b){if(tree[b]<5)return;let o=keyOf();if(o===b)return;if(o)tree[o]=5;else if(freePts()<=0)return;tree[b]=6;hp=Math.min(hp,maxHP());sfx('ok');save()}
 function treeHTML(){
  let body='<div class="tgrid">'+Object.entries(TREE).map(([b,T])=>'<div class="branch" style="--c:'+T.c+'"><div class="bn"><i class="dia"></i>'+T.n+'<small>'+tree[b]+' / 6</small></div>'
-  +T.nodes.map(([t],i)=>{let on=i<tree[b],nx=i===tree[b]&&freePts()>0,key=i===5
+  +T.nodes.map(([t],i)=>{let on=i<tree[b],key=i===5,ko=keyOf(),sw=key&&!on&&tree[b]===5&&ko&&ko!==b,nx=sw||(i===tree[b]&&freePts()>0&&!(key&&ko))
+   if(sw)t+='<small class="ksw">（點一下改用這個大招）</small>'
    return (i?'<i class="link'+(on?' on':'')+'"></i>':'')+'<button class="node'+(on?' on':'')+(nx?' next':'')+(key?' key':'')+'" data-node="'+b+'" '+(nx?'':'disabled')+'>'+t+'</button>'}).join('')+'</div>').join('')+'</div>'
  body+=paraHTML()
- return win('角色','天賦樹　可用點數 <b class="pts">'+freePts()+'</b>'+(level>=120?'　巔峰點 <b class="pts">'+pFree()+'</b>':'')+(note?'　<em>'+note+'</em>':''),body,'<span class="keys">每升 1 級得 1 點，依分支順序點亮，立刻生效</span><button class="ghost" data-respec>重置天賦　'+respecCost()+' 金</button>',CHAR_TABS)
+ return win('角色','天賦樹　可用點數 <b class="pts">'+freePts()+'</b>'+(level>=120?'　巔峰點 <b class="pts">'+pFree()+'</b>':'')+(note?'　<em>'+note+'</em>':''),body,'<span class="keys">每升 1 級得 1 點，依分支順序點亮；頂端大招三選一，可免費切換</span><button class="ghost" data-respec>重置天賦　'+respecCost()+' 金</button>',CHAR_TABS)
 }
 // 技能寶石等級：用哪個技能擊殺，哪個技能就升級（最高 20）
 // 舊技能等級全部保留；legacyCredit 防止已練技能超過等級點數時，之後升級拿不到點。
@@ -358,7 +363,7 @@ function rpgClick(b){
  if(d.take!=null){stashTake(+d.take);display();return true}
  if(d.usepot!=null){openPanel('');press('H');return true}
  if(b.id==='next'){talk.i++;if(talk.i>=talk.lines.length){talk=null;openPanel('')}else display();return true}
- if(d.node){let b=d.node;if(freePts()>0&&tree[b]<6){tree[b]++;hp=Math.min(hp,maxHP());sfx('ok');save()}display();return true}
+ if(d.node){let b=d.node;if(tree[b]>=5){treeKey(b)}else if(freePts()>0&&tree[b]<6){tree[b]++;hp=Math.min(hp,maxHP());sfx('ok');save()}display();return true}
  if(d.respec!=null){let c=respecCost();if(coins<c){note='金幣不夠';sfx('fail')}else{coins-=c;tree={str:0,dex:0,int:0};hp=Math.min(hp,maxHP());note='天賦已重置';sfx('ok');save()}display();return true}
  if(d.chaos){let it=byRef(d.chaos);if(it&&orbs.chaos>0&&it.r>=1&&it.r!==4){orbs.chaos--;rollMods(it);hp=Math.min(hp,maxHP());note='混沌毛線球：'+esc(it.name)+' 詞綴已重洗';sfx('drop',it.r);save()}display();return true}
  if(d.exalt){let it=byRef(d.exalt);if(it&&orbs.exalt>0&&it.r>=1&&it.r!==4){let have=Object.keys(it.mods),pool=AFFIX.filter(a=>!have.includes(a[0]))
