@@ -1213,19 +1213,6 @@ addEventListener('keydown',e=>{let w=document.getElementById('bless');if(!w||w.o
 {let last=null;setInterval(()=>{try{if(!(CF.mode==='field'||CF.mode==='town')||typeof run==='undefined'||!run||!parent.potGet)return;let pp=parent.potGet()
  if(last!=null&&run.pots<last)pp=parent.potSet(Math.max(0,pp-(last-run.pots)))
  run.pots=pp;last=pp}catch(e){}},250)}
-// 特效預熱：進主城／野外後，在看不到的地方把每一種技能特效偷偷放一次、編譯好再收掉，
-// 別人第一次放某招（或自己第一次放）就不會因為編譯畫面卡住（僵直）
-{let done=0;const warm=async()=>{window.__warmS='mode '+CF.mode;if(parent.__noWarm){window.__warmN=-1;return}if(done||!(CF.mode==='field'||CF.mode==='town')||!parent.isleSkAll)return;done=1;try{
- let L=[],seen=new Set;for(const s of parent.isleSkAll()){let k=s.d.t+'|'+(s.d.g||'')+'|'+(s.d.el||'')+'|'+s.col;if(s.d.t==='dash'||seen.has(k))continue;seen.add(k);L.push(s)}
- const own=()=>new Set([...gObj,...gOrb,...gZone,...gPet])
- for(let i=0;i<L.length;i+=6){await new Promise(r=>setTimeout(r,120))
-  let before=own(),m0=mute,sp=P;mute=true
-  try{P={...P,x:P.x,z:P.z-6000,ghost:1};for(const s of L.slice(i,i+6))try{castG({...s,fake:1})}catch(e){}}finally{P=sp;mute=m0}
-  try{if(ren.compileAsync)await ren.compileAsync(scene,cam);else ren.compile(scene,cam);scene.traverse(o=>{let m=o.material;if(m&&m.map&&!m.map.__warm){m.map.__warm=1;try{ren.initTexture(m.map)}catch(e){}}})}catch(e){}
-  const drop=a=>a.filter(o=>{if(before.has(o))return true;try{o.ms.forEach(kill)}catch(e){}return false})
-  gObj=drop(gObj);gOrb=drop(gOrb);gZone=drop(gZone);gPet=drop(gPet)}
- window.__warmN=L.length}catch(e){window.__warmS='err '+e.message}}
- setTimeout(warm,1500)}
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act
