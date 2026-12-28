@@ -1115,7 +1115,7 @@ window.levelUpFx=lv=>{try{
 if(/cliptest/.test(location.search))window.__clip=(kind,job)=>{
  const out={},sp={...P},sh=hero,clk=clock,KS=kind==='own'?['own']:Object.keys(SETS_A)
  const V=new T.Vector3(),hb=new T.Box3()
- for(const wk of KS){let h=Cat.build({kind:kindOf(job||'priest'),job:job||'priest',tier:1,eq:{},weapon:wk==='own'?undefined:wk});h.ph=0;h.noSmooth=1;scene.add(h.root);hero=h
+ for(const wk of KS){let h=Cat.build({kind:kindOf(job||'priest'),job:job||'priest',tier:1,eq:{},weapon:wk==='own'?undefined:wk,...(window.__clipEx||{})});h.ph=0;h.noSmooth=1;scene.add(h.root);hero=h
   let worst=0,where=''
   const test=(tag)=>{h.root.updateMatrixWorld(true);let hc=h.hd.children[0],inv=hc.matrixWorld.clone().invert(),s={x:31*.85,y:26*.85,z:26.5*.85},c={x:0,y:0,z:0}
    let n=0;for(const w of h.w)if(w){let wi=w.matrixWorld.clone().invert(),L=w.userData.len||40;w.traverse(o=>{if(!o.isMesh||!o.geometry)return;let p=o.geometry.attributes.position;for(let i=0;i<p.count;i+=3){V.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);let U=V.clone().applyMatrix4(wi);if(U.y<L*.3)continue;V.applyMatrix4(inv);let dx=(V.x-c.x)/s.x,dy=(V.y-c.y)/s.y,dz=(V.z-c.z)/s.z;if(dx*dx+dy*dy+dz*dz<1)n++}})}
@@ -1143,11 +1143,8 @@ window.__netPeers=()=>NET?Object.values(NET.peers).map(q=>[q.x,q.z]):[]
 window.__nv=()=>netView(performance.now()/1000)
 // ---------- 坐騎：真的站上去，不再走路（雲朵飄、葉子衝浪） ----------
 {const MT=()=>{try{return LINK&&LINK.opt&&LINK.opt.cos&&LINK.opt.cos.mount||''}catch(e){return ''}}
- const _hp=heroPose;heroPose=function(t){let B=_hp(t),m=MT();if(!m||P.ghost||P.dead||P.dash>0)return B
-  let k=min(1,hypot(P.vx||0,P.vz||0)/DEF.speed),A=P.act
-  if(m==='cloudmount'){B.lR=-.08;B.lL=.08;B.y=(B.y||0)*.2+16+sin(clock*3)*2.5;B.lean=(A?B.lean:0)+.12*k;if(!A){B.aR=-.25-.1*k;B.aL=-.25-.1*k;B.zR=.4;B.zL=.4}B.tail=.2+.1*k}
-  else{B.lR=-.32;B.lL=.32;B.y=(B.y||0)*.2+9;B.lean=(A?B.lean:0)+.22*k;B.tw=(B.tw||0)+(A?0:.5*k);if(!A){B.aR=-.15-.15*k;B.aL=-.35-.15*k;B.zR=.75;B.zL=.55}B.tail=.25+.1*k}
-  B.hx=(B.hx||0)-.06*k;return B}}
+ const _hp=heroPose;heroPose=function(t){let B=_hp(t),m=MT();if(!m||P.ghost||P.dead||P.dash>0||typeof Cos3D==='undefined'||!Cos3D.ride)return B
+  return Cos3D.ride(B,m,min(1,hypot(P.vx||0,P.vz||0)/DEF.speed),clock,P.act)}}
 // ---------- 小地圖：其他玩家用紅點標出來 ----------
 {const _mm=minimap;minimap=function(t){let m0=mT;_mm(t);if(mT===m0||!NET)return;let now=netNow()
  for(const q of Object.values(NET.peers)){if(now-q.rt>6000||!q.s)continue;let [a,b]=mp(q.x,q.z);mg.fillStyle='#fff';mg.beginPath();mg.arc(a,b,13,0,TAU);mg.fill();mg.fillStyle=q.s.dead?'#a8a0a0':'#e8283a';mg.beginPath();mg.arc(a,b,9,0,TAU);mg.fill()}

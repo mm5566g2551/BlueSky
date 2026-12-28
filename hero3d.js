@@ -144,7 +144,7 @@ function catPose(t,wk){
 const UPW={staff:1.25,holy:1.25,orb:1.2,hourglass:1.2,gun:.6}
 // 防穿模：武器當成一條線段、頭當成球，撞到就把那隻手往外張開直到不碰頭
 const _cv=[],CV=()=>_cv.length?_cv.pop():new THREE.Vector3(),CVr=(...v)=>_cv.push(...v)
-function wSeg(r,i){let w=r.w[i],L=w.userData.len||40;return {a:new THREE.Vector3(0,L*.3,0),b:new THREE.Vector3(0,L,0),th:{orb:11,hourglass:9,glove:9,bow:7,xbow:7,holy:5,staff:4}[r.wk]||3}}
+function wSeg(r,i){let w=r.w[i],L=w.userData.len||40;return {a:new THREE.Vector3(0,L*.3,0),b:new THREE.Vector3(0,L,0),th:w.userData.th||{orb:11,hourglass:9,glove:9,bow:7,xbow:7,holy:5,staff:4}[r.wk]||3}}
 function segD(p,a,b){let ab=CV().subVectors(b,a),ap=CV().subVectors(p,a),t=Math.max(0,Math.min(1,ap.dot(ab)/(ab.lengthSq()||1))),q=CV().copy(a).addScaledVector(ab,t),d=q.distanceTo(p);CVr(ab,ap,q);return d}
 function unclip(r,P){let hc=r.hd.children[0];if(!hc)return
  let c=CV(),sc=CV(),A=CV(),B=CV(),done=false;r._fz=r._fz||[0,0];r._fx=r._fx||[0,0]
@@ -176,6 +176,7 @@ function poseCat(r,P,face,px,py,s,z,grounded=true){
  if(r.w&&r.hd&&!r.noClip&&r.wk!=='glove')unclip(r,P)
  if(r.arrow)r.arrow.visible=P.draw>.3
  if(r.shield)r.shield.rotation.set(-P.aL*.9,.25,0)
+ if(r.tail)r.tail.visible=!P.noTail
  if(r.tail)r.tail.rotation.set(-.12-P.tail*.32+Math.sin(t*2.1)*.05,Math.sin(t*2.3)*.16,Math.sin(t*1.8)*.1+P.tail*.12)
  if(r.cape)r.cape.rotation.x=P.cape*.75+Math.sin(t*5)*.05*(1+P.cape)
  if(r.scarf){if(r.back)r.scarf.rotation.set(0,Math.sin(t*4)*.18,-P.cape*.25+Math.sin(t*5.5)*.14);else r.scarf.rotation.set(-P.cape*.35,0,Math.sin(t*4)*.08)}
@@ -223,7 +224,8 @@ function portraitURL(yaw=ptYaw){
  const T=R3.T
  if(!prR){prR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});prR.setPixelRatio(1);prR.setSize(440,560,false)}
  const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;G.add(r.root);sc.add(G)
- poseCat(r,pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:AK(r.wk)==='staff'?-3.05:-2.5,gl:-2.3,tail:.35,tw:.12,hz:-.04}),1,0,0,1,0,true);G.rotation.y=yaw*Math.PI/12
+ {let B=pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:AK(r.wk)==='staff'?-3.05:-2.5,gl:-2.3,tail:.35,tw:.12,hz:-.04});if(o.cos&&o.cos.mount&&typeof Cos3D!=='undefined'&&Cos3D.ride)B=Cos3D.ride(B,o.cos.mount,0,0,null);poseCat(r,B,1,0,0,1,0,true)}
+ let mh=o.cos&&o.cos.mount&&typeof Cos3D!=='undefined'&&Cos3D.RIDE&&Cos3D.RIDE[o.cos.mount]?Cos3D.RIDE[o.cos.mount].h:0;G.position.y=-Math.min(60,mh)*.5;G.rotation.y=yaw*Math.PI/12
  const cam=new T.OrthographicCamera(-66,66,152,-16,1,4000);cam.position.z=1500;prR.render(sc,cam)
  Cat.dispose(r.root);return prC[k]=prR.domElement.toDataURL()}
 // 角色欄立繪：左右拖曳轉圈（手機直拿時畫面轉了 90 度，改看上下）
@@ -233,7 +235,8 @@ function ptScene(){const T=R3.T,o=heroOpt(),k=JSON.stringify(o);if(ptLive&&ptLiv
  if(!prR){prR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});prR.setPixelRatio(Math.min(2,devicePixelRatio||1));prR.setSize(440,560,false)}
  if(ptLive){Cat.dispose(ptLive.r.root);if(ptLive.cos)Cos3D.dispose(ptLive.cos)}
  const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;G.add(r.root);sc.add(G)
- poseCat(r,pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:AK(r.wk)==='staff'?-3.05:-2.5,gl:-2.3,tail:.35,tw:.12,hz:-.04}),1,0,0,1,0,true)
+ {let B=pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:AK(r.wk)==='staff'?-3.05:-2.5,gl:-2.3,tail:.35,tw:.12,hz:-.04});if(o.cos&&o.cos.mount&&typeof Cos3D!=='undefined'&&Cos3D.ride)B=Cos3D.ride(B,o.cos.mount,0,0,null);poseCat(r,B,1,0,0,1,0,true)}
+ let mh=o.cos&&o.cos.mount&&typeof Cos3D!=='undefined'&&Cos3D.RIDE&&Cos3D.RIDE[o.cos.mount]?Cos3D.RIDE[o.cos.mount].h:0;G.position.y=-Math.min(60,mh)*.5
  let cos=null;if(o.cos&&typeof Cos3D!=='undefined'){cos=Cos3D.build(T,{...o.cos,name:BS.charName||''});G.add(cos.root);cos.root.children.forEach(c=>{if(c.isSprite)c.position.y=150;if(c.userData&&c.userData.cat){c.position.set(-46,0,-26);c.scale.setScalar(.44)}})}
  // 角色大小固定：不論有沒有寵物、名牌、特效，鏡頭都一樣，換裝試穿不會忽大忽小
  const cam=new T.OrthographicCamera(-77,77,172,-24,1,4000);cam.position.z=1500;return ptLive={k,sc,G,r,cam,cos}}

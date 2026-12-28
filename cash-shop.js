@@ -30,7 +30,7 @@ const CASH_ITEMS=[
  // 武器外觀（只換樣子，數值不變）
  {id:'fishwand',cat:'武器外觀',slot:'wskin',name:'鮮魚魔法杖',icon:'🐟',price:450,desc:'武器變成一條魚。攻擊方式和數值不變。'},
  {id:'lolly',cat:'武器外觀',slot:'wskin',name:'棒棒糖',icon:'🍭',price:400,desc:'武器變成粉紅棒棒糖。攻擊方式和數值不變。'},
- {id:'pawstick',cat:'武器外觀',slot:'wskin',name:'貓掌棒',icon:'🐾',price:400,desc:'前端是肉球的金色棒子。攻擊方式和數值不變。'},
+ {id:'pawstick',cat:'武器外觀',slot:'wskin',name:'貓掌棒',icon:'🐾',price:400,desc:'前端是肉球的金色棒子。攻擊方式和數值不變。'},{id:'starwand',cat:'武器外觀',slot:'wskin',name:'星星魔法棒',icon:'⭐',price:500,desc:'頂端是一顆會發光的大星星。攻擊方式和數值不變。'},{id:'fishbone',cat:'武器外觀',slot:'wskin',name:'魚骨劍',icon:'🦴',price:550,desc:'用大魚骨頭做成的劍，還看得到魚頭。攻擊方式和數值不變。'},{id:'yarnmace',cat:'武器外觀',slot:'wskin',name:'毛線球錘',icon:'🧶',price:500,desc:'前端是一顆藍色大毛線球。攻擊方式和數值不變。'},{id:'icecream',cat:'武器外觀',slot:'wskin',name:'冰淇淋甜筒',icon:'🍦',price:450,desc:'草莓加香草，上面還有一顆櫻桃。攻擊方式和數值不變。'},{id:'bamboo',cat:'武器外觀',slot:'wskin',name:'竹子棒',icon:'🎋',price:400,desc:'一節一節的綠竹子，還長著一片葉子。攻擊方式和數值不變。'},{id:'carrot',cat:'武器外觀',slot:'wskin',name:'大胡蘿蔔',icon:'🥕',price:400,desc:'一根比貓咪還粗的胡蘿蔔。攻擊方式和數值不變。'},{id:'umbrella',cat:'武器外觀',slot:'wskin',name:'粉紅小傘',icon:'☂️',price:500,desc:'收起來的粉紅雨傘，傘尖有金色小球。攻擊方式和數值不變。'},{id:'bellstaff',cat:'武器外觀',slot:'wskin',name:'鈴鐺法杖',icon:'🔔',price:600,desc:'頂端掛著金色大鈴鐺的法杖。攻擊方式和數值不變。'},{id:'teaser',cat:'武器外觀',slot:'wskin',name:'逗貓棒',icon:'🪶',price:450,desc:'五彩羽毛的逗貓棒，貓咪最愛。攻擊方式和數值不變。'},{id:'baguette',cat:'武器外觀',slot:'wskin',name:'法國麵包',icon:'🥖',price:400,desc:'一整條烤得香香的法國麵包。攻擊方式和數值不變。'},
  // 特效
  {id:'pawglow',cat:'特效',slot:'aura',name:'貓掌閃耀特效',icon:'✨',price:300,desc:'走過的地方留下發光的貓掌印。'},
  {id:'stardust',cat:'特效',slot:'aura',name:'星塵環繞',icon:'⭐',price:400,desc:'小星星繞著身體轉圈。'},
@@ -43,7 +43,7 @@ const CASH_ITEMS=[
  {id:'tabby',cat:'寵物',slot:'pet',name:'虎斑小護士',icon:'🩺',price:900,pet:'tabby',potion:1,desc:'會撿東西，血量低於 35% 時還會自動餵你吃貓罐頭。'},
  // 坐騎
  {id:'cloudmount',cat:'坐騎',slot:'mount',name:'雲朵坐騎',icon:'🌤️',price:800,desc:'踩著雲朵移動，移動速度 +15%。'},
- {id:'leafboard',cat:'坐騎',slot:'mount',name:'葉子滑板',icon:'🍃',price:700,desc:'踩著大葉子滑行，移動速度 +15%。'},
+ {id:'leafboard',cat:'坐騎',slot:'mount',name:'葉子滑板',icon:'🍃',price:700,desc:'踩著大葉子滑行，移動速度 +15%。'},{id:'carpet',cat:'坐騎',slot:'mount',name:'魔法飛毯',icon:'🧞',price:900,desc:'盤腿坐在會飄的紅色飛毯上，移動速度 +15%。'},{id:'broom',cat:'坐騎',slot:'mount',name:'魔女掃帚',icon:'🧹',price:800,desc:'側坐在掃帚上飛，移動速度 +15%。'},{id:'koi',cat:'坐騎',slot:'mount',name:'大錦鯉',icon:'🐟',price:900,desc:'騎在一條會游空氣的錦鯉上，移動速度 +15%。'},{id:'box',cat:'坐騎',slot:'mount',name:'貓咪紙箱',icon:'📦',price:600,desc:'坐在紙箱裡，只露出上半身，移動速度 +15%。'},{id:'yarnball',cat:'坐騎',slot:'mount',name:'巨大毛線球',icon:'🧶',price:800,desc:'站在一顆會滾動的大毛線球上，移動速度 +15%。'},{id:'rocket',cat:'坐騎',slot:'mount',name:'小火箭',icon:'🚀',price:1000,desc:'騎著會噴火的小火箭，移動速度 +15%。'},{id:'pumpkin',cat:'坐騎',slot:'mount',name:'南瓜車',icon:'🎃',price:900,desc:'坐在有輪子的南瓜上，移動速度 +15%。'},{id:'duck',cat:'坐騎',slot:'mount',name:'大黃鴨',icon:'🦆',price:800,desc:'騎著一隻大黃鴨，移動速度 +15%。'},{id:'starmount',cat:'坐騎',slot:'mount',name:'流星',icon:'🌟',price:1000,desc:'站在一顆旋轉的發光星星上，移動速度 +15%。'},{id:'cauldron',cat:'坐騎',slot:'mount',name:'魔法鍋',icon:'🧪',price:850,desc:'坐在冒泡泡的魔法鍋裡，移動速度 +15%。'},
  // 名牌
  {id:'tag_paw',cat:'名牌',slot:'tag',name:'貓掌名牌',icon:'🏷️',price:200,desc:'名字底下多一塊貓掌圖案的牌子。'},
  {id:'tag_star',cat:'名牌',slot:'tag',name:'星星名牌',icon:'🌠',price:250,desc:'藍色底、兩邊有星星的名牌。'},
