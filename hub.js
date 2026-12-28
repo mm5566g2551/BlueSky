@@ -48,3 +48,4 @@ if(HUB_ON){
  {const _fr=frame;frame=function(now){if(hubOn()&&!modal){last=now;requestAnimationFrame(frame);return}return _fr(now)}}
  if(TOWNS.includes(mapId))hubShow()
 }
+if(typeof D2_OFF!=='undefined'&&!D2_OFF){let b=document.getElementById('boot');if(b)b.remove()}

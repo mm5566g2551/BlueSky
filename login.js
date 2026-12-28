@@ -304,6 +304,8 @@ function start(){
  if(BS.offline)try{BS.stash=JSON.parse(LS.get('blue-stash')||'[]')}catch{BS.stash=[]}
  stopSelectionPreview()
  let d=document.getElementById('login');if(d)d.remove()
+ // 3D 版：一進遊戲就先蓋一層讀取畫面，不讓 2D 主城閃出來（3D 畫面在它上面，面板也在它上面）
+ if(!document.getElementById('boot')){let c=document.createElement('div');c.id='boot';c.innerHTML='<style>#boot{position:fixed;inset:0;z-index:8990;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 38%,#3a1a6a 0%,#1a1040 55%,#0b0718 100%);color:#fff;font:900 16px "Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif}#boot i{width:90px;height:90px;border-radius:50%;border:3px solid transparent;border-top-color:#c07aff;border-right-color:#c07aff;animation:bootspin 1.1s linear infinite;filter:drop-shadow(0 0 8px #c07aff)}#boot b{font-size:34px;letter-spacing:.08em;text-shadow:0 0 18px #c07aff}#boot small{opacity:.75;font-weight:700}@keyframes bootspin{to{transform:rotate(360deg)}}</style><i></i><b>霓虹貓街</b><small>讀取中…</small>';document.body.append(c)}
  ;(async()=>{for(let path of GAME_JS)await menuLoadScript(path)})().catch(e=>{console.error(e);alert('遊戲載入失敗，請重新整理再試一次。')})
 }
 // 有登入過就直接顯示「歡迎回來」
