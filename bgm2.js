@@ -3,7 +3,9 @@
 const BGM_LIST=[['assets/music/bgm1.mp3','貓咪冒險團'],['assets/music/bgm2.mp3','貓咪 RPG 打怪冒險'],['assets/music/bgm3.mp3','貓咪冒險團（二）'],['assets/music/bgm4.mp3','貓咪 RPG 打怪冒險（二）']]
 const BGM2={el:null,i:-1,order:[],started:false,fade:0}
 function bgm2Next(){if(!BGM2.order.length){let o=BGM_LIST.map((_,i)=>i);for(let i=o.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}if(o[0]===BGM2.i&&o.length>1)[o[0],o[1]]=[o[1],o[0]];BGM2.order=o}BGM2.i=BGM2.order.shift();return BGM_LIST[BGM2.i]}
-function bgm2Vol(){return muted||!BGM.on||document.hidden||!bgmTown()?0:Math.min(1,BGM.level/100*.6)}
+// 主城的 MP3 比合成的野外音樂大聲很多：整體壓低，四首也各自調到一樣大聲
+const BGM_GAIN=[1,.6,1,.66]
+function bgm2Vol(){return muted||!BGM.on||document.hidden||!bgmTown()?0:Math.min(1,BGM.level/100*.3*(BGM_GAIN[BGM2.i]??1))}
 function bgm2Play(next){if(!BGM2.el){let a=new Audio();a.preload='auto';a.addEventListener('ended',()=>bgm2Play(true));a.addEventListener('error',()=>setTimeout(()=>bgm2Play(true),1500));BGM2.el=a}
  let a=BGM2.el;if(next||!a.src){let [src]=bgm2Next();a.src=src;a.volume=0}
  let p=a.play();if(p&&p.catch)p.catch(()=>{BGM2.started=false});BGM2.started=true}

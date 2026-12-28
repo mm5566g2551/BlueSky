@@ -533,7 +533,7 @@ function hurtMob(m,n,o={}){if(m.hp<=0||clock-m.born<.25)return false
  let N=o.one?1:2;if(N===1)base*=2;for(let i=0;i<N;i++){let k=rnd()<DEF.crit+.08*BL0('crit')+(o.crit||0),v=max(1,round(base*(.88+rnd()*.24)*(k?1.8:1)));if(k)c=1;sum+=v;m.st=(m.st||0)%(mobs.length>9?3:5)+1;for(let j=nums.length-1;j>=0;j--)if(nums[j].m===m&&nums[j].st===m.st)nums.splice(j,1);nums.push({m,x:m.x,y:m.boss?290:m.elite?200:105,z:m.z,n:v,t:clock+i*.05,c:k,st:m.st})}if(nums.length>70)nums.splice(0,nums.length-70)
  n=sum;m.hp-=n;m.hit=clock;if(o.el&&m.hp>0)elHit(m,o.el,n)
  let dx=m.x-(o.x??P.x),dz=m.z-(o.z??P.z),d=hypot(dx,dz)||1,k=(o.k??240)*(m.boss?0:m.elite?.15:1);m.kx+=dx/d*k;m.kz+=dz/d*k
- impact(m.x-dx/d*m.r*.5,m.boss?100:52,m.z-dz/d*m.r*.5,c?'#ffb02a':'#ff4aa8',c?110:78);for(let i=0;i<(c?10:6);i++)spark(m.x,50,m.z,c?'#ffb02a':'#ff6ac0',dx/d*300,dz/d*300);if(c)punch=max(punch,.6);if(has('leech'))P.hp=min(DEF.hp,P.hp+n*.015*BL0('leech'));sfx(c?'crit':'hit')
+ impact(m.x-dx/d*m.r*.5,m.boss?100:52,m.z-dz/d*m.r*.5,c?'#ffb02a':'#ff4aa8',c?110:78);for(let i=0;i<(c?10:6);i++)spark(m.x,50,m.z,c?'#ffb02a':'#ff6ac0',dx/d*300,dz/d*300);;if(has('leech'))P.hp=min(DEF.hp,P.hp+n*.015*BL0('leech'));sfx(c?'crit':'hit')
  if(R1('bell')&&!o.nc&&rnd()<.15&&zapping<3){zapping++;let L=mobs.filter(q=>q!==m&&q.hp>0&&hypot(q.x-m.x,q.z-m.z)<330).slice(0,3);for(const q of L){bolt(m.x,m.z,q.x,q.z,'#ffd21a',.3,8,gy(m.x,m.z)+50);hurtMob(q,DEF.atk*.7,{nc:1,one:1,k:60,x:m.x,z:m.z})}zapping--}
  if(m.hp<=0)died(m,o);return true}
 function died(m,o){let g=(GOO[m.type]||['#fff'])[0];run.kills++;burst(m);fxRing(m.x,m.z,m.r*2.2,g,.32);lit(m.x,m.z,g,1000,.25);shake=max(shake,5);if(m.boss)return bossDown(m)
@@ -974,13 +974,16 @@ if(CF.mode==='town'||CF.mode==='field')pause=function(){}
  const noise=(t,{f=2000,q=1,type='bandpass',v=.3,a=.002,d=.05,f2})=>{let s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nz();s.playbackRate.value=.8+Math.random()*.4;b.type=type;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+a+d);b.Q.value=q;env(g,t,a,v,d);s.connect(b).connect(g).connect(bus());s.start(t,Math.random()*.3);s.stop(t+a+d+.02)}
  const tone=(t,{f=200,f2,w='sine',v=.3,a=.002,d=.1,fq,mid})=>{let o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.setValueAtTime(f,t);if(mid)o.frequency.exponentialRampToValueAtTime(mid,t+(a+d)*.35);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+a+d);env(g,t,a,v,d);let n=o.connect(g);if(fq){let b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=fq;b.Q.value=4;n=g.connect(b);b.connect(bus())}else g.connect(bus());o.start(t);o.stop(t+a+d+.02)}
  const R=()=>.92+Math.random()*.16
+ let WS=null;const crunch=(t,f,v,d)=>{if(!WS){WS=ac.createWaveShaper();let c=new Float32Array(1024);for(let i=0;i<1024;i++){let x=i/512-1;c[i]=Math.tanh(x*6)}WS.curve=c;WS.connect(bus())}let s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nz();b.type='bandpass';b.frequency.value=f;b.Q.value=1.1;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b).connect(g).connect(WS);s.start(t,Math.random()*.3);s.stop(t+d+.02)}
  const S={
   // 揮空：短促的風切聲
   swing:t=>noise(t,{f:900,f2:2600,q:1.4,v:.09,a:.01,d:.09}),
   // 普通打中：清脆「啪」＋ 低音的肉墊打擊
-  hit:t=>{let r=R();noise(t,{f:3200*r,q:.9,v:.32,d:.035,type:'bandpass'});tone(t,{f:210*r,f2:70,w:'sine',v:.42,d:.09});tone(t,{f:1500*r,f2:1100,w:'triangle',v:.06,d:.04})},
+  // 普攻打中：RO 那種「喀嚓」的爆裂打擊——尖銳的起音、帶點破音的碎裂聲、短促的金屬鳴響、紮實的低音
+  hit:t=>{let r=R();noise(t,{f:5200,q:.5,v:.55,a:.001,d:.012,type:'highpass'});crunch(t,1700*r,.42,.07);tone(t,{f:160*r,f2:55,w:'sine',v:.55,d:.085});tone(t+.004,{f:3150*r,w:'sine',v:.07,d:.09});tone(t+.004,{f:4720*r,w:'sine',v:.045,d:.07})},
+
   // 暴擊：更重的打擊 ＋ 金屬感 ＋ 一聲小小的「喵」
-  crit:t=>{let r=R();noise(t,{f:2600*r,q:.7,v:.45,d:.07});noise(t,{f:600,q:.8,v:.25,d:.12,type:'lowpass'});tone(t,{f:260*r,f2:55,v:.55,d:.14});tone(t,{f:2400*r,f2:1800,w:'triangle',v:.08,d:.12});tone(t+.03,{f:620*r,mid:980*r,f2:560*r,w:'sawtooth',v:.06,a:.015,d:.17,fq:1300})},
+  crit:t=>{let r=R();crunch(t,2200*r,.5,.1);noise(t,{f:1800,f2:6500,q:1,v:.22,a:.004,d:.12});tone(t+.006,{f:2600*r,w:'sine',v:.08,d:.22});noise(t,{f:2600*r,q:.7,v:.45,d:.07});noise(t,{f:600,q:.8,v:.25,d:.12,type:'lowpass'});tone(t,{f:260*r,f2:55,v:.55,d:.14});tone(t,{f:2400*r,f2:1800,w:'triangle',v:.08,d:.12});tone(t+.03,{f:620*r,mid:980*r,f2:560*r,w:'sawtooth',v:.06,a:.015,d:.17,fq:1300})},
   // 打倒：肉球「啵」＋ 亮亮的鈴聲
   pop:t=>{tone(t,{f:320,f2:880,v:.25,d:.08});tone(t+.05,{f:1568,w:'sine',v:.09,d:.25});tone(t+.09,{f:2093,w:'sine',v:.07,d:.28})},
   // 受傷：悶聲 ＋ 貓咪哈氣
@@ -1026,6 +1029,29 @@ if(CF.mode==='town'&&!window.fieldUi)window.fieldUi=o=>{charHud(o.lv,(o.xp*100).
  try{mk()}catch(e){}
  const _hs=window.heroSet;window.heroSet=o=>{_hs(o);mk()}
  const _t=gTick;gTick=function(dt){_t(dt);if(C&&P){C.root.position.set(P.x,P.y,P.z);C.root.rotation.y=P.h;C.update(clock);C.root.visible=!P.dead}}}
+// ---------- 升級：貓咪小號角＋喵一聲＋肉球噴發＋光柱 ----------
+// 測試用：把音效錄到離線音軌（list：[[秒數,'hit'|'crit'|'swing'|'lvup'],...]）
+window.__sfxTest=(ctx,list)=>{let r=ac,m=mute;mute=false;try{for(const [t,k] of list){ac=new Proxy(ctx,{get(o,p){if(p==='currentTime')return t;let v=o[p];return typeof v==='function'?v.bind(o):v}});if(k==='lvup')levelUpFx(2);else{sfx[k]=-9;sfx(k)}}}finally{ac=r;mute=m}}
+window.levelUpFx=lv=>{try{
+ if(ac&&!mute){let t=ac.currentTime,out=ac.createDynamicsCompressor();out.connect(ac.destination)
+  const tone=(f,st,d,w='triangle',v=.16)=>{let o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.setValueAtTime(f,t+st);g.gain.setValueAtTime(.0001,t+st);g.gain.exponentialRampToValueAtTime(v,t+st+.015);g.gain.exponentialRampToValueAtTime(.0001,t+st+d);o.connect(g).connect(out);o.start(t+st);o.stop(t+st+d+.05)}
+  // 上行琶音（Do Mi Sol Do Mi）＋鈴聲泛音
+  [[523,0],[659,.09],[784,.18],[1047,.27],[1319,.36]].forEach(([f,s])=>{tone(f,s,.32);tone(f*2,s,.5,'sine',.05)})
+  tone(1047,.48,.9,'triangle',.14);tone(1568,.48,.9,'sine',.06);tone(2093,.5,1.1,'sine',.035)
+  // 亮晶晶
+  let n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*.8,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**2;n.buffer=b;let hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=6000;let gn=ac.createGain();gn.gain.value=.08;n.connect(hp).connect(gn).connect(out);n.start(t+.45)
+  // 「喵～」：鋸齒波經過兩個共振峰，音高上揚再落下
+  let o=ac.createOscillator(),g=ac.createGain(),f1=ac.createBiquadFilter(),f2=ac.createBiquadFilter(),s0=t+.95;o.type='sawtooth';o.frequency.setValueAtTime(560,s0);o.frequency.exponentialRampToValueAtTime(920,s0+.12);o.frequency.exponentialRampToValueAtTime(600,s0+.42)
+  f1.type='bandpass';f1.frequency.setValueAtTime(900,s0);f1.frequency.linearRampToValueAtTime(1500,s0+.15);f1.frequency.linearRampToValueAtTime(1000,s0+.42);f1.Q.value=5;f2.type='bandpass';f2.frequency.value=2600;f2.Q.value=7
+  let mix=ac.createGain();mix.gain.value=1;g.gain.setValueAtTime(.0001,s0);g.gain.exponentialRampToValueAtTime(.22,s0+.04);g.gain.setValueAtTime(.2,s0+.3);g.gain.exponentialRampToValueAtTime(.0001,s0+.46)
+  o.connect(f1).connect(g);o.connect(f2).connect(mix).connect(g);g.connect(out);o.start(s0);o.stop(s0+.5)}
+ // 畫面：金色光圈、光柱、肉球往上噴、文字
+ let x=P.x,z=P.z,h=gy(x,z)
+ fxRing(x,z,180,'#ffd84a',.7);setT(.15,()=>fxRing(x,z,260,'#fff6c8',.6))
+ let L=gMesh('p','#ffe27a',1.1,.45,4);L.scale.set(110,520,1);L.position.set(x,h+260,z);fx.push({m:L,t:clock,life:1.2,o:.45,raw:1,upd(u){L.rotation.y=atan2(cam.position.x-x,cam.position.z-z);L.scale.x=110*(1-u*.6)}})
+ for(let i=0;i<10;i++){let a=i/10*TAU,G=glyph('paw',i%2?'#ffd84a':'#ffb0c8');G.scale.setScalar(16);G.rotation.x=PI/2;let vx=cos(a)*160,vz=sin(a)*160;fx.push({m:G,t:clock,life:1.1,o:1,raw:1,upd(u){G.position.set(x+vx*u,h+40+sin(u*PI)*220,z+vz*u);G.rotation.z=u*6;G.scale.setScalar(16*(1-u*.4))}})}
+ elBurst('holy',x,40,z,30,320);say('LEVEL UP！　Lv.'+lv,2.6,'#ffd84a');lit(x,z,'#ffe27a',900,.8)
+}catch(e){console.warn(e)}}
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act
@@ -1097,7 +1123,7 @@ function start(k,byMouse){P.queue=null;if(SL&&k!=='Z'){let s=SL[k];if(!s)return;
  else if(k==='V'){P.h=aim(640,byMouse);P.cd.V=clock+SK.V.cd*c;P.act={k,t0:clock,len:.36,at:.12,free:clock+.24};sfx('swing')}
  else if(k==='Q'){P.h=aim(420,byMouse);P.cd.Q=clock+SK.Q.cd*c;P.act={k,t0:clock,len:.42,at:.05,free:clock+.34,x0:P.x,z0:P.z,seen:new Set,sk:streak(P.x,P.z,'#a05aff')};P.inv=max(P.inv,clock+.34);P.vx=sin(P.h)*1150;P.vz=cos(P.h)*1150;sfx('dash')}
  else if(k==='E'){let m=nearest(460,P.h,1.4)||nearest(460,P.h);P.cd.E=clock+SK.E.cd*c;if(m){let h=atan2(m.x-P.x,m.z-P.z);puff(P.x,50,P.z,'#6a3a9a',14,150);[P.x,P.z]=reach(m.x,m.z,m.x+sin(h)*(m.r+44),m.z+cos(h)*(m.r+44));P.warp=1;P.h=atan2(m.x-P.x,m.z-P.z);puff(P.x,50,P.z,'#ff5a8a',14,150)}P.vx=P.vz=0;P.act={k,t0:clock,len:.72,at:.08,free:clock+.6,n:0,m};P.inv=max(P.inv,clock+.65);sfx('dash')}}
-function hitArc(r,half,mul,o={}){let n=0;for(const m of [...mobs])if(m.hp>0&&abs(m.y-P.y)<70){let dx=m.x-P.x,dz=m.z-P.z,d=hypot(dx,dz);if(d-m.r<r&&(d<m.r+20||abs(angd(atan2(dx,dz),P.h))<half))if(hurtMob(m,DEF.atk*mul,o))n++}if(n){stopT=max(stopT,o.stop??.03);shake=max(shake,o.shake??3)}return n}
+function hitArc(r,half,mul,o={}){let n=0;for(const m of [...mobs])if(m.hp>0&&abs(m.y-P.y)<70){let dx=m.x-P.x,dz=m.z-P.z,d=hypot(dx,dz);if(d-m.r<r&&(d<m.r+20||abs(angd(atan2(dx,dz),P.h))<half))if(hurtMob(m,DEF.atk*mul,o))n++}if(n){stopT=max(stopT,o.stop??.03);shake=max(shake,o.shake??0)}return n}
 function player(dt){
  if(P.dead)return
  let [mx,mz]=moveDir(),ml=hypot(mx,mz),sp=DEF.speed*(1+.08*BL0('spd'))*(P.sand?.55:clock-run.combatT>2.5&&room.type==='field'?1.4:1),ox=P.x,oz=P.z,A=P.act
@@ -1109,7 +1135,7 @@ function player(dt){
  if(A){let u=clock-A.t0
   if(A.k==='G'&&!A.done&&u>=A.at){A.done=1;castG(A.s)}
   else if(A.k==='Z'&&!A.done&&u>=A.at&&SHOOT){A.done=1;shootZ(A.i)}
-  else if(A.k==='Z'&&!A.done&&u>=A.at){A.done=1;let i=A.i,r=[118,118,140,175][i],a=dirA(sin(P.h),cos(P.h));slash(P.x,P.z,a,r+26,(LINK&&LINK.col?[LINK.col,LINK.col,LINK.col,LINK.col]:['#ff8ac0','#c88aff','#ff8ac0','#ff5a8a'])[i],i===3?.28:.18,i===3?1.7:1.1);hitArc(r,i===3?1.75:1.15,[1,1,1.2,2.1][i],{k:i===3?620:220,stop:i===3?.08:.045,shake:i===3?9:4})}
+  else if(A.k==='Z'&&!A.done&&u>=A.at){A.done=1;let i=A.i,r=[118,118,140,175][i],a=dirA(sin(P.h),cos(P.h));slash(P.x,P.z,a,r+26,(LINK&&LINK.col?[LINK.col,LINK.col,LINK.col,LINK.col]:['#ff8ac0','#c88aff','#ff8ac0','#ff5a8a'])[i],i===3?.28:.18,i===3?1.7:1.1);hitArc(r,i===3?1.75:1.15,[1,1,1.2,2.1][i],{k:i===3?620:220,stop:i===3?.05:.03,shake:0})}
   else if(A.k==='V'&&!A.done&&u>=A.at){A.done=1;let n=5+BL0('multi');for(let i=0;i<n;i++)moon(P.h+(i-(n-1)/2)*.17,.85)}
   else if(A.k==='Q'&&u<.3){for(const m of [...mobs])if(abs(m.y-P.y)<70&&m.hp>0&&!A.seen.has(m)&&hypot(m.x-P.x,m.z-P.z)<m.r+72){A.seen.add(m);if(hurtMob(m,DEF.atk*2.3,{k:120}))stopT=max(stopT,.035)}if(!A.tr||clock-A.tr>.05){A.tr=clock;lit(P.x,P.z,'#a05aff',1000,.3)}}
   else if(A.k==='Q'&&!A.done){A.done=1;A.sk.live=0;let nx=cos(P.h),nz=-sin(P.h);slash(P.x,P.z,dirA(sin(P.h),cos(P.h)),150,'#a05aff',.24,1.7);for(const s of [-1,0,1])bolt(A.x0+nx*s*34,A.z0+nz*s*34,P.x+nx*s*34,P.z+nz*s*34,s?'#a86aff':'#ffffff',.42+rnd()*.25,s?9:6);let L=hypot(P.x-A.x0,P.z-A.z0);for(let i=0;i<L/9;i++){let k=rnd();spark(A.x0+(P.x-A.x0)*k+nx*(rnd()-.5)*80,30+rnd()*30,A.z0+(P.z-A.z0)*k+nz*(rnd()-.5)*80,rnd()<.4?'#ffffff':'#b07aff',0,0)}}

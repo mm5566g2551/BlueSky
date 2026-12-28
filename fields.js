@@ -80,3 +80,6 @@ const portraitUI=()=>typeof touchUI!=='undefined'&&touchUI&&innerHeight>innerWid
 {const _rs=resizeStage;resizeStage=function(){_rs();if(!portraitUI()){document.body.classList.remove('vport');return}
  turned=false;let w=innerWidth,h=innerHeight,m=document.querySelector('main'),st=m.style;st.rotate='';st.width=w+'px';st.height=h+'px';st.setProperty('--u',Math.max(10,Math.min(14,w/30))+'px');document.body.classList.add('vport')}}
 try{resizeStage()}catch{}
+
+// 升級時通知目前看得到的 3D 畫面放特效（主城、野外都會有）
+{let lv0=null;setInterval(()=>{if(typeof level==='undefined')return;if(lv0===null){lv0=level;return}if(level>lv0){let f=(typeof fieldFrame!=='undefined'&&fieldFrame)||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);try{f&&f.contentWindow.levelUpFx&&f.contentWindow.levelUpFx(level)}catch{}}lv0=level},300)}
