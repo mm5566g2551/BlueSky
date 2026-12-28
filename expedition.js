@@ -38,7 +38,7 @@ const exCur=()=>{let c=exSave.c;if(c<0||!exChOk(c)){c=0;for(let i=0;i<EX_CH.leng
 const exDaily=()=>exSave.day!==today()
 // 等級和裝備換算成遠征加成：有感，但不會強到讓遠征沒得打（攻擊最多 +90%、生命最多 +80%）
 function exPower(){let base=68+level*4,g=(base+flatAtk())/base*(1+stat('atk')/100)-1,h=maxHP()/(300+level*20)-1,l=Math.min(1,level/120)*.3,c=(v,m)=>Math.max(0,Math.min(m,v))
- return {atk:1+l+c(g*.25,.6),hp:1+l+c(h*.4,.5),crit:c(stat('crit')*.003,.15),spd:1+c(stat('spd')*.003,.12)}}
+ return {atk:1+l+c(g*.25,.6),hp:1+l+c(h*.4,.5),crit:c(stat('crit')*.003,.15),spd:1+c(stat('spd')*.003,.12),as:1+c(stat('cast')*.004,.3)}}
 // pt：組隊出發（隊長選的章節、難度、詞綴；章節只看等級，難度由隊長決定）
 function exGo(d,isl,boss,pt){let c=pt?pt.ch:exCur();if(exFrame)return
  if(pt){if(!EX_CH[c]||level<EX_CH[c].lv||!(d>=0&&d<=2))return}else if(!exChOk(c)||!(d>=0&&d<=Math.min(2,exSave.st[c])))return

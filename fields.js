@@ -7,7 +7,7 @@ const FN={ws:null,want:false,tries:0,timer:null}
 window.fieldNet={send:o=>{if(FN.ws&&FN.ws.readyState===1)FN.ws.send(JSON.stringify(o))}}
 const fieldIn=()=>!!fieldFrame
 // 玩家在野外的戰鬥數值：照 2D 的攻擊、血量、暴擊、防禦
-function fieldPowNow(){let B=(68+level*4+flatAtk())*(1+stat('atk')/100);return {atk:B/62,hp:maxHP()/1000,crit:Math.min(.75,stat('crit')/100),spd:1+Math.min(.5,stat('spd')/100)}}
+function fieldPowNow(){let B=(68+level*4+flatAtk())*(1+stat('atk')/100);return {atk:B/62,hp:maxHP()/1000,crit:Math.min(.75,stat('crit')/100),spd:1+Math.min(.5,stat('spd')/100),as:1+Math.min(.6,stat('cast')/100)}}
 function fieldUiNow(){try{fieldFrame.contentWindow.fieldUi({lv:level,xp:level>=120?0:xp/needXp()})}catch{}}
 function fieldGo(id){if(!maps[id]||!FIELD_ORDER.includes(id)||exFrame)return
  if(fieldFrame)fieldClose(true)

@@ -835,7 +835,7 @@ if(FIELD){window.FIELD_=FIELD
   let st=document.createElement('style');st.textContent='body.town #room,body.town #xpb,body.town #lv,body.town #sh,body.town #rel,body.town #pause,body.town #quit{display:none!important}#tmenu{display:none;position:fixed;right:calc(12px + var(--sr,0px));top:calc(64px + var(--st,0px));z-index:30;flex-direction:column;gap:6px}body.town #tmenu{display:flex}#tmenu button{font:900 15px "Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;background:#2a2040e0;border:2px solid #b07aff;border-radius:12px;padding:7px 14px;box-shadow:0 0 12px #b07aff88;cursor:pointer}#fhud{position:fixed;left:calc(14px + var(--sl,0px));top:calc(138px + var(--st,0px));z-index:30;font:900 14px "Zen Maru Gothic","PingFang TC",sans-serif;color:#fff;background:#2a2040c8;border:2px solid #ffd84a;border-radius:12px;padding:6px 12px;text-shadow:0 1px 0 #000}#fhud i{display:block;height:7px;margin-top:4px;background:#3a2430;border-radius:4px;overflow:hidden}#fhud i b{display:block;height:100%;background:linear-gradient(90deg,#ffd84a,#ff9a3a)}';document.head.append(st);document.body.classList.add('town')
   let h=document.createElement('div');h.id='fhud';document.body.append(h)}
  window.fieldUi=o=>{let e=$('fhud');if(e)e.innerHTML=FIELD.F.n+'　<span style="color:#ffd84a">Lv.'+o.lv+'</span>　經驗 '+(o.xp*100).toFixed(1)+'%<i><b style="width:'+(o.xp*100).toFixed(1)+'%"></b></i>';if(o.lv)LINK.level=o.lv}
- window.fieldPow=o=>{try{PW.atk=o.atk;PW.hp=o.hp;PW.crit=o.crit;DEF.atk=62*o.atk}catch(e){}}
+ window.fieldPow=o=>{try{PW.atk=o.atk;PW.hp=o.hp;PW.crit=o.crit;if(o.as)PW.as=o.as;DEF.atk=62*o.atk}catch(e){}}
  window.townSay=(t,d,c)=>say(t,d,c)
  {let t=setInterval(()=>{let g=$('go');if(g&&g.textContent==='開始'&&!g.disabled){clearInterval(t);if(!/manual/.test(location.search))g.click()}},200)}
 }
@@ -848,6 +848,29 @@ function fieldLabels(U){if(!FIELD)return
  for(const p of FIELD.F.portals){if(hypot(p.x-P.x,p.z-P.z)>1400)continue;let [x,y]=proj(p.x,260,p.z);label((p.k==='town'?'🏠 ':'➜ ')+p.n,x,y,17*U+1,p.k==='town'?'#ffb8e0':'#bff4ff','#1a1030',6)}}
 // 主城、野外不是副本，沒有暫停
 if(CF.mode==='town'||CF.mode==='field')pause=function(){}
+// ---------- 打擊音效（RO 風格的清脆打擊 + 貓咪元素）----------
+{const old=sfx;let NB=null,BUS=null
+ const nz=()=>{if(!NB){NB=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);let d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB}
+ const bus=()=>{if(!BUS){BUS=ac.createDynamicsCompressor();BUS.threshold.value=-14;BUS.ratio.value=4;BUS.attack.value=.002;BUS.release.value=.12;BUS.connect(ac.destination)}return BUS}
+ const env=(g,t,a,v,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
+ const noise=(t,{f=2000,q=1,type='bandpass',v=.3,a=.002,d=.05,f2})=>{let s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nz();s.playbackRate.value=.8+Math.random()*.4;b.type=type;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+a+d);b.Q.value=q;env(g,t,a,v,d);s.connect(b).connect(g).connect(bus());s.start(t,Math.random()*.3);s.stop(t+a+d+.02)}
+ const tone=(t,{f=200,f2,w='sine',v=.3,a=.002,d=.1,fq,mid})=>{let o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.setValueAtTime(f,t);if(mid)o.frequency.exponentialRampToValueAtTime(mid,t+(a+d)*.35);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+a+d);env(g,t,a,v,d);let n=o.connect(g);if(fq){let b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=fq;b.Q.value=4;n=g.connect(b);b.connect(bus())}else g.connect(bus());o.start(t);o.stop(t+a+d+.02)}
+ const R=()=>.92+Math.random()*.16
+ const S={
+  // 揮空：短促的風切聲
+  swing:t=>noise(t,{f:900,f2:2600,q:1.4,v:.09,a:.01,d:.09}),
+  // 普通打中：清脆「啪」＋ 低音的肉墊打擊
+  hit:t=>{let r=R();noise(t,{f:3200*r,q:.9,v:.32,d:.035,type:'bandpass'});tone(t,{f:210*r,f2:70,w:'sine',v:.42,d:.09});tone(t,{f:1500*r,f2:1100,w:'triangle',v:.06,d:.04})},
+  // 暴擊：更重的打擊 ＋ 金屬感 ＋ 一聲小小的「喵」
+  crit:t=>{let r=R();noise(t,{f:2600*r,q:.7,v:.45,d:.07});noise(t,{f:600,q:.8,v:.25,d:.12,type:'lowpass'});tone(t,{f:260*r,f2:55,v:.55,d:.14});tone(t,{f:2400*r,f2:1800,w:'triangle',v:.08,d:.12});tone(t+.03,{f:620*r,mid:980*r,f2:560*r,w:'sawtooth',v:.06,a:.015,d:.17,fq:1300})},
+  // 打倒：肉球「啵」＋ 亮亮的鈴聲
+  pop:t=>{tone(t,{f:320,f2:880,v:.25,d:.08});tone(t+.05,{f:1568,w:'sine',v:.09,d:.25});tone(t+.09,{f:2093,w:'sine',v:.07,d:.28})},
+  // 受傷：悶聲 ＋ 貓咪哈氣
+  hurt:t=>{tone(t,{f:200,f2:80,w:'triangle',v:.3,d:.14});noise(t+.01,{f:4200,q:.6,v:.12,a:.02,d:.16,type:'highpass'})},
+  // 重擊、爆炸
+  boom:t=>{noise(t,{f:400,f2:90,q:.7,v:.45,a:.004,d:.32,type:'lowpass'});tone(t,{f:120,f2:38,v:.6,d:.3});noise(t,{f:2200,q:.8,v:.18,d:.06})},
+  thud:t=>{tone(t,{f:170,f2:60,v:.4,d:.12});noise(t,{f:900,q:.8,v:.12,d:.05})}}
+ sfx=function(k){if(mute||!ac)return;let f=S[k];if(!f)return old(k);let t=ac.currentTime;if(sfx[k]&&t-sfx[k]<(k==='hit'?.05:.04))return;sfx[k]=t;f(t)}}
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act
@@ -915,7 +938,7 @@ function act(k,byMouse){if(!running||P.dead)return
 function start(k,byMouse){P.queue=null;if(SL&&k!=='Z'){let s=SL[k];if(!s)return;if(!s.b)return startG(k,s,byMouse)}
  if(k!=='Z'&&clock<P.cd[k])return
  let c=1-.12*BL0('cd'),as=1+.12*BL0('cast')
- if(k==='Z'){P.combo=clock<P.comboT?(P.combo+1)%4:0;let i=P.combo,len=[.3,.3,.34,.5][i]/as;P.h=aim(SHOOT?720:230,byMouse);P.act={k,i,t0:clock,len,at:len*.36,free:clock+len*.62,byMouse};P.comboT=clock+len+.35;let v=SHOOT?25:[150,150,210,300][i];P.vx=sin(P.h)*v;P.vz=cos(P.h)*v;sfx('swing')}
+ if(k==='Z'){P.combo=clock<P.comboT?(P.combo+1)%4:0;let i=P.combo,len=[.25,.25,.29,.42][i]/as/(PW.as||1);P.h=aim(SHOOT?720:230,byMouse);P.act={k,i,t0:clock,len,at:len*.36,free:clock+len*.62,byMouse};P.comboT=clock+len+.35;let v=SHOOT?25:[150,150,210,300][i];P.vx=sin(P.h)*v;P.vz=cos(P.h)*v;sfx('swing')}
  else if(k==='V'){P.h=aim(640,byMouse);P.cd.V=clock+SK.V.cd*c;P.act={k,t0:clock,len:.36,at:.12,free:clock+.24};sfx('swing')}
  else if(k==='Q'){P.h=aim(420,byMouse);P.cd.Q=clock+SK.Q.cd*c;P.act={k,t0:clock,len:.42,at:.05,free:clock+.34,x0:P.x,z0:P.z,seen:new Set,sk:streak(P.x,P.z,'#a05aff')};P.inv=max(P.inv,clock+.34);P.vx=sin(P.h)*1150;P.vz=cos(P.h)*1150;sfx('dash')}
  else if(k==='E'){let m=nearest(460,P.h,1.4)||nearest(460,P.h);P.cd.E=clock+SK.E.cd*c;if(m){let h=atan2(m.x-P.x,m.z-P.z);puff(P.x,50,P.z,'#6a3a9a',14,150);[P.x,P.z]=reach(m.x,m.z,m.x+sin(h)*(m.r+44),m.z+cos(h)*(m.r+44));P.warp=1;P.h=atan2(m.x-P.x,m.z-P.z);puff(P.x,50,P.z,'#ff5a8a',14,150)}P.vx=P.vz=0;P.act={k,t0:clock,len:.72,at:.08,free:clock+.6,n:0,m};P.inv=max(P.inv,clock+.65);sfx('dash')}}
@@ -1093,7 +1116,7 @@ function result(){return {win:run.win,lv:run.lv,kills:run.kills,elites:run.elite
 window.exBye=()=>{running=false;bye=true;try{ac&&ac.close();ren.dispose();ren.forceContextLoss()}catch{}}
 size();newRun();running=false;$('info').innerHTML=HELP;$('go').disabled=false;$('go').textContent='開始';show('sheet');setTimeout(()=>window.loadDone&&loadDone(),LINK&&(LINK.mode==='town'||LINK.mode==='field')?700:250)
 let prev=performance.now(),bye=false
-function frame(now){let dt=clamp((now-prev)/1000,0,.05);tune(now-prev);prev=now;if(running)step(dt);view(dt,now/1000);if(!ISLE.manual&&!bye)requestAnimationFrame(frame)}
+function frame(now){let dt=clamp((now-prev)/1000,0,.1);tune(now-prev);prev=now;if(running){let r=dt;while(r>1e-4){let d=min(r,1/30);step(d);r-=d}};view(dt,now/1000);if(!ISLE.manual&&!bye)requestAnimationFrame(frame)}
 // 測試用：手動一格一格跑
 window.ISLE={manual:/[?&]manual/.test(location.search),step(n=1){for(let i=0;i<n;i++)if(running)step(1/60)},draw(){view(1/60,clock)},act,CF,ZONE,get keys(){return keys},get hold(){return hold},spawn,elite,newEvent,toBoss,hurtMe,hurtMob,choose,hAt,tryMove,reach,WORLD,get s(){return {P,mobs,warns,shots,room,run,bushes,blocks,boss,clock,running,ended,cam,ren}},set go(v){running=v}}
 requestAnimationFrame(frame)
