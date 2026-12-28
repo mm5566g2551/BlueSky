@@ -177,3 +177,84 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 async function cashClaim(){if(BS.offline||!BS.token||!BS.char||typeof cash==='undefined'||typeof rpc!=='function')return
  try{let r=await rpc('bs_grant_claim',{p_token:BS.token,p_id:BS.char});if(r&&r.pts>0){cash.pts+=r.pts;try{damage.push({x,y:y-150,n:'收到贈送 🐾 '+r.pts,t:clock,c:'#ffe27a'})}catch(e){}try{let f=(typeof fieldFrame!=='undefined'&&fieldFrame)||(typeof hubFrame!=='undefined'&&hubFrame);f&&f.contentWindow.townSay&&f.contentWindow.townSay('收到贈送的貓掌點 '+r.pts+' 點！',4,'#ffe27a')}catch(e){}save();if(modal)display()}}catch(e){}}
 setTimeout(cashClaim,4000);setInterval(cashClaim,45000)
+
+// ---------- 扭蛋機動畫：轉把手 → 扭蛋翻滾 → 從出口滾出 → 放大裂開 → 獎品亮相 ----------
+const GC_COLS=['#ff8ab6','#7ac8ff','#ffd24a','#8ae0a8','#b48aff','#ff9a5a','#ff8ab6','#7ac8ff','#8ae0a8','#ffd24a','#b48aff','#ff9a5a']
+const GC_POS=[[18,130],[62,138],[106,134],[150,136],[38,92],[84,96],[128,92],[164,98],[56,54],[104,58],[146,62],[20,58]]
+function gcMachine(){return '<div class="gcm"><span class="gce l"></span><span class="gce r"></span><div class="gcd"><div class="gcs"></div>'+GC_POS.map((p,i)=>'<div class="gcb" style="--c:'+GC_COLS[i]+';left:'+p[0]+'px;top:'+p[1]+'px"><i></i></div>').join('')+'</div><div class="gcbase"><span class="gcp">🐾 '+CASH_GACHA.price+'</span><div class="gck"><b></b></div><div class="gcc"></div></div></div>'}
+cashGachaHTML=function(){let sum=CASH_GACHA.pool.reduce((a,b)=>a+b[1],0)
+ return '<div class="gcw"><div class="gcstage">'+gcMachine()+'</div><div class="gcside"><b class="gct">貓咪扭蛋機</b><p>每次 🐾 '+CASH_GACHA.price+'。抽到已經有的外觀，會換回 🐾 '+CASH_GACHA.refund+'。</p><button class="cta gcgo" data-gc-go '+(cash.pts<CASH_GACHA.price?'disabled':'')+'>轉一次 🐾 '+CASH_GACHA.price+'</button>'
+  +'<table class="cash-odds"><tr><th>獎品</th><th>機率</th></tr>'+CASH_GACHA.pool.map(([id,w])=>'<tr><td>'+(id==='pts'?'🐾 貓掌點 '+CASH_GACHA.refund:cashItem(id).icon+' '+cashItem(id).name)+'</td><td>'+(w*100/sum).toFixed(0)+'%</td></tr>').join('')+'</table></div></div>'}
+// 抽一次：扣點、給獎，回傳結果（動畫播完才顯示）
+function gcRoll(){if(cash.pts<CASH_GACHA.price)return null;cash.pts-=CASH_GACHA.price
+ let sum=CASH_GACHA.pool.reduce((a,b)=>a+b[1],0),r=Math.random()*sum,id='pts',w0=0;for(let [k,w] of CASH_GACHA.pool){if((r-=w)<0){id=k;w0=w;break}}
+ let p=id==='pts'?null:cashItem(id),msg,dup=false
+ if(!p){cash.pts+=CASH_GACHA.refund;msg='🐾 貓掌點 '+CASH_GACHA.refund}
+ else if(p.slot){if(cash.owned.includes(id)){dup=true;cash.pts+=CASH_GACHA.refund;msg=p.name+'（已經有了，換回 🐾 '+CASH_GACHA.refund+'）'}else{cash.owned.push(id);cashSelected=id;msg=p.name+'！到「我的物品」穿上它'}}
+ else{cash.items[id]=(cash.items[id]||0)+1;msg=p.name}
+ save();return {id,p,msg,dup,big:w0&&w0*100/sum<=5,pct:Math.round((w0||35)*100/sum)}}
+let gcBusy=false
+function gcPlay(){if(gcBusy)return;let R=gcRoll();if(!R){cashMessage='貓掌點不夠。';display();return}gcBusy=true
+ const col=GC_COLS[(Math.random()*GC_COLS.length)|0],ov=document.createElement('div');ov.className='gcov'
+ const thumb=R.p?cashThumb(R.p):'',pic=R.p?(thumb&&thumb!=='x'?'<img src="'+thumb+'">':'<i class=emo>'+R.p.icon+'</i>'):'<i class=emo>🐾</i>'
+ ov.innerHTML='<div class="gcbox">'+gcMachine()+'<div class="gcb gcdrop" style="--c:'+col+'"><i></i></div><div class="gch t" style="--c:'+col+'"></div><div class="gch b"></div>'+[0,1,2,3,4,5,6,7].map(i=>'<div class="gcr" style="--a:'+(i*45)+'deg"></div>').join('')
+  +'<div class="gcprize'+(R.big?' big':'')+'"><div class="gcpic">'+pic+'</div><b>'+esc(R.p?R.p.name:'貓掌點 '+CASH_GACHA.refund)+'</b><em>'+(R.big?'大獎 ':'')+R.pct+'%</em>'+(R.dup?'<small>已經有了，換回 🐾 '+CASH_GACHA.refund+'</small>':'')+'</div>'+(R.big?'<div class="gcconf">'+Array.from({length:26},(_,i)=>'<i style="--x:'+(Math.random()*100)+'%;--d:'+(Math.random()*.6)+'s;--c:'+GC_COLS[i%12]+'"></i>').join('')+'</div>':'')+'<button class="cta gcok">好</button></div>'
+ document.body.append(ov)
+ const $=s=>ov.querySelector(s),balls=[...ov.querySelectorAll('.gcd .gcb')],T=(ms,f)=>setTimeout(f,ms)
+ try{sfx('coin')}catch(e){}
+ // ① 轉把手、扭蛋翻滾
+ T(80,()=>{$('.gck').style.transform='rotate(360deg)';let n=0,iv=setInterval(()=>{balls.forEach((b,i)=>b.style.transform='translate('+(Math.sin(i*2.1+n)*9)+'px,'+(Math.cos(i*1.7+n*1.3)*10-6)+'px) rotate('+(i*37+n*80)+'deg)');if(++n>9)clearInterval(iv)},90);try{sfx('swing')}catch(e){}})
+ // ② 從出口滾出
+ T(1050,()=>{balls.forEach(b=>b.style.transform='');let d=$('.gcdrop');d.classList.add('out');try{sfx('pop')}catch(e){}})
+ // ③ 放大到中間、搖一搖
+ T(1750,()=>{ov.classList.add('focus');let d=$('.gcdrop');d.classList.add('mid')})
+ T(2250,()=>{$('.gcdrop').classList.add('shake')})
+ // ④ 裂開、光芒、獎品
+ T(2900,()=>{$('.gcdrop').style.opacity=0;ov.classList.add('open');try{sfx(R.big?'win':'pop')}catch(e){}})
+ const done=()=>{if(!ov.isConnected)return;ov.remove();gcBusy=false;cashMessage='扭蛋結果：'+R.msg;display()}
+ $('.gcok').onclick=e=>{e.stopPropagation();done()};ov.onclick=e=>{if(ov.classList.contains('open'))done()}}
+document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-gc-go]');if(!b||b.disabled)return;e.stopPropagation();gcPlay()},true)
+{const st=document.createElement('style');st.textContent=`
+.gcw{display:flex;gap:calc(1.2*var(--u));align-items:flex-start;justify-content:center;flex-wrap:wrap;padding:calc(.6*var(--u))}
+.gcside{display:flex;flex-direction:column;gap:calc(.5*var(--u));align-items:center;min-width:calc(16*var(--u))}.gct{font-size:calc(1.2*var(--u));color:#8a4a2a}.gcside p{margin:0;color:#8a6a4e;font-size:calc(.82*var(--u))}
+.gcstage{width:240px;height:380px;position:relative;flex:none}
+.gcm{position:absolute;left:50%;top:22px;width:220px;margin-left:-110px}
+.gce{position:absolute;top:-16px;width:0;height:0;border-left:26px solid transparent;border-right:26px solid transparent;border-bottom:44px solid #ff8aa8}
+.gce::after{content:'';position:absolute;left:-12px;top:16px;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:22px solid #ffd0dc}.gce.l{left:22px;transform:rotate(-22deg)}.gce.r{right:22px;transform:rotate(22deg)}
+.gcd{position:relative;z-index:1;width:220px;height:200px;border-radius:110px 110px 30px 30px;background:radial-gradient(circle at 35% 25%,#ffffffee,#e6f6ffaa 40%,#bfe6f8aa);border:6px solid #ff8aa8;box-sizing:border-box;overflow:hidden}
+.gcs{position:absolute;left:24px;top:18px;width:38px;height:86px;border-radius:40px;background:#ffffffaa;transform:rotate(18deg);z-index:3}
+.gcb{position:absolute;width:44px;height:44px;border-radius:50%;border:3px solid #5a3a2a;box-sizing:border-box;overflow:hidden;transition:transform .09s linear;background:linear-gradient(var(--c) 50%,#fff 50%)}
+.gcb i{position:absolute;left:7px;top:5px;width:10px;height:7px;border-radius:50%;background:#fff9}
+.gcbase{position:relative;width:220px;height:150px;margin-top:-6px;border-radius:14px 14px 30px 30px;background:linear-gradient(#ff9ab4,#ff7a98);border:6px solid #c8506e;box-sizing:border-box}
+.gck{position:absolute;left:50%;top:22px;margin-left:-34px;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff7d0,#ffd24a);border:5px solid #b07a1a;box-sizing:border-box;transition:transform .9s cubic-bezier(.4,1.4,.5,1)}
+.gck b{position:absolute;left:50%;top:50%;width:46px;height:12px;margin:-6px 0 0 -23px;border-radius:8px;background:#b07a1a}
+.gcc{position:absolute;left:50%;bottom:12px;margin-left:-34px;width:68px;height:40px;border-radius:14px 14px 20px 20px;background:#6a2a3a;box-shadow:inset 0 6px 0 #4a1a2a}
+.gcp{position:absolute;right:12px;top:12px;color:#fff;font-weight:900;font-size:12px;background:#c8506e;border-radius:99px;padding:2px 8px}
+.gcov{position:fixed;inset:0;z-index:99990;background:#2a183088;display:flex;align-items:center;justify-content:center}
+.gcbox{position:relative;width:300px;height:430px;border-radius:28px;background:radial-gradient(circle at 50% 30%,#fff8ec,#ffe6c8);border:4px solid #e8cfae;overflow:hidden;box-shadow:0 20px 60px #0006}
+.gcbox .gcm{top:40px;transition:opacity .4s,filter .4s}
+.gcov.focus .gcbox .gcm{opacity:.18;filter:blur(2px)}
+.gcdrop{left:50%;top:362px;margin-left:-22px;opacity:0;z-index:5;transition:transform .55s cubic-bezier(.3,1.5,.5,1),top .55s,opacity .2s}
+.gcdrop.out{opacity:1;top:384px;transform:translateX(46px) rotate(240deg)}
+.gcdrop.mid{top:170px;transform:translateX(0) scale(2.4) rotate(360deg);transition:transform .5s cubic-bezier(.3,1.3,.5,1),top .5s}
+.gcdrop.shake{animation:gcsh .12s linear 4}
+@keyframes gcsh{0%,100%{transform:scale(2.4) rotate(355deg)}50%{transform:scale(2.4) rotate(365deg)}}
+.gch{position:absolute;left:50%;top:138px;width:106px;height:53px;margin-left:-53px;border:4px solid #5a3a2a;box-sizing:border-box;opacity:0;z-index:4}
+.gch.t{border-radius:53px 53px 0 0;background:var(--c);border-bottom:0}.gch.b{top:191px;border-radius:0 0 53px 53px;background:#fff;border-top:0}
+.gcov.open .gch{animation:gcsplit .7s ease-out forwards}.gcov.open .gch.b{animation-name:gcsplit2}
+@keyframes gcsplit{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(-80px,-110px) rotate(-80deg)}}
+@keyframes gcsplit2{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(80px,110px) rotate(60deg)}}
+.gcr{position:absolute;left:50%;top:190px;width:8px;height:0;margin-left:-4px;transform-origin:50% 0;transform:rotate(var(--a));background:linear-gradient(#ffe27a,#ffe27a00);z-index:2;transition:height .5s ease-out}
+.gcov.open .gcr{height:220px;animation:gcspin 6s linear infinite}
+@keyframes gcspin{to{transform:rotate(calc(var(--a) + 360deg))}}
+.gcprize{position:absolute;left:0;right:0;top:92px;text-align:center;opacity:0;transform:scale(.4);transition:opacity .35s .15s,transform .45s .15s cubic-bezier(.3,1.6,.5,1);z-index:6}
+.gcov.open .gcprize{opacity:1;transform:none}
+.gcpic{width:130px;height:130px;margin:0 auto;border-radius:50%;background:radial-gradient(circle,#fff,#ffe8b0);box-shadow:0 0 0 6px #fff,0 0 40px #ffd24a;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.gcpic img{width:110px;height:110px;object-fit:contain}.gcpic .emo{font-style:normal;font-size:64px}
+.gcprize b{display:block;margin-top:14px;font-size:20px;color:#5a3a2a}
+.gcprize em{display:inline-block;margin-top:6px;font-style:normal;color:#fff;background:#a8a098;border-radius:99px;padding:2px 12px;font-weight:900;font-size:13px}
+.gcprize.big em{background:linear-gradient(90deg,#ff7a5a,#ffb03a)}.gcprize small{display:block;margin-top:6px;color:#8a6a4e;font-size:12px}
+.gcok{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);opacity:0;pointer-events:none;z-index:7;transition:opacity .3s .6s}.gcov.open .gcok{opacity:1;pointer-events:auto}
+.gcconf{position:absolute;inset:0;pointer-events:none;z-index:8}.gcconf i{position:absolute;top:-12px;left:var(--x);width:8px;height:12px;background:var(--c);border-radius:2px;opacity:0}
+.gcov.open .gcconf i{animation:gcf 1.8s var(--d) ease-in forwards}@keyframes gcf{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(460px) rotate(540deg)}}
+body.vport .gcstage{transform:scale(.8);transform-origin:top center;height:310px}`;document.head.append(st)}
