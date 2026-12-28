@@ -2,7 +2,10 @@
 // 金幣和物品都由伺服器（bs_shop_*）搬，前端只顯示；每次成功後用伺服器回傳的背包和金幣蓋掉本機的。
 // 在 trade.js 之後載入。
 const SHOP_RENT=[0,600,1500,4000],SHOP_TN=['NPC 商店','一般地段','近傳送點','熱門地段'],SHOP_TC=['#9a8a7a','#5a8ab0','#2a9a6a','#d08a00']
-window.SHOPS={ch:Math.max(1,Math.min(5,+localStorage.getItem('blue-ch')||1)),list:{},t:0}
+// 分流以 1 為優先：每次進遊戲都從分流 1 開始，滿了才自動往下一個；換分流只在這次遊玩有效
+window.SHOPS={ch:1,list:{},t:0,picked:false}
+{const _c=hubConnect;hubConnect=function(){if(SHOPS.picked||HN.ws||HN.timer)return _c();SHOPS.picked=true;HN.want=true
+ fetch('/mp/towns').then(r=>r.json()).then(j=>{let L=j.ch||[],mx=j.max||60,c=1;for(let i=0;i<5;i++)if((L[i]|0)<mx){c=i+1;break}SHOPS.ch=c;shopRefresh()}).catch(()=>{}).finally(()=>{if(HN.want)_c()})}}
 let SHOPV=null,CHV=null
 function shopPush(){try{if(hubFrame&&hubFrame.contentWindow)hubFrame.contentWindow.SHOPS_=SHOPS.list}catch{}}
 async function shopRefresh(){if(BS.offline)return;try{let r=await rpc('bs_shop_list',{p_ch:SHOPS.ch});if(Array.isArray(r)){let m={};for(const s of r)m[s.h]=s;SHOPS.list=m;shopPush()}}catch{}}
@@ -75,7 +78,7 @@ function chHTML(){let L=CHV&&CHV.ch||[],mx=CHV&&CHV.max||60
   return '<button class="hsch'+(on?' on':'')+'" data-ch="'+c+'" '+(on||full?'disabled':'')+'><b>分流 '+c+'</b><i class=bar><u style="width:'+Math.min(100,n/mx*100)+'%"></u></i><small>'+(CHV?n+' 人':'…')+(on?'・目前':'')+(full?'・已滿':'')+'</small></button>'}).join('')
  return win('主城分流','目前在分流 '+SHOPS.ch,'<div class="hsw"><p class=note>每個分流的玩家和玩家商店是分開的。換分流後會看到那個分流的人和店。</p><div class="hschs">'+rows+'</div></div>'+SHOP_CSS,'<button class="ghost" data-ch-reload>重新整理</button>')}
 async function chLoad(){try{let r=await fetch('/mp/towns');CHV=await r.json()}catch{CHV={ch:[0,0,0,0,0],max:60}}if(panel==='ch')display()}
-function chSwitch(c){c=Math.max(1,Math.min(5,c|0));if(c===SHOPS.ch)return;SHOPS.ch=c;try{localStorage.setItem('blue-ch',c)}catch{}
+function chSwitch(c){c=Math.max(1,Math.min(5,c|0));if(c===SHOPS.ch)return;SHOPS.ch=c;SHOPS.picked=true
  SHOPS.list={};shopPush();SHOPS.t=0;shopRefresh()
  try{let f=hubFrame&&hubFrame.contentWindow;if(f&&f.NET_&&f.NET_.peers)for(const id of Object.keys(f.NET_.peers))f.netOn&&f.netOn({t:'gone',id})}catch{}
  if(HN.ws||HN.want){hubDisconnect();setTimeout(hubConnect,200)}
