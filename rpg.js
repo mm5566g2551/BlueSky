@@ -267,14 +267,16 @@ function bagHTML(){
  return win('角色','金幣 <b>'+coins.toLocaleString()+'</b>',' <div class="eqv">'+doll+inv+'</div>','<span class="keys">點裝備看詳細資料　I 背包　K 技能　P 天賦　J 職業　M 世界地圖</span>',CHAR_TABS)
 }
 const ilvlNew=it=>{let c=gear[it.slot];return !c||baseOf(it)+Object.values(it.mods).reduce((a,b)=>a+b,0)>baseOf(c)+Object.values(c.mods).reduce((a,b)=>a+b,0)?'<i class=better>▲</i>':''}
+// 初心者的兩招最高 5 級（轉職後的技能還是 20 級）
+function skillMax(i){return JOBS.novice&&(JOBS.novice.skills||[]).includes(i)?5:20}
 function skillsHTML(){
  let q=stats(),EL=asnEditLinks(),on=i=>EL.includes(i),points=skillPoints()
  if(skillInspect==null||!skillOK(skillInspect))skillInspect=active
  let sk=skills.map((v,i)=>({v,i})).filter(o=>skillOK(o.i)).map(({v,i})=>{
-  let sel=i===skillInspect,using=i===active,max=gemLv[i]>=20
-  return '<div class="skill-card'+(sel?' inspect':'')+(using?' equipped':'')+'"><button class="skill-pick" data-skill-inspect="'+i+'" aria-pressed="'+sel+'"><img src="'+artURL('s',i)+'" alt=""><span><b>'+esc(v[0])+'</b><small>'+esc(v[1])+'</small><em>Lv.'+gemLv[i]+' / 20'+(using?' · 使用中':'')+'</em></span></button><button class="skill-plus" data-skill-up="'+i+'" aria-label="升級 '+esc(v[0])+'" '+(max||!points?'disabled':'')+'>＋</button></div>'
+  let sel=i===skillInspect,using=i===active,max=gemLv[i]>=skillMax(i)
+  return '<div class="skill-card'+(sel?' inspect':'')+(using?' equipped':'')+'"><button class="skill-pick" data-skill-inspect="'+i+'" aria-pressed="'+sel+'"><img src="'+artURL('s',i)+'" alt=""><span><b>'+esc(v[0])+'</b><small>'+esc(v[1])+'</small><em>Lv.'+gemLv[i]+' / '+skillMax(i)+(using?' · 使用中':'')+'</em></span></button><button class="skill-plus" data-skill-up="'+i+'" aria-label="升級 '+esc(v[0])+'" '+(max||!points?'disabled':'')+'>＋</button></div>'
  }).join('')
- let cur=skills[skillInspect],max=gemLv[skillInspect]>=20
+ let cur=skills[skillInspect],max=gemLv[skillInspect]>=skillMax(skillInspect)
  let lv=gemLv[skillInspect],now=stats(skillInspect,lv),next=max?null:stats(skillInspect,lv+1)
  let mult=n=>Math.round((1+.08*(n-1))*100)
  let compare='<div class="skill-compare"><b>升級效果</b><span>技能等級 <strong>Lv.'+lv+(max?'（已滿級）':' → Lv.'+(lv+1))+'</strong></span><span>技能威力倍率 <strong>'+mult(lv)+'%'+(max?'':' → '+mult(lv+1)+'% <i>（＋8 百分點）</i>')+'</strong></span>'+(max?'':'<span>技能威力估算 <strong>'+now.power.toLocaleString()+' → '+next.power.toLocaleString()+' <i>（＋'+(next.power-now.power).toLocaleString()+'）</i></strong></span>')+'<small>依目前裝備、輔助毛球與角色屬性估算；實際傷害依技能段數、暴擊及戰鬥效果而異。範圍與技能機制不因這次升級改變。</small></div>'
@@ -310,7 +312,7 @@ function panelHTML(){return ({party:()=>mpHTML(),dg:dgHTML,dgEnd:dgEndHTML,rd:()
 function rpgClick(b){
  let d=b.dataset
  if(d.skillInspect!=null){let i=+d.skillInspect;if(Number.isInteger(i)&&skills[i]&&skillOK(i)){skillInspect=i;note=''}display();return true}
- if(d.skillUp!=null){let i=+d.skillUp;if(Number.isInteger(i)&&skills[i]&&skillOK(i)&&skillPoints()>0&&gemLv[i]<20){gemLv[i]++;skillInspect=i;note='';sfx('ok');save()}display();return true}
+ if(d.skillUp!=null){let i=+d.skillUp;if(Number.isInteger(i)&&skills[i]&&skillOK(i)&&skillPoints()>0&&gemLv[i]<skillMax(i)){gemLv[i]++;skillInspect=i;note='';sfx('ok');save()}display();return true}
  if(d.skillEquip!=null){let i=+d.skillEquip;if(Number.isInteger(i)&&skills[i]&&skillOK(i)){active=i;skillInspect=i;note='';try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{};save()}display();return true}
  if(d.bgmToggle!=null){bgmToggle();display();return true}
  if(d.volumeMute!=null){muted=!muted;if(!muted)audio();syncGameVolume();save();display();return true}
