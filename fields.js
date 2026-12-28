@@ -69,7 +69,8 @@ const ISLE_G={'磨爪地裂':'greatsword','飛撲突擊':'greatsword','貓掌震
  '貓草毒魚骨':'dagger','千爪亂舞':'dagger','毒牙飛鏢雨':'dagger','毛線陷阱':'web','偷襲貓拳':'moon','虛影爪痕':'moon','虛空之門':'void',
  '治癒肉球':'halo','瞬身斬':'kunai','疾風連斬':'kunai','修羅一閃':'kunai','靈獸撲擊':'spirit','火元素':'element','冰元素':'element','元素風暴':'element','鐮刀橫掃':'scythe','龍息':'dragon'}
 const ISLE_PET={'影分身之術':'ninja','萬影亂舞':'ninja','靈貓召喚':'spirit','靈獸夥伴':'spirit','靈獸大軍':'spirit','靈獸王降臨':'spirit','骷髏貓召喚':'skull','骷髏衛兵':'skull','亡靈軍團':'skull','機械貓砲台':'mech'}
-function isleSk(){return exSel().map(i=>{let n=skills[i][0],d={...(i>=14?SK2[i-14][5]:EX_OLD[i])};if(ISLE_G[n])d.g=ISLE_G[n];if(ISLE_PET[n])d.pet=ISLE_PET[n];if(d.t==='summon'&&typeof cs4==='function'&&cs4('pet',i))d.n=(d.n||1)+2;return {i,n,col:skills[i][2],p:skills[i][3],cd:skills[i][4],d,lv:Math.max(1,gemLv[i]|0),k:(EX_K[i]||1)*(typeof csIsleMul==='function'?csIsleMul(i):1)}})}
+function isleSk(){return exSel().map(isleSkOne)}
+function isleSkOne(i){return (i=>{let n=skills[i][0],d={...(i>=14?SK2[i-14][5]:EX_OLD[i])};if(ISLE_G[n])d.g=ISLE_G[n];if(ISLE_PET[n])d.pet=ISLE_PET[n];if(d.t==='summon'&&typeof cs4==='function'&&cs4('pet',i))d.n=(d.n||1)+2;return {i,n,col:skills[i][2],p:skills[i][3],cd:skills[i][4],d,lv:Math.max(1,gemLv[i]|0),k:(EX_K[i]||1)*(typeof csIsleMul==='function'?csIsleMul(i):1)}})(i)}
 // 在主城、野外換技能或升級，馬上套用到島上
 setInterval(()=>{let f=fieldFrame||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);if(!f)return;let sk=isleSk(),k=JSON.stringify(sk.map(s=>[s.i,s.lv,+s.k.toFixed(3),s.d.n||0]))+job;try{let w=f.contentWindow;if(w.skSet&&w.__sk!==k){if(w.__sk!=null||JSON.stringify((w.LINK_sk||[]).map(s=>[s.i,s.lv,+(s.k||1).toFixed(3),(s.d&&s.d.n)||0]))+job!==k)w.skSet(sk);w.__sk=k}}catch{}},700)
 // 換職業、換外觀（GM 換職業、轉職、換裝）也馬上套到島上的角色
@@ -131,3 +132,5 @@ body.vport .wm-i{width:calc(5.6*var(--u))}body.vport .wm-i b{font-size:calc(.68*
 window.potGet=()=>potions
 window.potSet=n=>{potions=Math.max(0,n|0);save();return potions}
 window.mpCode=()=>typeof MP!=='undefined'&&MP.code?String(MP.code):''
+// 所有職業技能的 3D 資料（進島時先預熱特效，避免別人第一次放某招時畫面卡住）
+window.isleSkAll=()=>{let L=[];for(let i=0;i<skills.length;i++){try{let o=isleSkOne(i);if(o&&o.d&&o.d.t)L.push(o)}catch{}}return L}
