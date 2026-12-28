@@ -497,7 +497,7 @@ ui.onpointermove=e=>{Ink.move(e);let h=hold[e.pointerId];if(!h||!'LRUB'.includes
 ui.onpointercancel=ui.onpointerup=ui.onlostpointercapture=e=>{Ink.end(e);delete hold[e.pointerId]}
 // 面板捲動自己處理：直拿手機時畫面是轉過來的，瀏覽器內建捲動方向會不對
 let drag=null
-menu.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!touchUI)setTouch(true);let b=e.target.closest('.wb');if(b&&e.pointerType!=='mouse')drag={b,s:b.scrollTop,p:turned?-e.clientX:e.clientY,m:false}})
+menu.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!touchUI)setTouch(true);let b=e.target.closest('.wb'),q=e.target.closest('.idet,.trbag,.hsbag');if(q&&q.scrollHeight>q.clientHeight+2)b=q;if(b&&e.pointerType!=='mouse')drag={b,s:b.scrollTop,p:turned?-e.clientX:e.clientY,m:false}})
 addEventListener('pointermove',e=>{if(!drag)return;let d=(turned?-e.clientX:e.clientY)-drag.p;if(Math.abs(d)>8)drag.m=true;if(drag.m)drag.b.scrollTop=drag.s-d})
 addEventListener('pointerup',()=>{if(drag&&drag.m){noClick=performance.now()+60}drag=null})
 // 手機上可以左右拖的列（商城分類、技能清單等）：瀏覽器內建捲動被關掉了，這裡自己處理橫向拖曳
