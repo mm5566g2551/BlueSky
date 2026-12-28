@@ -33,7 +33,7 @@ export class Lobby{
 
 // ---------- 隊伍房間 ----------
 export class Party{
- constructor(state,env){this.state=state;this.env=env;this.m=new Map;this.leader=null;this.host=null;this.phase='lobby';this.created=false;this.diff=0;this.run=null;this.timer=null;this.pick={kind:'dg',ch:1,d:0}}
+ constructor(state,env){this.state=state;this.env=env;this.m=new Map;this.leader=null;this.host=null;this.phase='lobby';this.created=false;this.diff=0;this.run=null;this.timer=null;this.pick={kind:'ex',ch:1,d:0}}
  async fetch(req){
   const u=new URL(req.url),pair=new WebSocketPair(),[c,s]=Object.values(pair);s.accept()
   const create=u.searchParams.get('create')==='1'
@@ -106,7 +106,7 @@ export class Party{
     if(id!==this.leader)throw new Error('只有隊長可以開始')
     if(this.phase!=='lobby')return
     if([...this.m.values()].some(o=>o.ws&&!o.ready&&o.id!==this.leader))throw new Error('還有隊員沒有準備好')
-    {let P=this.pick,ex=P.kind==='ex';if(ex&&[...this.m.values()].some(o=>o.ws&&o.lv<EXLV[P.ch]))throw new Error('有隊員等級不夠進這一章（要 Lv.'+EXLV[P.ch]+'）')
+    {let P=this.pick,ex=P.kind==='ex';if(!ex)throw new Error('星落聖殿暫時關閉，請選貓咪大遠征');if(ex&&[...this.m.values()].some(o=>o.ws&&o.lv<EXLV[P.ch]))throw new Error('有隊員等級不夠進這一章（要 Lv.'+EXLV[P.ch]+'）')
     let mods=ex?String(d.mods||'').split(',').filter(k=>MODK.includes(k)).slice(0,3).join():''
     this.phase='run';this.diff=0;this.run={seed:Math.floor(rnd()*1e9),n:[...this.m.values()].filter(o=>o.ws).length,members:[...this.m.keys()],cleared:false,elites:0,rewards:{},t:Date.now(),kind:P.kind,ch:P.ch,d:P.d,mods}
     this.all({t:'start',seed:this.run.seed,diff:this.diff,n:this.run.n,kind:P.kind,ch:P.ch,d:P.d,mods});this.sync()}break

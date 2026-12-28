@@ -161,7 +161,7 @@ function mpHud(){if(!MP.on||portrait||modal||!MP.members.length)return
 function mpHTML(){let body,foot=''
  const card=m=>'<li class="'+(m.on?'':'off')+'"><b style="color:'+(m.id===MP.me?'#c8602a':'#4a2e28')+'">'+(m.id===MP.leader?'♛ ':'')+esc(m.name)+(m.id===MP.me?'（你）':'')+'</b><span>'+(JOBS[m.job]?JOBS[m.job].n:'')+' Lv.'+m.lv+'</span><i class="'+(m.ready||m.id===MP.leader?'ok':'')+'">'+(!m.on?'斷線中':m.id===MP.leader?'隊長':m.ready?'準備好了':'還沒準備')+'</i>'+(MP.leader===MP.me&&m.id!==MP.me&&m.on?'<button class=ghost data-mplead="'+esc(m.id)+'">交給他當隊長</button>':'')+'</li>'
  if(!MP.on){
-  body='<p class=note>和朋友一起挑戰「星落聖殿」或一起去「貓咪大遠征」。建立隊伍後把代碼告訴朋友，或從下面的清單加入。建議 3～4 人，人數越多王越硬，掉寶每人各自拿。</p>'
+  body='<p class=note>和朋友一起去「貓咪大遠征」，1～4 人一起練功、打首領。建立隊伍後把代碼告訴朋友，或從下面的清單加入。建議 3～4 人，人數越多王越硬，掉寶每人各自拿。</p>'
    +(mpCan()?'':'<p class="note warn">要登入帳號才能組隊（離線模式不行）。</p>')+(TOWNS.includes(mapId)?'':'<p class="note warn">要在主城才能建立或加入隊伍。</p>')
    +'<div class=mprow><button class=cta data-mpnew>建立隊伍</button><input id=mpcode maxlength=5 placeholder="輸入隊伍代碼" autocomplete=off value="'+esc(MP.code||'')+'"><button class=ghost data-mpjoin>加入</button></div>'
    +'<h4>可以加入的隊伍 <button class=ghost data-mplist>重新整理</button></h4><ul class=mplist>'+(MP.list.length?MP.list.map(p=>'<li><b>'+esc(p.leader)+' 的隊伍</b><span>'+p.n+' / 4 人・隊長 Lv.'+p.lv+'</span><button class=ghost data-mpjoinc="'+esc(p.code)+'">加入</button></li>').join(''):'<li class=off>目前沒有公開的隊伍</li>')+'</ul>'}
@@ -170,11 +170,11 @@ function mpHTML(){let body,foot=''
    +'<p class=note>'+(MP.phase==='run'?'隊伍正在副本裡。':lead?(allReady?'大家都準備好了，可以出發！':'等隊員按「準備好了」。'):'準備好了就按下面的按鈕，等隊長出發。')+'　'+MP.members.length+' / 4 人（建議 3～4 人）</p>'
   foot='<button class=ghost data-mpleave>離開隊伍</button>'+(MP.phase==='run'?(mpIn()?'':'<button class=cta data-mpback>回到副本</button>'):lead?'<button class=cta data-mpstart '+(allReady?'':'disabled')+'>出發！</button>':'<button class=cta data-mpready>'+(me.ready?'取消準備':'準備好了')+'</button>')}
  if(MP.msg)body+='<p class="note warn">'+esc(MP.msg)+'</p>'
- return win('組隊','多人副本・貓咪大遠征',body,foot)}
+ return win('組隊','貓咪大遠征・組隊',body,foot)}
 // 目的地：隊長選星落聖殿或大遠征（章節、難度）
-function mpPickHTML(lead){let p=MP.pick||{kind:'dg',ch:1,d:0},ex=p.kind==='ex',on=MP.members.filter(m=>m.on),minLv=on.length?Math.min(...on.map(m=>m.lv)):level
+function mpPickHTML(lead){let p=MP.pick||{kind:'ex',ch:1,d:0};if(D2_OFF&&p.kind!=='ex'){p={...p,kind:'ex'};if(lead&&MP.phase==='lobby'){MP.pick=p;mpSend({t:'pick',...p})}}let ex=p.kind==='ex',on=MP.members.filter(m=>m.on),minLv=on.length?Math.min(...on.map(m=>m.lv)):level
  if(!lead)return '<p class=note>目的地：<b>'+(ex?'貓咪大遠征・'+EX_CH[p.ch].n+'・'+EX_DIFF[p.d].n:'星落聖殿')+'</b>（隊長決定）</p>'
- let h='<div class=rdcard><b>目的地</b><div class=rdd><button class="'+(ex?'ghost':'cta')+'" data-mppick="dg">星落聖殿<small>多人副本</small></button><button class="'+(ex?'cta':'ghost')+'" data-mppick="ex">貓咪大遠征<small>大家一起練功打王</small></button></div>'
+ let h='<div class=rdcard><b>目的地</b><div class=rdd>'+(D2_OFF?'':'<button class="'+(ex?'ghost':'cta')+'" data-mppick="dg">星落聖殿<small>多人副本</small></button>')+'<button class="'+(ex?'cta':'ghost')+'" data-mppick="ex">貓咪大遠征<small>大家一起練功打王</small></button></div>'
  if(ex)h+='<div class=rdd>'+EX_CH.map((q,i)=>{let ok=level>=q.lv&&(i<=1||exSave.st[i-1]>=1)&&minLv>=q.lv;return '<button class="'+(i===p.ch?'cta':'ghost')+'" data-mpch="'+i+'" '+(ok?'':'disabled')+'>'+q.n+'<small>'+(ok?'Lv.'+q.lv+'–'+q.max:minLv<q.lv?'有隊員不到 Lv.'+q.lv:exChWhy(i))+'</small></button>'}).join('')+'</div><div class=rdd>'+EX_DIFF.map((D0,d)=>{let ok=d<=Math.min(2,exSave.st[p.ch]);return '<button class="'+(d===p.d?'cta':'ghost')+'" data-mpd="'+d+'" '+(ok?'':'disabled')+'>'+D0.n+'</button>'}).join('')+'</div>'+(exMods(p.ch).length?'<p class=note>今日詞綴：'+exMods(p.ch).map(k=>EX_MODS[k].n).join('、')+'。每個人的遠征等級、祝福各自算，附近的怪倒下大家都有經驗。</p>':'')
  return h+'</div>'}
 function mpPick(o){let p={...(MP.pick||{kind:'dg',ch:1,d:0}),...o};if(p.kind==='ex'&&p.d>Math.min(2,exSave.st[p.ch]))p.d=0;MP.pick=p;mpSend({t:'pick',...p});sfx('ok');display()}
