@@ -360,8 +360,8 @@ function rpgClick(b){
    if(have.length<5&&pool.length){orbs.exalt--;if(it.r===1)it.r=2;let [k,,lo,hi]=pool[Math.floor(Math.random()*pool.length)];it.mods[k]=Math.round((lo+Math.random()*(hi-lo))*(1+it.ilvl*(k==='hp'?.07:.022))*(it.r===3?1.5:1)*(it.anc?ANC:1));note='金色鈴鐺：'+esc(it.name)+' 多了一條詞綴';sfx('drop',3);save()}}
   display();return true}
  if(d.orb){let k=d.orb,c=k==='chaos'?300:1200;if(coins<c){note='金幣不夠';sfx('fail')}else{coins-=c;orbs[k]++;note='買了 1 顆'+ORB[k].n;sfx('coin')}save();display();return true}
- if(d.equip!=null){let i=+d.equip,it=bag[i];if(it){invSel='e'+it.slot;let old=gear[it.slot];gear[it.slot]=it;bag.splice(i,1);if(old)bag.push(old);hp=Math.min(hp,maxHP());sfx('ok');save()}display();return true}
- if(d.unequip){if(bag.length>=BAG_MAX)note='背包已滿';else{bag.push(gear[d.unequip]);gear[d.unequip]=null;invSel='b'+(bag.length-1);hp=Math.min(hp,maxHP());save()}display();return true}
+ if(d.equip!=null){let i=+d.equip,it=bag[i];if(it){invSel=null;let old=gear[it.slot];gear[it.slot]=it;bag.splice(i,1);if(old)bag.push(old);hp=Math.min(hp,maxHP());sfx('ok');save()}display();return true}
+ if(d.unequip){if(bag.length>=BAG_MAX)note='背包已滿';else{bag.push(gear[d.unequip]);gear[d.unequip]=null;invSel=null;hp=Math.min(hp,maxHP());save()}display();return true}
  if(d.sell!=null){let i=+d.sell,it=bag[i];if(it){invSel=null;coins+=sellPrice(it);bag.splice(i,1);sfx('coin');save()}display();return true}
  if(d.sellall!=null){invSel=null;let g=0;bag=bag.filter(it=>{if(it.r===0){g+=sellPrice(it);return false}return true});coins+=g;note=g?'賣出得到 '+g+' 金幣':'沒有普通裝備可以賣';if(g)sfx('coin');save();display();return true}
  if(d.buy){let n=+d.buy,c=n===10?450:50;if(coins<c){note='金幣不夠';sfx('fail')}else{coins-=c;potions+=n;note='買了 '+n+' 罐貓罐頭';sfx('coin')}save();display();return true}

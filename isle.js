@@ -1023,7 +1023,14 @@ if(CF.mode==='town'||CF.mode==='field')pause=function(){}
  const roWk=()=>window.roWkTest||(typeof hero!=='undefined'&&hero&&hero.wk)||SHOOT||'sword'
  const roHitName=()=>{let h=RO_HIT[roWk()]||'hit_sword';return Array.isArray(h)?h[Math.random()*h.length|0]:h}
  // 暴擊尾巴的小喵（很輕）
- const miniMeow=t=>{let o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(820,t);o.frequency.linearRampToValueAtTime(1180,t+.06);o.frequency.exponentialRampToValueAtTime(620,t+.2);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);let f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=1100;f.Q.value=1.2;o.connect(f).connect(g).connect(bus());o.start(t);o.stop(t+.24)}
+ // 暴擊尾巴的貓叫：兩個共振峰（像嘴型）＋音高上揚再下滑，聽得出是「喵～」
+ const miniMeow=t=>{const o=ac.createOscillator(),o2=ac.createOscillator(),v=ac.createOscillator(),vg=ac.createGain(),g=ac.createGain(),f1=ac.createBiquadFilter(),f2=ac.createBiquadFilter(),mx=ac.createGain(),p=.9+Math.random()*.25
+  o.type='sawtooth';o2.type='triangle';[o,o2].forEach((x,i)=>{let k=i?2:1;x.frequency.setValueAtTime(520*p*k,t);x.frequency.linearRampToValueAtTime(860*p*k,t+.1);x.frequency.exponentialRampToValueAtTime(470*p*k,t+.36)})
+  v.frequency.value=7;vg.gain.value=14;v.connect(vg);vg.connect(o.frequency)
+  f1.type='bandpass';f1.Q.value=4;f1.frequency.setValueAtTime(800,t);f1.frequency.linearRampToValueAtTime(1300,t+.12);f1.frequency.linearRampToValueAtTime(700,t+.36)
+  f2.type='bandpass';f2.Q.value=6;f2.frequency.value=2500
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.34,t+.04);g.gain.setValueAtTime(.3,t+.2);g.gain.exponentialRampToValueAtTime(.001,t+.4)
+  o.connect(f1);o2.connect(f1);o.connect(f2);f1.connect(mx);f2.connect(mx);mx.gain.value=1.6;mx.connect(g).connect(bus());[o,o2,v].forEach(x=>{x.start(t);x.stop(t+.42)})}
  // 預先載入目前武器的音效
  // 技能：不用 RO 音效，改成依屬性合成的短音效（RO 只用在普攻）
  const SKS={
