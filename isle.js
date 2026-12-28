@@ -1019,10 +1019,16 @@ if(CF.mode==='town'||CF.mode==='field')pause=function(){}
  const RO_HIT={sword:'hit_sword',wood:'hit_sword',spear:'hit_sword',scythe:'hit_sword',blades:'hit_sword',claw:'ef_hit4',kunai:'ef_hit4',glove:['hit_fist1','hit_fist2','hit_fist3'],bow:'hit_arrow',xbow:'hit_arrow',gun:'hit_arrow',staff:'hit_fist2',holy:'hit_fist2',orb:'ef_hit4',hourglass:'ef_hit4'}
  const RO_SW={gun:'gunfire',kunai:'nj_throw',bow:'',xbow:''}
  const roGet=n=>{if(ROB[n])return ROB[n];if(!ROL[n]&&ac){ROL[n]=1;fetch('assets/sfx/ro/'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buf=>{ROB[n]=buf}).catch(()=>{})}return null}
- const roPlay=(n,t,v=.7,max=0,rate=1)=>{let b=roGet(n);if(!b)return false;let s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=rate*(.96+Math.random()*.08);g.gain.value=v;s.connect(g).connect(bus());s.start(t);if(max&&b.duration>max){g.gain.setValueAtTime(v,t+max-.25);g.gain.linearRampToValueAtTime(0,t+max);s.stop(t+max+.02)}return true}
+ const roPlay=(n,t,v=.7,max=0,rate=1,crisp=0)=>{let b=roGet(n);if(!b)return false;let s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=rate*(.96+Math.random()*.08);g.gain.value=v;let src=s;if(crisp){let lo=ac.createBiquadFilter(),hi=ac.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=220;lo.gain.value=-5;hi.type='highshelf';hi.frequency.value=2800;hi.gain.value=7;s.connect(lo).connect(hi);src=hi}src.connect(g).connect(bus());s.start(t);if(max&&b.duration>max){g.gain.setValueAtTime(v,t+max-.25);g.gain.linearRampToValueAtTime(0,t+max);s.stop(t+max+.02)}return true}
  const roWk=()=>window.roWkTest||(typeof hero!=='undefined'&&hero&&hero.wk)||SHOOT||'sword'
  const roHitName=()=>{let h=RO_HIT[roWk()]||'hit_sword';return Array.isArray(h)?h[Math.random()*h.length|0]:h}
  // 暴擊尾巴的小喵（很輕）
+ // 打擊的清脆亮點：很短的高頻「嚓」＋一點金屬泛音
+ const tick=t=>{noise(t,{f:7200,q:.7,v:.16,a:.001,d:.025,type:'highpass'});tone(t,{f:3300+Math.random()*400,w:'sine',v:.05,d:.06})}
+ // 暴擊：罐罐的聲音——拉環「咔」、開罐「啵」、鐵罐「鏘～」的金屬共鳴
+ const canSfx=t=>{noise(t,{f:3500,q:4,v:.35,a:.001,d:.03});noise(t+.035,{f:900,f2:2400,q:2,v:.3,a:.002,d:.06});tone(t+.035,{f:420,f2:880,w:'sine',v:.18,d:.07})
+  const P=[1180,1930,2870,4110,5340],A=[.16,.12,.09,.06,.04];P.forEach((f,i)=>tone(t+.05,{f:f*(.98+Math.random()*.04),f2:f*.995,w:'sine',v:A[i],a:.002,d:.55-i*.07}))
+  noise(t+.05,{f:5200,q:6,v:.06,a:.001,d:.3})}
  // 暴擊尾巴的貓叫：兩個共振峰（像嘴型）＋音高上揚再下滑，聽得出是「喵～」
  const miniMeow=t=>{const o=ac.createOscillator(),o2=ac.createOscillator(),v=ac.createOscillator(),vg=ac.createGain(),g=ac.createGain(),f1=ac.createBiquadFilter(),f2=ac.createBiquadFilter(),mx=ac.createGain(),p=.9+Math.random()*.25
   o.type='sawtooth';o2.type='triangle';[o,o2].forEach((x,i)=>{let k=i?2:1;x.frequency.setValueAtTime(520*p*k,t);x.frequency.linearRampToValueAtTime(860*p*k,t+.1);x.frequency.exponentialRampToValueAtTime(470*p*k,t+.36)})
@@ -1044,8 +1050,8 @@ if(CF.mode==='town'||CF.mode==='field')pause=function(){}
  window.roSkill=(d)=>{if(mute||!ac||!d)return;(SKS[d.el||'']||SKS[''])(ac.currentTime)}
  sfx=function(k){if(mute||!ac)return;let f=S[k];if(!f)return old(k);let t=ac.currentTime;if(sfx[k]&&t-sfx[k]<(k==='hit'?.05:.04))return;sfx[k]=t
   if(USE_RO_SFX){
-   if(k==='hit'&&roPlay(roHitName(),t,.7))return
-   if(k==='crit'){let ok=roPlay('ef_hit2',t,.7);roPlay(roHitName(),t,.4);miniMeow(t+.07);if(ok)return}
+   if(k==='hit'&&roPlay(roHitName(),t,.7,0,1,1)){tick(t);return}
+   if(k==='crit'){let ok=roPlay(roHitName(),t,.6,0,1,1);tick(t);canSfx(t+.03);if(ok)return}
    if(k==='swing'){let w=RO_SW[roWk()];if(w!==''&&roPlay(w||'attack_dagger',t,w?.5:.45))return}}
   f(t)}
  window.isleSfx=k=>{sfx[k]=0;sfx(k)}
