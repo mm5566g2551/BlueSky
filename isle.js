@@ -860,7 +860,7 @@ if(NET){
 window.netOn=d=>{if(!NET)return
  if(d.t==='st'){let q=NET.peers[d.from]||(NET.peers[d.from]={id:d.from,x:d.x,z:d.z,y:d.y||0,h:d.h||0,g:{ghost:1,id:d.from,vx:0,vz:0,vy:0,inv:0,dash:0,act:null,stride:0},model:null});q.s=d;q.rt=netNow();{let rc=q.rt,ts=d.ts||rc,off=rc-ts;if(q.off==null||off<q.off||rc-(q.offT||0)>4000){q.off=off;q.offT=rc}else q.off+=(off-q.off)*.02;let b=q.buf||(q.buf=[]),t=ts+q.off;if(b.length&&t<=b[b.length-1].t)t=b[b.length-1].t+1;b.push({t,x:d.x,z:d.z,y:d.y||0,h:d.h||0});if(b.length>16)b.shift()}if(abs(q.x-d.x)>600||abs(q.z-d.z)>600){q.x=d.x;q.z=d.z;q.buf=[q.buf[q.buf.length-1]]}
   Object.assign(q.g,{x:d.x,z:d.z,y:d.y||0,h:d.h||0,dead:!!d.dead,hp:d.hp});if(d.o){let k=JSON.stringify(d.o)+'|'+(d.nm||'');if(k!==q.ok){q.ok=k;peerLook(q,d)}}}
- else if(d.t==='fx'){let q=NET.peers[d.from],t=d.s&&d.s.d&&d.s.d.t;if(!q||!t||['dash','orbit','summon','spirit','angel'].includes(t)||hypot(d.x-P.x,d.z-P.z)>1800||NET_FX()==='simple')return;window.__fxSeen=(window.__fxSeen||0)+1;let g={...q.g,x:d.x,z:d.z,y:d.y,h:d.h,ghost:1},sp=P;P=g;try{castG({...d.s,fake:1})}catch(e){}finally{P=sp}}
+ else if(d.t==='fx'){try{window.__allyHeal&&__allyHeal(d)}catch(e){}let q=NET.peers[d.from],t=d.s&&d.s.d&&d.s.d.t;if(!q||!t||['dash','orbit','summon','spirit','angel'].includes(t)||hypot(d.x-P.x,d.z-P.z)>1800||NET_FX()==='simple')return;window.__fxSeen=(window.__fxSeen||0)+1;let g={...q.g,x:d.x,z:d.z,y:d.y,h:d.h,ghost:1},sp=P;P=g;try{castG({...d.s,fake:1})}catch(e){}finally{P=sp}}
  else if(d.t==='hd'){if(NET_FX()==='off')return;let m=mobs.find(o=>o.nid===d.i);if(m&&hypot(m.x-P.x,m.z-P.z)<1600){nums.push({m,x:m.x,y:m.boss?290:m.elite?200:105,z:m.z,n:d.n,t:clock,pr:1});window.__numsSeen=(window.__numsSeen||0)+1}}
  else if(d.t==='welcome'){NET.me=d.me;for(const q of Object.values(NET.peers))netDrop(q.id);for(const o of d.peers||[])netOn(o)}
  else if(d.t==='gone'){netDrop(d.id)}
@@ -1223,6 +1223,10 @@ addEventListener('keydown',e=>{let w=document.getElementById('bless');if(!w||w.o
  run.pots=pp;last=pp}catch(e){}},250)}
 // 按鈕上的快捷鍵字跟著「按鍵設定」更新
 setInterval(()=>{try{if(!parent.keyLabel)return;for(const [id,a,d] of [['bZ','atk','Z'],['bV','sk1','V'],['bQ','sk2','Q'],['bE','sk3','E'],['bX','roll','空白'],['bH','pot','H']]){let k=document.querySelector('#'+id+' kbd');if(!k)continue;let t=parent.keyLabel(a)||d;if(id==='bX')t=t+'／空白';if(k.textContent!==t)k.textContent=t}}catch(e){}},1000)
+// 治療技能（復甦之光、治癒肉球、聖光降臨…）：補自己，也補附近的隊友
+{const _cg=castG;castG=function(s){let r=_cg(s);try{if(!s.fake&&s.d&&s.d.heal&&!P.dead){let n=round(DEF.hp*s.d.heal);P.hp=min(DEF.hp,P.hp+n);nums.push({x:P.x,y:140,z:P.z,n:'+'+n,t:clock,heal:1});fxRing(P.x,P.z,(s.d.r||200),'#8affb0',.45)}}catch(e){}return r}}
+window.__allyHeal=(d)=>{try{let h=d.s&&d.s.d&&d.s.d.heal;if(!h||P.dead)return;let same=!!(LINK.party)||(()=>{let me=parent.mpCode?parent.mpCode():'',q=NET&&NET.peers[d.from];return !!(me&&q&&q.s&&q.s.pc===me)})();if(!same)return
+ if(hypot((d.x||0)-P.x,(d.z||0)-P.z)>(d.s.d.r||280)*1.8)return;let n=round(DEF.hp*h);P.hp=min(DEF.hp,P.hp+n);nums.push({x:P.x,y:140,z:P.z,n:'隊友治療 +'+n,t:clock,heal:1})}catch(e){}}
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act
