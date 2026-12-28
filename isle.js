@@ -652,14 +652,14 @@ function castG(s){const d=s.d,c=s.col,m0=s.mul,more=BL0('multi'),y0=P.y,cast=new
   for(let i=0;i<n;i++){let a=d.ring?i*TAU/n:a0+(i-(n-1)/2)*(d.sp||.12)*1.15,go=()=>gShot({x:P.x+sin(a)*34,z:P.z+cos(a)*34,y:y0,a,v:(d.v||820)*.95,life:(d.life||1.15)*.95,pierce:d.pierce||0,boom:d.boom||0,home:d.home,ret:d.ret,sz:(d.sz||1),c,mul:m0,s,cast});d.seq?setT(i*.09,go):go()}}
  else if(d.t==='nova'){for(let w=0;w<(d.w||1);w++)setT(w*.2,()=>{let r=d.r*(1+w*.22);fxRing(P.x,P.z,r,c,.4);gRing(P.x,P.z,r,c);puff(P.x,40,P.z,c,18,r*1.6);for(const m of [...mobs])if(inRange(m,P.y)&&hypot(m.x-P.x,m.z-P.z)<r+m.r*.6){gHit(m,m0*(w?.75:1),s,{k:d.kb?520:220});}shake=max(shake,5+r/80);sfx('boom')})}
  else if(d.t==='rain'){let n=(d.n||1)+more*max(1,round((d.n||1)*.3)),seen=new Set,[cx,cz]=fwd(d.target?0:300)
-  for(let i=0;i<n;i++){let m=null;if(d.target){m=mobs.filter(q=>inRange(q,P.y)&&!seen.has(q)&&hypot(q.x-P.x,q.z-P.z)<480&&abs(angd(atan2(q.x-P.x,q.z-P.z),P.h))<1.1).sort((a,b)=>hypot(a.x-P.x,a.z-P.z)-hypot(b.x-P.x,b.z-P.z))[0];if(m)seen.add(m)}
+  for(let i=0;i<n;i++){let m=null;if(d.target){m=mobs.filter(q=>inRange(q,P.y)&&!seen.has(q)&&hypot(q.x-P.x,q.z-P.z)<480&&abs(angd(atan2(q.x-P.x,q.z-P.z),P.h))<1.1&&losOk(P.x,P.z,q.x,q.z,P.y)).sort((a,b)=>hypot(a.x-P.x,a.z-P.z)-hypot(b.x-P.x,b.z-P.z))[0];if(m)seen.add(m)}
    let a=rnd()*TAU,q=Math.sqrt(rnd())*(d.spread||260)*.9,tx=m?m.x:cx+cos(a)*q,tz=m?m.z:cz+sin(a)*q;setT(i*(d.fast?.035:.09),()=>gDrop(tx,tz,d.r,c,m0,s,d.fast?.3:.42,d.big||0,cast))}}
  else if(d.t==='orbit'){for(const o of gOrb.filter(o=>o.s===s))o.end=0;let n=(d.n||3)+more*2;for(let i=0;i<n;i++){let ms=[gMesh('s',c,1.3),gMesh('s','#ffffff',1.8)];ms[0].scale.setScalar(16);ms[1].scale.setScalar(7);gOrb.push({ms,a:i*TAU/n,rad:d.rad||110,end:clock+(d.dur||5),hit:new Map,s,mul:m0})}sfx('dash')}
  else if(d.t==='dash'){let L=d.dist*1.1,[tx,tz]=reach(P.x,P.z,P.x+sin(P.h)*L,P.z+cos(P.h)*L),x0=P.x,z0=P.z,sk=streak(x0,z0,c);P.x=tx;P.z=tz;P.warp=1;P.inv=max(P.inv,clock+.4);sk.f=1;setT(.12,()=>{sk.live=0})
   let hits=d.hits||1,L2=hypot(tx-x0,tz-z0)||1,ux=(tx-x0)/L2,uz=(tz-z0)/L2,list=mobs.filter(m=>{if(!inRange(m,y0))return false;let u=(m.x-x0)*ux+(m.z-z0)*uz,v=abs(-(m.x-x0)*uz+(m.z-z0)*ux);return u>-40&&u<L2+40&&v<70+m.r})
   for(let h=0;h<hits;h++)setT(.06+h*.09,()=>{for(const m of list)if(m.hp>0){gHit(m,m0,s,{k:90,x:x0,z:z0});impact(m.x,52,m.z,c,70)}if(h===hits-1){slash(tx,tz,dirA(ux,uz),150,c,.24,1.6);stopT=max(stopT,.04)}})
   for(const q of [-30,0,30])bolt(x0-uz*q,z0+ux*q,tx-uz*q,tz+ux*q,q?c:'#ffffff',.4,q?8:5,y0+44);shake=max(shake,6)}
- else if(d.t==='chain'){let n=(d.n||5)+more*3,seen=new Set,fx0=P.x,fz0=P.z,cur=nearest(480,P.h,1.1)||nearest(200,P.h,1.6);if(!cur)bolt(P.x,P.z,P.x+sin(P.h)*420,P.z+cos(P.h)*420,c,.35,9,P.y+50)
+ else if(d.t==='chain'){let n=(d.n||5)+more*3,seen=new Set,fx0=P.x,fz0=P.z,cur=nearestLos(480,P.h,1.1)||nearestLos(200,P.h,1.6);if(!cur)bolt(P.x,P.z,P.x+sin(P.h)*420,P.z+cos(P.h)*420,c,.35,9,P.y+50)
   while(cur&&n-->0){seen.add(cur);bolt(fx0,fz0,cur.x,cur.z,c,.38,10,gy(fx0,fz0)+50);gHit(cur,m0,s,{k:60,nc:1});impact(cur.x,52,cur.z,c,62);fx0=cur.x;fz0=cur.z;let nx=null,nd=420;for(const q of mobs)if(inRange(q,gy(fx0,fz0))&&!seen.has(q)){let e=hypot(q.x-fx0,q.z-fz0);if(e<nd){nd=e;nx=q}}cur=nx}sfx('hit')}
  else if(d.t==='summon'){for(const p of gPet.filter(p=>p.s===s))p.end=0;let n=(d.n||1)+more;for(let i=0;i<n;i++){let g=new T.Group,col=d.dark?'#4a3a6a':c;Cat.ball(g,col,0,0,0,15,14,15,0);Cat.ball(g,col,0,18,4,12,11,11,0);for(const q of [-1,1])Cat.add(g,new T.ConeGeometry(5,10,4),col,q*7,30,4,0);Cat.ball(g,'#ffffff',-4,20,14,2.4,2.4,2,0);Cat.ball(g,'#ffffff',4,20,14,2.4,2.4,2,0);Cat.bake(g);solid(g);scene.add(g);let h=gMesh('s',c,1,.55);h.scale.setScalar(26)
    gPet.push({ms:[g,h],g,h,i,n,end:clock+(d.dur||8)*1.1,next:clock+.3+i*.15,rate:(d.rate||.5)*1.1,s,mul:m0*.7,boom:d.boom||0,x:P.x,z:P.z})}if(gPet.length>8)for(const p of gPet.slice(0,gPet.length-8))p.end=0;sfx('heal')}
@@ -676,9 +676,9 @@ function gTick(dt){
  // 投射物與落下物
  for(const o of gObj){let a=clock-o.t
   if(o.drop){let u=a/o.dur;o.ms[0].position.set(o.x0+(o.x-o.x0)*u,o.h+700*(1-u),o.z0+(o.z-o.z0)*u);o.ms[2].scale.setScalar(o.r*1.1*(1-u*.3));if(u>=1){o.end=1;fxRing(o.x,o.z,o.r,o.c,.35);puff(o.x,10,o.z,o.c,o.big?24:8,o.big?420:220);for(const m of [...mobs])if(inRange(m,o.h)&&hypot(m.x-o.x,m.z-o.z)<o.r+m.r*.6)gHit(m,o.mul,o.s,{x:o.x,z:o.z,k:o.big?300:150,cast:o.cast});if(o.big){shake=max(shake,6+o.big*4);sfx('boom')}else sfx('thud')}continue}
-  if(o.home){let T0=null,bd=520;for(const m of mobs)if(inRange(m,o.gh)&&!o.seen.has(m)){let e=hypot(m.x-o.x,m.z-o.z);if(e<bd&&abs(angd(atan2(m.x-o.x,m.z-o.z),o.a))<1.2){bd=e;T0=m}}if(T0){let w=atan2(T0.x-o.x,T0.z-o.z);o.a+=angd(w,o.a)*min(1,dt*6);o.vx=sin(o.a)*o.v;o.vz=cos(o.a)*o.v}}
+  if(o.home){let T0=null,bd=520;for(const m of mobs)if(inRange(m,o.gh)&&!o.seen.has(m)){let e=hypot(m.x-o.x,m.z-o.z);if(e<bd&&abs(angd(atan2(m.x-o.x,m.z-o.z),o.a))<1.2&&losOk(o.x,o.z,m.x,m.z,o.gh)){bd=e;T0=m}}if(T0){let w=atan2(T0.x-o.x,T0.z-o.z);o.a+=angd(w,o.a)*min(1,dt*6);o.vx=sin(o.a)*o.v;o.vz=cos(o.a)*o.v}}
   if(o.ret&&a>o.life*.5){let w=atan2(P.x-o.x,P.z-o.z);o.vx=sin(w)*o.v;o.vz=cos(w)*o.v;if(a>o.life*.55&&!o.back){o.back=1;o.seen.clear()}if(hypot(P.x-o.x,P.z-o.z)<40)o.end=1}
-  o.x+=o.vx*dt;o.z+=o.vz*dt;let h=hAt(o.x,o.z);if(!(h===h)||h-o.gh>40)o.end=1;else if(abs(h-o.gh)<30)o.gh=h
+  o.x+=o.vx*dt;o.z+=o.vz*dt;let h=hAt(o.x,o.z);if(!(h===h)||h-o.gh>40||(!o.ret&&blockAt(o.x,o.z)))o.end=1;else if(abs(h-o.gh)<30)o.gh=h
   for(const b of blocks)if(hypot(o.x-b.x,o.z-b.z)<b.r*.8)o.end=1
   for(const m of [...mobs])if(!o.end&&inRange(m,o.gh)&&!o.seen.has(m)&&hypot(m.x-o.x,m.z-o.z)<m.r+o.r){o.seen.add(m);gHit(m,o.mul,o.s,{x:o.x-o.vx,z:o.z-o.vz,k:120,cast:o.cast});if(o.boom){o.end=1}else if(o.pierce--<=0&&!o.ret)o.end=1}
   if(a>o.life)o.end=1
@@ -695,7 +695,7 @@ function gTick(dt){
  gZone=gZone.filter(z=>{if(clock<z.end)return true;z.ms.forEach(kill);return false})
  // 召喚物：跟在身邊，自動朝怪射
  for(const p of gPet){let a=P.h+PI+(p.i-(p.n-1)/2)*.9,tx=P.x+sin(a)*90,tz=P.z+cos(a)*90;p.x+=(tx-p.x)*min(1,dt*5);p.z+=(tz-p.z)*min(1,dt*5);let y=P.y+70+sin(clock*4+p.i)*8;p.g.position.set(p.x,y,p.z);p.h.position.set(p.x,y+8,p.z)
-  if(clock>=p.next){let T0=null,bd=400;for(const m of mobs)if(inRange(m,P.y)&&abs(angd(atan2(m.x-P.x,m.z-P.z),P.h))<1.2){let e=hypot(m.x-p.x,m.z-p.z);if(e<bd){bd=e;T0=m}}if(T0){p.next=clock+p.rate;let a2=atan2(T0.x-p.x,T0.z-p.z);p.g.rotation.y=a2;gShot({x:p.x,z:p.z,y:P.y,a:a2,v:900,life:.9,pierce:0,boom:p.boom,sz:.75,c:p.s.col,mul:p.mul,s:p.s})}else p.next=clock+.2}}
+  if(clock>=p.next){let T0=null,bd=400;for(const m of mobs)if(inRange(m,P.y)&&abs(angd(atan2(m.x-P.x,m.z-P.z),P.h))<1.2){let e=hypot(m.x-p.x,m.z-p.z);if(e<bd&&losOk(p.x,p.z,m.x,m.z,P.y)){bd=e;T0=m}}if(T0){p.next=clock+p.rate;let a2=atan2(T0.x-p.x,T0.z-p.z);p.g.rotation.y=a2;gShot({x:p.x,z:p.z,y:P.y,a:a2,v:900,life:.9,pierce:0,boom:p.boom,sz:.75,c:p.s.col,mul:p.mul,s:p.s})}else p.next=clock+.2}}
  gPet=gPet.filter(p=>{if(clock<p.end&&!P.dead)return true;puff(p.x,70,p.z,p.s.col,10,160);p.ms.forEach(kill);return false})}
 // 遠程普攻：弓、弩射箭，槍開槍，法杖、靈珠丟魔法彈
 function shootZ(i,byMouse){let wk=SHOOT,a=P.h,c=LINK.col||'#ffd27a',n=i===3?3:1,mul=[.95,1.05,.9,.62][i],v=wk==='gun'?1350:wk==='bow'||wk==='xbow'?1150:820
@@ -707,6 +707,14 @@ function shootZ(i,byMouse){let wk=SHOOT,a=P.h,c=LINK.col||'#ffd27a',n=i===3?3:1,
 function elHit(m,el,n){if(el==='fire')m.dot={dps:n*.35,until:clock+3,next:clock+.5,c:'#ff8a3d'};else if(el==='poison')m.dot={dps:n*.5,until:clock+4,next:clock+.5,c:'#b7ff6a'};else if(el==='ice'){if(!m.frz||m.frz<clock)puff(m.x,50,m.z,'#bff4ff',6,120);m.frz=clock+(m.boss?.35:1.1)}
  else if(el==='shock'){if(rnd()<.2){let q=mobs.find(o=>o!==m&&o.hp>0&&hypot(o.x-m.x,o.z-m.z)<260);if(q){bolt(m.x,m.z,q.x,q.z,'#ffe04a',.25,7,gy(m.x,m.z)+50);hurtMob(q,n*.4,{one:1,nc:1,k:40})}}}else if(el==='holy')P.hp=min(DEF.hp,P.hp+max(1,n*.012));else if(el==='dark')P.hp=min(DEF.hp,P.hp+n*.008)}
 function dots(){for(const m of mobs)if(m.dot&&m.hp>0){if(clock>m.dot.until)m.dot=null;else if(clock>=m.dot.next){m.dot.next+=.5;let c=m.dot.c;hurtMob(m,m.dot.dps*.5,{one:1,k:0,nc:1});puff(m.x,40,m.z,c,3,80)}}}
+
+// 擋住視線：樹、牆、房子（blocks）或高起的地形擋在中間，就不能自動瞄準過去；子彈打到樹、牆也會停下來
+function blockAt(x,z){for(const b of blocks)if(abs(b.x-x)<b.r&&abs(b.z-z)<b.r&&hypot(b.x-x,b.z-z)<b.r*.8)return true;return false}
+function losOk(x0,z0,x1,z1,y0){let dx=x1-x0,dz=z1-z0,L2=dx*dx+dz*dz||1,L=Math.sqrt(L2)
+ for(const b of blocks){let t=((b.x-x0)*dx+(b.z-z0)*dz)/L2;if(t<.04||t>.96)continue;let px=x0+dx*t,pz=z0+dz*t;if(hypot(b.x-px,b.z-pz)<b.r*.8)return false}
+ for(let d=60;d<L-40;d+=60){let h=hAt(x0+dx*d/L,z0+dz*d/L);if(h===h&&h-y0>40)return false}return true}
+function nearestLos(r,h,half=PI){let b=null,bd=1e9;for(const m of mobs)if(m.hp>0){let dx=m.x-P.x,dz=m.z-P.z,d=hypot(dx,dz)-m.r;if(d>r)continue;let q=abs(angd(atan2(dx,dz),h));if(q>half)continue;let s=d+q*90;if(s<bd&&losOk(P.x,P.z,m.x,m.z,P.y)){bd=s;b=m}}return b}
+window.__los={blocks:()=>blocks,losOk};
 // ---------- 技能外型：每個技能依「圖案」(g) 和屬性 (el) 長得不一樣 ----------
 // 投射物、落下物、環繞物、召喚物、地面法陣都換成各自的 3D 模型（爪子、小魚、肉球、手裏劍、骷髏…）
 const GM={},GT={}
@@ -1213,6 +1221,8 @@ addEventListener('keydown',e=>{let w=document.getElementById('bless');if(!w||w.o
 {let last=null;setInterval(()=>{try{if(!(CF.mode==='field'||CF.mode==='town')||typeof run==='undefined'||!run||!parent.potGet)return;let pp=parent.potGet()
  if(last!=null&&run.pots<last)pp=parent.potSet(Math.max(0,pp-(last-run.pots)))
  run.pots=pp;last=pp}catch(e){}},250)}
+// 按鈕上的快捷鍵字跟著「按鍵設定」更新
+setInterval(()=>{try{if(!parent.keyLabel)return;for(const [id,a,d] of [['bZ','atk','Z'],['bV','sk1','V'],['bQ','sk2','Q'],['bE','sk3','E'],['bX','roll','空白'],['bH','pot','H']]){let k=document.querySelector('#'+id+' kbd');if(!k)continue;let t=parent.keyLabel(a)||d;if(id==='bX')t=t+'／空白';if(k.textContent!==t)k.textContent=t}}catch(e){}},1000)
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act
@@ -1267,7 +1277,7 @@ function moveDir(){let x=(keys.R?1:0)-(keys.L?1:0),z=(keys.D?1:0)-(keys.U?1:0);i
 function nearest(r,h,half=PI){let b=null,bd=1e9;for(const m of mobs)if(m.hp>0&&abs(m.y-P.y)<70){let dx=m.x-P.x,dz=m.z-P.z,d=hypot(dx,dz)-m.r;if(d>r)continue;let q=abs(angd(atan2(dx,dz),h));if(q>half)continue;let s=d+q*90;if(s<bd){bd=s;b=m}}return b}
 // 出手方向：電腦用滑鼠按時朝游標；其他時候自動對準附近的怪，沒有怪就朝面向
 function aim(r,byMouse){if(byMouse&&mouse.on){let q=ground(mouse.x,mouse.y);if(q)return atan2(q.x-P.x,q.z-P.z)}
- let [mx,mz]=moveDir(),h=hypot(mx,mz)>.2?atan2(mx,mz):P.h,m=nearest(r,h,1.3)||nearest(Math.min(r*.7,200),h);return m?atan2(m.x-P.x,m.z-P.z):h}
+ let [mx,mz]=moveDir(),h=hypot(mx,mz)>.2?atan2(mx,mz):P.h,m=nearestLos(Math.min(r,560),h,1.05)||nearestLos(Math.min(r*.7,200),h,1.6);return m?atan2(m.x-P.x,m.z-P.z):h}
 const ray=new T.Raycaster,plane=new T.Plane(new T.Vector3(0,1,0),0)
 function ground(sx,sy){plane.constant=-P.y-40;ray.setFromCamera({x:sx/W*2-1,y:1-sy/H*2},cam);let v=new T.Vector3;return ray.ray.intersectPlane(plane,v)}
 function act(k,byMouse){if(!running||P.dead)return
