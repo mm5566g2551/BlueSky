@@ -130,6 +130,17 @@ body.town.touch #acts{width:calc(var(--A)/2 + var(--R) + var(--S)/2 + 4px)!impor
 body:not(.town).touch #acts:has(#bE[hidden]) #bX{right:calc(var(--A)/2 - var(--S)/2)!important;bottom:calc(var(--A)/2 + var(--R) - var(--S)/2)!important}
 @media (orientation:portrait){.touch #bU{bottom:calc(max(env(safe-area-inset-bottom),var(--sb,0px)) + 33vh)!important;max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media (orientation:landscape){.touch #bU{bottom:auto!important;top:22vh!important;max-width:50vw;white-space:nowrap}}
+#pty{position:fixed;z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:3px;font-family:inherit}
+#pty .pt{font-size:11px;font-weight:900;color:#fff;text-shadow:0 1px 2px #0008;padding-left:2px}
+#pty .pm{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n l" "b b" "h h";background:#fff8eeee;border:2px solid #e8c8a0;border-radius:10px;padding:3px 7px 4px;box-shadow:0 2px 6px #0003}
+#pty .pm b{grid-area:n;font-size:12px;color:#5a3a2a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pty .pm small{grid-area:l;font-size:10px;color:#a07a5a;font-weight:800}
+#pty .pb{grid-area:b;display:block;height:6px;border-radius:9px;background:#e8d8c8;overflow:hidden;margin-top:2px}#pty .pb u{display:block;height:100%;border-radius:9px;transition:width .3s}
+#pty .pm em{grid-area:h;font-style:normal;font-size:10px;color:#7a5a4a;font-weight:800;text-align:right;line-height:1.1}
+#pty .pm.dd{opacity:.6;filter:grayscale(.7)}
+.touch #pty .pm{padding:2px 6px 3px}.touch #pty .pm b{font-size:11px}
+@media (orientation:landscape){.touch #pty{max-height:calc(100vh - 230px);overflow:hidden}}
+@media (orientation:portrait){.touch #pty{max-height:30vh;overflow:hidden}}
 </style></head><body><style>
 #load{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;overflow:hidden;font-family:"Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 38%,var(--l2) 0%,var(--l1) 55%,#0b0718 100%);transition:opacity .6s ease}
 #load.out{opacity:0;pointer-events:none}
@@ -159,7 +170,7 @@ else if(L.mode==='boss'){nm='王者挑戰';sub='打倒強大的首領';k='BOSS';
 else{sub='貓咪大遠征'+(L.ch?'・第 '+L.ch+' 章':'');k='EXPEDITION'}
 let R=document.getElementById('load').style;R.setProperty('--l1',c[0]);R.setProperty('--l2',c[1]);R.setProperty('--la',c[2]);R.setProperty('--l3',c[3]);
 document.getElementById('lt').textContent=nm;document.getElementById('ls').textContent=sub;document.getElementById('lk').textContent=k;
-const T=['翻滾的時候不會受傷，看到紅圈就翻過去','在角色面板換技能，島上會馬上跟著換','野外的王每次出現的地方都不一樣，留意島上的提示','組隊一起打怪，大家都拿得到經驗','鐵匠可以強化裝備，失敗只會扣金幣','按 M 可以放大小地圖','九位轉職貓師父都在霓虹貓街的噴水池周圍'];
+const T=['翻滾的時候不會受傷，看到紅圈就翻過去','在角色面板換技能，島上會馬上跟著換','野外的王每次出現的地方都不一樣，留意島上的提示','組隊一起打怪，大家都拿得到經驗','鐵匠可以強化裝備，失敗只會扣金幣','按 M 可以放大小地圖','九位轉職貓師父都在主城西南邊的轉職教官區'];
 document.getElementById('ltip').innerHTML='<b>小提示</b>'+T[Math.floor(Math.random()*T.length)];
 }catch(e){}
 window.loadDone=()=>{let e=document.getElementById('load');if(!e||e.classList.contains('done'))return;e.classList.add('done');setTimeout(()=>e.classList.add('out'),350);setTimeout(()=>e.remove(),1100)}</script>

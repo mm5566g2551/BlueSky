@@ -950,6 +950,18 @@ function netDrop(id){let q=NET&&NET.peers[id];if(!q)return;if(q.model){scene.rem
 function peerLook(q,d){try{if(q.model){scene.remove(q.model.root);try{Cat.dispose(q.model.root)}catch(e){}}q.model=Cat.build(d.o);q.model.ph=0;solid(q.model.root);scene.add(q.model.root)}catch(e){q.model=null}
  try{if(q.cos){Cos3D.dispose(q.cos);q.cos=null}let c=d.o&&d.o.cos;if(c&&typeof Cos3D!=='undefined'&&(c.mount||c.pet||c.aura||c.tag)){q.cos=Cos3D.build(T,{...c,name:c.tag?(d.nm||''):'',hat:!!d.o.cosHat});scene.add(q.cos.root)}}catch(e){q.cos=null}}
 
+// ---------- 隊伍小視窗：隊友名字與血量（放在自己的狀態卡下面） ----------
+{let box=null,last=''
+ const myPc=()=>{try{return parent.mpCode?parent.mpCode()||'':''}catch(e){return ''}}
+ setInterval(()=>{try{
+  if(!box){let me=document.getElementById('me');if(!me)return;box=document.createElement('div');box.id='pty';me.after(box)}
+  let pc=myPc(),now=netNow(),inParty=pc||(NET&&!(NET.town||NET.field))
+  let L=!NET||!inParty?[]:Object.values(NET.peers).filter(q=>q.s&&now-q.rt<6000&&(pc?q.s.pc===pc:true))
+  let me=document.getElementById('me');if(me){let r=me.getBoundingClientRect(),bt=r.bottom;for(const e of document.querySelectorAll('#hudui>*,body>.panel,body>div[id]')){if(e===box||e===me||e.hidden||e.id==='pty')continue;let q=e.getBoundingClientRect();if(q.width>0&&q.height>0&&q.height<120&&q.left<r.right&&q.right>r.left&&q.top>=r.top-2&&q.top<bt+40)bt=Math.max(bt,q.bottom)}box.style.top=round(bt+6)+'px';box.style.left=round(r.left)+'px';box.style.width=round(Math.min(r.width,240))+'px'}
+  let h=L.slice(0,6).map(q=>{let s=q.s,mh=s.mh||1,hp=Math.max(0,s.hp||0),p=s.dead?0:Math.min(100,hp/mh*100);return '<div class="pm'+(s.dead?' dd':'')+'"><b>'+String(s.nm||'隊友').replace(/[<&>]/g,'')+'</b><small>Lv.'+(s.lv||'?')+'</small><i class=pb><u style="width:'+p.toFixed(0)+'%;background:'+(p<30?'#ff5a5a':p<60?'#ffb84a':'#5ad07a')+'"></u></i><em>'+(s.dead?'倒下':round(hp)+'/'+mh)+'</em></div>'}).join('')
+  if(h!==last){last=h;box.innerHTML=h?'<div class=pt>隊伍 '+(L.length+1)+' 人</div>'+h:'';box.hidden=!h}
+ }catch(e){}},400)}
+
 // ---------- 主城模式（霓虹貓街）：NPC、互動、夜景、選單 ----------
 const TOWN=CF.mode==='town'?(()=>{const ROLE={field:'野外傳送門',job:'轉職',shop:'商店',dg:'星落聖殿',rd:'房間副本',ex:'貓咪大遠征',talk:'聊天',rift:'時光貓洞',party:'組隊'}
  let L=LINK&&LINK.npcs||[{id:'a',name:'遠征隊長',role:'ex',look:{kind:'tabby',cloth:'#2a5a8a',scarf:'#ffb03a'}},{id:'b',name:'黑貓商人 萊',role:'shop',look:{kind:'black',cloth:'#5a2a6a'}},{id:'c',name:'橘貓師父 葛倫',role:'job',look:{kind:'orange',cloth:'#b8483a'}},{id:'d',name:'副本管理員',role:'rd',look:{kind:'gray'}},{id:'e',name:'村長 老鬍',role:'talk',look:{kind:'cream'}}]

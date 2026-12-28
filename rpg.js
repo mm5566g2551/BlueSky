@@ -252,6 +252,10 @@ function consDetail(k){
  return '<div class="idet"><button class="x sm" data-sel="o'+k+'" aria-label="關閉">✕</button><div class=ih><img class=ic src="'+D[1]+'" alt=""><div><b class=nm>'+D[0]+'</b><small class=meta>持有 '+D[3]+'</small></div></div><p class=note>'+D[2]+'</p><div class=dacts>'+D[4]+'</div></div>'}
 function setDetail(i){let S=SETS[i],n=setCount()[i]
  return '<div class="idet"><button class="x sm" data-sel="s'+i+'" aria-label="關閉">✕</button><b class=nm style="color:'+S.c+'">'+S.n+'套裝　'+n+' / 6</b><ul>'+S.b.map(([t],j)=>'<li class="'+(n>=(j+1)*2?'gd':'')+'"><span>'+(j+1)*2+' 件</span><b>'+t+'</b></li>').join('')+'</ul><p class=note>裝備等級 '+SET_BAND[i][0]+(i<7?'–'+SET_BAND[i][1]:' 以上')+' 屬於這一套。</p></div>'}
+// 裝備欄裡的商城時裝：直接點就能脫下
+function cosRow(){if(typeof cash==='undefined'||!cash.on||typeof cashItem!=='function')return ''
+ let on=Object.entries(cash.on).filter(([s,id])=>id&&cashItem(id))
+ return '<div class="cosrow"><span class=cl>時裝</span>'+(on.length?on.map(([s,id])=>{let p=cashItem(id);return '<button class="cosoff" data-cosoff="'+s+'" title="脫下'+esc(p.name)+'"><i>'+p.icon+'</i><b>'+(typeof CASH_SLOTS!=='undefined'?CASH_SLOTS[s]:'')+'</b><em>'+esc(p.name)+'</em><u>脫下</u></button>'}).join('')+(on.length>1?'<button class="cosoff all" data-cosoff="*">全部脫下</button>':''):'<small>目前沒有穿商城時裝</small>')+'</div>'}
 function bagHTML(){
  let sel=sellMode?null:invSel,det=''
  if(sel){let k=sel[0],v=sel.slice(1)
@@ -260,7 +264,7 @@ function bagHTML(){
  let sc=setCount(),chips=chips2+sc.map((n,i)=>n?'<button class="chip'+(invSel==='s'+i?' on':'')+'" data-sel="s'+i+'" style="--c:'+SETS[i].c+'">'+SETS[i].n+' '+n+'/6</button>':'').join('')
  let st=[['⚔️','攻擊',flatAtk()+level*3,'','普攻和技能的基礎傷害'],['❤️','生命',maxHP(),'','最大血量'],['🗡️','近戰',stat('atk'),'%','近身攻擊的傷害加成'],['✨','技能',stat('spell'),'%','技能的傷害加成'],['💥','暴擊',stat('crit'),'%','打出暴擊的機率'],['👟','移速',stat('spd'),'%','走路速度'],['🌀','範圍',stat('aoe'),'%','技能範圍變大'],['⏱️','施法',stat('cast'),'%','攻擊與施法速度'],['🩸','吸血',stat('leech'),'%','打到敵人時回血'],['🪙','金幣',stat('gold'),'%','打怪多拿金幣']]
  let doll='<div class="doll"><div class="scol">'+SLOT_L.map(slotTile).join('')+'</div><div class="stage"><div class=lvtag>Lv.'+level+'　'+JOBS[job].n+'</div><img class=pt src="'+portraitURL()+'" alt="角色"><small class=rothint>⟲ 左右拖曳 360° 旋轉</small><div class=chips>'+chips+'</div></div><div class="scol">'+SLOT_R.map(slotTile).join('')+'</div>'
-  +'<div class="pow"><span>戰力</span><b>'+power().toLocaleString()+'</b></div><dl class="stats st2">'+st.map(([ic,n,v,u,tip])=>'<div title="'+tip+'"><dt><i>'+ic+'</i>'+n+'</dt><dd>'+(u?'+':'')+v+u+'</dd></div>').join('')+'</dl>'+(det?'<div class=detw>'+det+'</div>':'')+'</div>'
+  +cosRow()+'<div class="pow"><span>戰力</span><b>'+power().toLocaleString()+'</b></div><dl class="stats st2">'+st.map(([ic,n,v,u,tip])=>'<div title="'+tip+'"><dt><i>'+ic+'</i>'+n+'</dt><dd>'+(u?'+':'')+v+u+'</dd></div>').join('')+'</dl>'+(det?'<div class=detw>'+det+'</div>':'')+'</div>'
  let gearT=invTab==='stash'?BS.stash.map((it,i)=>tile(it,'s_'+i)):bag.map((it,i)=>({it,i})).filter(()=>invTab!=='item').map(({it,i})=>{
   let h=tile(it,'b'+i,ilvlNew(it)+(sellMode?'<span class="sellcheck">'+(sellChecked.has(it)?'✓':'')+'</span>':''))
   return sellMode?h.replace('data-sel="b'+i+'"','data-sell-pick="'+i+'" role="checkbox" aria-checked="'+sellChecked.has(it)+'"'):h
@@ -372,6 +376,7 @@ function rpgClick(b){
   display();return true}
  if(d.orb){let k=d.orb,c=k==='chaos'?300:1200;if(coins<c){note='金幣不夠';sfx('fail')}else{coins-=c;orbs[k]++;note='買了 1 顆'+ORB[k].n;sfx('coin')}save();display();return true}
  if(d.equip!=null){let i=+d.equip,it=bag[i];if(it){invSel=null;let old=gear[it.slot];gear[it.slot]=it;bag.splice(i,1);if(old)bag.push(old);hp=Math.min(hp,maxHP());sfx('ok');save()}display();return true}
+ if(d.cosoff!=null){if(typeof cash!=='undefined'&&cash.on){if(d.cosoff==='*')for(const k in cash.on)delete cash.on[k];else delete cash.on[d.cosoff];sfx('ok');save()}display();return true}
  if(d.unequip){if(bag.length>=BAG_MAX)note='背包已滿';else{bag.push(gear[d.unequip]);gear[d.unequip]=null;invSel=null;hp=Math.min(hp,maxHP());save()}display();return true}
  if(d.sell!=null){let i=+d.sell,it=bag[i];if(it){invSel=null;coins+=sellPrice(it);bag.splice(i,1);sfx('coin');save()}display();return true}
  if(d.sellall!=null){invSel=null;let g=0;bag=bag.filter(it=>{if(it.r===0){g+=sellPrice(it);return false}return true});coins+=g;note=g?'賣出得到 '+g+' 金幣':'沒有普通裝備可以賣';if(g)sfx('coin');save();display();return true}
