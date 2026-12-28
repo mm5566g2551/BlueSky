@@ -444,3 +444,9 @@ function drawChests(t){
  }
 }
 
+
+// 手機直式：裝備詳細資料改成貼在視窗底部（在視窗裡面，不會被切掉），背包下面多留同樣高的空間，最下面一排也滑得到
+function detwDock(){if(!document.body.classList.contains('vport'))return;let d=document.querySelector('.wb .detw'),w=d&&d.closest('.win'),wb=w&&w.querySelector('.wb')
+ document.querySelectorAll('.win .wb').forEach(b=>{if(!b.querySelector('.detw')&&!(b.parentElement&&b.parentElement.querySelector(':scope>.detw')))b.style.paddingBottom=''})
+ if(!d||!w||!wb)return;let top=wb.scrollTop;w.appendChild(d);let id=d.querySelector('.idet');if(id)id.style.maxHeight=Math.round(w.clientHeight*.46)+'px'
+ wb.style.setProperty('padding-bottom',(d.offsetHeight+14)+'px','important');wb.scrollTop=top}
