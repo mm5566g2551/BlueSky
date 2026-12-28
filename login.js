@@ -134,7 +134,7 @@ const LCSS=`#login{--cream:#fff5df;--teal:#09575b;--ink:#243e3b;--gold:#bd9454;-
 @media(prefers-reduced-motion:reduce){#login *{animation:none!important;transition:none!important}}
 
 .preview-stage{height:clamp(130px,48dvh,480px);width:95%;position:relative;display:grid;place-items:center;z-index:2;cursor:pointer;border-radius:18px;outline-offset:2px}
-.preview-stage img{height:100%;width:100%;grid-area:1/1;animation:none;transform-origin:center 92%}
+.preview-stage img{position:absolute;inset:0;margin:auto;height:100%;width:100%;max-height:100%;object-fit:contain;animation:none;transform-origin:center 92%}
 .preview-stage canvas{position:absolute;inset:0;margin:auto;height:100%;width:100%;object-fit:contain;pointer-events:none}
 .preview-stage.model-ready img{visibility:hidden}
 .preview-stage .select-model{filter:drop-shadow(0 4px 2px #132f3335)}

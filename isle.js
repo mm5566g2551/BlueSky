@@ -1413,7 +1413,7 @@ function thump(big){let t=ac.currentTime;if(!noise){noise=ac.createBuffer(1,ac.s
 function sfx(k){if(mute||!ac)return;let t=ac.currentTime,D={hit:[220,90,.07,'square',.05],crit:[520,140,.12,'square',.07],swing:[700,260,.07,'triangle',.03],dash:[300,900,.12,'sine',.05],hurt:[180,60,.2,'sawtooth',.08],pop:[420,880,.1,'sine',.06],boom:[110,34,.32,'sawtooth',.1],thud:[150,60,.13,'triangle',.06],heal:[520,1040,.18,'sine',.06],clear:[520,1040,.35,'triangle',.08],door:[260,780,.3,'sine',.07],win:[523,1568,.7,'triangle',.1]}[k];if(!D)return
  if(sfx[k]&&t-sfx[k]<.045)return;sfx[k]=t;if(k==='hit'||k==='crit'||k==='boom')thump(k!=='hit');let o=ac.createOscillator(),g=ac.createGain();o.type=D[3];o.frequency.setValueAtTime(D[0],t);o.frequency.exponentialRampToValueAtTime(D[1],t+D[2]);g.gain.setValueAtTime(D[4],t);g.gain.exponentialRampToValueAtTime(.001,t+D[2]);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+D[2])}
 // ---------- 輸入 ----------
-const MV={KeyW:'U',ArrowUp:'U',KeyS:'D',ArrowDown:'D',KeyA:'L',ArrowLeft:'L',KeyD:'R',ArrowRight:'R'},AC={KeyZ:'Z',KeyJ:'Z',KeyV:'V',KeyK:'V',KeyQ:'Q',KeyE:'E',KeyX:'X',Space:'X',ShiftLeft:'X',KeyH:'H',KeyF:'U'}
+const MV={KeyW:'U',ArrowUp:'U',KeyS:'D',ArrowDown:'D',KeyA:'L',ArrowLeft:'L',KeyD:'R',ArrowRight:'R'},AC={KeyZ:'Z',KeyV:'V',KeyQ:'Q',KeyE:'E',KeyX:'X',Space:'X',ShiftLeft:'X',KeyH:'H',KeyF:'U'}
 addEventListener('keydown',e=>{if(MV[e.code]){keys[MV[e.code]]=1;e.preventDefault();return}
  if(e.code==='Escape'&&$('sheet').hidden&&$('bless').hidden){pause();return}
  if(e.code==='KeyM'&&!e.repeat){try{if(parent.worldMapOpen){parent.worldMapOpen();return}}catch(_){}mini.classList.toggle('big');mT=0;return}let k=AC[e.code];if(!k)return;e.preventDefault();if(e.repeat)return;if(k==='Z'||k==='V')hold[k]='k';act(k)})
@@ -1421,7 +1421,7 @@ addEventListener('keyup',e=>{if(MV[e.code])delete keys[MV[e.code]];let k=AC[e.co
 addEventListener('blur',()=>{keys={};hold={};stick=null;nub()})
 hud.addEventListener('contextmenu',e=>e.preventDefault())
 hud.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouse={x:e.clientX,y:e.clientY,on:true}}else if(stick&&stick.id===e.pointerId)stickTo(e)})
-hud.addEventListener('pointerdown',e=>{window.focus();if(e.pointerType==='mouse'){mouse={x:e.clientX,y:e.clientY,on:true};if(e.button===2)act('V',true);else{hold.Z='m';act('Z',true)}return}
+hud.addEventListener('pointerdown',e=>{window.focus();if(e.pointerType==='mouse'){mouse={x:e.clientX,y:e.clientY,on:true};return}
  if(!stick&&e.clientX<W*.5){hud.setPointerCapture(e.pointerId);stick={id:e.pointerId,cx:e.clientX,cy:e.clientY,x:0,z:0};nub()}})
 const up=e=>{if(e.pointerType==='mouse')delete hold.Z;if(stick&&stick.id===e.pointerId){stick=null;nub()}}
 addEventListener('pointerup',up);addEventListener('pointercancel',up)
