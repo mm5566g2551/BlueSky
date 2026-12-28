@@ -500,6 +500,13 @@ let drag=null
 menu.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!touchUI)setTouch(true);let b=e.target.closest('.wb');if(b&&e.pointerType!=='mouse')drag={b,s:b.scrollTop,p:turned?-e.clientX:e.clientY,m:false}})
 addEventListener('pointermove',e=>{if(!drag)return;let d=(turned?-e.clientX:e.clientY)-drag.p;if(Math.abs(d)>8)drag.m=true;if(drag.m)drag.b.scrollTop=drag.s-d})
 addEventListener('pointerup',()=>{if(drag&&drag.m){noClick=performance.now()+60}drag=null})
+// 手機上可以左右拖的列（商城分類、技能清單等）：瀏覽器內建捲動被關掉了，這裡自己處理橫向拖曳
+let hdrag=null
+menu.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;hdrag=null;for(let el=e.target;el&&el!==menu;el=el.parentElement){let cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+2){hdrag={h:el,s:el.scrollLeft,x:turned?e.clientY:e.clientX,y:turned?-e.clientX:e.clientY,m:false};break}}},true)
+addEventListener('pointermove',e=>{if(!hdrag)return;let dx=(turned?e.clientY:e.clientX)-hdrag.x,dy=(turned?-e.clientX:e.clientY)-hdrag.y
+ if(!hdrag.m){if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){hdrag.m=true;drag=null}else if(Math.abs(dy)>8){hdrag=null;return}}
+ if(hdrag.m)hdrag.h.scrollLeft=hdrag.s-dx})
+addEventListener('pointerup',()=>{if(hdrag&&hdrag.m)noClick=performance.now()+60;hdrag=null})
 let noClick=0
 menu.addEventListener('click',e=>{if(performance.now()<noClick){e.stopPropagation();e.preventDefault()}},true)
 for(let n of ['touchmove','gesturestart','dblclick','contextmenu'])document.addEventListener(n,e=>e.preventDefault(),{passive:false})

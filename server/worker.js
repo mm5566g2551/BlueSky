@@ -38,7 +38,7 @@ export class Town{
    try{if(!me){if(d.t!=='hello')return;if(this.m.size>=TOWN_MAX)throw new Error('主城人太多了，等一下再試');let a=await authChar(this.env,d),id=a.cid,old=this.m.get(id);if(old){try{old.ws.close()}catch{}}
      me={id,ws:s,name:String(d.name||a.user).slice(0,16),st:null,t:0};this.m.set(id,me);send(s,{t:'welcome',me:id,peers:[...this.m.values()].filter(o=>o!==me&&o.st).map(o=>({...o.st,from:o.id}))});return}
     if(d.t==='st'){let now=Date.now();if(now-me.t<35)return;me.t=now
-     let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:+d.x||0,z:+d.z||0,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:0,da:d.da?1:0,lv:Math.max(1,Math.min(999,d.lv|0)),nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0}
+     let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:+d.x||0,z:+d.z||0,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:0,da:d.da?1:0,lv:Math.max(1,Math.min(999,d.lv|0)),nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0,rd:String(d.rd||'').slice(0,16)}
      if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
      me.pt=d.pt?1:0;me.st={...o,o:me.o};let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
     else if(d.t==='pm')relayPm(this.m,me,d)}
@@ -77,7 +77,7 @@ export class Field{
      me={id:cid,ws:s,name:String(d.name||a.user).slice(0,16),lv:Math.max(1,Math.min(200,d.lv|0)),x:this.F.start[0],z:this.F.start[1],dead:0,st:null,t:0,o:null};this.m.set(cid,me)
      send(s,{t:'welcome',me:cid,peers:[...this.m.values()].filter(o=>o!==me&&o.st).map(o=>({...o.st,from:o.id,o:o.o}))});this.start();return}
     if(d.t==='st'){let now=Date.now();if(now-me.t<35)return;me.t=now;me.x=+d.x||0;me.z=+d.z||0;me.dead=d.dead?1:0;me.lv=Math.max(1,Math.min(200,d.lv|0))
-     let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:me.x,z:me.z,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:me.dead,da:d.da?1:0,lv:me.lv,nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0}
+     let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:me.x,z:me.z,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:me.dead,da:d.da?1:0,lv:me.lv,nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0,rd:String(d.rd||'').slice(0,16)}
      if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
      me.pt=d.pt?1:0;me.pc=String(d.pc||'').slice(0,16);me.st=o;let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
     else if(d.t==='dmg'){let M=this.mobs.find(q=>q.i===d.i);if(!M||M.hp<=0||me.dead)return;if(Math.hypot(M.x-me.x,M.z-me.z)>1100)return
