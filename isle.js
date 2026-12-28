@@ -621,9 +621,9 @@ function use(){let n=near();if(!n)return
  else ask('提早挑戰首領？','還有 '+Math.floor(left()/60)+' 分 '+Math.floor(left()%60)+' 秒可以練功。進去就不能回來了。','現在挑戰',()=>toBoss(true))}
 let askF=null
 function ask(t,s,yes,f,extra=''){running=false;hold={};keys={};askF=f;$('ctitle').textContent=t;$('csub').textContent=s;$('cards').innerHTML=extra+'<div class=row><button class="cta alt" data-no>先不要</button>'+(yes?'<button class="cta" data-yes>'+yes+'</button>':'')+'</div>';show('bless')}
-function choose(k){let L=k==='bless'?BLESS.filter(b=>BL0(b.k)<b.max):RELIC.filter(r=>r.k==='feather'?run.lives<2:!run.rl.includes(r.k)),c=[];while(c.length<3&&L.length)c.push(L.splice(Math.floor(rnd()*L.length),1)[0]);if(!c.length)return
+function choose(k){let L=k==='bless'?BLESS.filter(b=>BL0(b.k)<b.max&&!(b.k==='multi'&&typeof multiFx==='function'&&!multiFx().length)):RELIC.filter(r=>r.k==='feather'?run.lives<2:!run.rl.includes(r.k)),c=[];while(c.length<3&&L.length)c.push(L.splice(Math.floor(rnd()*L.length),1)[0]);if(!c.length)return
  running=false;hold={};keys={};stick=null;nub();$('ctitle').textContent=k==='bless'?'遠征等級 '+run.lv+'！選一個祝福':'找到遺物！選一個帶走';$('csub').textContent=k==='bless'?'只在這一場有效，可以重複疊加':'只在這一場有效'
- $('cards').innerHTML=c.map(b=>k==='bless'?'<button data-b="'+b.k+'"><b>'+b.n+'</b><span>'+b.d+'</span><small>'+BL0(b.k)+' / '+b.max+'</small></button>':'<button data-r="'+b.k+'"><i>'+b.ic+'</i><b>'+b.n+'</b><span>'+b.d+'</span></button>').join('');show('bless')}
+ $('cards').innerHTML=c.map(b=>k==='bless'?'<button data-b="'+b.k+'"><b>'+b.n+'</b><span>'+(b.k==='multi'&&typeof multiDesc==='function'?multiDesc():b.d)+'</span><small>'+BL0(b.k)+' / '+b.max+'</small></button>':'<button data-r="'+b.k+'"><i>'+b.ic+'</i><b>'+b.n+'</b><span>'+b.d+'</span></button>').join('');show('bless')}
 $('cards').onclick=e=>{let b=e.target.closest('button');if(!b)return;let d=b.dataset
  if(d.w){let s=WORLD.stones.find(o=>o.k===d.w);puff(P.x,50,P.z,'#7ad8ff',20,260);P.x=s.x;P.z=s.z+75;P.gx=P.x;P.gz=P.z;P.y=gy(P.x,P.z);P.vx=P.vz=0;camX=P.x;camZ=P.z;camY=P.y;puff(P.x,50,P.z,'#7ad8ff',24,300);sfx('door')}
  if(d.b){run.bl[d.b]=BL0(d.b)+1;if(d.b==='hp')P.hp=DEF.hp}else if(d.r){if(d.r==='feather')run.lives++;if(!run.rl.includes(d.r))run.rl.push(d.r)}
@@ -729,6 +729,21 @@ function losOk(x0,z0,x1,z1,y0){let dx=x1-x0,dz=z1-z0,L2=dx*dx+dz*dz||1,L=Math.sq
  for(let d=60;d<L-40;d+=60){let h=hAt(x0+dx*d/L,z0+dz*d/L);if(h===h&&h-y0>40)return false}return true}
 function nearestLos(r,h,half=PI){let b=null,bd=1e9;for(const m of mobs)if(m.hp>0){let dx=m.x-P.x,dz=m.z-P.z,d=hypot(dx,dz)-m.r;if(d>r)continue;let q=abs(angd(atan2(dx,dz),h));if(q>half)continue;let s=d+q*90;if(s<bd&&losOk(P.x,P.z,m.x,m.z,P.y)){bd=s;b=m}}return b}
 window.__los={blocks:()=>blocks,losOk};
+
+// 「多一隻貓」祝福：依目前裝的技能寫說明（每個職業不一樣）；沒有技能吃得到就不出現
+function multiFx(){let o=[],add=1
+ if(!SL){o.push(SK.V.n+' 多射 1 發');return o}
+ for(const k of 'VQE'){let s=SL[k];if(!s)continue
+  if(s.b){if(k==='V')o.push(s.n+' 多射 1 發');continue}
+  let d=s.d||{},t=d.t
+  if(t==='proj')o.push(s.n+(d.ring?' 多 4 發':d.n>1?' 多射 2 發':' 多射 1 發'))
+  else if(t==='rain')o.push(s.n+' 多落 '+Math.max(1,Math.round((d.n||1)*.3))+' 顆')
+  else if(t==='orbit')o.push(s.n+' 多 2 顆環繞')
+  else if(t==='chain')o.push(s.n+' 多連鎖 3 次')
+  else if(t==='summon')o.push(s.n+' 多召喚 1 隻')}
+ return o}
+function multiDesc(){let o=multiFx();return o.length?o.join('、'):'目前的技能吃不到這個祝福'}
+window.multiDesc=multiDesc
 // ---------- 技能外型：每個技能依「圖案」(g) 和屬性 (el) 長得不一樣 ----------
 // 投射物、落下物、環繞物、召喚物、地面法陣都換成各自的 3D 模型（爪子、小魚、肉球、手裏劍、骷髏…）
 const GM={},GT={}
