@@ -70,7 +70,7 @@ function makeItem(ilvl,minR=0,legend=.01){
 }
 function starter(){return {slot:'weapon',r:0,ilvl:1,up:0,name:'毛線木劍',base:8,mods:{}}}
 function validItem(it){
- return !!it&&typeof it==='object'&&SLOTS.some(s=>s[0]===it.slot)&&[0,1,2,3,4].includes(it.r)&&Number.isFinite(it.base)&&Number.isInteger(it.ilvl)&&(it.r!==4||UNIQUES.some(u=>u.k===it.u))
+ return !!it&&typeof it==='object'&&SLOTS.some(s=>s[0]===it.slot)&&[0,1,2,3,4,5].includes(it.r)&&Number.isFinite(it.base)&&Number.isInteger(it.ilvl)&&(it.r!==4||UNIQUES.some(u=>u.k===it.u))
   &&Number.isInteger(it.up)&&it.up>=0&&it.up<=10&&typeof it.name==='string'&&!!it.mods&&typeof it.mods==='object'
   &&Object.entries(it.mods).every(([k,v])=>AFFIX.some(a=>a[0]===k)&&Number.isFinite(v))
 }
