@@ -23,7 +23,8 @@ cashHTML=function(){
  let act='',own=item.slot&&cash.owned.includes(item.id),wear=item.slot&&cash.on[item.slot]===item.id,canFit=item.slot&&CASH_FIT_SLOTS.includes(item.slot)
  if(item.slot)act=(canFit?'<button class="ghost" data-cash-fit>'+(cashFit[item.slot]===item.id?'脫下試穿':'👗 試穿')+'</button>':'')+(own?(wear?'<button class="ghost" data-cash-off>卸下</button>':'<button class="cta" data-cash-on>穿上</button>'):item.gacha?'<button class="ghost" disabled>只能從扭蛋獲得</button>':'<button class="cta" data-cash-buy '+(cash.pts<item.price?'disabled':'')+'>'+(cashConfirm?'確認購買':'購買 🐾 '+item.price)+'</button>')
  else{let lim=item.id==='catpack'&&cash.bagLv>=4;act=(item.use&&cash.items[item.id]&&item.id!=='charm'?'<button class="ghost" data-cash-use>使用（持有 '+cash.items[item.id]+'）</button>':'')+(item.gacha?'':'<button class="cta" data-cash-buy '+(cash.pts<item.price||lim?'disabled':'')+'>'+(lim?'已經買滿了':cashConfirm?'確認購買':'購買 🐾 '+item.price)+'</button>')}
- let extra=item.id==='catpack'?'目前背包 '+BAG_MAX+' 格（已買 '+cash.bagLv+' / 4 次）':item.id==='charm'?'身上有 '+(cash.items.charm||0)+' 個':item.use&&cash.buffs[item.id]>0?'效果剩 '+Math.ceil(cash.buffs[item.id]/60)+' 分鐘':item.slot?'部位：'+CASH_SLOTS[item.slot]+'　・可以試穿':''
+ let wfit=item.slot==='wskin'?wskinFitTxt(item):'';
+ let extra=item.id==='catpack'?'目前背包 '+BAG_MAX+' 格（已買 '+cash.bagLv+' / 4 次）':item.id==='charm'?'身上有 '+(cash.items.charm||0)+' 個':item.use&&cash.buffs[item.id]>0?'效果剩 '+Math.ceil(cash.buffs[item.id]/60)+' 分鐘':item.slot?'部位：'+CASH_SLOTS[item.slot]+'　・可以試穿'+wfit:''
  let detail=cashCat==='扭蛋'||cashCat==='儲值'?'':'<div class="c2detail"><span class="c2art big"><i>'+item.icon+'</i></span><div class="c2dt"><b>'+esc(item.name)+'</b><small>'+extra+'</small><p>'+esc(item.desc)+'</p></div><div class="c2act">'+act+'</div></div>'
  // 試衣間
  let cart=cashCart(),total=cart.reduce((n,p)=>n+p.price,0)
@@ -120,8 +121,8 @@ function ctRender3D(p){const T=R3.T;if(!ctR){ctR=new T.WebGLRenderer({alpha:true
   if(p.slot==='pet'){let g=cos.root.children.find(q=>q.userData&&q.userData.cat);if(g){g.position.set(0,0,0);obj=g}ry=.4}
   else if(p.slot==='mount')rx=.5,ry=.5
   else rx=.35}
- else{let o={...base};if(p.slot==='hat')o.cosHat=p.id;else if(p.slot==='cape')o.cosCape=p.id;else if(p.slot==='wskin')o.wskin=p.id
-  rig=Cat.build(o);rig.ph=0;sc.add(rig.root);poseCat(rig,pz({}),1,0,0,1,0,true);rig.root.updateMatrixWorld(true)
+ else{let o={...base};if(p.slot==='hat')o.cosHat=p.id;else if(p.slot==='cape')o.cosCape=p.id;else if(p.slot==='wskin'){o.wskin=p.id;o.weapon={melee:'sword',magic:'staff',bow:'bow',gun:'gun',glove:'glove'}[Cat.WSK_GRP&&Cat.WSK_GRP[p.id]]||o.weapon}
+  rig=Cat.build(o);rig.ph=0;rig.noSmooth=1;sc.add(rig.root);poseCat(rig,pz({}),1,0,0,1,0,true);rig.root.updateMatrixWorld(true)
   obj=p.slot==='hat'?rig.cosHat:p.slot==='cape'?rig.cape:(rig.w[0]||rig.w[1])
   if(p.slot==='hat'){ry=.45;rx=.22}else if(p.slot==="cape"){ry=Math.PI+.3;rx=.08;obj.traverse(m=>{if(m.isMesh&&m.material&&(m.material.isMeshBasicMaterial||m.material.side===T.BackSide))m.visible=false})}else{rz=-.75;ry=.25}}
  if(!obj){if(rig)Cat.dispose(rig.root);if(cos)Cos3D.dispose(cos);return ctDraw2D(p.id)}
@@ -258,3 +259,8 @@ document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('
 .gcconf{position:absolute;inset:0;pointer-events:none;z-index:8}.gcconf i{position:absolute;top:-12px;left:var(--x);width:8px;height:12px;background:var(--c);border-radius:2px;opacity:0}
 .gcov.open .gcconf i{animation:gcf 1.8s var(--d) ease-in forwards}@keyframes gcf{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(460px) rotate(540deg)}}
 body.vport .gcstage{transform:scale(.8);transform-origin:top center;height:310px}`;document.head.append(st)}
+
+// 武器外觀：標出適用的武器，職業用不到時提醒
+const WSK_NAME={melee:'近戰武器（劍、刀、爪、長槍）',magic:'法杖類（法杖、聖杖、法球、沙漏）',bow:'弓',gun:'槍',glove:'拳套'}
+function wskinFitTxt(p){let g=Cat.WSK_GRP&&Cat.WSK_GRP[p.id],wk=typeof heroWK==='function'?heroWK():'',ok=Cat.wskinFits&&Cat.wskinFits(p.id,wk);return '　・適用：'+(WSK_NAME[g]||'—')+(ok?'':'<br><b style="color:#d0502a">你現在的職業用不到這個外觀，穿上也會顯示原本的武器。</b>')}
+{const _card=cashCard;cashCard=function(p,sel){let r=_card(p,sel);if(p.slot==='wskin'&&Cat.WSK_GRP){let g=Cat.WSK_GRP[p.id],sh={melee:'近戰',magic:'法杖',bow:'弓',gun:'槍',glove:'拳套'}[g]||'',ok=Cat.wskinFits(p.id,typeof heroWK==='function'?heroWK():'');r=r.replace('<small>'+CASH_SLOTS.wskin+'</small>','<small>武器外觀・'+sh+(ok?'':'（職業不符）')+'</small>')}return r}}

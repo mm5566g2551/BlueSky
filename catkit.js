@@ -163,7 +163,7 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
   else if(kind==='staff'){add(w,caps(1.9,66),'#8a5a3a',0,14,0,.9)
    if(set==null||set===0&&!t){}
    add(w,taper(tube([[0,46,0],[-7,51,0],[-9,60,0],[-3,67,0],[4,65,0]],2,20),t=>1.1-.4*t),'#8a5a3a',0,0,0,.9);if(set==null)ball(w,'#7af0ff',0,57,0,5.6);else charm(w,set,1.35,0,57,0);w.userData.len=62}
-  else if(kind==='bow'){let b=[[0,30,-5],[0,25,3],[0,10,7],[0,0,5],[0,-10,7],[0,-25,3],[0,-30,-5]];add(w,taper(tube(b,2.3,34),t=>.6+.6*Math.sin(PI*t)),t?t[0]:'#a8642e',0,0,0,.9);add(w,caps(2.7,6),'#5a3420',0,0,5,.7);add(w,tube([[0,30,-5],[0,0,-5],[0,-30,-5]],.45,2),'#fff8e0',0,0,0,.3);if(set!=null)for(let s of [-1,1])charm(w,set,.6,0,s*31,-4);w.userData.len=10}
+  else if(kind==='bow'){let b=[[0,30,-5],[0,25,3],[0,10,7],[0,0,5],[0,-10,7],[0,-25,3],[0,-30,-5]];add(w,taper(tube(b,2.3,34),t=>.6+.6*Math.sin(PI*t)),t?t[0]:'#a8642e',0,0,0,.9);add(w,caps(2.7,6),'#5a3420',0,0,5,.7);add(w,tube([[0,30,-5],[0,0,-5],[0,-30,-5]],.45,2),'#fff8e0',0,0,0,.3);if(set!=null)for(let s of [-1,1])charm(w,set,.6,0,s*31,-4);w.userData.seg=[[0,-31,-3],[0,31,-3]];w.userData.len=10}
   else if(kind==='glove'){ball(w,'#d83a3a',0,5,0,9,8.4,9.4,1);ball(w,'#d83a3a',4,9,5,3.6,3.6,3.6,.8);add(w,new T.CylinderGeometry(6.4,6.4,5,16),'#fff4e0',0,-3,0,.8);w.userData.len=12}
   else if(kind==='gun'){add(w,caps(2.2,10),'#6b3f25',0,0,0,.9,{r:[0,0,.25]});add(w,new T.BoxGeometry(6,8,5),'#8a5a32',1,8,0,1);add(w,new T.CylinderGeometry(2.4,2.8,26,14),'#5a6070',0,22,0,1);add(w,tor(2.8,.9,12),gd,0,34,0,.5,{r:[PI/2,0,0]});add(w,new T.BoxGeometry(2,5,2),gd,2,12,3,.5);w.userData.len=36}
   else if(kind==='holy'){add(w,caps(1.9,64),'#f0e4c8',0,14,0,.9);add(w,tor(9,1.8,28),gd,0,56,0,.8);pawG(w,gd,0,56,1.6,.9);for(let s of [-1,1])add(w,new T.ConeGeometry(2,9,6),gd,s*10,56,0,.6,{r:[0,0,-s*PI/2]});w.userData.len=66}
@@ -200,9 +200,19 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
   else if(id==='starcape')for(let [a,b,c] of [[-14,-20,-14],[8,-30,-18],[16,-12,-11],[-4,-38,-20]])add(g,starG(3),C[1],a,b,c-1,.4,{r:[.3,0,0]})
   else if(id==='sakura')for(let [a,b,c] of [[-12,-16,-12],[10,-26,-16],[-2,-36,-20]])for(let p=0;p<5;p++){let r=p*PI*.4;ball(g,'#fff4f8',a+Math.cos(r)*2.4,b+Math.sin(r)*2.4,c-1.6,2,2,.8,.3)}
   else ball(g,C[1],0,1,1,4,3,3,.6)}
+ // 武器外觀只套用在同類武器上（弓手不會拿到近戰造型）
+ const WSK_GRP={fishbone:'melee',carrot:'melee',baguette:'melee',bamboo:'melee',yarnmace:'melee',umbrella:'melee',starwand:'magic',bellstaff:'magic',fishwand:'magic',lolly:'magic',pawstick:'magic',icecream:'magic',teaser:'magic',rainbowbow:'bow',sakurabow:'bow',watergun:'gun',fishcannon:'gun',pawglove:'glove',cloudglove:'glove'}
+ const wgrp=wk=>({wood:'melee',sword:'melee',spear:'melee',scythe:'melee',blades:'melee',claw:'melee',kunai:'melee',staff:'magic',holy:'magic',orb:'magic',hourglass:'magic',bow:'bow',gun:'gun',glove:'glove'})[wk]||''
+ function wskinFits(id,wk){return !!WSK_GRP[id]&&WSK_GRP[id]===wgrp(wk)}
  function wskin(w,id){
   if(id==='fishwand'){add(w,caps(1.8,40),'#8a5a3a',0,16,0,.9);let g=grp(w,0,46,0);ball(g,'#5aa8e8',0,4,0,6.4,11,4.2,1);ball(g,'#ffffff',0,0,1,4.6,7,3.4,0);add(g,new T.ConeGeometry(6,8,3),'#3a88d0',0,18,0,.9,{s:[1,1,.4]});ball(g,'#2a1a28',2.6,-4,3,1.2,1.2,1,0);ball(g,'#ffe27a',0,-11,0,2.6,2.6,2.6,.5);w.userData.th=7;w.userData.len=62}
   else if(id==='lolly'){add(w,caps(1.6,40),'#ffffff',0,16,0,.8);let g=grp(w,0,46,0);add(g,new T.CylinderGeometry(11,11,3,28),'#ff8ab6',0,0,0,1,{r:[PI/2,0,0]});add(g,tor(7,1.6,24),'#ffffff',0,0,1.8,0);add(g,tor(3.4,1.4,18),'#8ae0ff',0,0,1.8,0);w.userData.th=11;w.userData.len=58}
+  else if(id==='rainbowbow'){let b=[[0,30,-5],[0,25,3],[0,10,7],[0,0,5],[0,-10,7],[0,-25,3],[0,-30,-5]],C=['#ff6a8a','#ffb03a','#ffe24a','#6ad88a','#5ab0ff','#b48aff'];C.forEach((c,i)=>add(w,tube(b.map(([x,y,z])=>[x+(i-2.5)*.9,y*(1-i*.012),z]),.8,34),c,0,0,0,i?0:.6));add(w,caps(2.7,6),'#ffffff',0,0,5,.7);add(w,tube([[0,30,-5],[0,0,-5],[0,-30,-5]],.45,2),'#fff8e0',0,0,0,.3);for(const sg of [-1,1])ball(w,'#ffffff',0,sg*31,-4,3.4,3.4,3.4,.6);w.userData.seg=[[0,-31,-3],[0,31,-3]];w.userData.len=10;w.userData.th=6}
+  else if(id==='sakurabow'){let b=[[0,30,-5],[0,25,3],[0,10,7],[0,0,5],[0,-10,7],[0,-25,3],[0,-30,-5]];add(w,taper(tube(b,2.3,34),t=>.6+.6*Math.sin(PI*t)),'#ff9ac0',0,0,0,.9);add(w,caps(2.7,6),'#c8506e',0,0,5,.7);add(w,tube([[0,30,-5],[0,0,-5],[0,-30,-5]],.45,2),'#fff8e0',0,0,0,.3);for(const sg of [-1,1]){let g=grp(w,0,sg*31,-3);for(let k=0;k<5;k++)ball(g,'#ffd0e0',Math.cos(k*1.256)*3,Math.sin(k*1.256)*3,0,2.4,2.4,1.2,.4);ball(g,'#ffe24a',0,0,1,1.2,1.2,1,0)}w.userData.seg=[[0,-31,-3],[0,31,-3]];w.userData.len=10;w.userData.th=6}
+  else if(id==='watergun'){add(w,caps(2.4,9),'#ff9a3a',0,0,0,.9,{r:[0,0,.25]});ball(w,'#4aa8f0',1,12,0,6.4,7,5,1);add(w,new T.CylinderGeometry(2.2,2.6,18,12),'#ffd24a',0,24,0,1);ball(w,'#bfe8ff',0,14,4,3.6,4.4,2.6,.3);add(w,new T.CylinderGeometry(1.4,1.4,4,8),'#ff6a8a',0,34,0,.5);w.userData.len=36;w.userData.th=7}
+  else if(id==='fishcannon'){add(w,caps(2.2,10),'#6b3f25',0,0,0,.9,{r:[0,0,.25]});let g=grp(w,0,22,0);ball(g,'#7ac8ff',0,0,0,6,14,6,1);add(g,new T.ConeGeometry(6,9,3),'#4a98e0',0,-16,0,.9,{r:[PI,0,0],s:[1,1,.4]});ball(g,'#2a1a28',3,8,4.4,1.2,1.2,1,0);add(g,tor(3.4,1.2,12),'#ffd24a',0,14,0,.4,{r:[PI/2,0,0]});w.userData.len=38;w.userData.th=7}
+  else if(id==='pawglove'){ball(w,'#ffb0c8',0,5,0,9.4,8.8,9.8,1);for(const [x,z] of [[-4,6],[0,8],[4,6]])ball(w,'#ff7aa8',x,10,z,2.4,2.4,1.6,.3);ball(w,'#ff7aa8',0,4,8.6,4,3.4,1.6,.3);add(w,new T.CylinderGeometry(6.6,6.6,5,16),'#ffffff',0,-3,0,.8);w.userData.len=12}
+  else if(id==='cloudglove'){for(const [x,y,z,r] of [[0,5,0,8.6],[-5,8,2,5],[5,8,2,5],[0,11,3,5]])ball(w,'#ffffff',x,y,z,r,r*.9,r,1);add(w,new T.CylinderGeometry(6.4,6.4,5,16),'#bfe4ff',0,-3,0,.8);w.userData.len=12}
   else if(id==='starwand'){add(w,caps(1.6,40),'#b48aff',0,16,0,.9);let g=grp(w,0,48,0),sh=new T.Shape();for(let i=0;i<10;i++){let a=PI/2+i*PI/5,r=i%2?5:12;i?sh.lineTo(Math.cos(a)*r,Math.sin(a)*r):sh.moveTo(Math.cos(a)*r,Math.sin(a)*r)}add(g,new T.ExtrudeGeometry(sh,{depth:3,bevelEnabled:true,bevelSize:1.2,bevelThickness:1.2}),'#ffe27a',0,0,-1.5,1);ball(g,'#ff8ab6',0,0,3,2.4,2.4,1.6,0);w.userData.th=12;w.userData.len=60}
   else if(id==='fishbone'){add(w,caps(1.8,14),'#8a5a3a',0,6,0,.9);add(w,new T.BoxGeometry(14,2.6,3),'#ffd24a',0,14,0,.9);add(w,caps(1.4,36),'#f4f0e8',0,36,0,.9);for(let i=0;i<5;i++)for(const s of [-1,1])add(w,caps(.9,6+i*.6),'#f4f0e8',s*4.6,22+i*6,0,.6,{r:[0,0,s*1.1]});let g=grp(w,0,58,0);ball(g,'#f4f0e8',0,0,0,5,6.4,3,1);ball(g,'#2a1a28',2,1,2.4,1.1,1.1,.8,0);w.userData.th=9;w.userData.len=64}
   else if(id==='yarnmace'){add(w,caps(1.9,36),'#a8743a',0,14,0,.9);let g=grp(w,0,44,0);ball(g,'#7ac8ff',0,0,0,10,10,10,1);for(let i=0;i<3;i++)add(g,tor(10.2,.8,30),'#4a98e0',0,0,0,0,{r:[i*.9,i*.6,0]});w.userData.th=11;w.userData.len=56}
@@ -337,7 +347,7 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
   if(E.amulet!=null){add(to,tor(12.6,1.9,28),SC[E.amulet][1],0,29.5,2,.9,{r:[PI/2-.16,0,0]});charm(to,E.amulet,1,0,25,16)}
   // 武器
   const BRL=lineOf(o.job),wk=o.weapon||(BR[BRL]||[])[0]||KW[o.kind]||{novice:'wood',warrior:'sword',mage:'staff',archer:'bow',thief:'claw'}[id]
-  if(wk!=='none')for(let i of wk==='claw'||wk==='kunai'||wk==='blades'||wk==='glove'?[0,1]:wk==='bow'?[1]:[0]){let w=grp(hand[i]);w.userData.hand=i;if(o.wskin)wskin(w,o.wskin);else weapon(w,wk,E.weapon,o.rar);let tip=new T.Object3D;tip.position.y=w.userData.len;w.add(tip);w.userData.tip=tip;R.w[i]=w}
+  if(wk!=='none')for(let i of wk==='claw'||wk==='kunai'||wk==='blades'||wk==='glove'?[0,1]:wk==='bow'?[1]:[0]){let w=grp(hand[i]);w.userData.hand=i;if(o.wskin&&wskinFits(o.wskin,wk))wskin(w,o.wskin);else weapon(w,wk,E.weapon,o.rar);let tip=new T.Object3D;tip.position.y=w.userData.len;w.add(tip);w.userData.tip=tip;R.w[i]=w}
   R.wk=wk
   if(wk==='bow'){let a=grp(R.w[1]);R.arrow=a;add(a,caps(.9,36),'#d9b98a',0,0,-4,.6,{r:[PI/2,0,0]});add(a,new T.ConeGeometry(2.6,7,8),'#e8f0fa',0,0,18,.7,{r:[PI/2,0,0]})}
   // 頭
@@ -422,5 +432,5 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
   bake(g);let cam=new T.OrthographicCamera(-f/2,f/2,f/2,-f/2,1,600);cam.position.set(0,0,300);icr.render(sc,cam)
   icC[k]=icr.domElement.toDataURL();dispose(sc);return icC[k]}
  function light(sc){sc.add(new T.HemisphereLight(0xfffaf2,0xc8b8d8,1.75));let k=new T.DirectionalLight(0xfff4e4,2.1);k.position.set(-.55,1,1.15);sc.add(k)}
- return {init,build,icon,light,dispose,bake,grp,add,ball,caps,lathe,sm,tor,tube,taper,starG,charm,WK,SC,get T(){return T}}
+ return {wskinFits,WSK_GRP,init,build,icon,light,dispose,bake,grp,add,ball,caps,lathe,sm,tor,tube,taper,starG,charm,WK,SC,get T(){return T}}
 })()

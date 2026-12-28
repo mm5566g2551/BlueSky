@@ -1145,7 +1145,7 @@ if(/cliptest/.test(location.search))window.__clipShot=(job,wk,mode,i,u,yaw=0,ex=
  cam.position.copy(c0);cam.quaternion.copy(q0);if(!ex.real)scene.remove(h.root);hero=sh;sh.root.visible=true;Object.assign(P,sp);return d}
 if(/cliptest/.test(location.search))window.__jobs=()=>typeof parent.JOBS!=='undefined'?Object.keys(parent.JOBS):typeof JOBS!=='undefined'?Object.keys(JOBS):[]
 window.__hitLog=null;{const _h=hurtMob;hurtMob=function(m,...a){if(window.__hitLog)__hitLog.push([Math.hypot(m.x-P.x,m.z-P.z)|0,m.hp>0]);return _h(m,...a)}}
-window.__dbgI={near:()=>near(),skBuild:sk=>skBuild(sk),get SL(){return SL},act:k=>act(k),hAt:(x,z)=>hAt(x,z),get gObj(){return gObj},get gZone(){return gZone}}
+window.__dbgI={choose:k=>choose(k),bl:()=>JSON.stringify(run.bl),near:()=>near(),skBuild:sk=>skBuild(sk),get SL(){return SL},act:k=>act(k),hAt:(x,z)=>hAt(x,z),get gObj(){return gObj},get gZone(){return gZone}}
 window.__netPeers=()=>NET?Object.values(NET.peers).map(q=>[q.x,q.z]):[]
 window.__nv=()=>netView(performance.now()/1000)
 // ---------- 坐騎：真的站上去，不再走路（雲朵飄、葉子衝浪） ----------
@@ -1173,6 +1173,12 @@ const RIDE={on:true,manual:false,fight:-9,base:0}
  addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){e.preventDefault();rideToggle()}})
  addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-h=ride]');if(!b)return;e.stopPropagation();e.preventDefault();rideToggle()},true)}
 window.__ride=()=>({on:RIDE.on,manual:RIDE.manual,spd:Math.round(DEF.speed)})
+// ---------- 祝福／遺物選擇：電腦可以按 1 2 3 選；問答視窗 Enter 確定、Esc 先不要 ----------
+addEventListener('keydown',e=>{let w=document.getElementById('bless');if(!w||w.offsetParent===null&&getComputedStyle(w).display==='none')return
+ let n={Digit1:0,Digit2:1,Digit3:2,Numpad1:0,Numpad2:1,Numpad3:2}[e.code],bs=[...document.querySelectorAll('#cards > button')]
+ if(n!=null&&bs[n]){e.preventDefault();e.stopPropagation();bs[n].click();return}
+ if(e.code==='Enter'){let y=document.querySelector('#cards [data-yes]');if(y){e.preventDefault();y.click()}}else if(e.code==='Escape'){let x=document.querySelector('#cards [data-no]');if(x){e.preventDefault();x.click()}}},true)
+{const st=document.createElement('style');st.textContent='#cards{counter-reset:ck}#cards > button{position:relative;counter-increment:ck}body:not(.touch) #cards > button::before{content:counter(ck);position:absolute;left:10px;top:8px;width:24px;height:24px;border-radius:50%;background:#ff9a5a;color:#fff;font:900 14px/24px sans-serif;text-align:center;box-shadow:0 2px 0 #c8602a}';document.head.append(st)}
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act

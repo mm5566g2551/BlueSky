@@ -115,7 +115,7 @@ const AN_BLD=[
 const SETS_A={wood:SW,sword:SW,staff:ST,bow:BW,claw:CL,gun:AN_GUN,glove:AN_GLV,spear:AN_SPR,scythe:AN_SCY,xbow:AN_XBW,holy:AN_HLY,orb:AN_ORB,hourglass:AN_HRG,kunai:AN_KUN,blades:AN_BLD}
 // 待機姿勢
 const AN_REST={staff:{gw:-3.05,zR:.42,aR:-.55},holy:{gw:-3.05,zR:.42,aR:-.55},orb:{gw:-2.9,zR:.4,aR:-.7},hourglass:{gw:-3,zR:.42,aR:-.6},bow:{aL:-.45,zL:.35,aR:-.1},
- claw:{aR:-.75,aL:-.7,gw:-2.1,gl:-2.1,zR:.5,zL:.5,lean:.07},kunai:{aR:-.85,aL:-.8,gw:-.7,gl:-.7,zR:.45,zL:.45,lean:.1},blades:{aR:-.6,aL:-.55,gw:-2.6,gl:-2.5,zR:.45,zL:.45,lean:.05},
+ claw:{aR:-1.1,zR:.5,gw:-1.9,aL:-.2,zL:.9,gl:-1,lean:.18},kunai:{aR:-.6,zR:.7,gw:.9,aL:-.6,zL:.7,gl:.9,lean:.22},blades:{aR:-.6,aL:-.55,gw:-2.6,gl:-2.5,zR:.45,zL:.45,lean:.05},
  glove:{aR:-1.35,zR:.5,aL:-1.55,zL:.4,lean:.08},gun:{aR:-.5,zR:.35,gw:-2.7},xbow:{aR:-.85,zR:.15,gw:-1.75,aL:-.7,zL:.1},spear:{aR:-.45,zR:.3,gw:-2.9},scythe:{aR:-.5,zR:.35,gw:-3.1}}
 // 轉圈的武器：和待機角度差超過半圈時取最短路徑，收招時才不會倒轉回去
 const wrapA=(a,b)=>b+((a-b+Math.PI)%AN_TAU+AN_TAU)%AN_TAU-Math.PI
@@ -144,7 +144,7 @@ function catPose(t,wk){
 const UPW={staff:1.25,holy:1.25,orb:1.2,hourglass:1.2,gun:.6}
 // 防穿模：武器當成一條線段、頭當成球，撞到就把那隻手往外張開直到不碰頭
 const _cv=[],CV=()=>_cv.length?_cv.pop():new THREE.Vector3(),CVr=(...v)=>_cv.push(...v)
-function wSeg(r,i){let w=r.w[i],L=w.userData.len||40;return {a:new THREE.Vector3(0,L*.3,0),b:new THREE.Vector3(0,L,0),th:w.userData.th||{orb:11,hourglass:9,glove:9,bow:7,xbow:7,holy:5,staff:4}[r.wk]||3}}
+function wSeg(r,i){let w=r.w[i],L=w.userData.len||40;if(w.userData.seg)return {a:new THREE.Vector3(...w.userData.seg[0]),b:new THREE.Vector3(...w.userData.seg[1]),th:w.userData.th||4};return {a:new THREE.Vector3(0,L*.3,0),b:new THREE.Vector3(0,L,0),th:w.userData.th||{orb:11,hourglass:9,glove:9,bow:7,xbow:7,holy:5,staff:4}[r.wk]||3}}
 function segD(p,a,b){let ab=CV().subVectors(b,a),ap=CV().subVectors(p,a),t=Math.max(0,Math.min(1,ap.dot(ab)/(ab.lengthSq()||1))),q=CV().copy(a).addScaledVector(ab,t),d=q.distanceTo(p);CVr(ab,ap,q);return d}
 function unclip(r,P){let hc=r.hd.children[0];if(!hc)return
  let c=CV(),sc=CV(),A=CV(),B=CV(),done=false;r._fz=r._fz||[0,0];r._fx=r._fx||[0,0]
@@ -225,7 +225,7 @@ function portraitURL(yaw=ptYaw){
  let o=heroOpt(),k=JSON.stringify(o)+'|'+yaw;if(prC[k])return prC[k]
  const T=R3.T
  if(!prR){prR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});prR.setPixelRatio(1);prR.setSize(440,560,false)}
- const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;G.add(r.root);sc.add(G)
+ const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;r.noSmooth=1;G.add(r.root);sc.add(G)
  {let B=pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:AK(r.wk)==='staff'?-3.05:-2.5,gl:-2.3,tail:.35,tw:.12,hz:-.04});if(o.cos&&o.cos.mount&&typeof Cos3D!=='undefined'&&Cos3D.ride)B=Cos3D.ride(B,o.cos.mount,0,0,null);poseCat(r,B,1,0,0,1,0,true)}
  let mh=o.cos&&o.cos.mount&&typeof Cos3D!=='undefined'&&Cos3D.RIDE&&Cos3D.RIDE[o.cos.mount]?Cos3D.RIDE[o.cos.mount].h:0;G.position.y=-Math.min(60,mh)*.5;G.rotation.y=yaw*Math.PI/12
  const cam=new T.OrthographicCamera(-66,66,152,-16,1,4000);cam.position.z=1500;prR.render(sc,cam)
@@ -233,7 +233,10 @@ function portraitURL(yaw=ptYaw){
 // 角色欄立繪：左右拖曳轉圈（手機直拿時畫面轉了 90 度，改看上下）
 // 360 度自由旋轉：角色欄裡放一個即時畫面，拖多少轉多少，放開還會慢慢滑一下
 let ptLive=null,ptA=0,ptV=0,ptRaf=0
-function ptScene(){const T=R3.T,o=heroOpt(),k=JSON.stringify(o);if(ptLive&&ptLive.k===k)return ptLive
+// 預覽要不要顯示坐騎：角色面板預設不顯示、商城預設顯示，兩邊都有按鈕切換
+const PTM={bag:true,cash:false}
+const ptMK=()=>typeof panel!=='undefined'&&panel==='cash'?'cash':'bag'
+function ptScene(){const T=R3.T;let o=heroOpt();if(PTM[ptMK()]&&o.cos&&o.cos.mount)o={...o,cos:{...o.cos,mount:undefined}};const k=JSON.stringify(o);if(ptLive&&ptLive.k===k)return ptLive
  if(!prR){prR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});prR.setPixelRatio(Math.min(2,devicePixelRatio||1));prR.setSize(440,560,false)}
  if(ptLive){Cat.dispose(ptLive.r.root);if(ptLive.cos)Cos3D.dispose(ptLive.cos)}
  const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;G.add(r.root);sc.add(G)
@@ -245,7 +248,10 @@ function ptScene(){const T=R3.T,o=heroOpt(),k=JSON.stringify(o);if(ptLive&&ptLiv
 function ptDraw(){if(!R3)return;let L=ptScene();L.G.rotation.y=ptA;if(L.cos)L.cos.update(performance.now()/1000);prR.render(L.sc,L.cam)}
 // 有寵物、特效時，預覽會一直動（只有角色欄或商城開著的時候）
 {let last=0;const loop=now=>{requestAnimationFrame(loop);if(now-last<33)return;last=now;if(ptLive&&ptLive.cos&&modal&&prR&&prR.domElement.isConnected&&!ptDrag)ptDraw()};requestAnimationFrame(loop)}
-function ptMount(){let im=document.querySelector('.stage img.pt');if(!im||!R3)return;ptScene();let c=prR.domElement;c.className='pt pt3d';c.style.height='94%';c.style.width='auto';c.style.aspectRatio='440/560';im.replaceWith(c);ptDraw()}
+function ptMount(){let im=document.querySelector('.stage img.pt');if(!im||!R3)return;ptScene();let c=prR.domElement;c.className='pt pt3d';c.style.height='94%';c.style.width='auto';c.style.aspectRatio='440/560';im.replaceWith(c);ptDraw();ptMountBtn()}
+function ptMountBtn(){let st=prR&&prR.domElement.parentNode;if(!st)return;let b=st.querySelector('.ptm');let o=heroOpt();if(!(o.cos&&o.cos.mount)){if(b)b.remove();return}if(!b){b=document.createElement('button');b.className='ptm';b.type='button';st.append(b)}b.textContent=PTM[ptMK()]?'🦄 顯示坐騎':'🦄 隱藏坐騎'}
+document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('.ptm');if(!b)return;e.stopPropagation();e.preventDefault();PTM[ptMK()]=!PTM[ptMK()];ptLive&&(ptLive.k='');ptDraw();ptMountBtn()},true)
+{const st=document.createElement('style');st.textContent='.ptm{position:absolute;right:10px;bottom:10px;z-index:5;font:inherit;font-weight:800;font-size:13px;color:#8a4a2a;background:#fff8ecee;border:2px solid #e8cfae;border-radius:99px;padding:5px 12px;cursor:pointer}.ptm:hover{background:#fff}';document.head.append(st)}
 // display 在後面的檔案才定義，等遊戲全部載入完再包
 {let w=setInterval(()=>{if(typeof display!=='function'||typeof fieldGo!=='function')return;clearInterval(w);const _d=display;display=function(){let r=_d.apply(this,arguments);try{ptMount()}catch(e){}return r}},200)}
 function ptSpin(){ptRaf=0;if(ptDrag)return;if(Math.abs(ptV)<.0005)return;ptA+=ptV;ptV*=.92;ptDraw();ptRaf=requestAnimationFrame(ptSpin)}
