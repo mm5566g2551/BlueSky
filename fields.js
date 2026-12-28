@@ -71,3 +71,6 @@ function isleSk(){return exSel().map(i=>{let n=skills[i][0],d={...(i>=14?SK2[i-1
 setInterval(()=>{let f=fieldFrame||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);if(!f)return;let sk=isleSk(),k=JSON.stringify(sk.map(s=>[s.i,s.lv]))+job;try{let w=f.contentWindow;if(w.skSet&&w.__sk!==k){if(w.__sk!=null||JSON.stringify((w.LINK_sk||[]).map(s=>[s.i,s.lv]))!==k)w.skSet(sk);w.__sk=k}}catch{}},700)
 // 換職業、換外觀（GM 換職業、轉職、換裝）也馬上套到島上的角色
 setInterval(()=>{let f=fieldFrame||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);if(!f)return;let opt=JSON.parse(JSON.stringify(heroOpt())),k=JSON.stringify(opt)+job;try{let w=f.contentWindow;if(w.heroSet&&w.HERO_&&w.HERO_()&&w.__hk!==k){if(w.__hk!=null||JSON.stringify(w.LINK_opt)+w.LINK_job!==k)w.heroSet({opt,job:JOBS[job].n,shoot:isShooter()?heroWK():''});w.__hk=k}}catch{}},800)
+
+// 繪製攻擊（2D 用手畫招式）在 3D 版用不到：拿掉設定和技能頁裡的說明，並關掉
+if(typeof Ink!=='undefined'){Ink.guide=()=>'';try{Ink.cancel&&Ink.cancel()}catch{}{const _t=Ink.toggle;try{if(localStorage.getItem('blue-ink')!=='off')_t()}catch{}Ink.toggle=()=>{}}}

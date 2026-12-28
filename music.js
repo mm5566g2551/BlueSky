@@ -30,13 +30,35 @@ const MUSIC={
  // 珊瑚宮：慢慢搖的海底華爾滋
  ocean:{name:'珊瑚宮的泡泡',bpm:84,meter:3,root:55,scale:MAJ,chords:[1,3,4,1,6,4,5,5],lead:'flute',lead2:'bell',acc:'harp',drums:'bubble',
   mel:'3/2 5/1|7/1.5 6/.5 5/1|4/1 6/1 8/1|5/3|6/1.5 5/.5 3/1|4/1 3/.5 2/.5 1/1|2/1 5/1 7/1|6/2 5/1'},
+ // ---- 野外島專屬（越陽光的地方越明亮輕快） ----
+ // 嫩芽草原：陽光草地、長笛和撥弦
+ sunny:{name:'陽光草原的午後散步',bpm:128,meter:4,root:62,scale:MAJ,chords:[1,4,5,1,6,4,2,5],lead:'flute',lead2:'pluck',acc:'bounce',drums:'shaker',meow:1,
+  mel:'5/.5 6/.5 8/1 8/.5 9/.5 10/1|9/.5 8/.5 6/1 5/2|4/.5 5/.5 6/1 8/.5 6/.5 5/1|3/1 5/1 8/2|10/.5 9/.5 8/1 6/.5 8/.5 9/1|8/1.5 6/.5 4/2|5/.5 6/.5 8/.5 9/.5 10/1 9/1|8/3 r/1'},
+ // 魚骨海灘：熱帶海風、切分音
+ beach:{name:'椰子樹下的海風',bpm:116,meter:4,root:67,scale:MAJ,chords:[1,1,4,5,1,1,4,5],lead:'vibe',lead2:'pluck',acc:'bounce',drums:'pop',meow:1,
+  mel:'1/.75 3/.75 5/.5 6/1 5/1|4/.75 3/.75 2/.5 3/2|5/.75 6/.75 8/.5 9/1 8/1|6/.75 5/.75 4/.5 5/2|8/.75 10/.75 9/.5 8/1 6/1|5/.75 6/.75 5/.5 3/2|4/.5 5/.5 6/.5 7/.5 8/1 7/1|8/3 r/1'},
+ // 蜜梨谷：豐收祭的鄉村舞曲
+ orchard:{name:'蜜梨收穫祭',bpm:144,meter:3,root:65,scale:MAJ,chords:[1,4,5,1,1,4,5,1],lead:'pluck',lead2:'flute',acc:'waltz',drums:'shaker',meow:1,
+  mel:'5/1 6/.5 5/.5 3/1|4/1 6/1 8/1|7/1 6/.5 5/.5 4/1|5/2 r/1|8/1 9/.5 8/.5 6/1|5/1 6/1 4/1|3/1 5/.5 4/.5 2/1|1/2 r/1'},
+ // 貓薄荷花園：蝴蝶飛舞的圓舞曲
+ garden:{name:'貓薄荷花園的蝴蝶',bpm:120,meter:3,root:64,scale:LYD,chords:[1,2,1,2,4,5,1,1],lead:'flute',lead2:'bell',acc:'harp',drums:'shaker',
+  mel:'5/1 7/.5 8/.5 9/1|8/1.5 7/.5 5/1|4/1 6/1 8/1|7/2 r/1|9/1 10/.5 9/.5 8/1|7/1 5/1 3/1|4/1 5/1 6/1|5/2 r/1'},
+ // 雪掌峰：暖呼呼的鈴鐺
+ snow:{name:'雪掌峰的熱可可',bpm:96,meter:4,root:65,scale:MAJ,chords:[1,6,4,5,1,6,2,5],lead:'bell',lead2:'flute',acc:'celesta',drums:'tick',
+  mel:'5/1 4/.5 3/.5 2/1 3/1|5/1.5 6/.5 5/2|4/1 3/.5 2/.5 1/1 2/1|3/3 r/1|6/1 5/.5 4/.5 3/1 4/1|5/1 8/1 7/2|6/1 5/1 4/1 2/1|1/3 r/1'},
+ // 熔岩火山：熱血的搖滾
+ lava:{name:'熔岩跳跳貓',bpm:140,meter:4,root:57,scale:HMIN,chords:[1,1,4,5,1,6,4,5],lead:'lead',lead2:'brass',acc:'drive',drums:'rock',
+  mel:'1/.5 1/.5 3/.5 5/.5 8/1 7/1|6/.5 5/.5 3/1 5/2|4/.5 4/.5 6/.5 8/.5 9/1 8/1|7/2 5/2|8/.5 8/.5 10/.5 8/.5 7/1 5/1|6/1 5/.5 3/.5 4/2|2/.5 3/.5 4/.5 5/.5 6/1 7/1|8/3 r/1'},
+ // 天空雲城：輕飄飄的散步
+ sky:{name:'雲端散步',bpm:104,meter:4,root:67,scale:LYD,chords:[1,2,1,2,4,5,1,1],lead:'flute',lead2:'bell',acc:'arp',drums:'none',
+  mel:'5/1.5 6/.5 8/2|9/1 8/1 6/2|5/1 6/.5 8/.5 9/2|8/3 r/1|10/1.5 9/.5 8/1 6/1|5/1 6/1 4/2|5/.5 6/.5 8/.5 9/.5 10/1 9/1|8/3 r/1'},
  // 王戰：快速有力
  boss:{name:'大貓王來了！',bpm:152,meter:4,root:60,scale:HMIN,chords:[1,1,6,5,1,1,4,5],lead:'lead',acc:'drive',drums:'rock',
   mel:'1/1.5 3/.5 5/1 8/1|7/1.5 5/.5 3/2|6/1.5 5/.5 3/1 6/1|5/2 7/2|8/1 10/.5 8/.5 7/1 5/1|6/1 5/1 3/1 1/1|4/1.5 6/.5 8/1 6/1|7/2 5/2'},
  // 時光貓洞：神秘的琶音
  rift:{name:'時光貓洞',bpm:132,meter:4,root:57,scale:MIN,chords:[1,6,3,7,1,6,3,7],lead:'bell',acc:'arp16',drums:'pop',
   mel:'5/2 8/2|6/2 4/2|5/1 3/1 5/2|7/2 5/2|8/1 10/1 9/2|8/2 6/2|5/1 6/1 7/2|5/4'}}
-const STYLE_BGM={village:'town',valley:'town',meadow:'field',yarn:'field',beach:'field',garden:'field',arcane:'magic',cloud:'magic',starsky:'magic',crystal:'magic',street:'jazz',rock:'fort',factory:'fort',mine:'fort',swamp:'night',grave:'night',snow:'night',desert:'desert',volcano:'desert',reef:'ocean',rift:'rift'}
+const STYLE_BGM={village:'town',valley:'orchard',meadow:'sunny',yarn:'field',beach:'beach',garden:'garden',arcane:'magic',cloud:'sky',starsky:'magic',crystal:'magic',street:'jazz',rock:'fort',factory:'fort',mine:'fort',swamp:'night',grave:'night',snow:'snow',desert:'desert',volcano:'lava',reef:'ocean',rift:'rift'}
 // 把曲譜拆成每小節的音符
 for(const k in MUSIC){let T=MUSIC[k];T.bars=T.mel.split('|').map(b=>{let at=0;return b.trim().split(/\s+/).map(tok=>{let [n,d]=tok.split('/'),e={at,d:+d};at+=+d;if(n!=='r'){e.acc=n.endsWith('#')?1:n.endsWith('b')?-1:0;e.deg=parseInt(n)}return e}).filter(e=>e.deg!=null)})}
 const mHz=m=>440*Math.pow(2,(m-69)/12)
