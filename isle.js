@@ -931,7 +931,7 @@ if(TOWN){window.TOWN_=TOWN
  {const _nr=near;near=function(){if(!run||P.dead)return null;for(const G of TOWN.gates)if(hypot(G.x-P.x,G.z-P.z)<190)return {k:'gate',G,t:G.n+'（前往野外島）'};let b=null,bd=150;for(const q of TOWN.npcs){let d=hypot(q.x-P.x,q.z-P.z);if(d<bd){bd=d;b=q}}return b?{k:'npc',q:b,t:b.n.name+'（'+(TOWN.ROLE[b.n.role]||'聊天')+'）'}:null}}
  {const _u=use;use=function(){let n=near();if(n&&n.k==='gate'){sfx('pop');try{parent.hubOpen&&parent.hubOpen('field')}catch(e){}return}if(n&&n.k==='npc'){sfx('pop');try{parent.hubAct&&parent.hubAct(n.q.n.id)}catch(e){}return}return _u()}}
  // 選單按鈕（叫主城的面板）
- {let bar=document.createElement('div');bar.id='tmenu';bar.innerHTML=[['bag','背包'],['skills','技能'],['tree','天賦'],['job','職業'],['shop2','商城'],['party','組隊'],['worldmap','地圖'],['set','設定'],...((()=>{try{return parent.eval('BS.gm')}catch{}})()?[['gm','GM']]:[])].map(([k,n])=>'<button data-h="'+k+'">'+n+'</button>').join('');document.body.append(bar)
+ {let bar=document.createElement('div');bar.id='tmenu';bar.innerHTML=[['bag','背包'],['skills','技能'],['tree','天賦'],['job','職業'],['shop2','商城'],['party','組隊'],['worldmap','地圖'],['ride','坐騎'],['set','設定'],...((()=>{try{return parent.eval('BS.gm')}catch{}})()?[['gm','GM']]:[])].map(([k,n])=>'<button data-h="'+k+'">'+n+'</button>').join('');document.body.append(bar)
   addEventListener('keydown',e=>{let k={KeyI:'bag',KeyK:'skills',KeyP:'tree',KeyJ:'job',KeyB:'shop2',Escape:'set'}[e.code];if(k&&!e.repeat){e.preventDefault();try{parent.hubOpen&&parent.hubOpen(k)}catch(err){}}},true)
   bar.onclick=e=>{let b=e.target.closest('button');if(!b)return;sfx('pop');try{parent.hubOpen&&parent.hubOpen(b.dataset.h)}catch(err){}}
   let st=document.createElement('style');st.textContent='body.town #room,body.town #xpb,body.town #lv,body.town #sh,body.town #bV,body.town #bQ,body.town #bE,body.town #bH,body.town #rel,body.town #pause{display:none!important}#tmenu{display:none;position:fixed;right:calc(12px + var(--sr,0px));top:calc(64px + var(--st,0px));z-index:30;flex-direction:column;gap:6px}body.town #tmenu{display:flex}#tmenu button{font:900 15px "Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;background:#2a2040e0;border:2px solid #b07aff;border-radius:12px;padding:7px 14px;box-shadow:0 0 12px #b07aff88;cursor:pointer}#tmenu button:hover{background:#4a3070}';document.head.append(st);document.body.classList.add('town')}
@@ -962,7 +962,7 @@ if(FIELD){window.FIELD_=FIELD
  {const _nr=near;near=function(){if(!run||P.dead)return null;for(const p of FIELD.F.portals)if(hypot(p.x-P.x,p.z-P.z)<170)return {k:'portal',p,t:(p.k==='town'?'回到 ':'前往 ')+p.n};let n=_nr();return n&&(n.k==='boss'||n.k==='shrine')?null:n}}
  {const _u=use;use=function(){let n=near();if(n&&n.k==='portal'){sfx('pop');try{parent.fieldPortal&&parent.fieldPortal(n.p)}catch(e){}return}return _u()}}
  // 選單（和主城一樣）
- {let bar=document.createElement('div');bar.id='tmenu';bar.innerHTML=[['bag','背包'],['skills','技能'],['tree','天賦'],['job','職業'],['shop2','商城'],['party','組隊'],['worldmap','地圖'],['set','設定'],...((()=>{try{return parent.eval('BS.gm')}catch{}})()?[['gm','GM']]:[])].map(([k,n])=>'<button data-h="'+k+'">'+n+'</button>').join('');document.body.append(bar)
+ {let bar=document.createElement('div');bar.id='tmenu';bar.innerHTML=[['bag','背包'],['skills','技能'],['tree','天賦'],['job','職業'],['shop2','商城'],['party','組隊'],['worldmap','地圖'],['ride','坐騎'],['set','設定'],...((()=>{try{return parent.eval('BS.gm')}catch{}})()?[['gm','GM']]:[])].map(([k,n])=>'<button data-h="'+k+'">'+n+'</button>').join('');document.body.append(bar)
   bar.onclick=e=>{let b=e.target.closest('button');if(!b)return;sfx('pop');try{parent.hubOpen&&parent.hubOpen(b.dataset.h)}catch(err){}}
   addEventListener('keydown',e=>{let k={KeyI:'bag',KeyK:'skills',KeyP:'tree',KeyJ:'job',KeyB:'shop2',Escape:'set'}[e.code];if(k&&!e.repeat){e.preventDefault();try{parent.hubOpen&&parent.hubOpen(k)}catch(err){}}},true)
   let st=document.createElement('style');st.textContent='body.town #room,body.town #xpb,body.town #lv,body.town #sh,body.town #rel,body.town #pause,body.town #quit{display:none!important}#tmenu{display:none;position:fixed;right:calc(12px + var(--sr,0px));top:calc(64px + var(--st,0px));z-index:30;flex-direction:column;gap:6px}body.town #tmenu{display:flex}#tmenu button{font:900 15px "Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;background:#2a2040e0;border:2px solid #b07aff;border-radius:12px;padding:7px 14px;box-shadow:0 0 12px #b07aff88;cursor:pointer}#fhud{position:fixed;left:calc(14px + var(--sl,0px));top:calc(138px + var(--st,0px));z-index:30;font:900 14px "Zen Maru Gothic","PingFang TC",sans-serif;color:#fff;background:#2a2040c8;border:2px solid #ffd84a;border-radius:12px;padding:6px 12px;text-shadow:0 1px 0 #000}#fhud i{display:block;height:7px;margin-top:4px;background:#3a2430;border-radius:4px;overflow:hidden}#fhud i b{display:block;height:100%;background:linear-gradient(90deg,#ffd84a,#ff9a3a)}';document.head.append(st);document.body.classList.add('town')
@@ -1143,12 +1143,29 @@ window.__netPeers=()=>NET?Object.values(NET.peers).map(q=>[q.x,q.z]):[]
 window.__nv=()=>netView(performance.now()/1000)
 // ---------- 坐騎：真的站上去，不再走路（雲朵飄、葉子衝浪） ----------
 {const MT=()=>{try{return LINK&&LINK.opt&&LINK.opt.cos&&LINK.opt.cos.mount||''}catch(e){return ''}}
- const _hp=heroPose;heroPose=function(t){let B=_hp(t),m=MT();if(!m||P.ghost||P.dead||P.dash>0||typeof Cos3D==='undefined'||!Cos3D.ride)return B
+ const _hp=heroPose;heroPose=function(t){let B=_hp(t),m=MT();if(!m||!RIDE.on||P.ghost||P.dead||P.dash>0||typeof Cos3D==='undefined'||!Cos3D.ride)return B
   return Cos3D.ride(B,m,min(1,hypot(P.vx||0,P.vz||0)/DEF.speed),clock,P.act)}}
 // ---------- 小地圖：其他玩家用紅點標出來 ----------
 {const _mm=minimap;minimap=function(t){let m0=mT;_mm(t);if(mT===m0||!NET)return;let now=netNow()
  for(const q of Object.values(NET.peers)){if(now-q.rt>6000||!q.s)continue;let [a,b]=mp(q.x,q.z);mg.fillStyle='#fff';mg.beginPath();mg.arc(a,b,13,0,TAU);mg.fill();mg.fillStyle=q.s.dead?'#a8a0a0':'#e8283a';mg.beginPath();mg.arc(a,b,9,0,TAU);mg.fill()}
  let [a,b]=mp(P.x,P.z);mg.save();mg.translate(a,b);mg.rotate(PI-P.h);mg.fillStyle='#ff7a2a';mg.strokeStyle='#fff';mg.lineWidth=4;mg.beginPath();mg.moveTo(0,-23);mg.lineTo(17,17);mg.lineTo(0,8);mg.lineTo(-17,17);mg.closePath();mg.stroke();mg.fill();mg.restore()}}
+
+// ---------- 坐騎上下：攻擊／放技能就跳下來，3 秒沒戰鬥自動騎回去；R 或選單「坐騎」可以手動上下 ----------
+const RIDE={on:true,manual:false,fight:-9,base:0}
+{const MT=()=>{try{return LINK&&LINK.opt&&LINK.opt.cos&&LINK.opt.cos.mount||''}catch(e){return ''}}
+ const fxR=(up)=>{try{puff(P.x,30,P.z,up?'#ffffff':'#ffe8c0',14,200);sfx('pop')}catch(e){}}
+ const set=(on,why)=>{if(RIDE.on===on)return;RIDE.on=on;fxR(on);if(why)try{say(why,1.4,'#fff8dc')}catch(e){}}
+ window.rideToggle=()=>{if(!MT()){try{say('還沒有坐騎，可以到商城看看',1.8,'#fff8dc')}catch(e){}return}if(RIDE.on){RIDE.manual=true;set(false,'下坐騎')}else{RIDE.manual=false;set(true,'騎上坐騎')}}
+ const fightNow=()=>{RIDE.fight=clock;if(RIDE.on&&MT()&&CF.mode==='field')set(false)}
+ const _st=start;start=function(k,b){if(['Z','V','Q','E'].includes(k)&&!P.dead)fightNow();return _st(k,b)}
+ const _hm=hurtMe;hurtMe=function(n,x,z){let r=_hm(n,x,z);if(CF.mode==='field')RIDE.fight=clock;return r}
+ const _t=gTick;gTick=function(dt){_t(dt);let m=MT()
+  if(m&&!RIDE.on&&!RIDE.manual&&!P.dead&&clock-RIDE.fight>3)set(true)
+  if(!RIDE.base)RIDE.base=DEF.speed;DEF.speed=RIDE.base*(m&&RIDE.on?1.15:1)
+  try{for(const c of scene.children)if(c.children)for(const q of c.children)if(q.userData&&q.userData.mount)q.visible=!!(m&&RIDE.on)}catch(e){}}
+ addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){e.preventDefault();rideToggle()}})
+ addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-h=ride]');if(!b)return;e.stopPropagation();e.preventDefault();rideToggle()},true)}
+window.__ride=()=>({on:RIDE.on,manual:RIDE.manual,spd:Math.round(DEF.speed)})
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act

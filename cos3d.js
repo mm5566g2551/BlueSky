@@ -16,8 +16,8 @@ const Cos3D=(()=>{
   let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;let s=new T.Sprite(new T.SpriteMaterial({map:t,depthWrite:false}));s.scale.set(120,30,1);s.renderOrder=9;return s}
  function build(T,o={}){const root=new T.Group,parts={},upd=[]
   // 坐騎：腳下的雲或葉子滑板
-  if(o.mount==='cloudmount'){let g=new T.Group;for(const [x,z,r] of [[-34,0,20],[-12,10,24],[14,8,24],[36,0,19],[0,-10,22],[20,-12,18]]){let m=new T.Mesh(new T.SphereGeometry(r,12,8),M(T,'#ffffff',.35));m.position.set(x*1.2,4,z);m.scale.y=.55;g.add(m)}root.add(g);upd.push(t=>{g.position.y=Math.sin(t*3)*2.5})}
-  else if(o.mount==='leafboard'){let g=new T.Group,m=new T.Mesh(new T.SphereGeometry(1,16,8),M(T,'#7ac84a',.2));m.scale.set(70,6,26);g.add(m);let v=new T.Mesh(new T.BoxGeometry(124,2,3),M(T,'#3f7a2a',.1));v.position.y=5;g.add(v);g.position.y=4;root.add(g);upd.push(t=>{g.rotation.z=Math.sin(t*4)*.04})}
+  if(o.mount==='cloudmount'){let g=new T.Group;for(const [x,z,r] of [[-34,0,20],[-12,10,24],[14,8,24],[36,0,19],[0,-10,22],[20,-12,18]]){let m=new T.Mesh(new T.SphereGeometry(r,12,8),M(T,'#ffffff',.35));m.position.set(x*1.2,4,z);m.scale.y=.55;g.add(m)}g.userData.mount=1;root.add(g);upd.push(t=>{g.position.y=Math.sin(t*3)*2.5})}
+  else if(o.mount==='leafboard'){let g=new T.Group,m=new T.Mesh(new T.SphereGeometry(1,16,8),M(T,'#7ac84a',.2));m.scale.set(70,6,26);g.add(m);let v=new T.Mesh(new T.BoxGeometry(124,2,3),M(T,'#3f7a2a',.1));v.position.y=5;g.add(v);g.position.y=4;g.userData.mount=1;root.add(g);upd.push(t=>{g.rotation.z=Math.sin(t*4)*.04})}
   // 新坐騎（車頭朝 +z）
   else if(o.mount){const g=new T.Group,K=(geo,c,x=0,y=0,z=0,e=.25,r)=>{let m=new T.Mesh(geo,M(T,c,e));m.position.set(x,y,z);if(r)m.rotation.set(...r);g.add(m);return m},S=(r,c,x,y,z,sx=1,sy=1,sz=1,e=.25)=>{let m=K(new T.SphereGeometry(r,16,12),c,x,y,z,e);m.scale.set(sx,sy,sz);return m},id=o.mount
    if(id==='carpet'){let m=K(new T.BoxGeometry(70,3,100),'#c8384a',0,8,0,.2);K(new T.BoxGeometry(56,3.4,86),'#ffd24a',0,8.4,0,.2);K(new T.BoxGeometry(46,3.8,76),'#7a2a8a',0,8.8,0,.2);for(const z of [-52,52])for(let x=-30;x<=30;x+=10)K(new T.ConeGeometry(2.4,8,6),'#ffd24a',x,8,z,.3,[z>0?Math.PI/2:-Math.PI/2,0,0]);upd.push(t=>{g.position.y=6+Math.sin(t*2.4)*3;g.rotation.x=Math.sin(t*3)*.04;g.rotation.z=Math.sin(t*2)*.03})}
@@ -30,7 +30,7 @@ const Cos3D=(()=>{
    else if(id==='duck'){S(1,'#fff6d0',0,26,0,34,24,44);S(18,'#fff6d0',0,58,34);K(new T.ConeGeometry(7,16,8),'#ffa82a',0,56,54,.3,[Math.PI/2,0,0]);for(const s of [-1,1]){S(3,'#2a1a28',s*9,64,48,1,1,1,.1);S(1,'#f8eaa8',s*30,30,-4,8,14,30)}K(new T.ConeGeometry(10,18,4),'#fff6d0',0,36,-44,.25,[-Math.PI/2.4,0,0]);upd.push(t=>{g.position.y=Math.sin(t*3)*2;g.rotation.z=Math.sin(t*3)*.05})}
    else if(id==='starmount'){let sh=new T.Shape();for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,r=i%2?24:56;i?sh.lineTo(Math.cos(a)*r,Math.sin(a)*r):sh.moveTo(Math.cos(a)*r,Math.sin(a)*r)}let m=K(new T.ExtrudeGeometry(sh,{depth:8,bevelEnabled:true,bevelSize:3,bevelThickness:3}),'#ffd24a',0,6,0,.55,[Math.PI/2.3,0,0]);let gl=new T.Mesh(new T.CircleGeometry(60,24),G(T,'#fff0a0',.4));gl.rotation.x=-Math.PI/2;gl.position.y=2;g.add(gl);upd.push(t=>{g.position.y=10+Math.sin(t*2.4)*4;m.rotation.z=t*.6})}
    else if(id==='cauldron'){S(36,'#3a3a48',0,26,0,1,.8,1,.1);K(new T.TorusGeometry(32,4,8,28),'#5a5a6a',0,50,0,.15,[Math.PI/2,0,0]);let L=K(new T.CircleGeometry(30,24),'#8ae07a',0,46,0,.6,[-Math.PI/2,0,0]);let B=[];for(let i=0;i<5;i++){let b=new T.Mesh(new T.SphereGeometry(4,8,6),G(T,'#b8ff9a',.9));g.add(b);B.push(b)}upd.push(t=>{g.position.y=12+Math.sin(t*2.2)*4;B.forEach((b,i)=>{let u=(t*.7+i/5)%1;b.position.set(Math.cos(i*2.4)*18,50+u*40,Math.sin(i*2.4)*18);b.material.opacity=1-u})})}
-   root.add(g)}
+   g.userData.mount=1;root.add(g)}
   // 特效
   if(o.aura==='stardust'){let S=[];for(let i=0;i<5;i++){let m=new T.Mesh(new T.OctahedronGeometry(7),G(T,['#ffe27a','#bfe8ff','#ffffff'][i%3],1));root.add(m);S.push(m)}upd.push(t=>S.forEach((m,i)=>{let q=t*2.2+i*1.2566;m.position.set(Math.cos(q)*62,80+Math.sin(q*2)*14,Math.sin(q)*62);m.rotation.y=t*3;m.scale.setScalar(1+.25*Math.sin(t*5+i))}))}
   else if(o.aura==='rainbow'){const C=['#ff6a6a','#ffb84a','#ffe27a','#7ad86a','#6ab4ff','#b48aff'];let R=[];C.forEach((c,i)=>{let m=new T.Mesh(new T.TorusGeometry(70-i*6,2.6,6,40),G(T,c,.85));m.rotation.x=Math.PI/2;m.position.y=3;root.add(m);R.push(m)});upd.push(t=>R.forEach((m,i)=>m.material.opacity=.55+.4*Math.sin(t*4+i)))}
@@ -44,13 +44,13 @@ const Cos3D=(()=>{
  function dispose(o){if(!o)return;let skip=new Set;o.root.traverse(m=>{if(m.userData&&m.userData.cat){try{Cat.dispose(m.userData.cat)}catch(e){}m.userData.cat.traverse(q=>skip.add(q))}});o.root.traverse(m=>{if(skip.has(m))return;if(m.geometry)m.geometry.dispose();if(m.material){if(m.material.map)m.material.map.dispose();m.material.dispose()}});if(o.root.parent)o.root.parent.remove(o.root)}
  function tagCanvas(kind,name){let T={CanvasTexture:function(c){this.c=c},SpriteMaterial:function(){},Sprite:function(){this.scale={set(){}};this.position={}},SRGBColorSpace:0};let c=null;const _C=T.CanvasTexture;T.CanvasTexture=function(cv){c=cv};try{tagSprite(T,kind,name)}catch(e){}return c}
  // 騎乘：h 角色抬高多少、p 姿勢（stand 站、board 側身衝浪、sit 坐著腳往前、in 坐進去只露上半身）
- const RIDE={cloudmount:{h:16,p:'stand'},leafboard:{h:9,p:'board'},carpet:{h:18,p:'sit'},broom:{h:22,p:'side'},koi:{h:46,p:'sit'},box:{h:6,p:'in'},yarnball:{h:66,p:'stand'},rocket:{h:30,p:'sit'},pumpkin:{h:50,p:'sit'},duck:{h:44,p:'sit'},starmount:{h:22,p:'stand'},cauldron:{h:14,p:'in'}}
+ const RIDE={cloudmount:{h:16,p:'stand'},leafboard:{h:9,p:'board'},carpet:{h:18,p:'sit'},broom:{h:22,p:'side'},koi:{h:46,p:'sit'},box:{h:6,p:'in'},yarnball:{h:66,p:'stand'},rocket:{h:30,p:'sit'},pumpkin:{h:50,p:'sit'},duck:{h:44,p:'sit'},starmount:{h:22,p:'stand'},cauldron:{h:36,p:'in'}}
  function ride(B,id,k,t,A){let R=RIDE[id];if(!R)return B;let bob=Math.sin(t*3)*2.5
   B.y=(B.y||0)*.2+R.h+bob;B.hx=(B.hx||0)-.06*k
   if(R.p==='stand'){B.lR=-.08;B.lL=.08;B.lean=(A?B.lean:0)+.12*k;if(!A){B.aR=-.25-.1*k;B.aL=-.25-.1*k;B.zR=.4;B.zL=.4}B.tail=.2+.1*k}
   else if(R.p==='board'){B.lR=-.32;B.lL=.32;B.lean=(A?B.lean:0)+.22*k;B.tw=(B.tw||0)+(A?0:.5*k);if(!A){B.aR=-.15-.15*k;B.aL=-.35-.15*k;B.zR=.75;B.zL=.55}B.tail=.25+.1*k}
-  else if(R.p==='sit'){B.lR=-1.45;B.lL=-1.45;B.lean=(A?B.lean:0)+.08*k;if(!A){B.aR=-.5;B.aL=-.5;B.zR=.25;B.zL=.25}B.tail=1.7}
-  else if(R.p==='side'){B.lR=-1.35;B.lL=-1.1;B.tw=(B.tw||0)+.9;if(!A){B.aR=-.6;B.aL=-.7;B.zR=.2;B.zL=.2}B.tail=1.5}
-  else{B.lR=-1.5;B.lL=-1.5;if(!A){B.aR=-.9;B.aL=-.9;B.zR=.5;B.zL=.5}B.tail=0;B.noTail=1}
+  else if(R.p==='sit'){B.lR=-1.45;B.lL=-1.45;B.lean=(A?B.lean:0)+.08*k;if(!A){B.aR=-.5;B.aL=-.5;B.zR=.25;B.zL=.25}B.tail=1.7;B.cape=.6}
+  else if(R.p==='side'){B.lR=-1.35;B.lL=-1.1;B.tw=(B.tw||0)+.9;if(!A){B.aR=-.6;B.aL=-.7;B.zR=.2;B.zL=.2}B.tail=1.5;B.cape=.6}
+  else{B.lR=-1.5;B.lL=-1.5;if(!A){B.aR=-.9;B.aL=-.9;B.zR=.5;B.zL=.5}B.tail=0;B.noTail=1;B.noCape=1;B.noShield=1}
   return B}
  return {build,dispose,tagCanvas,RIDE,ride}})()
