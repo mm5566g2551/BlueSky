@@ -619,9 +619,10 @@ function dots(){for(const m of mobs)if(m.dot&&m.hp>0){if(clock>m.dot.until)m.dot
 // 主機（隊長）算怪物、巢穴、首領；其他人收主機每秒 10 次的狀態，打怪的傷害送給主機結算。
 // 每個人的遠征等級、祝福、遺物各自算；附近有怪倒下，大家都拿經驗。紅圈預警各自判定自己有沒有被打到。
 // 訊息經過主城的連線（parent.exNet）轉給伺服器。
-const NET=(()=>{let p=LINK&&LINK.party;if(!p)return null;return {me:p.me,isHost:p.host===p.me,n:Math.max(1,Math.min(4,p.n|0)),peers:{},nid:0,wq:[],snapT:0,stT:0,oT:-99,gone:{},mk:0,over:0,down:0}})()
+// 主城模式也用同一套顯示別人：只收送位置，沒有怪物
+const NET=(()=>{let p=LINK&&(LINK.party||(CF.mode==='town'?{me:'',host:'-',n:1}:null));if(!p)return null;return {town:CF.mode==='town',me:p.me,isHost:p.host===p.me,n:Math.max(1,Math.min(4,p.n|0)),peers:{},nid:0,wq:[],snapT:0,stT:0,oT:-99,gone:{},mk:0,over:0,down:0}})()
 window.NET_=NET;window.NET_cast=s=>castG(s)
-const netSend=o=>{try{parent.exNet&&parent.exNet.send(o)}catch{}}
+const netSend=o=>{try{let N=NET&&NET.town?parent.hubNet:parent.exNet;N&&N.send(o)}catch{}}
 const netNow=()=>Date.now()
 const netAlive=()=>NET?Object.values(NET.peers).filter(q=>q.s&&!q.s.dead&&netNow()-q.rt<4000):[]
 if(NET){
@@ -655,6 +656,8 @@ window.netOn=d=>{if(!NET)return
  if(d.t==='st'){let q=NET.peers[d.from]||(NET.peers[d.from]={id:d.from,x:d.x,z:d.z,y:d.y||0,h:d.h||0,g:{ghost:1,id:d.from,vx:0,vz:0,vy:0,inv:0,dash:0,act:null,stride:0},model:null});q.s=d;q.rt=netNow();if(abs(q.x-d.x)>600||abs(q.z-d.z)>600){q.x=d.x;q.z=d.z}
   Object.assign(q.g,{x:d.x,z:d.z,y:d.y||0,h:d.h||0,dead:!!d.dead,hp:d.hp});if(d.o&&!q.model){try{q.model=Cat.build(d.o);q.model.ph=0;solid(q.model.root);scene.add(q.model.root)}catch(e){q.model=null}}}
  else if(d.t==='fx'){let q=NET.peers[d.from],t=d.s&&d.s.d&&d.s.d.t;if(!q||!['proj','nova','rain','chain','field','beam'].includes(t)||hypot(d.x-P.x,d.z-P.z)>1800)return;let g={...q.g,x:d.x,z:d.z,y:d.y,h:d.h,ghost:1},sp=P;P=g;try{castG({...d.s,fake:1})}catch(e){}finally{P=sp}}
+ else if(d.t==='welcome'){NET.me=d.me;for(const q of Object.values(NET.peers))netDrop(q.id);for(const o of d.peers||[])netOn(o)}
+ else if(d.t==='gone'){netDrop(d.id)}
  else if(d.t==='host'){NET.isHost=d.id===NET.me;if(NET.isHost){NET.nid=Math.max(NET.nid,...mobs.map(m=>m.nid||0));say('你接手主持遠征（原主機離開了）',2.4,'#bfe8ff')}}
  else if(d.t==='dmg'){if(!NET.isHost)return;let m=mobs.find(o=>o.nid===d.i);if(!m||m.hp<=0)return;let n=clamp(+d.n||0,0,1e9);if(!n)return;m.hp-=n;m.hit=clock;m.awake=1;if(m.hp<=0)died(m,{})}
  else if(d.t==='snap'){if(!NET.isHost)netApply(d)}
@@ -681,7 +684,7 @@ function netApply(d){let seen=new Set
 function netMob(m,dt){if(m.nx==null)return;let k=min(1,dt*10),ox=m.x,oz=m.z;m.x+=(m.nx-m.x)*k;m.z+=(m.nz-m.z)*k;m.h+=angd(m.nh,m.h)*k;m.y+=(gy(m.x,m.z)-m.y)*min(1,dt*16);if(hypot(m.x-ox,m.z-oz)>dt*20)m.mv=clock}
 // 每幀：送自己的狀態；主機送世界狀態；檢查是不是全隊倒下
 function netTick(){if(!NET||!run)return;let now=netNow()
- if(now-NET.stT>80){NET.stT=now;let A=P.act,o={t:'st',x:round(P.x),z:round(P.z),y:round(P.y),h:+P.h.toFixed(2),hp:round(P.hp),mh:DEF.hp,dead:P.dead?1:0,da:P.dash>0?1:0,lv:run.lv,nm:LINK.name,a:A?[A.k,A.i|0,A.n|0,+(clock-A.t0).toFixed(2),+(A.len||.3).toFixed(2)]:0};if(now-NET.oT>3000){NET.oT=now;o.o=LINK.opt}netSend(o)}
+ if(now-NET.stT>80){NET.stT=now;let A=P.act,o={t:'st',x:round(P.x),z:round(P.z),y:round(P.y),h:+P.h.toFixed(2),hp:round(P.hp),mh:DEF.hp,dead:P.dead?1:0,da:P.dash>0?1:0,lv:NET.town?LINK.level:run.lv,nm:LINK.name,a:A?[A.k,A.i|0,A.n|0,+(clock-A.t0).toFixed(2),+(A.len||.3).toFixed(2)]:0};if(now-NET.oT>3000){NET.oT=now;o.o=LINK.opt}netSend(o)}
  if(NET.isHost&&run.events>(NET.ev|0)){NET.ev=run.events;netSend({t:'ev',k:'evok'})}
  if(NET.isHost&&now-NET.snapT>100){NET.snapT=now
   netSend({t:'snap',m:mobs.filter(m=>m.hp>0&&m.nid).map(m=>[m.nid,m.type,round(m.x),round(m.z),round(m.h*100),round(m.hp),round(m.max),(m.boss?1:0)|(m.elite?2:0)|(m.thief?4:0),m.elite||m.boss||m.thief?m.name||'':0,m.elite?m.aff||0:0,m.guard||0,round((m.s||1)*100)]),w:NET.wq.splice(0),tl:room.type==='field'?round(left()):null,rt:room.type,e:run.ev&&room.type==='field'?{k:run.ev.k,x:round(run.ev.x),z:round(run.ev.z),r:run.ev.r||0,n:+(run.ev.n||0).toFixed(1),need:run.ev.need||0,end:round(run.ev.end-clock),c:run.ev.c,label:run.ev.label}:0})
@@ -701,6 +704,7 @@ function netEvent(e){let c=run.ev
  if(!e||room.type!=='field'){if(c&&c.net)endEvent();return}
  if(!c||!c.net||c.k!==e.k||abs(c.x0-e.x)>5&&e.k==='ring'){if(c)endEvent();c=run.ev={k:e.k,x:e.x,z:e.z,x0:e.x,r:e.r,n:0,need:e.need,end:clock+e.end,label:e.label,c:e.c,net:1,m:null};if(e.k==='ring')c.m=[flat(new T.RingGeometry(e.r-12,e.r,64),'#ffd21a',.95,e.x,e.z),flat(new T.CircleGeometry(e.r,48),'#ffd84a',.25,e.x,e.z),flat(new T.CircleGeometry(e.r,48),'#fff0a0',.45,e.x,e.z)];say(e.label+'出現了！',2.4,'#ffe27a')}
  c.x=e.x;c.z=e.z;c.n=e.n;c.end=clock+e.end;if(c.m&&c.m[2])c.m[2].scale.setScalar(max(.001,e.n/(e.need||1)))}
+function netDrop(id){let q=NET&&NET.peers[id];if(!q)return;if(q.model){scene.remove(q.model.root)}delete NET.peers[id]}
 
 // ---------- 主城模式（霓虹貓街）：NPC、互動、夜景、選單 ----------
 const TOWN=CF.mode==='town'?(()=>{const ROLE={job:'轉職',shop:'商店',dg:'星落聖殿',rd:'房間副本',ex:'貓咪大遠征',talk:'聊天',rift:'時光貓洞',party:'組隊'}
@@ -733,6 +737,7 @@ if(TOWN){window.TOWN_=TOWN
  // 主城不用按「開始」
  {let t=setInterval(()=>{let g=$('go');if(g&&g.textContent==='開始'&&!g.disabled){clearInterval(t);if(!/manual/.test(location.search))g.click()}},200)}
 }
+window.townSay=(t,d,c)=>{window.__say=t;say(t,d,c)}
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act

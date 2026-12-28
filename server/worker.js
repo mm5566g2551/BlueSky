@@ -2,6 +2,7 @@
 // 網站檔案照舊由 ASSETS 提供；/mp/ 開頭的網址交給這裡：
 //   GET  /mp/new           建立隊伍代碼
 //   GET  /mp/list          列出可加入的隊伍
+//   WS   /mp/town          主城（霓虹貓街）：看得到其他玩家走來走去
 //   WS   /mp/party/CODE    隊伍房間（同時也是這支隊伍自己的副本實例）
 // 每支隊伍一個 Party 物件，彼此完全隔開。副本裡的怪物由「主機」（隊長的瀏覽器）計算，
 // 伺服器負責：隊伍、準備、開始、轉發、主機交接、斷線重連，以及每位玩家各自的通關獎勵（伺服器擲骰，一場只能領一次）。
@@ -19,9 +20,36 @@ export default {
   if(!u.pathname.startsWith('/mp/'))return env.ASSETS.fetch(req)
   if(u.pathname==='/mp/new')return json({code:code()})
   if(u.pathname==='/mp/list')return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby/list')
+  if(u.pathname==='/mp/town'){if(req.headers.get('Upgrade')!=='websocket')return json({error:'需要 WebSocket'},426);return env.TOWN.get(env.TOWN.idFromName('town-1')).fetch(req)}
   let m=u.pathname.match(/^\/mp\/party\/([A-Z2-9]{5})$/)
   if(m){if(req.headers.get('Upgrade')!=='websocket')return json({error:'需要 WebSocket'},426);return env.PARTY.get(env.PARTY.idFromName(m[1])).fetch(req)}
   return json({error:'找不到'},404)}}
+
+// ---------- 主城：大家的位置互相轉送（不存任何東西） ----------
+const TOWN_MAX=60
+export class Town{
+ constructor(state,env){this.state=state;this.env=env;this.m=new Map}
+ async fetch(req){const pair=new WebSocketPair(),[c,s]=Object.values(pair);s.accept();let me=null
+  s.addEventListener('message',async e=>{let d;try{d=JSON.parse(e.data)}catch{return}
+   try{if(!me){if(d.t!=='hello')return;if(this.m.size>=TOWN_MAX)throw new Error('主城人太多了，等一下再試');let a=await authChar(this.env,d),id=a.cid,old=this.m.get(id);if(old){try{old.ws.close()}catch{}}
+     me={id,ws:s,name:String(d.name||a.user).slice(0,16),st:null,t:0};this.m.set(id,me);send(s,{t:'welcome',me:id,peers:[...this.m.values()].filter(o=>o!==me&&o.st).map(o=>({...o.st,from:o.id}))});return}
+    if(d.t==='st'){let now=Date.now();if(now-me.t<60)return;me.t=now
+     let o={t:'st',x:+d.x||0,z:+d.z||0,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:0,da:d.da?1:0,lv:Math.max(1,Math.min(999,d.lv|0)),nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0}
+     if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
+     me.st={...o,o:me.o};let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}}
+   catch(err){send(s,{t:'err',msg:String(err.message||err)})}})
+  const bye=()=>{if(me&&this.m.get(me.id)===me){this.m.delete(me.id);let out=JSON.stringify({t:'gone',id:me.id});for(const q of this.m.values())try{q.ws.send(out)}catch{}}}
+  s.addEventListener('close',bye);s.addEventListener('error',bye)
+  return new Response(null,{status:101,webSocket:c})}}
+const send=(s,o)=>{try{s.send(JSON.stringify(o))}catch{}}
+// 驗證帳號：用 Supabase 的登入憑證確認角色屬於這個帳號（開發模式略過）
+async function authChar(env,d){
+ if(env.DEV==='1')return {user:String(d.name||'測試').slice(0,16),cid:String(d.cid||d.name||'dev')}
+ if(!d.tok||!d.cid)throw new Error('請先登入（離線模式不能連線）')
+ let r=await fetch(SB_URL+'/rest/v1/rpc/bs_chars_list',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:d.tok})})
+ let j=await r.json();if(!r.ok||j.error||!Array.isArray(j.chars))throw new Error('登入已過期，請重新登入')
+ if(!j.chars.some(c=>String(c.id)===String(d.cid)))throw new Error('角色不屬於這個帳號')
+ return {user:j.username,cid:String(d.cid)}}
 
 // ---------- 大廳：可加入的隊伍清單 ----------
 export class Lobby{

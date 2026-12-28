@@ -59,7 +59,7 @@ function addWorld(maps){
   props:[{k:'lamp',x:420,y:688},{k:'lamp',x:1120,y:688},{k:'lamp',x:1720,y:688},{k:'lamp',x:2480,y:688},{k:'yarn',x:300,y:688,c:'#ff8fa3',s:26},{k:'yarn',x:1810,y:688,c:'#7fc8e8',s:20},{k:'yarn',x:1400,y:290,c:'#ffd24a',s:18},{k:'mill',x:2600,y:688}],
   npcs:[{x:900,name:'村長 老鬍',role:'talk',look:{kind:'elder',cloth:'#6a8a5a',scarf:'#c8603a',acc:'beard'},lines:[
     ['村長 老鬍','先到村子右邊的嫩芽草原練練手。想去別的地方，按 M 打開世界地圖，上面都標了建議等級。'],
-    ['村長 老鬍','等你 Lv.10，就去職業主城挑一位貓師父，總共有九種職業可以選。轉職以後，你也會變成一隻貓喔！']]},
+    ['村長 老鬍','等你 Lv.10，就在霓虹貓街挑一位貓師父，總共有九種職業可以選。轉職以後，你也會變成一隻貓喔！']]},
    {x:1220,name:'雜貨店 咪咪',role:'shop',look:{kind:'persian',girl:1,cloth:'#e88aa0',scarf:'#ff7a92',acc:'apron bow can'},line:'貓罐頭剛到貨！打架前先帶幾罐吧。'},
    {x:1880,name:'橘子師傅',role:'talk',look:{kind:'warrior',job:'warrior',weapon:'sword'},lines:[
     ['橘子師傅','喵。Z 是連續揮砍，空中按住 ↓ 再按 Z 可以往下砸。X 翻滾時不會受傷。'],
