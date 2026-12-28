@@ -148,7 +148,12 @@ const WORLD=(()=>{let rnd=seeded(7);const seedDo=(n,f)=>{let q=rnd;rnd=seeded(n)
  const edgeD=(P,x,z)=>{let m=1e9;for(let i=0;i<P.length;i++){let [a,b]=P[i],[c,d]=P[(i+1)%P.length],u=clamp(((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2));m=min(m,hypot(a+(c-a)*u-x,b+(d-b)*u-z))}return m}
  const grow=(P,k)=>{let n=P.length;return P.map((p,i)=>{let a=P[(i+n-1)%n],b=P[(i+1)%n],an=atan2(b[1]-a[1],b[0]-a[0]);return [p[0]+sin(an)*k,p[1]-cos(an)*k]})}
  // 地面貼圖（手繪感色塊、小路）
- function top(P,y,paint){let xs=P.map(p=>p[0]),zs=P.map(p=>p[1]),x0=min(...xs)-20,z0=min(...zs)-20,w=max(...xs)+20-x0,h=max(...zs)+20-z0,S=TX/max(w,h),c=document.createElement('canvas');c.width=round(w*S);c.height=round(h*S);let g=c.getContext('2d');g.scale(S,S);g.translate(-x0,-z0);paint(g,x0,z0,w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=TOUCH?2:8;t.flipY=false
+ // 大島（主城、野外）的地面切成好幾塊貼圖，每塊各自用滿解析度，才不會糊
+ function clipR(P,x0,z0,x1,z1){let R=P;for(const [k,v,lo] of [[0,x0,1],[0,x1,0],[1,z0,1],[1,z1,0]]){let I=R,O=[];const ins=p=>lo?p[k]>=v:p[k]<=v;for(let i=0;i<I.length;i++){let a=I[i],b=I[(i+1)%I.length],ia=ins(a),ib=ins(b);if(ia)O.push(a);if(ia!==ib){let t=(v-a[k])/(b[k]-a[k]);O.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}R=O;if(R.length<3)return R}return R}
+ function top(P,y,paint){let xs=P.map(p=>p[0]),zs=P.map(p=>p[1]),x0=min(...xs)-20,z0=min(...zs)-20,w=max(...xs)+20-x0,h=max(...zs)+20-z0,N=min(3,Math.ceil(max(w,h)*(TOUCH?.3:.56)/TX))
+  if(N>1){let sd=floor(rnd()*1e9),tw=w/N,th=h/N;for(let i=0;i<N;i++)for(let j=0;j<N;j++){let rx=x0+i*tw,rz=z0+j*th,Q=clipR(P,rx,rz,rx+tw,rz+th);if(Q.length<3)continue;let S=TX/max(tw,th),c=document.createElement('canvas');c.width=round(tw*S);c.height=round(th*S);let g=c.getContext('2d');g.scale(S,S);g.translate(-rx,-rz);seedDo(sd,()=>paint(g,x0,z0,w,h));topMesh(Q,y,c,rx,rz,tw,th)}return}
+  let S=TX/max(w,h),c=document.createElement('canvas');c.width=round(w*S);c.height=round(h*S);let g=c.getContext('2d');g.scale(S,S);g.translate(-x0,-z0);paint(g,x0,z0,w,h);topMesh(P,y,c,x0,z0,w,h)}
+ function topMesh(P,y,c,x0,z0,w,h){let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=TOUCH?4:16;t.flipY=false
   let q=new T.ShapeGeometry(new T.Shape(P.map(p=>new T.Vector2(p[0],p[1])))),a=q.attributes.position,uv=q.attributes.uv,nn=q.attributes.normal,ix=q.index.array;for(let i=0;i<a.count;i++){let u=a.getX(i),v=a.getY(i);a.setXYZ(i,u,y,v);uv.setXY(i,(u-x0)/w,(v-z0)/h);nn.setXYZ(i,0,1,0)}for(let i=0;i<ix.length;i+=3){let k=ix[i];ix[i]=ix[i+1];ix[i+1]=k}
   let m=new T.Mesh(q,new T.MeshStandardMaterial({map:t,roughness:.95,side:T.DoubleSide}));m.receiveShadow=true;m.frustumCulled=false;root.add(m)}
  const soft=(g,c,x,z,r,o)=>{let q=g.createRadialGradient(x,z,r*.1,x,z,r);q.addColorStop(0,c);q.addColorStop(.7,c);q.addColorStop(1,c+'00');g.globalAlpha=o;g.fillStyle=q;g.beginPath();g.arc(x,z,r,0,TAU);g.fill();g.globalAlpha=1}
@@ -599,12 +604,15 @@ function modTick(){if(CF.M.meteor&&room.type==='field'&&clock>(run.metT||0)){if(
 function bossRush(){run.lv=17;run.bl={dmg:4,cast:3,crit:3,hp:3,cd:2,leech:1,spd:1,multi:1};run.rl=['boss','first','heart'];run.seal=['g','d'];P.hp=DEF.hp;setTimeout(()=>toBoss(true),500)}
 // ---------- 各職業技能（俯視版）：主遊戲的九種型態，參數照原本設定 ----------
 // proj 投射物、nova 範圍衝擊、rain 從天而降、orbit 環繞、dash 突進、chain 連鎖、summon 召喚、field 地面區域、beam 光束
-let SL=null;const BESPOKE={29:'V',43:'Q',140:'E'},SHOOT=LINK&&LINK.shoot||'',SK0={V:{...SK.V},Q:{...SK.Q},E:{...SK.E}}
+let SL=null,SHOOT=LINK&&LINK.shoot||'';const BESPOKE={29:'V',43:'Q',140:'E'},SK0={V:{...SK.V},Q:{...SK.Q},E:{...SK.E}}
 // 技能可以在遊戲中途換（主城、野外換技能時主遊戲會呼叫 skSet）
 function skBuild(sk){SL=sk&&sk.length?{}:null;for(const k of 'VQE')SK[k]={...SK0[k]};if(SL)sk.forEach((s,n)=>{let k='VQE'[n],tk=[1,1,1,1.1,1.25][s.d.tier|0]||1;SL[k]={...s,b:BESPOKE[s.i]===k,mul:s.p/34*tk*(s.k||1)*(1+.08*min(19,s.lv-1)),cd:clamp(s.cd*1.8,.55,6)};if(!SL[k].b)SK[k]={n:s.n,cd:SL[k].cd}})}
 skBuild(LINK&&LINK.sk)
 function skBtns(){for(const k of 'VQE'){let b=document.getElementById('b'+k);if(!b)continue;if(b.dataset.o==null)b.dataset.o=b.innerHTML;let s=SL&&SL[k];if(SL&&!s){b.hidden=true;continue}b.hidden=false;b.innerHTML=b.dataset.o;if(!s||s.b)continue;b.querySelector('u').textContent=s.n;b.querySelector('svg').outerHTML='<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="'+s.col+'" stroke="#5a3a2a" stroke-width="2.4"/><text x="20" y="26.5" text-anchor="middle" font-size="18" font-weight="900" fill="#fff" stroke="#5a3a2a" stroke-width="3" paint-order="stroke">'+s.n[0]+'</text></svg>'}}
 window.skSet=sk=>{skBuild(sk);skBtns()};window.SK_=()=>({SK,SL})
+// 換職業、換裝備時換掉角色模型（GM 換職業、在主城轉職）
+window.heroSet=o=>{try{if(o.opt&&hero){LINK.opt=o.opt;let old=hero;scene.remove(old.root);hero=Cat.build(o.opt);hero.ph=0;solid(hero.root);scene.add(hero.root)}if(o.job!=null){LINK.job=o.job;let j=document.getElementById('job');if(j)j.textContent=o.job}if(o.shoot!=null){SHOOT=o.shoot;LINK.shoot=o.shoot}}catch(e){console.warn(e)}}
+window.HERO_=()=>hero&&hero.root&&hero.root.uuid
 let gObj=[],gOrb=[],gZone=[],gPet=[]
 const gGeo={s:new T.IcosahedronGeometry(1,1),c:new T.CircleGeometry(1,40),r:new T.RingGeometry(.86,1,48),p:new T.PlaneGeometry(1,1)}
 const gMesh=(geo,c,k,o=1,ord=5)=>{let m=new T.Mesh(gGeo[geo],GLOW(c,k,o));m.userData.own=false;m.renderOrder=ord;scene.add(m);return m}
@@ -1068,15 +1076,17 @@ const RULE=(CF.mode==='boss'?'首領挑戰：直接帶著一組祝福打<b>'+CF.
 $('go').onclick=()=>{if(LINK&&ended){let b=result();return parent.exDone(b)}try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}if(ended||!run)newRun();show(null);running=true;window.focus()}
 // 跑不順時自動降低畫質
 let qual=1,slow=0
-function tune(ms){if(!running||document.hidden||ms>200)return;slow=slow*.97+ms*.03;if(slow>25&&qual>.5){qual*=.8;slow=12;if(qual<.65)sun.castShadow=false;size()}}
-function size(){W=innerWidth;H=innerHeight;let d=min(TOUCH?1.5:2,devicePixelRatio||1)*qual;ren.setPixelRatio(d);ren.setSize(W,H,false);BL.size(round(W*d),round(H*d));let e=min(2,devicePixelRatio||1);hud.width=W*e;hud.height=H*e;g2.setTransform(e,0,0,e,0,0);cam.aspect=W/H;cam.updateProjectionMatrix();nub()}
+// 卡的時候先關陰影、再少量降解析度（電腦最低保留原生解析度），順了會再調回來；開面板時不算
+let fast=0
+function tune(ms){if(!running||document.hidden||ms>200)return;try{if(parent!==window&&parent.eval('modal'))return}catch(e){}slow=slow*.97+ms*.03;if(slow>30){fast=0;if(sun.castShadow){sun.castShadow=false;slow=15}else if(qual>.7){qual=max(.7,qual*.85);slow=15;size()}}else if(slow<18&&(qual<1||!sun.castShadow)){if(++fast>300){fast=0;if(qual<1){qual=min(1,qual/.85);size()}else sun.castShadow=true}}else fast=0}
+function size(){W=innerWidth;H=innerHeight;let D0=min(TOUCH?1.5:2,devicePixelRatio||1),d=max(min(1,D0),D0*qual);ren.setPixelRatio(d);ren.setSize(W,H,false);BL.size(round(W*d),round(H*d));let e=min(2,devicePixelRatio||1);hud.width=W*e;hud.height=H*e;g2.setTransform(e,0,0,e,0,0);cam.aspect=W/H;cam.updateProjectionMatrix();nub()}
 addEventListener('resize',size)
 hero=Cat.build(LINK?LINK.opt:{kind:kindOf(CLS.job),job:CLS.job,tier:CLS.tier,girl:false,eq:{}});hero.ph=0;solid(hero.root);scene.add(hero.root)
 if(LINK){$('who').textContent=LINK.name;$('job').textContent=LINK.job+(DF.n!=='普通'?'・'+DF.n:'');$('quit').hidden=false;['t','r','b','l'].forEach((k,i)=>document.documentElement.style.setProperty('--s'+k,LINK.safe[i]));mute=!LINK.vol;skBtns();$('snd').textContent=mute?'音效 關':'音效 開'}
 let quitT=-1e9;$('quit').onclick=()=>{if(!run||clock-run.t0<1||ended){return ended?parent.exDone(result()):parent.exQuit()}if(performance.now()-quitT>4000){quitT=performance.now();$('quit').textContent='確定放棄？再按一次';return}ended=true;run.win=false;parent.exDone(result())}
 function result(){return {win:run.win,lv:run.lv,kills:run.kills,elites:run.elites,events:run.events,seal:run.seal.length,chests:run.open.length,time:(run.endT||clock)-run.t0,boss:run.win?run.endT-run.bossT:0}}
 window.exBye=()=>{running=false;bye=true;try{ac&&ac.close();ren.dispose();ren.forceContextLoss()}catch{}}
-size();newRun();running=false;$('info').innerHTML=HELP;$('go').disabled=false;$('go').textContent='開始';show('sheet')
+size();newRun();running=false;$('info').innerHTML=HELP;$('go').disabled=false;$('go').textContent='開始';show('sheet');setTimeout(()=>window.loadDone&&loadDone(),LINK&&(LINK.mode==='town'||LINK.mode==='field')?700:250)
 let prev=performance.now(),bye=false
 function frame(now){let dt=clamp((now-prev)/1000,0,.05);tune(now-prev);prev=now;if(running)step(dt);view(dt,now/1000);if(!ISLE.manual&&!bye)requestAnimationFrame(frame)}
 // 測試用：手動一格一格跑
