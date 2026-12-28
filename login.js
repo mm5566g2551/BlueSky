@@ -2,7 +2,7 @@
 // 登入成功才依序載入遊戲程式；沒網路時可以先離線玩，進度只存在這台裝置。
 const BS={user:null,ukey:null,token:null,gm:false,offline:false,char:null,charName:'',chars:[],stash:[]}
 const SB_URL='https://loppsqagbgtclziidpnw.supabase.co',SB_KEY='sb_publishable_7WDQ1q0u53a3yMnF0wcxNw_gDmdr2_i'
-const GAME_JS=['vendor/three.min.js','ui.js','world.js','rpg.js','music.js','cash-shop.js','jobs.js','union.js','diff.js','endgame.js','builds.js','rift.js','fx.js','hero.js','catkit.js','cos3d.js','hero3d.js','move.js','towns.js','world2.js','dungeon.js','skills2.js','assassin.js','garden.js','rooms.js','expedition.js','dmode.js','gm.js','ink.js','game.js','mp.js','glowfx.js','hub.js','fields.js','shopui.js','cashui.js']
+const GAME_JS=['vendor/three.min.js','ui.js','world.js','rpg.js','music.js','cash-shop.js','jobs.js','union.js','diff.js','endgame.js','builds.js','rift.js','fx.js','hero.js','catkit.js','cos3d.js','hero3d.js','move.js','towns.js','world2.js','dungeon.js','skills2.js','assassin.js','garden.js','rooms.js','expedition.js','dmode.js','gm.js','ink.js','game.js','mp.js','glowfx.js','hub.js','fields.js','shopui.js','cashui.js','bgm2.js']
 // 選角預先載入模型模組，進入遊戲時重用，避免重複宣告全域物件。
 const menuScripts=new Map()
 function menuLoadScript(path){
@@ -304,6 +304,7 @@ function start(){
  if(BS.offline)try{BS.stash=JSON.parse(LS.get('blue-stash')||'[]')}catch{BS.stash=[]}
  stopSelectionPreview()
  let d=document.getElementById('login');if(d)d.remove()
+ loginBgmStop()
  // 3D 版：一進遊戲就先蓋一層讀取畫面，不讓 2D 主城閃出來（3D 畫面在它上面，面板也在它上面）
  if(!document.getElementById('boot')){let c=document.createElement('div');c.id='boot';c.innerHTML='<style>#boot{position:fixed;inset:0;z-index:8990;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 38%,#3a1a6a 0%,#1a1040 55%,#0b0718 100%);color:#fff;font:900 16px "Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif}#boot i{width:90px;height:90px;border-radius:50%;border:3px solid transparent;border-top-color:#c07aff;border-right-color:#c07aff;animation:bootspin 1.1s linear infinite;filter:drop-shadow(0 0 8px #c07aff)}#boot b{font-size:34px;letter-spacing:.08em;text-shadow:0 0 18px #c07aff}#boot small{opacity:.75;font-weight:700}@keyframes bootspin{to{transform:rotate(360deg)}}</style><i></i><b>霓虹貓街</b><small>讀取中…</small>';document.body.append(c)}
  ;(async()=>{for(let path of GAME_JS)await menuLoadScript(path)})().catch(e=>{console.error(e);alert('遊戲載入失敗，請重新整理再試一次。')})
@@ -315,3 +316,18 @@ if(document.readyState==='loading')addEventListener('DOMContentLoaded',boot);els
 
 
 
+
+// ---------- 登入、註冊、選角色畫面的音樂：30 秒一段，無縫重複（用 Web Audio 的 loop，不會有空檔） ----------
+const LOGIN_BGM={ctx:null,src:null,gain:null,buf:null,on:false}
+async function loginBgmStart(){if(LOGIN_BGM.on||document.getElementById('boot'))return;try{if(localStorage.getItem('blue-bgm')==='off')return}catch{}
+ LOGIN_BGM.on=true;try{let C=LOGIN_BGM.ctx??=new (window.AudioContext||window.webkitAudioContext)();await C.resume()
+  if(!LOGIN_BGM.buf){let r=await fetch('assets/music/login.mp3');LOGIN_BGM.buf=await C.decodeAudioData(await r.arrayBuffer())}
+  if(document.getElementById('boot'))return
+  let b=LOGIN_BGM.buf,d=b.getChannelData(0),s=0,e=d.length-1;while(s<d.length&&Math.abs(d[s])<.002)s++;while(e>s&&Math.abs(d[e])<.002)e--
+  let g=C.createGain(),lv=1;try{let v=localStorage.getItem('blue-bgm-vol');if(v!=null&&Number.isFinite(+v))lv=Math.max(0,Math.min(100,+v))/100}catch{}
+  g.gain.setValueAtTime(0,C.currentTime);g.gain.linearRampToValueAtTime(.55*lv,C.currentTime+.8);g.connect(C.destination)
+  let src=C.createBufferSource();src.buffer=b;src.loop=true;src.loopStart=s/b.sampleRate;src.loopEnd=(e+1)/b.sampleRate;src.connect(g);src.start(0,s/b.sampleRate)
+  LOGIN_BGM.src=src;LOGIN_BGM.gain=g}catch(e){LOGIN_BGM.on=false}}
+function loginBgmStop(){let C=LOGIN_BGM.ctx,g=LOGIN_BGM.gain,src=LOGIN_BGM.src;if(!C||!g)return;try{g.gain.cancelScheduledValues(C.currentTime);g.gain.setValueAtTime(g.gain.value,C.currentTime);g.gain.linearRampToValueAtTime(0,C.currentTime+1);src.stop(C.currentTime+1.1)}catch{}LOGIN_BGM.src=null;LOGIN_BGM.gain=null}
+for(const ev of ['pointerdown','keydown','touchend'])addEventListener(ev,()=>{if(!LOGIN_BGM.on)loginBgmStart()},true)
+document.addEventListener('visibilitychange',()=>{let C=LOGIN_BGM.ctx;if(!C)return;if(document.hidden)C.suspend();else if(LOGIN_BGM.src)C.resume()})
