@@ -875,7 +875,7 @@ if(NET){
  {const _w=warn;warn=function(o){let r=_w(o);if(NET.isHost&&!o.net){let s={};for(const k in o){let v=o[k];if(typeof v==='number'||typeof v==='string'||typeof v==='boolean')s[k]=v}s.hit=(o.hit??clock)-clock;delete s.t0;if(o.own&&o.own.nid)s.own=o.own.nid;NET.wq.push(s)}return r}}
  {const _sh=shoot;shoot=function(x,z,h,v,dmg){_sh(x,z,h,v,dmg);if(NET.isHost)netSend({t:'ev',k:'shot',x:round(x),z:round(z),h:+h.toFixed(3),v:round(v),d:round(dmg)})};NET.shoot=_sh}
  // 隊員打怪：自己先扣（畫面馬上有反應），把傷害送給主機；倒下由主機決定
- {const _hm=hurtMob;hurtMob=function(m,n,o={}){if(NET.isHost||m.nid==null)return _hm(m,n,o);let h0=m.hp;if(h0<=0)return false;let r=_hm(m,n,o),dd=round(h0-m.hp);if(dd>0)netSend({t:'dmg',i:m.nid,n:dd});return r}}
+ {const _hm=hurtMob;hurtMob=function(m,n,o={}){if(NET.isHost||m.nid==null)return _hm(m,n,o);if(NET.field&&m.lv)n*=gapP(LINK.level,m.lv);let h0=m.hp;if(h0<=0)return false;let r=_hm(m,n,o),dd=round(h0-m.hp);if(dd>0)netSend({t:'dmg',i:m.nid,n:dd});return r}}
  {const _d=died;died=function(m,o){if(!NET.isHost&&m.nid!=null){burst(m);NET.gone[m.nid]=netNow();m.hp=0;return}
   let xp=(m.guard?16:m.elite?9:m.thief?12:1)*(m.xpk||1),r=_d(m,o);if(NET.isHost&&!m.boss)netSend({t:'ev',k:'kill',x:round(m.x),z:round(m.z),xp,g:m.guard||0,e:m.elite?1:0,nm:m.name||''});return r}}
  {const _bd=bossDown;bossDown=function(m){if(NET.isHost&&!NET.over){NET.over=1;netSend({t:'ev',k:'win',time:round(clock-run.t0)})}return _bd(m)}}
@@ -1005,6 +1005,10 @@ setTimeout(()=>{try{if(!GFXQ().shadow)sun.castShadow=false}catch(e){}},500)
 window.GFXQ=GFXQ
 window.__fxPO=()=>fx.map(f=>{let M=f.m&&f.m.material;M=Array.isArray(M)?M[0]:M;let p=f.m&&f.m.position;return M&&p?[Math.round(p.x),Math.round(p.z),+M.opacity.toFixed(2)]:null}).filter(Boolean)
 window.__fxDbg=(x,z)=>fx.filter(f=>f.m&&f.m.position&&Math.abs(f.m.position.x-x)<300&&Math.abs(f.m.position.z-z)<300).slice(0,5).map(f=>({age:+(clock-f.t).toFixed(2),life:f.life,o:f.o,raw:!!f.raw,upd:!!f.upd,gw:!!f.__gw}))
+
+// 等級差：怪比自己高超過 5 級，每多 1 級，自己的傷害 -3%（最低 25%），怪打自己 +6%（最高 3.5 倍）；伺服器用同一套規則
+function gapP(me,mob){let g=(mob|0)-(me|0)-5;return g>0?Math.max(.25,1-.03*g):1}
+function gapD(me,mob){let g=(mob|0)-(me|0)-5;return g>0?Math.min(3.5,1+.06*g):1}
 
 // ---------- 主城模式（霓虹貓街）：NPC、互動、夜景、選單 ----------
 const TOWN=CF.mode==='town'?(()=>{const ROLE={field:'野外傳送門',job:'轉職',shop:'商店',dg:'星落聖殿',rd:'房間副本',ex:'貓咪大遠征',talk:'聊天',rift:'時光貓洞',party:'組隊'}
@@ -1356,6 +1360,9 @@ window.__allyHeal=(d)=>{try{let h=d.s&&d.s.d&&d.s.d.heal;if(!h||P.dead)return;le
   return r}}
 {const _cg=castG;castG=function(s){let r=_cg(s);try{if(!s.fake&&s.hc&&!P.dead)P.hp=min(DEF.hp,P.hp+DEF.hp*.04);if(!s.fake&&s.crs&&rnd()<.35){for(const k in SL||{})if(SL[k]===s||SL[k].i===s.i)setT(.02,()=>{P.cd[k]=0})}}catch(e){}try{if(!s.fake&&!s.echo&&s.gx&&s.gx.includes(10)&&s.d&&!s.d.heal&&s.d.t!=='dash'&&s.d.t!=='summon')setT(.35,()=>{try{castG({...s,mul:s.mul*.6,echo:1})}catch(e){}})}catch(e){}return r}}
 window.healPct=f=>{try{if(!P.dead){let n=round(DEF.hp*f);P.hp=min(DEF.hp,P.hp+n)}}catch(e){}}
+
+// 進到比自己高很多的野外：先提醒
+if(FIELD){const _r=newRun;newRun=function(){_r();try{let L=FIELD.F.lv||[],me=LINK.level|0,g=(L[0]|0)-me;if(g>5){let p=Math.round((1-gapP(me,L[0]))*100),d=gapD(me,L[0]);setT(3.2,()=>say('⚠ 怪物比你高 '+g+' 級：你的傷害 -'+p+'%，受到傷害 ×'+d.toFixed(1),4.5,'#ffb0a0'))}}catch(e){}}}
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act

@@ -71,6 +71,8 @@ const mobXp=L=>5+1.5*L
 function mobStat(t,L,boss){let k=KIND[t]||{hp:1,dmg:1},H=L<=30?70*Math.pow(1.115,L-1):70*Math.pow(1.115,29)*Math.pow(L/30,2.5),D=(9+L*2.1)*(L<=30?1:1+(L-30)/150)
  return {max:Math.round(H*k.hp*(boss?20:1)),dmg:Math.round(D*k.dmg*(boss?1.7:1))}}
 const hitCap=lv=>(200+lv*16)*30
+// 等級差（跟前端同一套）：怪比玩家高超過 5 級，每多 1 級玩家傷害 -3%（最低 25%）、怪的傷害 +6%（最高 3.5 倍）
+const gapP=(me,mob)=>{let g=(mob|0)-(me|0)-5;return g>0?Math.max(.25,1-.03*g):1},gapD=(me,mob)=>{let g=(mob|0)-(me|0)-5;return g>0?Math.min(3.5,1+.06*g):1}
 export class Field{
  constructor(state,env){this.state=state;this.env=env;this.m=new Map;this.mobs=[];this.nid=0;this.F=null;this.timer=null;this.bossAt=0;this.idle=0}
  async fetch(req){const u=new URL(req.url),id=+u.pathname.split('/').pop();if(!this.F){this.F=FD.fields.find(f=>f.id===id);this.init()}
@@ -84,7 +86,7 @@ export class Field{
      if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
      me.pt=d.pt?1:0;me.pc=String(d.pc||'').slice(0,16);me.st={...o,o:me.o};let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
     else if(d.t==='dmg'){let M=this.mobs.find(q=>q.i===d.i);if(!M||M.hp<=0||me.dead)return;if(Math.hypot(M.x-me.x,M.z-me.z)>1100)return
-     let n=Math.max(0,Math.min(+d.n||0,hitCap(me.lv)));if(!n)return;M.hp-=n;M.by[me.id]=(M.by[me.id]||0)+n;{let out=JSON.stringify({t:'hd',i:M.i,n:Math.round(n),from:me.id});for(const q of this.m.values())if(q!==me&&Math.hypot(q.x-M.x,q.z-M.z)<1800)try{q.ws.send(out)}catch{}}if(M.st!=='chase'){M.st='chase';M.tg=me.id}if(M.hp<=0)this.kill(M)}
+     let n=Math.max(0,Math.min(+d.n||0,hitCap(me.lv)*gapP(me.lv,M.lv)));if(!n)return;M.hp-=n;M.by[me.id]=(M.by[me.id]||0)+n;{let out=JSON.stringify({t:'hd',i:M.i,n:Math.round(n),from:me.id});for(const q of this.m.values())if(q!==me&&Math.hypot(q.x-M.x,q.z-M.z)<1800)try{q.ws.send(out)}catch{}}if(M.st!=='chase'){M.st='chase';M.tg=me.id}if(M.hp<=0)this.kill(M)}
     else if(d.t==='pm')relayPm(this.m,me,d)
     else if(d.t==='fx'){let out=JSON.stringify({...d,from:me.id});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}}
    catch(err){send(s,{t:'err',msg:String(err.message||err)})}})
@@ -116,7 +118,7 @@ export class Field{
     if(!p||Math.hypot(M.x-M.hx,M.z-M.hz)>(M.boss?1400:1000)){M.st='home';M.tg=null;continue}
     let dx=p.x-M.x,dz=p.z-M.z,d=Math.hypot(dx,dz),reach=M.boss?150:80
     M.h=Math.atan2(dx,dz);if(d>reach){let v=M.sp*(M.boss?1.1:1)*dt;M.x+=dx/d*Math.min(v,d-reach+5);M.z+=dz/d*Math.min(v,d-reach+5)}
-    else if(now>M.atk){M.atk=now+(M.boss?1600:1300);M.swing=now;let q=p;try{q.ws.send(JSON.stringify({t:'ev',k:'hurt',n:M.dmg,x:Math.round(M.x),z:Math.round(M.z),i:M.i}))}catch{}}}
+    else if(now>M.atk){M.atk=now+(M.boss?1600:1300);M.swing=now;let q=p;try{q.ws.send(JSON.stringify({t:'ev',k:'hurt',n:Math.round(M.dmg*gapD(q.lv,M.lv)),x:Math.round(M.x),z:Math.round(M.z),i:M.i}))}catch{}}}
    else if(M.st==='home'){let dx=M.hx-M.x,dz=M.hz-M.z,d=Math.hypot(dx,dz);if(d<40){M.st='idle';M.hp=M.max;M.by={}}else{M.h=Math.atan2(dx,dz);let v=M.sp*1.6*dt;M.x+=dx/d*Math.min(v,d);M.z+=dz/d*Math.min(v,d)}}
    else{for(const q of P)if(Math.hypot(q.x-M.x,q.z-M.z)<(M.boss?500:340)){M.st='chase';M.tg=q.id;break}
     if(M.st==='idle'){if(now>M.wt){M.wt=now+2000+Math.random()*4000;let N=M.boss?{x:M.hx,z:M.hz,r:200}:this.F.nests[M.k],a=Math.random()*Math.PI*2,r=Math.random()*N.r;M.tx=N.x+Math.cos(a)*r;M.tz=N.z+Math.sin(a)*r}
