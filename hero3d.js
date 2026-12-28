@@ -234,8 +234,9 @@ function ptScene(){const T=R3.T,o=heroOpt(),k=JSON.stringify(o);if(ptLive&&ptLiv
  if(ptLive){Cat.dispose(ptLive.r.root);if(ptLive.cos)Cos3D.dispose(ptLive.cos)}
  const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;G.add(r.root);sc.add(G)
  poseCat(r,pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:AK(r.wk)==='staff'?-3.05:-2.5,gl:-2.3,tail:.35,tw:.12,hz:-.04}),1,0,0,1,0,true)
- let cos=null;if(o.cos&&typeof Cos3D!=='undefined'){cos=Cos3D.build(T,{...o.cos,name:BS.charName||''});G.add(cos.root)}
- const wide=!!(o.cos&&(o.cos.pet||o.cos.tag||o.cos.aura)),cam=wide?new T.OrthographicCamera(-110,110,256,-24,1,4000):new T.OrthographicCamera(-66,66,152,-16,1,4000);cam.position.z=1500;return ptLive={k,sc,G,r,cam,cos}}
+ let cos=null;if(o.cos&&typeof Cos3D!=='undefined'){cos=Cos3D.build(T,{...o.cos,name:BS.charName||''});G.add(cos.root);cos.root.children.forEach(c=>{if(c.isSprite)c.position.y=150;if(c.userData&&c.userData.cat){c.position.set(-46,0,-26);c.scale.setScalar(.44)}})}
+ // 角色大小固定：不論有沒有寵物、名牌、特效，鏡頭都一樣，換裝試穿不會忽大忽小
+ const cam=new T.OrthographicCamera(-77,77,172,-24,1,4000);cam.position.z=1500;return ptLive={k,sc,G,r,cam,cos}}
 function ptDraw(){if(!R3)return;let L=ptScene();L.G.rotation.y=ptA;if(L.cos)L.cos.update(performance.now()/1000);prR.render(L.sc,L.cam)}
 // 有寵物、特效時，預覽會一直動（只有角色欄或商城開著的時候）
 {let last=0;const loop=now=>{requestAnimationFrame(loop);if(now-last<33)return;last=now;if(ptLive&&ptLive.cos&&modal&&prR&&prR.domElement.isConnected&&!ptDrag)ptDraw()};requestAnimationFrame(loop)}
