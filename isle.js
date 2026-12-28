@@ -986,6 +986,7 @@ if(CF.mode==='town'||CF.mode==='field')pause=function(){}
 // ---------- 打擊音效（RO 風格的清脆打擊 + 貓咪元素）----------
 {const old=sfx;let NB=null,BUS=null
  const nz=()=>{if(!NB){NB=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);let d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB}
+ window.__busSwap=v=>{let o=BUS;BUS=v;return o}
  const bus=()=>{if(!BUS){BUS=ac.createDynamicsCompressor();BUS.threshold.value=-14;BUS.ratio.value=4;BUS.attack.value=.002;BUS.release.value=.12;BUS.connect(ac.destination)}return BUS}
  const env=(g,t,a,v,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
  const noise=(t,{f=2000,q=1,type='bandpass',v=.3,a=.002,d=.05,f2})=>{let s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nz();s.playbackRate.value=.8+Math.random()*.4;b.type=type;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+a+d);b.Q.value=q;env(g,t,a,v,d);s.connect(b).connect(g).connect(bus());s.start(t,Math.random()*.3);s.stop(t+a+d+.02)}
@@ -1095,7 +1096,7 @@ if(CF.mode==='town'&&!window.fieldUi)window.fieldUi=o=>{charHud(o.lv,(o.xp*100).
  const _t=gTick;gTick=function(dt){_t(dt);if(C&&P){C.root.position.set(P.x,P.y,P.z);C.root.rotation.y=P.h;C.update(clock);C.root.visible=!P.dead}}}
 // ---------- 升級：貓咪小號角＋喵一聲＋肉球噴發＋光柱 ----------
 // 測試用：把音效錄到離線音軌（list：[[秒數,'hit'|'crit'|'swing'|'lvup'],...]）
-window.__sfxTest=(ctx,list)=>{let r=ac,m=mute;mute=false;try{for(const [t,k] of list){ac=new Proxy(ctx,{get(o,p){if(p==='currentTime')return t;let v=o[p];return typeof v==='function'?v.bind(o):v}});if(k==='lvup')levelUpFx(2);else{sfx[k]=-9;sfx(k)}}}finally{ac=r;mute=m}}
+window.__sfxTest=(ctx,list)=>{let r=ac,m=mute,bs=window.__busSwap?__busSwap(null):null;mute=false;try{for(const [t,k] of list){ac=new Proxy(ctx,{get(o,p){if(p==='currentTime')return t;let v=o[p];return typeof v==='function'?v.bind(o):v}});if(k==='lvup')levelUpFx(2);else{sfx[k]=-9;sfx(k)}}}finally{ac=r;mute=m;window.__busSwap&&__busSwap(bs)}}
 window.levelUpFx=lv=>{try{
  if(ac&&!mute){let t=ac.currentTime,out=ac.createDynamicsCompressor();out.connect(ac.destination)
   const tone=(f,st,d,w='triangle',v=.16)=>{let o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.setValueAtTime(f,t+st);g.gain.setValueAtTime(.0001,t+st);g.gain.exponentialRampToValueAtTime(v,t+st+.015);g.gain.exponentialRampToValueAtTime(.0001,t+st+d);o.connect(g).connect(out);o.start(t+st);o.stop(t+st+d+.05)}
