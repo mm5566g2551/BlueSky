@@ -8,7 +8,8 @@ window.fieldNet={send:o=>{if(FN.ws&&FN.ws.readyState===1)FN.ws.send(JSON.stringi
 const fieldIn=()=>!!fieldFrame
 // 玩家在野外的戰鬥數值：照 2D 的攻擊、血量、暴擊、防禦
 function fieldPowNow(){let B=(68+level*4+flatAtk())*(1+stat('atk')/100);return {atk:B/62,hp:maxHP()/1000,crit:Math.min(.75,stat('crit')/100),spd:1+Math.min(.5,stat('spd')/100),as:1+Math.min(.6,stat('cast')/100)}}
-function fieldUiNow(){try{fieldFrame.contentWindow.fieldUi({lv:level,xp:level>=120?0:xp/needXp()})}catch{}}
+function fieldUiNow(){let o={lv:level,xp:level>=120?0:xp/needXp()};for(const f of [fieldFrame,typeof hubFrame!=='undefined'?hubFrame:null])try{f&&f.contentWindow.fieldUi&&f.contentWindow.fieldUi(o)}catch{}}
+setInterval(fieldUiNow,2000)
 function fieldGo(id){if(!maps[id]||!FIELD_ORDER.includes(id)||exFrame)return
  if(fieldFrame)fieldClose(true)
  save();hubHide();openPanel('')
@@ -27,7 +28,8 @@ function fieldConnect(){FN.want=true;if(FN.ws||BS.offline||!BS.token||FN.timer)r
 function fieldDisconnect(){FN.want=false;clearTimeout(FN.timer);FN.timer=null;let w=FN.ws;FN.ws=null;if(w)try{w.close()}catch{}}
 // 打倒怪物（伺服器說你有出手）：經驗、金幣、掉寶照 2D
 window.fieldKill=d=>{if(!fieldFrame||!kinds[d.t])return;let lv=Math.max(1,Math.min(130,d.lv|0)),S=mobStat(d.t,lv,!!d.boss),lv0=level
- let n=Math.max(1,Math.round(S.xp*xpK()*D().xp));if(level>=120)paraGain(n);else exGain(n)
+ // 野外經驗：同等級的怪大約 40～250 隻升一級（等級越高越多）；怪比你低很多經驗會變少，王給 25 倍
+ let k=d.lv>=level?Math.min(1.3,1+(d.lv-level)*.06):Math.max(.08,1-(level-d.lv)*.09),per=level<120?needXp()/(40+level*1.8):0,n=Math.max(1,Math.round(Math.max(S.xp*xpK(),per*k)*(d.boss?25:1)*D().xp));if(level>=120)paraGain(Math.round(S.xp*xpK()*D().xp*10*(d.boss?25:1)));else exGain(n)
  coins+=Math.round(S.coin*D().coin*(1+stat('gold')/100))
  let b0=bag.length,o0=JSON.stringify(orbs),m={x,y,lv,boss:!!d.boss,elite:0,mini:0,type:d.t};drops=[];dropLoot(m);for(const o of drops){o.x=x;o.y=y}pickDrops()
  if(bag.length>b0)try{fieldFrame.contentWindow.townSay('獲得 '+bag[bag.length-1].name,2.4,RARITY[bag[bag.length-1].r]?.c||'#fff')}catch{}

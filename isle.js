@@ -695,6 +695,91 @@ function shootZ(i,byMouse){let wk=SHOOT,a=P.h,c=LINK.col||'#ffd27a',n=i===3?3:1,
 function elHit(m,el,n){if(el==='fire')m.dot={dps:n*.35,until:clock+3,next:clock+.5,c:'#ff8a3d'};else if(el==='poison')m.dot={dps:n*.5,until:clock+4,next:clock+.5,c:'#b7ff6a'};else if(el==='ice'){if(!m.frz||m.frz<clock)puff(m.x,50,m.z,'#bff4ff',6,120);m.frz=clock+(m.boss?.35:1.1)}
  else if(el==='shock'){if(rnd()<.2){let q=mobs.find(o=>o!==m&&o.hp>0&&hypot(o.x-m.x,o.z-m.z)<260);if(q){bolt(m.x,m.z,q.x,q.z,'#ffe04a',.25,7,gy(m.x,m.z)+50);hurtMob(q,n*.4,{one:1,nc:1,k:40})}}}else if(el==='holy')P.hp=min(DEF.hp,P.hp+max(1,n*.012));else if(el==='dark')P.hp=min(DEF.hp,P.hp+n*.008)}
 function dots(){for(const m of mobs)if(m.dot&&m.hp>0){if(clock>m.dot.until)m.dot=null;else if(clock>=m.dot.next){m.dot.next+=.5;let c=m.dot.c;hurtMob(m,m.dot.dps*.5,{one:1,k:0,nc:1});puff(m.x,40,m.z,c,3,80)}}}
+// ---------- 技能外型：每個技能依「圖案」(g) 和屬性 (el) 長得不一樣 ----------
+// 投射物、落下物、環繞物、召喚物、地面法陣都換成各自的 3D 模型（爪子、小魚、肉球、手裏劍、骷髏…）
+const GM={},GT={}
+const gMat=(c,e=.45)=>GM[c+e]??=new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:e,roughness:.45,metalness:.05})
+const gGlowM=(c,k=1.2,o=.85)=>GM['g'+c+k+o]??=GLOW(c,k,o)
+function gPart(G,geo,c,x=0,y=0,z=0,o={}){let m=new T.Mesh(geo,o.glow?gGlowM(c,o.glow,o.op??.85):gMat(c,o.e??.45));m.userData.own=false;m.position.set(x,y,z);if(o.r)m.rotation.set(...o.r);if(o.s)m.scale.set(...o.s);G.add(m);return m}
+const gWhite='#ffffff',gDark=c=>'#'+new T.Color(c).offsetHSL(0,.08,-.28).getHexString(),gLight=c=>'#'+new T.Color(c).offsetHSL(0,0,.18).getHexString()
+const GB={
+ claw:(G,c)=>{for(const q of [-.45,0,.45]){gPart(G,new T.TorusGeometry(.9,.1,6,14,1.5),c,q,0,0,{r:[0,PI/2,-.75],s:[1,1,1]})}},
+ yarn:(G,c)=>{gPart(G,new T.SphereGeometry(.85,14,10),c);for(const r of [[0,0,0],[PI/2,0,0],[0,0,PI/3],[.6,1.2,0]])gPart(G,new T.TorusGeometry(.86,.06,5,24),gLight(c),0,0,0,{r});gPart(G,new T.CylinderGeometry(.04,.04,.9,4),gLight(c),.7,-.5,0,{r:[0,0,.9]})},
+ fish:(G,c)=>{gPart(G,new T.SphereGeometry(.5,12,8),c,0,0,.15,{s:[.75,1,1.6]});gPart(G,new T.ConeGeometry(.45,.6,4),gDark(c),0,0,-.75,{r:[-PI/2,0,PI/4],s:[1.4,1,.25]});gPart(G,new T.SphereGeometry(.09,6,4),'#2a2030',.26,.14,.6,{e:0});gPart(G,new T.SphereGeometry(.09,6,4),'#2a2030',-.26,.14,.6,{e:0})},
+ paw:(G,c)=>{gPart(G,new T.SphereGeometry(.55,12,8),c,0,0,-.15,{s:[1.1,.5,.95]});for(const [x,z] of [[-.55,.38],[-.2,.66],[.2,.66],[.55,.38]])gPart(G,new T.SphereGeometry(.22,10,6),gLight(c),x,0,z,{s:[1,.55,1.15]})},
+ flame:(G,c)=>{gPart(G,new T.SphereGeometry(.55,12,8),'#ff6a1a',0,-.25,0,{glow:1.3,op:.9});gPart(G,new T.ConeGeometry(.55,1.3,10),'#ff9a2a',0,.5,0,{glow:1.4,op:.85});gPart(G,new T.ConeGeometry(.3,.8,8),'#ffe27a',0,.3,.05,{glow:1.8,op:.95})},
+ snow:(G,c)=>{for(let k=0;k<3;k++)gPart(G,new T.BoxGeometry(1.8,.14,.14),'#e8f8ff',0,0,0,{r:[0,k*PI/3,0],e:.6});gPart(G,new T.OctahedronGeometry(.32),c,0,0,0,{e:.7})},
+ cat:(G,c)=>{gPart(G,new T.SphereGeometry(.7,14,10),c,0,0,0,{s:[1.1,.95,1]});for(const q of [-1,1])gPart(G,new T.ConeGeometry(.24,.45,4),c,q*.42,.62,0,{r:[0,0,-q*.3]});for(const q of [-1,1])gPart(G,new T.SphereGeometry(.12,6,4),'#ffffff',q*.25,.08,.62,{e:.9})},
+ moon:(G,c)=>{gPart(G,new T.TorusGeometry(.8,.2,6,20,PI*1.15),c,0,0,0,{r:[PI/2,0,PI*.92],e:.7})},
+ bone:(G,c)=>{gPart(G,new T.CylinderGeometry(.14,.14,1.4,8),'#f4ecd8',0,0,0,{r:[PI/2,0,0],e:.25});for(const z of [-.72,.72])for(const x of [-.17,.17])gPart(G,new T.SphereGeometry(.22,8,6),'#f4ecd8',x,0,z,{e:.25})},
+ can:(G,c)=>{gPart(G,new T.CylinderGeometry(.55,.55,.8,16),'#c8ccd4',0,0,0,{e:.15});gPart(G,new T.CylinderGeometry(.57,.57,.42,16),c,0,0,0);for(const y of [-.4,.4])gPart(G,new T.TorusGeometry(.55,.05,4,18),'#9aa0a8',0,y,0,{r:[PI/2,0,0],e:.1})},
+ gem:(G,c)=>{gPart(G,new T.OctahedronGeometry(.85),c,0,0,0,{s:[.7,1.2,.7],e:.6});gPart(G,new T.OctahedronGeometry(.4),gWhite,0,0,0,{s:[.7,1.2,.7],glow:1.4})},
+ bell:(G,c)=>{gPart(G,new T.CylinderGeometry(.35,.75,.8,14,1,true),'#ffd24a',0,0,0,{e:.4});gPart(G,new T.SphereGeometry(.36,12,6,0,TAU,0,PI/2),'#ffd24a',0,.38,0,{e:.4});gPart(G,new T.SphereGeometry(.16,8,6),'#c8901a',0,-.45,0);gPart(G,new T.TorusGeometry(.12,.04,4,10),'#c8901a',0,.82,0)},
+ feather:(G,c)=>{gPart(G,new T.SphereGeometry(.5,10,6),c,0,0,0,{s:[.55,.08,1.7],e:.55});gPart(G,new T.CylinderGeometry(.04,.04,1.9,4),gWhite,0,.02,-.1,{r:[PI/2,0,0]})},
+ shot:(G,c)=>{gPart(G,new T.SphereGeometry(.6,12,8),'#3a3a44',0,0,0,{e:.05});gPart(G,new T.SphereGeometry(.75,12,8),c,0,0,-.25,{glow:1.2,op:.55,s:[.8,.8,1.5]})},
+ fist:(G,c)=>{gPart(G,new T.SphereGeometry(.62,12,8),c,0,0,.15,{s:[1,.9,1.05]});gPart(G,new T.SphereGeometry(.26,8,6),c,.5,.05,.25);gPart(G,new T.CylinderGeometry(.42,.46,.45,12),'#ffffff',0,0,-.55,{r:[PI/2,0,0],e:.2})},
+ cross:(G,c)=>{gPart(G,new T.BoxGeometry(.28,1.6,.2),'#fff6d0',0,0,0,{e:.8});gPart(G,new T.BoxGeometry(1,.28,.2),'#fff6d0',0,.3,0,{e:.8});gPart(G,new T.BoxGeometry(.5,1.9,.1),c,0,0,0,{glow:1.2,op:.5,s:[1.6,1.05,1]})},
+ star:(G,c)=>{let s=new T.Shape;for(let i=0;i<10;i++){let r=i%2?.42:1,a=i/10*TAU+PI/2;s[i?'lineTo':'moveTo'](cos(a)*r,sin(a)*r)}gPart(G,new T.ExtrudeGeometry(s,{depth:.25,bevelEnabled:false}),'#ffe27a',0,0,-.12,{e:.8})},
+ spirit:(G,c)=>{gPart(G,new T.SphereGeometry(.6,12,8),c,0,.15,0,{glow:1.3,op:.75});gPart(G,new T.ConeGeometry(.55,1.1,10),c,0,-.6,0,{glow:1,op:.5,r:[PI,0,0]});for(const q of [-1,1])gPart(G,new T.SphereGeometry(.1,6,4),'#ffffff',q*.2,.25,.5,{e:1})},
+ skull:(G,c)=>{gPart(G,new T.SphereGeometry(.62,12,10),'#ece6da',0,.1,0,{e:.2});gPart(G,new T.BoxGeometry(.7,.35,.55),'#ece6da',0,-.38,.1,{e:.2});for(const q of [-1,1])gPart(G,new T.SphereGeometry(.17,8,6),c,q*.24,.12,.5,{glow:1.8,op:1})},
+ shuriken:(G,c)=>{let s=new T.Shape;for(let i=0;i<8;i++){let r=i%2?.22:1,a=i/8*TAU;s[i?'lineTo':'moveTo'](cos(a)*r,sin(a)*r)}gPart(G,new T.ExtrudeGeometry(s,{depth:.12,bevelEnabled:false}),'#b8c4d0',0,0,-.06,{r:[PI/2,0,0],e:.2});gPart(G,new T.TorusGeometry(.18,.06,4,10),c,0,.08,0,{r:[PI/2,0,0]})},
+ kunai:(G,c)=>{gPart(G,new T.ConeGeometry(.28,1.1,4),'#c8d0dc',0,0,.45,{r:[PI/2,0,0],s:[1,1,.35],e:.25});gPart(G,new T.CylinderGeometry(.07,.07,.6,6),'#3a3040',0,0,-.35,{r:[PI/2,0,0]});gPart(G,new T.TorusGeometry(.13,.04,4,10),c,0,0,-.72)},
+ clock:(G,c)=>{gPart(G,new T.CylinderGeometry(.85,.85,.14,24),'#fff6e0',0,0,0,{r:[PI/2,0,0],e:.4});gPart(G,new T.TorusGeometry(.86,.09,6,24),c,0,0,0);gPart(G,new T.BoxGeometry(.08,.55,.06),'#3a2a30',0,.22,.1);gPart(G,new T.BoxGeometry(.4,.08,.06),'#3a2a30',.17,0,.1)},
+ spear:(G,c)=>{gPart(G,new T.CylinderGeometry(.06,.06,2.2,6),'#8a5a3a',0,0,-.2,{r:[PI/2,0,0]});gPart(G,new T.ConeGeometry(.22,.7,6),c,0,0,1.15,{r:[PI/2,0,0],e:.7})},
+ blade:(G,c)=>{gPart(G,new T.BoxGeometry(.22,.06,1.7),'#dfe6ee',0,0,.35,{e:.35});gPart(G,new T.BoxGeometry(.7,.12,.12),c,0,0,-.5);gPart(G,new T.CylinderGeometry(.07,.07,.4,6),'#4a3030',0,0,-.75,{r:[PI/2,0,0]})},
+ gear:(G,c)=>{gPart(G,new T.CylinderGeometry(.62,.62,.25,16),'#b8a070',0,0,0,{e:.2});for(let k=0;k<8;k++){let a=k/8*TAU;gPart(G,new T.BoxGeometry(.28,.25,.3),'#b8a070',cos(a)*.72,0,sin(a)*.72,{r:[0,-a,0],e:.2})}gPart(G,new T.CylinderGeometry(.2,.2,.3,10),c,0,0,0)}}
+// 範本做一次，之後複製（共用形狀和材質）
+function glyph(g,c){let k=g+c;if(!GT[k]){let G=new T.Group;(GB[g]||GB.yarn)(G,c);GT[k]=G}let o=GT[k].clone(true);o.userData.own=false;o.material={opacity:1,dispose(){}};scene.add(o);return o}
+const SPIN={yarn:1,can:1,shuriken:3,gear:2,claw:0,star:2,clock:1,bone:2}
+// 地面圖案（法陣、肉球印…）用畫布畫一次
+const GDEC={}
+function decalTex(g,c){let k=g+c;if(GDEC[k])return GDEC[k];let cv=document.createElement('canvas');cv.width=cv.height=256;let x=cv.getContext('2d');x.translate(128,128);x.strokeStyle=c;x.fillStyle=c;x.lineCap='round';x.lineJoin='round'
+ const ring=(r,w)=>{x.lineWidth=w;x.beginPath();x.arc(0,0,r,0,TAU);x.stroke()}
+ if(g==='paw'||g==='fist'||g==='cat'){x.globalAlpha=.9;x.beginPath();x.ellipse(0,22,52,44,0,0,TAU);x.fill();for(const [a,b] of [[-56,-30],[-20,-62],[20,-62],[56,-30]]){x.beginPath();x.ellipse(a,b,20,25,0,0,TAU);x.fill()}x.globalAlpha=.5;ring(118,6)}
+ else if(g==='cross'||g==='bell'||g==='star'){ring(118,8);ring(96,3);x.lineWidth=16;x.beginPath();x.moveTo(0,-80);x.lineTo(0,80);x.moveTo(-60,-22);x.lineTo(60,-22);x.stroke();for(let i=0;i<8;i++){x.save();x.rotate(i/8*TAU);x.beginPath();x.arc(0,-107,6,0,TAU);x.fill();x.restore()}}
+ else if(g==='clock'){ring(116,8);ring(70,3);for(let i=0;i<12;i++){x.save();x.rotate(i/12*TAU);x.fillRect(-4,-112,8,i%3?14:26);x.restore()}x.lineWidth=10;x.beginPath();x.moveTo(0,0);x.lineTo(0,-80);x.moveTo(0,0);x.lineTo(52,20);x.stroke()}
+ else if(g==='yarn'||g==='fish'||g==='spirit'){x.lineWidth=7;x.beginPath();for(let i=0;i<220;i++){let a=i*.16,r=6+i*.5;x.lineTo(cos(a)*r,sin(a)*r)}x.stroke();ring(118,5)}
+ else if(g==='claw'||g==='moon'||g==='blade'||g==='kunai'||g==='shuriken'){for(const q of [-38,0,38]){x.lineWidth=14;x.beginPath();x.moveTo(q-34,-90);x.quadraticCurveTo(q+18,0,q-30,90);x.stroke()}ring(118,4)}
+ else if(g==='skull'||g==='bone'){ring(118,8);for(let i=0;i<5;i++){x.save();x.rotate(i/5*TAU);x.lineWidth=6;x.beginPath();x.moveTo(0,-112);x.lineTo(66,90);x.stroke();x.restore()}x.beginPath();x.arc(0,0,26,0,TAU);x.fill()}
+ else{ring(116,8);ring(80,4);for(let i=0;i<6;i++){x.save();x.rotate(i/6*TAU);x.beginPath();x.moveTo(0,-80);x.lineTo(14,-100);x.lineTo(0,-116);x.lineTo(-14,-100);x.closePath();x.fill();x.restore()}}
+ let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;return GDEC[k]=t}
+function decal(g,c,x,z,r,o=.75){let m=new T.Mesh(gGeo.p,new T.MeshBasicMaterial({map:decalTex(g,c),transparent:true,opacity:o,depthWrite:false,blending:T.AdditiveBlending,color:HDR(c,1.2),fog:false}));m.userData.own=false;m.rotation.x=-PI/2;m.position.set(x,gy(x,z)+4,z);m.scale.setScalar(r*2);m.renderOrder=3;scene.add(m);return m}
+// 屬性粒子：火星、冰晶、電光、聖光、黑煙、毒泡
+const ELC={fire:['#ffb03a','#ff5a1a'],ice:['#e8f8ff','#8ad8ff'],shock:['#fff07a','#ffd23a'],holy:['#fff6c8','#ffe27a'],dark:['#b88aff','#5a3a8a'],poison:['#b7ff6a','#5ac83a']}
+function elBurst(el,x,y,z,n=8,v=160){let C=ELC[el];if(!C)return;for(let i=0;i<n;i++){let a=rnd()*TAU,q=v*(.3+rnd()*.8),up=el==='fire'||el==='holy'?1.6:el==='dark'?.6:1;parts.push({x,y,z,vx:cos(a)*q,vz:sin(a)*q,vy:(60+rnd()*v)*up,t:clock,life:.35+rnd()*.4,s:(el==='ice'?3:el==='poison'?5:3.5)+rnd()*3,c:C[i%2],g:el==='fire'||el==='holy'?-.6:el==='dark'?.2:1.4,air:1})}}
+// ---- 投射物：換成技能自己的模型，沿著飛行方向，會轉的會轉 ----
+{const _shot=gShot;gShot=function(o){let g=o.s&&o.s.d&&o.s.d.g;_shot(o);if(!g||o.nog)return;let O=gObj[gObj.length-1];O.ms.slice(1).forEach(kill);let r=13*o.sz,G=glyph(g,o.c);G.scale.setScalar(r*2.5);O.ms=[O.ms[0],G];O.ms[0].scale.setScalar(r*1.1);O.ms[0].material.opacity=.35;O.gl=G;O.g=g;O.spin=(o.s.d.spin?3:0)||SPIN[g]||0}}
+// ---- 落下物：罐頭、肉球、光柱、冰晶、砲彈真的從天上掉下來 ----
+{const _drop=gDrop;gDrop=function(x,z,r,c,mul,s,dur,big,cast){_drop(x,z,r,c,mul,s,dur,big,cast);let g=s&&s.d&&s.d.g;if(!g)return;let O=gObj[gObj.length-1];kill(O.ms[0]);let G=glyph(g,c);G.scale.setScalar(big?(big>1?95:62):38);O.ms[0]=G;O.gl=G;O.g=g;O.spin=SPIN[g]||1;O.el=s.d.el;O.dec=decal(g,c,x,z,r*1.05,.0);O.ms.push(O.dec)
+ if(g==='cross'||g==='spear'||g==='feather'||g==='star'){let L=gMesh('p',c,1.1,.0,4);L.scale.set(big?70:44,900,1);L.position.set(x,h0(x,z)+450,z);O.ms.push(L);O.pill=L}}}
+const h0=(x,z)=>gy(x,z)
+// ---- 每格：轉動模型、法陣淡入、屬性拖尾 ----
+{const _tick=gTick;gTick=function(dt){
+ for(const o of gObj)if(o.gl){let a=clock-o.t
+  if(o.drop){let u=min(1,a/o.dur);o.gl.rotation.y+=dt*(o.spin||1)*4;if(o.g==='feather'||o.g==='spear'||o.g==='fish')o.gl.rotation.set(PI/2.6,atan2(o.x-o.x0,o.z-o.z0),0);if(o.dec)o.dec.material.opacity=.8*u;if(o.pill){o.pill.material.opacity=.55*u*u;o.pill.rotation.y=atan2(cam.position.x-o.x,cam.position.z-o.z)}if(u>.98&&!o.boomed){o.boomed=1;elBurst(o.el,o.x,30,o.z,o.big?22:10,o.big?320:200)}}
+  else{o.gl.rotation.set(0,atan2(o.vx,o.vz),0);if(o.spin)o.gl.rotation.y+=clock*o.spin*6;if(o.g==='shuriken'||o.g==='gear'||o.g==='clock'||o.g==='star')o.gl.rotation.set(o.g==='shuriken'||o.g==='gear'?0:0,clock*o.spin*7,0);if(o.s&&o.s.d&&o.s.d.el&&rnd()<.5)elBurst(o.s.d.el,o.x,46,o.z,1,40)}}
+ _tick(dt)
+ for(const o of gOrb)if(o.gl){o.gl.rotation.y=o.a+PI/2+(o.g==='shuriken'||o.g==='gear'?clock*10:0);if(o.g==='claw'||o.g==='moon'||o.g==='blade')o.gl.rotation.z=.3}
+ for(const z of gZone)if(z.dec){z.dec.rotation.z+=dt*(z.g==='clock'?-1.2:.8);z.dec.material.opacity=.75*min(1,(z.end-clock)*2,(clock-z.t0)*4);if(z.el&&rnd()<.35)elBurst(z.el,z.x+(rnd()-.5)*z.r*1.4,8,z.z+(rnd()-.5)*z.r*1.4,1,60)}
+ for(const p of gPet)if(p.kind){p.g.rotation.y+=0;if(p.kind==='spirit'||p.kind==='angel')p.g.position.y+=sin(clock*6+p.i)*4}}}
+// ---- 施放：依技能種類再加上自己的外型 ----
+{const _cast=castG;castG=function(s){const d=s.d,c=s.col,g=d.g,el=d.el,o0=gOrb.length,z0=gZone.length,p0=gPet.length;_cast(s);if(!g)return
+ if(d.t==='orbit')for(const o of gOrb.slice(o0)){o.ms.slice(1).forEach(kill);o.ms[0].scale.setScalar(12);let G=glyph(g,c);G.scale.setScalar(34);o.ms=[o.ms[0],G];o.gl=G;o.g=g}
+ else if(d.t==='field')for(const z of gZone.slice(z0)){z.ms[2].material.opacity=.5;let D=decal(g,c,z.x,z.z,z.r,0);z.ms.push(D);z.dec=D;z.g=g;z.el=el;z.t0=clock}
+ else if(d.t==='summon')for(const p of gPet.slice(p0)){let k=d.pet||(g==='spirit'?'spirit':g==='skull'?'skull':'cat');if(k==='cat'&&!d.dark)continue;kill(p.g);let G=new T.Group;scene.add(G)
+   if(k==='cannon'){gPart(G,new T.CylinderGeometry(9,11,34,12),'#3a3a44',0,6,6,{r:[PI/2.3,0,0],e:.05});gPart(G,new T.TorusGeometry(11,2.4,6,14),c,0,-2,-6,{r:[0,PI/2,0]});for(const q of [-1,1])gPart(G,new T.CylinderGeometry(9,9,4,12),'#8a5a3a',q*12,-8,0,{r:[0,0,PI/2],e:.05})}
+   else if(k==='angel'){let C=glyph('cat','#fff6e0');C.scale.setScalar(24);scene.remove(C);G.add(C);gPart(G,new T.TorusGeometry(9,1.6,6,18),'#ffe27a',0,18,0,{r:[PI/2,0,0],glow:1.6,op:1});for(const q of [-1,1])gPart(G,new T.SphereGeometry(10,8,6),'#ffffff',q*18,2,-6,{s:[1.2,.6,.25],r:[0,q*.5,q*.4],e:.5})}
+   else{let C=glyph(k==='skull'?'skull':k==='spirit'?'spirit':'cat',d.dark?'#6a4a9a':c);C.scale.setScalar(26);scene.remove(C);G.add(C)}
+   G.userData.own=false;p.g=G;p.ms[0]=G;p.kind=k}
+ else if(d.t==='nova')for(let w=0;w<(d.w||1);w++)setT(w*.2,()=>{let r=d.r*(1+w*.22),D=decal(g,c,P.x,P.z,r*.95,.85);fx.push({m:D,t:clock,life:.55,o:.85,raw:1,upd(u){D.scale.setScalar(r*1.9*(.6+.4*u));D.rotation.z=u*.8;D.material.opacity=.85*(1-u)}});elBurst(el,P.x,30,P.z,16,r*1.2)
+   if(g==='paw'||g==='fist'||g==='cat'||g==='bell'){let G=glyph(g,c);G.scale.setScalar(34);G.position.set(P.x,P.y+260,P.z);if(g==='paw')G.rotation.x=PI/2;fx.push({m:G,t:clock,life:.34,o:1,raw:1,upd(u){G.position.y=P.y+260*(1-u*u)+20;G.scale.setScalar(34*(1+u*.5))}})}
+   if(g==='flame'||el==='fire')for(let i=0;i<8;i++){let a=i/8*TAU,F=glyph('flame',c);F.scale.setScalar(26);let x=P.x+sin(a)*r*.7,z=P.z+cos(a)*r*.7;F.position.set(x,gy(x,z)+20,z);fx.push({m:F,t:clock,life:.45,o:1,raw:1,upd(u){F.scale.setScalar(26*(1-u)+4);F.position.y=gy(x,z)+20+u*60}})}
+   if(el==='ice'||g==='star'||g==='gem')for(let i=0;i<10;i++){let a=i/10*TAU,F=glyph('gem','#a8e8ff');let x=P.x+sin(a)*r*.75,z=P.z+cos(a)*r*.75;F.position.set(x,gy(x,z),z);fx.push({m:F,t:clock,life:.6,o:1,raw:1,upd(u){F.scale.set(14,50*sin(min(1,u*3)*PI/2)*(1-u*.5),14)}})}})
+ else if(d.t==='beam'){let L=d.len*.9,a=P.h,G=glyph(g,c),x0=P.x,z0=P.z,y=P.y+46;G.scale.setScalar((d.h||70)*.7);G.rotation.y=a;if(g==='star'||g==='shuriken')G.rotation.set(0,a,0);fx.push({m:G,t:clock,life:.3,o:1,raw:1,upd(u){G.position.set(x0+sin(a)*L*u,y,z0+cos(a)*L*u);if(g==='star'||g==='shuriken'||g==='gear')G.rotation.y=a+u*20}});for(let i=0;i<10;i++){let q=rnd()*L;elBurst(el,P.x+sin(a)*q,40,P.z+cos(a)*q,2,120)}}
+ else if(d.t==='dash'){let hits=d.hits||1;for(let h=0;h<hits;h++)setT(.06+h*.09,()=>{let G=glyph(g==='paw'||g==='fist'?'fist':g==='moon'?'moon':'claw',c),a=P.h+(h%2?.5:-.5);G.scale.setScalar(g==='fist'?30:48);G.position.set(P.x+sin(P.h)*40,P.y+50,P.z+cos(P.h)*40);G.rotation.set(0,a,h%2?.6:-.6);fx.push({m:G,t:clock,life:.22,o:1,raw:1,upd(u){G.scale.setScalar((g==='fist'?30:48)*(1+u*.6))}});elBurst(el,P.x,40,P.z,6,180)})}
+ else if(d.t==='chain'){let G=glyph(g,c);G.scale.setScalar(24);G.position.set(P.x,P.y+90,P.z);fx.push({m:G,t:clock,life:.4,o:1,raw:1,upd(u){G.position.y=P.y+90+u*40;G.rotation.y=u*8}})}}}
+// ---- 打中時噴出屬性粒子 ----
+{const _hit=gHit;gHit=function(m,mul,s,o={}){let r=_hit(m,mul,s,o);if(s&&s.d&&s.d.el&&m&&rnd()<.6)elBurst(s.d.el,m.x,50,m.z,5,140);return r}}
 
 // ---------- 組隊遠征：連線同步 ----------
 // 主機（隊長）算怪物、巢穴、首領；其他人收主機每秒 10 次的狀態，打怪的傷害送給主機結算。
@@ -837,7 +922,8 @@ if(FIELD){window.FIELD_=FIELD
   addEventListener('keydown',e=>{let k={KeyI:'bag',KeyK:'skills',KeyP:'tree',KeyJ:'job',KeyB:'shop2',Escape:'set'}[e.code];if(k&&!e.repeat){e.preventDefault();try{parent.hubOpen&&parent.hubOpen(k)}catch(err){}}},true)
   let st=document.createElement('style');st.textContent='body.town #room,body.town #xpb,body.town #lv,body.town #sh,body.town #rel,body.town #pause,body.town #quit{display:none!important}#tmenu{display:none;position:fixed;right:calc(12px + var(--sr,0px));top:calc(64px + var(--st,0px));z-index:30;flex-direction:column;gap:6px}body.town #tmenu{display:flex}#tmenu button{font:900 15px "Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;background:#2a2040e0;border:2px solid #b07aff;border-radius:12px;padding:7px 14px;box-shadow:0 0 12px #b07aff88;cursor:pointer}#fhud{position:fixed;left:calc(14px + var(--sl,0px));top:calc(138px + var(--st,0px));z-index:30;font:900 14px "Zen Maru Gothic","PingFang TC",sans-serif;color:#fff;background:#2a2040c8;border:2px solid #ffd84a;border-radius:12px;padding:6px 12px;text-shadow:0 1px 0 #000}#fhud i{display:block;height:7px;margin-top:4px;background:#3a2430;border-radius:4px;overflow:hidden}#fhud i b{display:block;height:100%;background:linear-gradient(90deg,#ffd84a,#ff9a3a)}';document.head.append(st);document.body.classList.add('town')
   let h=document.createElement('div');h.id='fhud';document.body.append(h)}
- window.fieldUi=o=>{let e=$('fhud');if(e)e.innerHTML=FIELD.F.n+'　<span style="color:#ffd84a">Lv.'+o.lv+'</span>　經驗 '+(o.xp*100).toFixed(1)+'%<i><b style="width:'+(o.xp*100).toFixed(1)+'%"></b></i>';if(o.lv)LINK.level=o.lv}
+ // 主城、野外：血條下面那條顯示角色真正的經驗（不是大遠征的）
+window.fieldUi=o=>{let p=(o.xp*100).toFixed(2),e=$('fhud');if(e&&FIELD)e.innerHTML=FIELD.F.n+'　<span style="color:#ffd84a">Lv.'+o.lv+'</span>　經驗 '+p+'%<i><b style="width:'+p+'%"></b></i>';charXpBar(p);if(o.lv)LINK.level=o.lv}
  window.fieldPow=o=>{try{PW.atk=o.atk;PW.hp=o.hp;PW.crit=o.crit;if(o.as)PW.as=o.as;DEF.atk=62*o.atk}catch(e){}}
  window.townSay=(t,d,c)=>say(t,d,c)
  {let t=setInterval(()=>{let g=$('go');if(g&&g.textContent==='開始'&&!g.disabled){clearInterval(t);if(!/manual/.test(location.search))g.click()}},200)}
@@ -874,6 +960,10 @@ if(CF.mode==='town'||CF.mode==='field')pause=function(){}
   boom:t=>{noise(t,{f:400,f2:90,q:.7,v:.45,a:.004,d:.32,type:'lowpass'});tone(t,{f:120,f2:38,v:.6,d:.3});noise(t,{f:2200,q:.8,v:.18,d:.06})},
   thud:t=>{tone(t,{f:170,f2:60,v:.4,d:.12});noise(t,{f:900,q:.8,v:.12,d:.05})}}
  sfx=function(k){if(mute||!ac)return;let f=S[k];if(!f)return old(k);let t=ac.currentTime;if(sfx[k]&&t-sfx[k]<(k==='hit'?.05:.04))return;sfx[k]=t;f(t)}}
+
+// 角色經驗條（主城、野外共用）
+function charXpBar(p){let bar=document.querySelector('.bar.xp');if(!bar)return;let c=document.getElementById('cxp');if(!c){c=document.createElement('b');c.id='cxp';c.style.cssText='position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:linear-gradient(#ffe27a,#f0a83a);transition:width .4s';bar.style.position='relative';bar.append(c)}c.style.width=p+'%';bar.title='經驗 '+p+'%'}
+if(CF.mode==='town'&&!window.fieldUi)window.fieldUi=o=>{charXpBar((o.xp*100).toFixed(2));if(o.lv)LINK.level=o.lv}
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act
