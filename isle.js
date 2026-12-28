@@ -188,24 +188,29 @@ const WORLD=(()=>{let rnd=seeded(7);const seedDo=(n,f)=>{let q=rnd;rnd=seeded(n)
  const yarn=(x,z,r,c)=>{B(c,x,r*.9,z,r,r,r,0);for(let i=0;i<4;i++)A(new T.TorusGeometry(r*.96,r*.07,6,24),jit(c,.16),x,r*.9,z,0,{r:[i*.7,i*.9,0]});blocks.push({x,z,r})}
  // ---- 主城：霓虹普隆德拉（中間噴水池、東南西北四個門、北邊城堡；霓影巷的夜晚霓虹風） ----
  if(CF.mode==='town'){
-  let sea=new T.Mesh(new T.CircleGeometry(9000,48),new T.MeshStandardMaterial({color:'#1a1a46',roughness:.35,metalness:.1}));sea.rotation.x=-PI/2;sea.position.set(0,WATER,0);sea.receiveShadow=true;root.add(sea)
+  // 浮在雲海上：底下是一整片雲，島的四周堆著一團團雲
+  let sea=new T.Mesh(new T.CircleGeometry(12000,48),new T.MeshStandardMaterial({color:'#b8b0e8',roughness:1,metalness:0,emissive:'#a49ae0',emissiveIntensity:.6}));sea.rotation.x=-PI/2;sea.position.set(0,WATER-420,0);sea.receiveShadow=false;root.add(sea)
+  {let cr=seeded(31),geo=new T.SphereGeometry(1,14,10),mat=new T.MeshStandardMaterial({color:'#f4f0ff',roughness:1,metalness:0,emissive:'#d8d0ff',emissiveIntensity:.6}),N0=420,im=new T.InstancedMesh(geo,mat,N0),q=new T.Object3D,n=0
+   const put=(x,y,z,sx,sy,sz)=>{if(n>=N0)return;q.position.set(x,y,z);q.scale.set(sx,sy,sz);q.updateMatrix();im.setMatrixAt(n++,q.matrix)}
+   for(let k=0;k<110;k++){let a=cr()*TAU,ed=2700+cr()*3600,x=sin(a)*ed*1.05,z=cos(a)*ed*1.15+150,y=WATER-260+cr()*220,R=220+cr()*380;for(let j=0;j<4&&n<N0;j++)put(x+(cr()-.5)*R*1.6,y+cr()*R*.35,z+(cr()-.5)*R*1.2,R*(.6+cr()*.5),R*(.35+cr()*.25),R*(.55+cr()*.45))}
+   im.count=n;im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;root.add(im)}
   const glowAt=(geo,c,x,y,z,k=1.4,o=1,ry=0)=>{let m=new T.Mesh(geo,GLOW(c,k,o));m.position.set(x,y,z);m.rotation.y=ry;root.add(m);return m}
   const NEON=['#ff4ab8','#4ae8ff','#ffd84a','#b07aff','#5affa8','#ff8a4a']
   // 城：長方形，城牆 X ±1500、Z -1700～1900；北邊是護城河和城堡
-  const W=1500,N=-1700,S=1900,FX=0,FZ=150,RING=880
-  const tP=[[-W-260,N-900],[W+260,N-900],[W+260,S+300],[-W-260,S+300]]
+  const W=2000,N=-2100,S=2400,FX=0,FZ=150,RING=1080
+  const tP=[[-W-90,N-900],[W+90,N-900],[W+90,S+90],[-W-90,S+90]]
   const oct=r=>Array.from({length:8},(_,i)=>{let a=(i+.5)/8*TAU;return [FX+cos(a)*r,FZ+sin(a)*r*.95]})
-  top(tP,0,(g,a,b,w,h)=>{patchy('#2e3a2e',['#364436','#2a362a','#3a4a3a'],200,40,120)(g,a,b,w,h)
+  top(tP,0,(g,a,b,w,h)=>{patchy('#3a3254',['#443c62','#3a3456','#40385e'],200,40,120)(g,a,b,w,h)
    g.fillStyle='#3a3254';g.fillRect(-W,N,W*2,S-N);for(let i=0;i<900;i++){g.fillStyle=jit(i%2?'#443c62':'#3a3456',.05);g.fillRect(-W+rnd()*W*2,N+rnd()*(S-N),60+rnd()*60,40+rnd()*40)}
    const st=(pts,w,c1,c2)=>{for(const [ww,c] of [[w,c1],[w-20,c2]]){g.strokeStyle=c;g.lineWidth=ww;g.lineJoin='round';g.beginPath();pts.forEach(p=>g.lineTo(...p));g.stroke()}}
    st([[0,N+40],[0,S]],190,'#6a6090','#8a80b0');st([[-W,FZ],[W,FZ]],170,'#6a6090','#8a80b0')
    st([...oct(RING),oct(RING)[0]],150,'#6a6090','#8a80b0')
-   for(const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]])st([[FX+x*250,FZ+z*240],[FX+x*1300,FZ+z*(z<0?1700:1600)]],120,'#6a6090','#8a80b0')
+   for(const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]])st([[FX+x*250,FZ+z*240],[FX+x*(W-200),FZ+z*(z<0?-N-250:S-300)]],120,'#6a6090','#8a80b0')
    g.fillStyle='#8a80b0';g.beginPath();g.arc(FX,FZ,420,0,TAU);g.fill();for(let r=0;r<6;r++)for(let i=0,n=8+r*8;i<n;i++){let q=i/n*TAU+r*.3;g.fillStyle=jit(r%2?'#9a90c0':'#7a70a4',.05);g.beginPath();g.ellipse(FX+cos(q)*r*64,FZ+sin(q)*r*64,30,24,q,0,TAU);g.fill()}
    for(const [r,c] of [[410,'#ff4ab8'],[424,'#4ae8ff']]){g.strokeStyle=c;g.lineWidth=6;g.globalAlpha=.6;g.beginPath();g.arc(FX,FZ,r,0,TAU);g.stroke()}
    g.globalAlpha=.5;for(const [p,c] of [[[[0,N+40],[0,S]],'#ff4ab8'],[[[-W,FZ],[W,FZ]],'#4ae8ff']]){g.strokeStyle=c;g.lineWidth=5;g.setLineDash([40,26]);g.beginPath();p.forEach(q=>g.lineTo(...q));g.stroke()}g.setLineDash([]);g.globalAlpha=1
    g.fillStyle='#2a3a8a';g.fillRect(-W-200,N-470,W*2+400,330);g.fillStyle='#3a4aa8';g.fillRect(-W-200,N-470,W*2+400,26)})
-  foam(tP,1);cliff(tP,-150,0,['#2a2238','#221c30','#342a44'],'#4a6a4a')
+  cliff(tP,-520,0,['#3a3050','#2e2644','#463a5e'],'#5a5078')
   // 可走：城牆裡面＋城堡橋；護城河不能走
   for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){let x=GX0+(i+.5)*GC,z=GZ0+(j+.5)*GC,ok=inP(tP,x,z)&&edgeD(tP,x,z)>14;if(ok&&z<N-130&&z>N-480&&abs(x)>110)ok=false;HG[j*GW+i]=ok?0:NaN}
   // 城牆和四個門
@@ -227,26 +232,35 @@ const WORLD=(()=>{let rnd=seeded(7);const seedDo=(n,f)=>{let q=rnd;rnd=seeded(n)
    B('#2a2040',FX,230,FZ,46,44,42);for(const s of [-1,1])A(new T.ConeGeometry(16,34,4),'#2a2040',FX+s*24,278,FZ,0,{r:[0,PI/4,s*-.2]});for(const s of [-1,1])glowAt(new T.SphereGeometry(7,10,8),'#ffd84a',FX+s*16,238,FZ+38,1.8)
    for(let k=0;k<10;k++){let a=k/10*TAU;glowAt(new T.SphereGeometry(10,8,6),'#bfe8ff',FX+cos(a)*120,70+(k%2)*20,FZ+sin(a)*120,1.4,.7)}glowAt(new T.TorusGeometry(205,5,6,64),'#ff4ab8',FX,38,FZ,1.4,.9).rotation.x=PI/2;blocks.push({x:FX,z:FZ,r:225})}
   // 房子：街區裡的霓虹店面（避開大路、環狀路、斜大道、廣場）
-  const onRoad=(x,z)=>{if(abs(x)<190||abs(z-FZ)<180)return true;let d=hypot(x-FX,(z-FZ)/.95);if(d<600)return true;let p=oct(RING),best=1e9;for(let i=0;i<8;i++){let [ax,az]=p[i],[bx,bz]=p[(i+1)%8],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)),qx=ax+dx*t,qz=az+dz*t;best=min(best,hypot(x-qx,z-qz))}if(best<200)return true
-   for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){let ax=FX+sx*250,az=FZ+sz*240,bx=FX+sx*1300,bz=FZ+sz*(sz<0?1700:1600),dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz));if(hypot(x-(ax+dx*t),z-(az+dz*t))<170)return true}return false}
+  const TRX=W-650,TRZ=FZ-900,JPX=-W+700,JPZ=FZ+700
+  const onRoad=(x,z)=>{if(abs(x)<190||abs(z-FZ)<180)return true;if(hypot(x-TRX,z-TRZ)<520||hypot(x-JPX,z-JPZ)<560)return true;let d=hypot(x-FX,(z-FZ)/.95);if(d<600)return true;let p=oct(RING),best=1e9;for(let i=0;i<8;i++){let [ax,az]=p[i],[bx,bz]=p[(i+1)%8],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)),qx=ax+dx*t,qz=az+dz*t;best=min(best,hypot(x-qx,z-qz))}if(best<200)return true
+   for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){let ax=FX+sx*250,az=FZ+sz*240,bx=FX+sx*(W-200),bz=FZ+sz*(sz<0?-N-250:S-300),dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz));if(hypot(x-(ax+dx*t),z-(az+dz*t))<170)return true}return false}
+  const houses=[]
   const house=(x,z,ry,w,c,sc,i)=>{let d=140,H=150+(i%3)*40,ux=sin(ry),uz=cos(ry);A(new T.BoxGeometry(w,H,d),jit(c,.05),x,H/2,z,0,{r:[0,ry,0]});A(new T.ConeGeometry(w*.66,80,4),jit(['#6a2a3a','#3a2a5a','#2a4a5a'][i%3],.05),x,H+38,z,0,{r:[0,ry+PI/4,0],s:[1,1,.75]})
-   glowAt(new T.PlaneGeometry(w*.6,26),sc,x+ux*(d/2+3),H-30,z+uz*(d/2+3),1.5,.9,ry);glowAt(new T.PlaneGeometry(30,30),'#ffd88a',x+ux*(d/2+2),H*.45,z+uz*(d/2+2),1.1,.8,ry);blocks.push({x,z,r:max(w,d)*.62})}
+   glowAt(new T.PlaneGeometry(w*.6,26),sc,x+ux*(d/2+3),H-30,z+uz*(d/2+3),1.5,.9,ry);glowAt(new T.PlaneGeometry(30,30),'#ffd88a',x+ux*(d/2+2),H*.45,z+uz*(d/2+2),1.1,.8,ry);blocks.push({x,z,r:max(w,d)*.62});houses.push({x,z,ry,w,d,H,id:houses.length})}
   {let i=0;for(let z=N+180;z<S-140;z+=230)for(let x=-W+170;x<W-140;x+=240){let hx=x+rnd()*50-25,hz=z+rnd()*50-25;if(onRoad(hx,hz)||rnd()<.12)continue;let ry=abs(hx)>abs(hz-FZ)*1.2?(hx>0?-PI/2:PI/2):(hz>FZ?PI:0);house(hx,hz,ry,140+rnd()*50,['#3a2a52','#2a3a5a','#4a2a4a','#2a4248','#4a3a2a'][i%5],NEON[i%NEON.length],i);i++}}
   // 路燈、燈串
   for(let i=0;i<16;i++){let a=i/16*TAU+.1,x=FX+cos(a)*520,z=FZ+sin(a)*500;A(new T.CylinderGeometry(6,9,170,8),'#1a1428',x,85,z);glowAt(new T.SphereGeometry(15,12,8),NEON[i%NEON.length],x,180,z,1.7);blocks.push({x,z,r:14})}
   for(const [x0,z0,x1,z1] of [[0,N+80,0,FZ-430],[0,FZ+430,0,S-60],[-W+60,FZ,-430,FZ],[430,FZ,W-60,FZ]])for(let k=0,L=hypot(x1-x0,z1-z0);k<L;k+=150){let t=k/L,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;for(const q of [-1,1]){let ox=abs(x1-x0)>1?0:q*120,oz=abs(x1-x0)>1?q*110:0;glowAt(new T.SphereGeometry(8,8,6),NEON[(k/150|0)%NEON.length],x+ox,120,z+oz,1.6,.9)}}
   // NPC 位置：轉職教官各自在環狀路上有攤位（掛職業旗）；商店在南大街市集；遠征隊長在城堡橋頭；野外傳送門在三個城門
   const jobs=[],shops=[],talk=[],FLAG=['#e8604a','#8a6aff','#5ad06a','#5a5a7a','#3aa8c8','#ffe27a','#3a3a5a','#c8a86a','#6a3a8a']
-  for(let i=0;i<9;i++){let a=-PI/2+(i+.5)/9*TAU,x=FX+cos(a)*RING*1.02,z=FZ+sin(a)*RING*.97,ry=atan2(FX-x,FZ-z),ox=x-sin(ry)*120,oz=z-cos(ry)*120
+  for(let i=0;i<9;i++){let a=PI*.62+(i/8)*PI*1.76,x=JPX+cos(a)*360,z=JPZ+sin(a)*360,ry=atan2(JPX-x,JPZ-z),ox=x-sin(ry)*120,oz=z-cos(ry)*120
    A(new T.CylinderGeometry(6,6,260,6),'#2a2040',ox,130,oz);let fl=new T.Mesh(new T.PlaneGeometry(70,110),new T.MeshStandardMaterial({color:FLAG[i],side:T.DoubleSide,emissive:FLAG[i],emissiveIntensity:.35}));fl.position.set(ox+cos(ry)*38,210,oz-sin(ry)*38);fl.rotation.y=ry+PI/2;root.add(fl)
    A(new T.CylinderGeometry(70,76,12,16),'#6a6090',x,6,z);glowAt(new T.TorusGeometry(72,3,6,32),FLAG[i],x,14,z,1.4,.8).rotation.x=PI/2;jobs.push({x,z,ry,c:FLAG[i],sx:ox,sz:oz,i})}
   for(let k=0;k<6;k++){let side=k%2?1:-1,z=FZ+700+(k>>1)*300,x=side*290,ry=side>0?-PI/2:PI/2;house(x+side*120,z,ry,160,'#4a3a2a',NEON[k],k);shops.push({x,z,ry,c:NEON[k],sx:x+side*120,sz:z})}
   for(let k=0;k<4;k++){let a=PI/4+k*PI/2,x=FX+cos(a)*330,z=FZ+sin(a)*320;talk.push({x,z,ry:atan2(FX-x,FZ-z),c:'#ffe27a'})}
+
+  // 轉職教官廣場：九位教官圍成一圈，中間一個大徽章地板
+  {A(new T.CylinderGeometry(470,480,10,40),'#5a4a80',JPX,5,JPZ);glowAt(new T.TorusGeometry(470,6,6,64),'#ffd84a',JPX,12,JPZ,1.4,.8).rotation.x=PI/2;glowAt(new T.TorusGeometry(200,5,6,48),'#b07aff',JPX,12,JPZ,1.5,.9).rotation.x=PI/2
+   A(new T.CylinderGeometry(60,70,90,12),'#6a6090',JPX,45,JPZ);glowAt(new T.OctahedronGeometry(34),'#ffd84a',JPX,140,JPZ,1.8);blocks.push({x:JPX,z:JPZ,r:72})}
+  // 稻草人訓練場：沙地、木圍欄、三個稻草人樁（在 town.js 放可以打的稻草人）
+  {A(new T.CylinderGeometry(430,440,8,40),'#8a7050',TRX,4,TRZ);for(let k=0;k<26;k++){let a=k/26*TAU;if(abs(angd(a,PI*.75))<.35)continue;let x=TRX+cos(a)*450,z=TRZ+sin(a)*450;A(new T.BoxGeometry(14,70,14),'#6a4a2a',x,35,z);A(new T.BoxGeometry(14,10,120),'#7a5a32',x,60,z,0,{r:[0,-a,0]});blocks.push({x,z,r:16})}
+   glowAt(new T.TorusGeometry(440,4,6,64),'#ffb04a',TRX,10,TRZ,1.2,.6).rotation.x=PI/2}
   const special={ex:{x:0,z:N-90,ry:0,c:'#4ae8ff',sx:0,sz:N-700},party:{x:180,z:N+120,ry:0,c:'#5affa8'},field:{x:0,z:S-190,ry:PI,c:'#5affa8',sx:0,sz:S}}
   for(const g of chunks.values()){Cat.bake(g);solid(g)}
   root.updateMatrixWorld(true);root.traverse(o=>{o.matrixAutoUpdate=false})
   const map=document.createElement('canvas');map.width=680;map.height=600;{let g=map.getContext('2d');g.fillStyle='#1a1a46';g.fillRect(0,0,680,600);g.fillStyle='#3a3050';g.beginPath();tP.forEach(p=>g.lineTo(...mp(...p)));g.fill()}
-  return {ghosts,spots:[],chests:[],map,sea,hz:[],belts:[],stones:[],guards:[],town:{jobs,shops,talk,special,gates,start:[0,FZ+560],P:tP}}}
+  return {ghosts,spots:[],chests:[],map,sea,hz:[],belts:[],stones:[],guards:[],town:{jobs,shops,talk,special,gates,start:[0,FZ+560],P:tP,houses,train:{x:TRX,z:TRZ},jp:{x:JPX,z:JPZ}}}}
  // ---- 海 ----
  let sea=new T.Mesh(new T.CircleGeometry(9000,48),new T.MeshStandardMaterial({color:'#1f9cb4',roughness:.4,metalness:.05}));sea.rotation.x=-PI/2;sea.position.set(300,WATER,200);sea.receiveShadow=true;root.add(sea)
  // ---- 島 ----
@@ -991,6 +1005,26 @@ if(TOWN){window.TOWN_=TOWN
 }
 window.townSay=(t,d,c)=>{window.__say=t;say(t,d,c)}
 window.__todDbg=()=>{let v=0,mp=0,n=0;scene.traverse(m=>{if(m.isMesh&&m.material&&!Array.isArray(m.material)){n++;if(m.material.vertexColors)v++;if(m.material.map)mp++}});return [todNeon&&todNeon.length,todMat&&todMat.length,n,v,mp]}
+// ---------- 稻草人訓練場：可以打的稻草人，頭上顯示 DPS ----------
+if(TOWN&&WORLD.town.train){const TR=WORLD.town.train,DUM=[]
+ const scare=()=>{let g=new T.Group,mt=c=>new T.MeshStandardMaterial({color:c,roughness:.9})
+  let post=new T.Mesh(new T.CylinderGeometry(6,8,150,8),mt('#6a4a2a'));post.position.y=75;g.add(post)
+  let bar=new T.Mesh(new T.CylinderGeometry(5,5,120,8),mt('#7a5a32'));bar.rotation.z=PI/2;bar.position.y=105;g.add(bar)
+  let body=new T.Mesh(new T.SphereGeometry(32,12,10),mt('#d8b878'));body.scale.set(1,1.25,.8);body.position.y=88;g.add(body)
+  let head=new T.Mesh(new T.SphereGeometry(24,12,10),mt('#e8d0a0'));head.position.y=140;g.add(head)
+  let hat=new T.Mesh(new T.ConeGeometry(30,34,10),mt('#8a5a2a'));hat.position.y=170;g.add(hat);let brim=new T.Mesh(new T.CylinderGeometry(40,40,4,14),mt('#8a5a2a'));brim.position.y=156;g.add(brim)
+  for(const s of [-1,1]){let e=new T.Mesh(new T.SphereGeometry(4,8,6),mt('#2a1a10'));e.position.set(s*9,144,21);g.add(e);let st=new T.Mesh(new T.ConeGeometry(7,26,6),mt('#e8c870'));st.position.set(s*62,98,0);st.rotation.z=s*PI/2;g.add(st)}
+  return g}
+ setTimeout(()=>{try{for(const [dx,dz] of [[-170,-60],[0,90],[170,-60]]){let x=TR.x+dx,z=TR.z+dz,m=spawn('shroom',x,z,{awake:0,name:'稻草人'});m.dummy=1;m.hp=m.max=1e9;m.speed=0;m.dmg=0;m.r=40;m.log=[];if(m.b)m.b.visible=false;m.g.add(scare());DUM.push(m)}}catch(e){console.warn(e)}},600)
+ {const _ai=mobAI;mobAI=function(m,dt){if(m.dummy){m.x=m.hx;m.z=m.hz;m.kx=m.kz=0;return}return _ai(m,dt)}}
+ {const _hm=hurtMob;hurtMob=function(m,n,o){if(!m||!m.dummy)return _hm(m,n,o);let h0=m.hp,r=_hm(m,n,o),d=max(0,h0-m.hp);m.hp=m.max;if(d>0)m.log.push([clock,d]);m.log=m.log.filter(q=>clock-q[0]<10);return r}}
+ // 進到訓練場：顯示技能鈕，可以練習技能
+ setInterval(()=>{let on=hypot(P.x-TR.x,P.z-TR.z)<470;document.body.classList.toggle('train',on)},300)
+ {let st=document.createElement('style');st.textContent='body.town.train #bV:not([hidden]),body.town.train #bQ:not([hidden]),body.town.train #bE:not([hidden]){display:flex!important}';document.head.append(st)}
+ {const _tl=townLabels;townLabels=function(U){_tl(U);for(const m of DUM){if(hypot(P.x-m.x,P.z-m.z)>1200)continue;let L=m.log.filter(q=>clock-q[0]<5),sum=L.reduce((a,q)=>a+q[1],0),span=L.length?max(1,min(5,clock-L[0][0])):5,dps=round(sum/span);let [x,y]=proj(m.x,250,m.z);label(L.length?'DPS '+dps.toLocaleString():'稻草人',x,y,(L.length?18:15)*U+1,L.length?'#ffe27a':'#fff','#3a2a10',5)}
+  let [x,y]=proj(TR.x,260,TR.z-300);if(hypot(P.x-TR.x,P.z-TR.z)<1500)label('稻草人訓練場　測試 DPS',x,y,18*U+1,'#ffb04a','#2a1a08',6)
+  let J=WORLD.town.jp;if(J&&hypot(P.x-J.x,P.z-J.z)<1600){let [a,b]=proj(J.x,300,J.z);label('轉職教官區',a,b,20*U+1,'#ffd84a','#2a1040',6)}}}}
+if(TOWN)window.TW_=WORLD.town
 
 // ---------- 野外島模式：怪物來自伺服器，打怪拿 2D 的經驗和掉寶 ----------
 const FIELD=CF.mode==='field'?{F:CF.FLD,deadT:0}:null
@@ -1486,6 +1520,6 @@ size();newRun();running=false;$('info').innerHTML=HELP;$('go').disabled=false;$(
 let prev=performance.now(),bye=false
 function frame(now){let dt=clamp((now-prev)/1000,0,.1);tune(now-prev);prev=now;if(running){let r=dt;while(r>1e-4){let d=min(r,1/30);step(d);r-=d}};view(dt,now/1000);if(!ISLE.manual&&!bye)requestAnimationFrame(frame)}
 // 測試用：手動一格一格跑
-window.ISLE={manual:/[?&]manual/.test(location.search),step(n=1){for(let i=0;i<n;i++)if(running)step(1/60)},draw(){view(1/60,clock)},act,CF,ZONE,get keys(){return keys},get hold(){return hold},spawn,elite,newEvent,toBoss,hurtMe,hurtMob,choose,hAt,tryMove,reach,WORLD,get s(){return {P,mobs,warns,shots,room,run,bushes,blocks,boss,clock,running,ended,cam,ren}},set go(v){running=v}}
+window.ISLE={snap(){camX=P.x;camZ=P.z;camY=P.y},manual:/[?&]manual/.test(location.search),step(n=1){for(let i=0;i<n;i++)if(running)step(1/60)},draw(){view(1/60,clock)},act,CF,ZONE,get keys(){return keys},get hold(){return hold},spawn,elite,newEvent,toBoss,hurtMe,hurtMob,choose,hAt,tryMove,reach,WORLD,get s(){return {P,mobs,warns,shots,room,run,bushes,blocks,boss,clock,running,ended,cam,ren}},set go(v){running=v}}
 requestAnimationFrame(frame)
 })()
