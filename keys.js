@@ -8,13 +8,13 @@ const KEY_ACTS=[
  ['map','世界地圖','KeyM'],['bag','背包','KeyI'],['skills','技能','KeyK'],['tree','天賦','KeyP'],['job','職業','KeyJ'],['shop','商店','KeyB']]
 const KEY_DEF=Object.fromEntries(KEY_ACTS.map(a=>[a[0],a[2]]))
 let KEYS={...KEY_DEF},keyWait=null
-function keysLoad(v){if(!v||typeof v!=='object')return;let n={...KEY_DEF};for(const a in KEY_DEF)if(typeof v[a]==='string'&&/^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|F([1-9]|1[0-2])|Comma|Period|Slash|Semicolon|Quote|BracketLeft|BracketRight|Minus|Equal|Backquote|Backslash|Tab|CapsLock|ControlLeft|AltLeft)$/.test(v[a]))n[a]=v[a]
+function keysLoad(v){if(!v||typeof v!=='object')return;let n={...KEY_DEF};for(const a in KEY_DEF)if(v[a]==='')n[a]='';else if(typeof v[a]==='string'&&/^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|F([1-9]|1[0-2])|Comma|Period|Slash|Semicolon|Quote|BracketLeft|BracketRight|Minus|Equal|Backquote|Backslash|Tab|CapsLock|ControlLeft|AltLeft)$/.test(v[a]))n[a]=v[a]
  // 重複的鍵：後面的回到預設，避免一鍵兩用
- let seen={};for(const a in n){if(seen[n[a]])n[a]=KEY_DEF[a];seen[n[a]]=1}KEYS=n}
+ let seen={};for(const a in n){if(!n[a])continue;if(seen[n[a]])n[a]=KEY_DEF[a];seen[n[a]]=1}KEYS=n}
 try{keysLoad(JSON.parse(localStorage.getItem('blue-keys')||'null'))}catch{}
 function keysSave(){try{localStorage.setItem('blue-keys',JSON.stringify(KEYS))}catch{};if(typeof save==='function')save()}
 // 對照表：實體鍵 → 預設鍵（null 表示擋掉）
-function keyXlate(){let T={};for(const a in KEY_DEF){T[KEY_DEF[a]]=null}for(const a in KEYS)T[KEYS[a]]=KEY_DEF[a];for(const c in T)if(T[c]===c)delete T[c];return T}
+function keyXlate(){let T={};for(const a in KEY_DEF){T[KEY_DEF[a]]=null}for(const a in KEYS)if(KEYS[a])T[KEYS[a]]=KEY_DEF[a];for(const c in T)if(T[c]===c)delete T[c];return T}
 window.keyXlate=keyXlate
 const keyName=c=>c?c.replace(/^Key/,'').replace(/^Digit/,'').replace(/^Numpad/,'數字鍵 ').replace('Comma',',').replace('Period','.').replace('Slash','/').replace('Semicolon',';').replace('Quote',"'").replace('BracketLeft','[').replace('BracketRight',']').replace('Minus','-').replace('Equal','=').replace('Backquote','`').replace('Backslash','\\').replace('ControlLeft','Ctrl').replace('AltLeft','Alt').replace('CapsLock','Caps'):'—'
 // 把翻譯層裝到某個 window（主畫面或島的 iframe）
@@ -27,14 +27,14 @@ keyHook(window)
 // 島的 iframe 載入時也裝上
 new MutationObserver(()=>{for(const f of document.querySelectorAll('iframe'))try{if(f.contentWindow&&!f.contentWindow.__keyHook){let h=()=>{try{keyHook(f.contentWindow)}catch{}};h();f.addEventListener('load',h)}}catch{}}).observe(document.documentElement,{childList:true,subtree:true})
 // 設定畫面
-function keysHTML(){return '<div class="settings-card keyset"><div class="settings-line"><b>按鍵設定</b><button class="ghost" data-keyreset>恢復預設</button></div><small>點一個動作，再按想用的鍵；跟別的動作重複會自動互換。方向鍵、空白鍵、Shift 一直都能用。</small><div class="keygrid">'+KEY_ACTS.map(([a,n])=>'<button class="keyrow'+(keyWait===a?' wait':'')+(KEYS[a]!==KEY_DEF[a]?' mod':'')+'" data-keyset="'+a+'"><span>'+n+'</span><kbd>'+(keyWait===a?'請按鍵…':keyName(KEYS[a]))+'</kbd></button>').join('')+'</div></div>'}
+function keysHTML(){return '<div class="settings-card keyset"><div class="settings-line"><b>按鍵設定</b><button class="ghost" data-keyreset>恢復預設</button></div><small>點一個動作，再按想用的鍵；按 Esc 設為空白。跟別的動作重複會自動互換。方向鍵、空白鍵、Shift 一直都能用。</small><div class="keygrid">'+KEY_ACTS.map(([a,n])=>'<button class="keyrow'+(keyWait===a?' wait':'')+(KEYS[a]!==KEY_DEF[a]?' mod':'')+(KEYS[a]?'':' none')+'" data-keyset="'+a+'"><span>'+n+'</span><kbd>'+(keyWait===a?'請按鍵…':KEYS[a]?keyName(KEYS[a]):'空白')+'</kbd></button>').join('')+'</div></div>'}
 addEventListener('keydown',e=>{if(!keyWait)return;e.preventDefault();e.stopImmediatePropagation();keyCapture(e.code)},true)
 function keyCapture(c){let a=keyWait;keyWait=null
- if(c==='Escape'){if(typeof display==='function')display();return}
+ if(c==='Escape'){KEYS[a]='';keysSave();if(typeof note!=='undefined')note='「'+KEY_ACTS.find(x=>x[0]===a)[1]+'」已設為空白，記得再設定一個鍵';if(typeof display==='function')display();return}
  if(!/^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|F([1-9]|1[0-2])|Comma|Period|Slash|Semicolon|Quote|BracketLeft|BracketRight|Minus|Equal|Backquote|Backslash|Tab|CapsLock|ControlLeft|AltLeft)$/.test(c)){if(typeof note!=='undefined')note='這個鍵不能用，請換一個';if(typeof display==='function')display();return}
  let o=Object.keys(KEYS).find(k=>KEYS[k]===c&&k!==a);if(o){KEYS[o]=KEYS[a];if(typeof note!=='undefined')note='「'+KEY_ACTS.find(x=>x[0]===o)[1]+'」改成 '+keyName(KEYS[o])}
  KEYS[a]=c;keysSave();if(typeof display==='function')display()}
 addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-keyset],[data-keyreset]');if(!b)return;e.preventDefault();e.stopPropagation()
  if(b.dataset.keyreset!=null){KEYS={...KEY_DEF};keyWait=null;keysSave()}else keyWait=keyWait===b.dataset.keyset?null:b.dataset.keyset
  if(typeof display==='function')display()},true)
-{const st=document.createElement('style');st.textContent='.keyset small{display:block;margin:.3em 0 .6em;opacity:.8}.keygrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.keyrow{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 10px;border:2px solid var(--line,#e8cfae);border-radius:10px;background:var(--card,#fff8ec);font:inherit;font-weight:700;color:inherit;cursor:pointer}.keyrow kbd{min-width:2.2em;padding:2px 8px;border-radius:7px;background:#fff;border:1px solid #d8b890;font:inherit;font-weight:800;text-align:center}.keyrow.mod kbd{background:#ffe9c8;border-color:#e89a4a}.keyrow.wait{border-color:#e8762a;background:#fff1de}.keyrow.wait kbd{color:#e8762a}body.vport .keyset{display:none}@media (pointer:coarse){.keyset{display:none}}';document.head.append(st)}
+{const st=document.createElement('style');st.textContent='.keyset small{display:block;margin:.3em 0 .6em;opacity:.8}.keygrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.keyrow{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 10px;border:2px solid var(--line,#e8cfae);border-radius:10px;background:var(--card,#fff8ec);font:inherit;font-weight:700;color:inherit;cursor:pointer}.keyrow kbd{min-width:2.2em;padding:2px 8px;border-radius:7px;background:#fff;border:1px solid #d8b890;font:inherit;font-weight:800;text-align:center}.keyrow.mod kbd{background:#ffe9c8;border-color:#e89a4a}.keyrow.none kbd{color:#c84a4a;background:#ffecec;border-color:#e8a0a0}.keyrow.wait{border-color:#e8762a;background:#fff1de}.keyrow.wait kbd{color:#e8762a}body.vport .keyset{display:none}@media (pointer:coarse){.keyset{display:none}}';document.head.append(st)}
