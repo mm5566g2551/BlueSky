@@ -646,6 +646,7 @@ function startG(k,s,byMouse){let d=s.d,c=1-.12*BL0('cd'),A={k:'G',s,t0:clock,len
  if(d.t==='dash'){A.len=.3;A.at=.02;A.free=clock+.22}
  P.act=A;sfx(d.t==='dash'?'dash':'swing')}
 function castG(s){const d=s.d,c=s.col,m0=s.mul,more=BL0('multi'),y0=P.y,cast=new Map
+ window.roSkill&&roSkill(d)
  lit(P.x,P.z,c,700,.3)
  if(d.t==='proj'){let n=(d.n||1)+(more?(d.ring?4:d.n>1?more*2:more):0),a0=P.h
   for(let i=0;i<n;i++){let a=d.ring?i*TAU/n:a0+(i-(n-1)/2)*(d.sp||.12)*1.15,go=()=>gShot({x:P.x+sin(a)*34,z:P.z+cos(a)*34,y:y0,a,v:(d.v||820)*.95,life:(d.life||1.15)*.95,pierce:d.pierce||0,boom:d.boom||0,home:d.home,ret:d.ret,sz:(d.sz||1),c,mul:m0,s,cast});d.seq?setT(i*.09,go):go()}}
@@ -659,7 +660,7 @@ function castG(s){const d=s.d,c=s.col,m0=s.mul,more=BL0('multi'),y0=P.y,cast=new
   for(let h=0;h<hits;h++)setT(.06+h*.09,()=>{for(const m of list)if(m.hp>0){gHit(m,m0,s,{k:90,x:x0,z:z0});impact(m.x,52,m.z,c,70)}if(h===hits-1){slash(tx,tz,dirA(ux,uz),150,c,.24,1.6);stopT=max(stopT,.04)}})
   for(const q of [-30,0,30])bolt(x0-uz*q,z0+ux*q,tx-uz*q,tz+ux*q,q?c:'#ffffff',.4,q?8:5,y0+44);shake=max(shake,6)}
  else if(d.t==='chain'){let n=(d.n||5)+more*3,seen=new Set,fx0=P.x,fz0=P.z,cur=nearest(720,P.h,1.4)||nearest(720,P.h);if(!cur)bolt(P.x,P.z,P.x+sin(P.h)*420,P.z+cos(P.h)*420,c,.35,9,P.y+50)
-  while(cur&&n-->0){seen.add(cur);bolt(fx0,fz0,cur.x,cur.z,c,.38,10,gy(fx0,fz0)+50);gHit(cur,m0,s,{k:60,nc:1});impact(cur.x,52,cur.z,c,62);fx0=cur.x;fz0=cur.z;let nx=null,nd=420;for(const q of mobs)if(inRange(q,gy(fx0,fz0))&&!seen.has(q)){let e=hypot(q.x-fx0,q.z-fz0);if(e<nd){nd=e;nx=q}}cur=nx}sfx('crit')}
+  while(cur&&n-->0){seen.add(cur);bolt(fx0,fz0,cur.x,cur.z,c,.38,10,gy(fx0,fz0)+50);gHit(cur,m0,s,{k:60,nc:1});impact(cur.x,52,cur.z,c,62);fx0=cur.x;fz0=cur.z;let nx=null,nd=420;for(const q of mobs)if(inRange(q,gy(fx0,fz0))&&!seen.has(q)){let e=hypot(q.x-fx0,q.z-fz0);if(e<nd){nd=e;nx=q}}cur=nx}sfx('hit')}
  else if(d.t==='summon'){for(const p of gPet.filter(p=>p.s===s))p.end=0;let n=(d.n||1)+more;for(let i=0;i<n;i++){let g=new T.Group,col=d.dark?'#4a3a6a':c;Cat.ball(g,col,0,0,0,15,14,15,0);Cat.ball(g,col,0,18,4,12,11,11,0);for(const q of [-1,1])Cat.add(g,new T.ConeGeometry(5,10,4),col,q*7,30,4,0);Cat.ball(g,'#ffffff',-4,20,14,2.4,2.4,2,0);Cat.ball(g,'#ffffff',4,20,14,2.4,2.4,2,0);Cat.bake(g);solid(g);scene.add(g);let h=gMesh('s',c,1,.55);h.scale.setScalar(26)
    gPet.push({ms:[g,h],g,h,i,n,end:clock+(d.dur||8)*1.1,next:clock+.3+i*.15,rate:(d.rate||.5)*1.1,s,mul:m0*.7,boom:d.boom||0,x:P.x,z:P.z})}if(gPet.length>8)for(const p of gPet.slice(0,gPet.length-8))p.end=0;sfx('heal')}
  else if(d.t==='field'){let [x,z]=d.self?[P.x,P.z]:fwd((d.fwd||220)*1.1),r=d.r*1.05,ms=[gTint('c',dk(c),.32,2),gMesh('c',c,.45,.5,3),gMesh('r',c,1.2,.95,3)];for(const m of ms){m.rotation.x=-PI/2;m.position.set(x,gy(x,z)+2.5,z);m.scale.setScalar(r)}
@@ -699,7 +700,7 @@ function gTick(dt){
 // 遠程普攻：弓、弩射箭，槍開槍，法杖、靈珠丟魔法彈
 function shootZ(i,byMouse){let wk=SHOOT,a=P.h,c=LINK.col||'#ffd27a',n=i===3?3:1,mul=[.95,1.05,.9,.62][i],v=wk==='gun'?1350:wk==='bow'||wk==='xbow'?1150:820
  for(let q=0;q<n;q++)gShot({x:P.x+sin(a)*36,z:P.z+cos(a)*36,y:P.y,a:a+(q-(n-1)/2)*.16,v,life:.62,pierce:i===3?1:0,sz:wk==='gun'?.6:wk==='bow'||wk==='xbow'?.7:1,c,mul,s:{col:c,d:{}}})
- if(wk==='gun'){impact(P.x+sin(a)*60,50,P.z+cos(a)*60,'#ffd27a',46);sfx('crit')}else sfx('swing')}
+ if(wk==='gun'){impact(P.x+sin(a)*60,50,P.z+cos(a)*60,'#ffd27a',46);sfx('swing')}else sfx('swing')}
 // 屬性效果：火、毒持續傷害；冰凍住；雷小連鎖；聖光回血；暗影吸血
 function elHit(m,el,n){if(el==='fire')m.dot={dps:n*.35,until:clock+3,next:clock+.5,c:'#ff8a3d'};else if(el==='poison')m.dot={dps:n*.5,until:clock+4,next:clock+.5,c:'#b7ff6a'};else if(el==='ice'){if(!m.frz||m.frz<clock)puff(m.x,50,m.z,'#bff4ff',6,120);m.frz=clock+(m.boss?.35:1.1)}
  else if(el==='shock'){if(rnd()<.2){let q=mobs.find(o=>o!==m&&o.hp>0&&hypot(o.x-m.x,o.z-m.z)<260);if(q){bolt(m.x,m.z,q.x,q.z,'#ffe04a',.25,7,gy(m.x,m.z)+50);hurtMob(q,n*.4,{one:1,nc:1,k:40})}}}else if(el==='holy')P.hp=min(DEF.hp,P.hp+max(1,n*.012));else if(el==='dark')P.hp=min(DEF.hp,P.hp+n*.008)}
@@ -997,12 +998,35 @@ if(CF.mode==='town'||CF.mode==='field')pause=function(){}
   boom:t=>{noise(t,{f:400,f2:90,q:.7,v:.45,a:.004,d:.32,type:'lowpass'});tone(t,{f:120,f2:38,v:.6,d:.3});noise(t,{f:2200,q:.8,v:.18,d:.06})},
   thud:t=>{tone(t,{f:170,f2:60,v:.4,d:.12});noise(t,{f:900,q:.8,v:.12,d:.05})}}
  // RO 打擊音效（放在 assets/sfx/ro/）；要換掉或移除就把 USE_RO_SFX 改成 false，會改回上面合成的音效
- const USE_RO_SFX=true,ROF={hit:'hit_sword',hitR:'hit_arrow',crit:'ef_hit2',swing:'attack_dagger'},ROB={};let roLoad=false
- const roInit=()=>{if(roLoad||!ac||!USE_RO_SFX)return;roLoad=true;for(const [k,n] of Object.entries(ROF))fetch('assets/sfx/ro/'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buf=>{ROB[k]=buf}).catch(()=>{})}
- const roPlay=(k,t)=>{let b=ROB[k];if(!b)return false;let s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=.96+Math.random()*.08;g.gain.value=k==='swing'?.45:.7;s.connect(g).connect(bus());s.start(t);return true}
- sfx=function(k){if(mute||!ac)return;roInit();let f=S[k];if(!f)return old(k);let t=ac.currentTime;if(sfx[k]&&t-sfx[k]<(k==='hit'?.05:.04))return;sfx[k]=t
-  if(USE_RO_SFX&&(k==='hit'||k==='crit'||k==='swing')){let key=k==='hit'&&SHOOT?'hitR':k;if(roPlay(key,t))return}
-  f(t)}}
+ const USE_RO_SFX=true,ROB={},ROL={}
+ // 武器 → 普攻命中／揮擊音效
+ const RO_HIT={sword:'hit_sword',wood:'hit_sword',spear:'hit_sword',scythe:'hit_sword',blades:'hit_sword',claw:'ef_hit4',kunai:'ef_hit4',glove:['hit_fist1','hit_fist2','hit_fist3'],bow:'hit_arrow',xbow:'hit_arrow',gun:'hit_arrow',staff:'hit_fist2',holy:'hit_fist2',orb:'ef_hit4',hourglass:'ef_hit4'}
+ const RO_SW={gun:'gunfire',kunai:'nj_throw',bow:'',xbow:''}
+ // 技能：屬性 → 型態 → 音效（沒對到就用 _）；[檔名, 最長秒數]
+ const RO_SK={
+  fire:{proj:'ef_firehit',beam:'ef_fireball',nova:'ef_magnumbreak',rain:'meteor',field:['ef_firewall',1.4],_:'ef_fireball'},
+  ice:{proj:'ef_icearrow',chain:'ef_icearrow2',nova:'ef_frostdiver',rain:'ef_frostdiver',_:'ef_frostdiver2'},
+  shock:{chain:'ef_lightbolt',beam:'ef_lightbolt',nova:'ef_thunderstorm',rain:'ef_thunderstorm',field:'ef_thunderstorm',_:'ef_lightbolt'},
+  holy:{nova:['magnus',1.6],rain:['magnus',1.6],field:['ef_angelus',1.6],summon:'ef_blessing',orbit:'ef_blessing',angel:'ef_blessing',spirit:'ef_blessing',holy:'heal',_:'ef_signum'},
+  dark:{nova:'ef_rageburst',rain:'ef_rageburst',field:'ef_portal',summon:'ef_portal',_:'ef_soulstrike'},
+  poison:{field:['ef_poisonattack',1.3],rain:['ef_poisonattack',1.3],_:'ef_venomsplasher'},
+  '':{dash:'sonicblow',nova:'bowling_bash',rain:'arrowstorm',proj:'nj_throw',beam:'gs_rapidshower',chain:'ef_dancingknife',orbit:'spear_boomerang',summon:'ef_decagility',cannon:'gunfire',field:'ef_trapon',spirit:'ef_decagility',skull:'ef_soulstrike',_:'ef_bash'}}
+ const roGet=n=>{if(ROB[n])return ROB[n];if(!ROL[n]&&ac){ROL[n]=1;fetch('assets/sfx/ro/'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buf=>{ROB[n]=buf}).catch(()=>{})}return null}
+ const roPlay=(n,t,v=.7,max=0,rate=1)=>{let b=roGet(n);if(!b)return false;let s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=rate*(.96+Math.random()*.08);g.gain.value=v;s.connect(g).connect(bus());s.start(t);if(max&&b.duration>max){g.gain.setValueAtTime(v,t+max-.25);g.gain.linearRampToValueAtTime(0,t+max);s.stop(t+max+.02)}return true}
+ const roWk=()=>window.roWkTest||(typeof hero!=='undefined'&&hero&&hero.wk)||SHOOT||'sword'
+ const roHitName=()=>{let h=RO_HIT[roWk()]||'hit_sword';return Array.isArray(h)?h[Math.random()*h.length|0]:h}
+ // 暴擊尾巴的小喵（很輕）
+ const miniMeow=t=>{let o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(820,t);o.frequency.linearRampToValueAtTime(1180,t+.06);o.frequency.exponentialRampToValueAtTime(620,t+.2);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);let f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=1100;f.Q.value=1.2;o.connect(f).connect(g).connect(bus());o.start(t);o.stop(t+.24)}
+ // 預先載入目前武器的音效
+ window.roSkill=(d)=>{if(mute||!ac||!USE_RO_SFX||!d)return;let tab=RO_SK[d.el||'']||RO_SK[''],e=tab[d.t]||tab._,n=Array.isArray(e)?e[0]:e,mx=Array.isArray(e)?e[1]:2.2;roPlay(n,ac.currentTime,.55,mx)}
+ sfx=function(k){if(mute||!ac)return;let f=S[k];if(!f)return old(k);let t=ac.currentTime;if(sfx[k]&&t-sfx[k]<(k==='hit'?.05:.04))return;sfx[k]=t
+  if(USE_RO_SFX){
+   if(k==='hit'&&roPlay(roHitName(),t,.7))return
+   if(k==='crit'){let ok=roPlay('ef_hit2',t,.7);roPlay(roHitName(),t,.4);miniMeow(t+.07);if(ok)return}
+   if(k==='swing'){let w=RO_SW[roWk()];if(w!==''&&roPlay(w||'attack_dagger',t,w?.5:.45))return}}
+  f(t)}
+ window.isleSfx=k=>{sfx[k]=0;sfx(k)}
+ if(USE_RO_SFX)setTimeout(()=>{if(ac){['hit_sword','ef_hit2','attack_dagger'].forEach(roGet);roGet(roHitName())}},500)}
 
 // 角色經驗條（主城、野外共用）
 function charXpBar(p){let bar=document.querySelector('.bar.xp');if(!bar)return;let c=document.getElementById('cxp');if(!c){c=document.createElement('b');c.id='cxp';c.style.cssText='position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:linear-gradient(#ffe27a,#f0a83a);transition:width .4s';bar.style.position='relative';bar.append(c)}c.style.width=p+'%';bar.title='經驗 '+p+'%'}
