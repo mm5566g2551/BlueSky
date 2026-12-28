@@ -956,10 +956,11 @@ window.fieldUi=o=>{let p=(o.xp*100).toFixed(2),e=$('fhud');if(e&&FIELD){let L=FI
  window.townSay=(t,d,c)=>say(t,d,c)
  {let t=setInterval(()=>{let g=$('go');if(g&&g.textContent==='開始'&&!g.disabled){clearInterval(t);if(!/manual/.test(location.search))g.click()}},200)}
 }
-// 每幀：倒下 3 秒後在起點復活
+// 每幀：倒下後倒數 3 秒，回到霓虹貓街（主城）
 function fieldTick(){if(!FIELD||!run)return
- if(P.dead){if(!FIELD.deadT){FIELD.deadT=clock;say('你倒下了…3 秒後在島的起點復活',3,'#ffb0b0')}
-  else if(clock-FIELD.deadT>3){FIELD.deadT=0;P.dead=false;P.hp=DEF.hp;P.x=FIELD.F.start[0];P.z=FIELD.F.start[1];P.y=0;P.inv=clock+2.5;P.vx=P.vz=0;camX=P.x;camZ=P.z;NET.down=0;try{parent.fieldDied&&parent.fieldDied()}catch(e){}}}}
+ if(P.dead){if(!FIELD.deadT){FIELD.deadT=clock;FIELD.cd=4}
+  let left=Math.ceil(3-(clock-FIELD.deadT));if(left<FIELD.cd&&left>0){FIELD.cd=left;say('你倒下了…'+left+' 秒後回到霓虹貓街',1.1,'#ffb0b0')}
+  if(clock-FIELD.deadT>3&&!FIELD.home){FIELD.home=1;try{parent.fieldDied&&parent.fieldDied()}catch(e){}try{parent.fieldClose&&parent.fieldClose()}catch(e){}}}}
 function fieldLabels(U){if(!FIELD)return
  for(const m of mobs){if(m.hp<=0||m.nid==null)continue;let d=hypot(m.x-P.x,m.z-P.z);if(m.boss){let [x,y]=proj(m.x,m.y+(m.r||60)*2.6,m.z);label(m.name||'王',x,y,19*U+1,'#ffd0d0','#3a0a0a',6);let w=150*U,h=9*U+1;g2.fillStyle='#3a2430';g2.fillRect(x-w/2-2,y+14*U-2,w+4,h+4);g2.fillStyle='#ff5a5a';g2.fillRect(x-w/2,y+14*U,w*clamp(m.hp/(m.max||1)),h)}else if(d<520){let [x,y]=proj(m.x,m.y+(m.r||34)*2.4,m.z);label('Lv.'+(m.lv||1),x,y,12*U+1,'#fff','#2a1a1a',4)}}
  for(const p of FIELD.F.portals){if(hypot(p.x-P.x,p.z-P.z)>1400)continue;let [x,y]=proj(p.x,260,p.z);label((p.k==='town'?'🏠 ':'➜ ')+p.n,x,y,17*U+1,p.k==='town'?'#ffb8e0':'#bff4ff','#1a1030',6)}}

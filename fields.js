@@ -40,7 +40,7 @@ window.fieldKill=d=>{if(!fieldFrame||!kinds[d.t])return;let lv=Math.max(1,Math.m
  if(level>lv0){hp=maxHP();try{fieldFrame.contentWindow.townSay('升級！Lv.'+level+'　天賦點 +1',3,'#ffe27a');fieldFrame.contentWindow.fieldPow(fieldPowNow())}catch{}}
  let D0=exDQ();for(const q of D0.list)if(q.t==='kill'&&!q.got)q.n=Math.min(EX_DQ.kill.need,q.n+1)
  fieldUiNow();if(Date.now()-fieldSaveT>15000){fieldSaveT=Date.now();save()}}
-window.fieldDied=()=>{}
+window.fieldDied=()=>{try{hp=maxHP()}catch{}}
 window.fieldPortal=p=>setTimeout(()=>{if(p.k==='town')fieldClose();else fieldGo(p.to)},0)
 // 主城的「野外傳送門」面板：照等級列出 16 座島
 function fieldHTML(){let body='<div class="rdlist"><div class="rdcard"><b>選一座島出發</b><small>跟以前一樣，一座島一個等級帶。島上的怪物大家共用，看得到其他玩家一起打。</small><div class="rdd">'+FIELD_ORDER.map(id=>{let M=maps[id],[a,b]=M.lv,good=level>=a-2&&level<=b+3;return '<button class="'+(good?'cta':'ghost')+'" data-fgo="'+id+'">'+M.name+'<small>Lv.'+a+'–'+b+(good?'　推薦':level>b+3?'　經驗變少':'　怪物很強')+'</small></button>'}).join('')+'</div></div></div>'
