@@ -1112,7 +1112,7 @@ if(CF.mode==='town'&&!window.fieldUi)window.fieldUi=o=>{charHud(o.lv,(o.xp*100).
   for(let i=DROPS.length-1;i>=0;i--)if(DROPS[i].done){scene.remove(DROPS[i].s);DROPS[i].s.material.dispose();DROPS.splice(i,1)}}}
 // ---------- 商城外觀（寵物、坐騎、特效、名牌）在島上也看得到 ----------
 {let C=null,K=''
- const mk=()=>{let o=LINK&&LINK.opt&&LINK.opt.cos,k=JSON.stringify(o||{})+(LINK.opt&&LINK.opt.cosHat||'');if(k===K)return;K=k;if(C){Cos3D.dispose(C);C=null}if(o&&typeof Cos3D!=='undefined'){try{C=Cos3D.build(T,{...o,name:LINK.name||'',hat:!!LINK.opt.cosHat});scene.add(C.root)}catch(e){console.warn(e)}}}
+ const mk=()=>{let o=LINK&&LINK.opt&&LINK.opt.cos,k=JSON.stringify(o||{})+(LINK.opt&&LINK.opt.cosHat||'');if(k===K)return;K=k;if(C){Cos3D.dispose(C);C=null}if(o&&typeof Cos3D!=='undefined'){try{C=Cos3D.build(T,{...o,name:LINK.name||'',hat:!!LINK.opt.cosHat});window.__cosC=C;scene.add(C.root)}catch(e){console.warn(e)}}}
  try{mk()}catch(e){}
  const _hs=window.heroSet;window.heroSet=o=>{_hs(o);mk()}
  const _t=gTick;gTick=function(dt){_t(dt);if(C&&P){C.root.position.set(P.x,P.y,P.z);C.root.rotation.y=P.h;C.update(clock);{let tg=C.root.userData.tag;if(tg){let m=LINK&&LINK.opt&&LINK.opt.cos&&LINK.opt.cos.mount,R=m&&Cos3D.RIDE&&Cos3D.RIDE[m];tg.position.y=C.root.userData.tagY+(R&&typeof RIDE!=='undefined'&&RIDE.on&&!P.dash?R.h+10:0)}}C.root.visible=!P.dead}}}
@@ -1173,7 +1173,7 @@ window.__nv=()=>netView(performance.now()/1000)
 // ---------- 坐騎：真的站上去，不再走路（雲朵飄、葉子衝浪） ----------
 {const MT=()=>{try{return LINK&&LINK.opt&&LINK.opt.cos&&LINK.opt.cos.mount||''}catch(e){return ''}}
  const _hp=heroPose;heroPose=function(t){let B=_hp(t),m=MT();if(!m||!RIDE.on||P.ghost||P.dead||P.dash>0||typeof Cos3D==='undefined'||!Cos3D.ride)return B
-  return Cos3D.ride(B,m,min(1,hypot(P.vx||0,P.vz||0)/DEF.speed),clock,P.act)}}
+  return (Cos3D.ride.dy=window.__cosC&&__cosC.mountDy?__cosC.mountDy():0,Cos3D.ride)(B,m,min(1,hypot(P.vx||0,P.vz||0)/DEF.speed),clock,P.act)}}
 // ---------- 小地圖：其他玩家用紅點標出來 ----------
 {const _mm=minimap;minimap=function(t){let m0=mT;_mm(t);if(mT===m0||!NET)return;let now=netNow()
  for(const q of Object.values(NET.peers)){if(now-q.rt>6000||!q.s)continue;let [a,b]=mp(q.x,q.z);mg.fillStyle='#fff';mg.beginPath();mg.arc(a,b,13,0,TAU);mg.fill();mg.fillStyle=q.s.dead?'#a8a0a0':'#e8283a';mg.beginPath();mg.arc(a,b,9,0,TAU);mg.fill()}

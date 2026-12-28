@@ -245,7 +245,7 @@ function ptScene(){const T=R3.T;let o=heroOpt();if(PTM[ptMK()]&&o.cos&&o.cos.mou
  let cos=null;if(o.cos&&typeof Cos3D!=='undefined'){cos=Cos3D.build(T,{...o.cos,name:BS.charName||''});G.add(cos.root);cos.root.children.forEach(c=>{if(c.isSprite)c.position.y=(150+(o.cosHat?8:0)-G.position.y)/G.scale.y;if(c.userData&&c.userData.cat){c.position.set(-46,0,-26);c.scale.setScalar(.44)}})}
  // 角色大小固定：不論有沒有寵物、名牌、特效，鏡頭都一樣，換裝試穿不會忽大忽小
  const cam=new T.OrthographicCamera(-98,98,208,-42,1,4000);cam.position.z=1500;return ptLive={k,sc,G,r,cam,cos}}
-function ptDraw(){if(!R3)return;let L=ptScene();L.G.rotation.y=ptA;if(L.cos)L.cos.update(performance.now()/1000);prR.render(L.sc,L.cam)}
+function ptDraw(){if(!R3)return;let L=ptScene();L.G.rotation.y=ptA;if(L.cos){L.cos.update(performance.now()/1000);if(L.cos.mountDy&&L.r&&L.r.root){if(L.ry0==null)L.ry0=L.r.root.position.y;L.r.root.position.y=L.ry0+L.cos.mountDy()}}prR.render(L.sc,L.cam)}
 // 有寵物、特效時，預覽會一直動（只有角色欄或商城開著的時候）
 {let last=0;const loop=now=>{requestAnimationFrame(loop);if(now-last<33)return;last=now;if(ptLive&&ptLive.cos&&modal&&prR&&prR.domElement.isConnected&&!ptDrag)ptDraw()};requestAnimationFrame(loop)}
 function ptMount(){let im=document.querySelector('.stage img.pt');if(!im||!R3)return;ptScene();let c=prR.domElement;c.className='pt pt3d';c.style.height='94%';c.style.width='auto';c.style.aspectRatio='440/560';im.replaceWith(c);ptDraw();ptMountBtn()}

@@ -40,12 +40,13 @@ const Cos3D=(()=>{
   let P=PETS[o.pet];if(P&&typeof Cat!=='undefined'){try{let r=Cat.build({kind:P.kind,job:'novice',npc:true,weapon:'none',tier:1,eq:{}});let g=new T.Group;g.add(r.root);g.userData.cat=r.root;g.scale.setScalar(.5);g.position.set(-70,0,-30);root.add(g);if(P.nurse){let c=new T.Mesh(new T.BoxGeometry(14,4,4),M(T,'#ff4a5a',.4));c.position.set(0,148,10);r.root.add(c);let c2=c.clone();c2.rotation.z=Math.PI/2;r.root.add(c2)}upd.push(t=>{g.position.y=P.float?40+Math.sin(t*2.6)*8:Math.abs(Math.sin(t*3))*3;g.rotation.y=Math.sin(t*.8)*.3})}catch(e){}}
   // 名牌：頭上
   if(o.tag&&o.name){let s=tagSprite(T,o.tag,o.name);s.position.y=176+(o.hat?14:0);root.userData.tag=s;root.userData.tagY=s.position.y;root.add(s)}
-  return {root,update(t){for(const f of upd)f(t)}}}
+  let mg=null;root.traverse(m=>{if(m.userData&&m.userData.mount&&!mg)mg=m});let mb=0;if(mg){for(const f of upd)try{f(0)}catch(e){}mb=mg.position.y}
+  return {root,update(t){for(const f of upd)f(t)},mountDy:()=>mg?mg.position.y-mb:0}}
  function dispose(o){if(!o)return;let skip=new Set;o.root.traverse(m=>{if(m.userData&&m.userData.cat){try{Cat.dispose(m.userData.cat)}catch(e){}m.userData.cat.traverse(q=>skip.add(q))}});o.root.traverse(m=>{if(skip.has(m))return;if(m.geometry)m.geometry.dispose();if(m.material){if(m.material.map)m.material.map.dispose();m.material.dispose()}});if(o.root.parent)o.root.parent.remove(o.root)}
  function tagCanvas(kind,name){let T={CanvasTexture:function(c){this.c=c},SpriteMaterial:function(){},Sprite:function(){this.scale={set(){}};this.position={}},SRGBColorSpace:0};let c=null;const _C=T.CanvasTexture;T.CanvasTexture=function(cv){c=cv};try{tagSprite(T,kind,name)}catch(e){}return c}
  // 騎乘：h 角色抬高多少、p 姿勢（stand 站、board 側身衝浪、sit 坐著腳往前、in 坐進去只露上半身）
- const RIDE={cloudmount:{h:19,p:'stand'},leafboard:{h:16,p:'board'},carpet:{h:18,p:'sit'},broom:{h:40,p:'side'},koi:{h:62,p:'sit'},box:{h:6,p:'in'},yarnball:{h:72,p:'stand'},rocket:{h:42,p:'sit'},pumpkin:{h:69,p:'sit'},duck:{h:51,p:'sit'},starmount:{h:23,p:'stand'},cauldron:{h:36,p:'in'}}
- function ride(B,id,k,t,A){let R=RIDE[id];if(!R)return B;let bob=Math.sin(t*3)*2.5
+ const RIDE={cloudmount:{h:19,p:'stand'},leafboard:{h:16,p:'board'},carpet:{h:18,p:'sit'},broom:{h:46,p:'sit'},koi:{h:62,p:'sit'},box:{h:32,p:'in'},yarnball:{h:72,p:'stand'},rocket:{h:42,p:'sit'},pumpkin:{h:69,p:'sit'},duck:{h:51,p:'sit'},starmount:{h:23,p:'stand'},cauldron:{h:44,p:'in'}}
+ function ride(B,id,k,t,A){let R=RIDE[id];if(!R)return B;let bob=typeof A==='object'&&A&&A.dy!=null?A.dy:(ride.dy||0)
   B.y=(B.y||0)*.2+R.h+bob;B.hx=(B.hx||0)-.06*k
   if(R.p==='stand'){B.lR=-.08;B.lL=.08;B.lean=(A?B.lean:0)+.12*k;if(!A){B.aR=-.25-.1*k;B.aL=-.25-.1*k;B.zR=.4;B.zL=.4}B.tail=.2+.1*k}
   else if(R.p==='board'){B.lR=-.32;B.lL=.32;B.lean=(A?B.lean:0)+.22*k;B.tw=(B.tw||0)+(A?0:.5*k);if(!A){B.aR=-.15-.15*k;B.aL=-.35-.15*k;B.zR=.75;B.zL=.55}B.tail=.25+.1*k}
