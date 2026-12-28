@@ -632,7 +632,7 @@ function drawPortals(t){
   for(let i=0;i<5;i++)star(P.x+sin(t*2+i*1.3)*34,Y-20-((t*50+i*28)%130),6,'#fff')
   if(Math.abs(P.x-x)<140)txt((touchUI?'▲ ':'↑  ')+P.label,P.x+(P.x<400?90:-90),Y-170,22,cream)}
 }
-function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,keys:typeof KEYS!=='undefined'?KEYS:undefined,level,xp,coins,map:mapId===2?riftPrev.map:mapId===RD_ID?lastTown:mapId===DG_ID?(TOWNS.includes(dgPrev.map)?dgPrev.map:lastTown):mapId,dg:dgSave,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,loadouts,plv,pxp,ppts,bounty,wbDone,muted,orbs,tree,gemLv,gemXp,aslots:asnSave(),aslotLinks:asnLinksSave(),rd:rdSaveData(),ex:exSaveData(),slot1:{a:active,l:links},skillLegacyCredit,skillGMPoints,cash:cashSave()}))}catch{};if(typeof cloudSave==='function')cloudSave()}
+function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,trev:window.TRV||0,keys:typeof KEYS!=='undefined'?KEYS:undefined,level,xp,coins,map:mapId===2?riftPrev.map:mapId===RD_ID?lastTown:mapId===DG_ID?(TOWNS.includes(dgPrev.map)?dgPrev.map:lastTown):mapId,dg:dgSave,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,loadouts,plv,pxp,ppts,bounty,wbDone,muted,orbs,tree,gemLv,gemXp,aslots:asnSave(),aslotLinks:asnLinksSave(),rd:rdSaveData(),ex:exSaveData(),slot1:{a:active,l:links},skillLegacyCredit,skillGMPoints,cash:cashSave()}))}catch{};if(typeof cloudSave==='function')cloudSave()}
 function applyFilter(){let f=maps[mapId].filter,img=document.querySelector('img');img.style.filter=portrait?'blur(9px) brightness(.89)':maps[mapId].bg||f;land.style.filter=f;if(!portrait)img.style.visibility=maps[mapId].town||maps[mapId].art?'hidden':'visible';far.style.visibility=mid.style.visibility=portrait?'hidden':'visible'}
 function loadMap(id,ax){
  id=dmMap(id)
@@ -663,6 +663,7 @@ init3D()
  if(v.wbDone&&typeof v.wbDone==='object'){let n=wbNow().id;for(let k in v.wbDone)if(+k>=n-1)wbDone[k]=1}
  if(v.dwin&&typeof v.dwin==='object')for(let k of [1,2])if(v.dwin[k])dwin[k]=1
  if(v.bosses&&typeof v.bosses==='object')for(let S of STORY)if(v.bosses[S.map])bosses[S.map]=1
+ window.TRV=+v.trev||0
  if(v.keys&&typeof keysLoad==='function'){keysLoad(v.keys);try{localStorage.setItem('blue-keys',JSON.stringify(KEYS))}catch{}}
  if([1,2].includes(v.diff))diff=v.diff
  if(v.story>=1)bosses[0]=1;if(v.story>=2)bosses[1]=1

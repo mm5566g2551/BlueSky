@@ -31,6 +31,7 @@ function fieldDisconnect(){FN.want=false;clearTimeout(FN.timer);FN.timer=null;le
 window.fieldKill=d=>{if(!fieldFrame||!kinds[d.t])return;let lv=Math.max(1,Math.min(130,d.lv|0)),S=mobStat(d.t,lv,!!d.boss),lv0=level
  // 野外經驗：同等級的怪大約 40～250 隻升一級（等級越高越多）；怪比你低很多經驗會變少，王給 25 倍
  let k=d.lv>=level?Math.min(1.3,1+(d.lv-level)*.06):Math.max(.08,1-(level-d.lv)*.09),per=level<120?needXp()/(40+level*1.8):0,n=Math.max(1,Math.round(Math.max(S.xp*xpK(),per*k)*(d.boss?25:1)*D().xp));if(level>=120)paraGain(Math.round(S.xp*xpK()*D().xp*10*(d.boss?25:1)));else exGain(n)
+ if(d.share){if(level>lv0){hp=maxHP();try{fieldFrame.contentWindow.townSay('升級！Lv.'+level+'　天賦點 +1',3,'#ffe27a');fieldFrame.contentWindow.fieldPow(fieldPowNow())}catch{}}return}
  let cg=Math.round(S.coin*D().coin*(1+stat('gold')/100));coins+=cg
  let b0=bag.length,o0=JSON.stringify(orbs),m={x,y,lv,boss:!!d.boss,elite:0,mini:0,type:d.t};drops=[];dropLoot(m);for(const o of drops){o.x=x;o.y=y}pickDrops()
  if(bag.length>b0)try{fieldFrame.contentWindow.townSay('獲得 '+bag[bag.length-1].name,2.4,RARITY[bag[bag.length-1].r]?.c||'#fff')}catch{}
@@ -126,3 +127,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!(e.target&&/INPUT
 .wm-i.me .wm-blob{box-shadow:0 0 0 3px #ff7a5a,0 3px 0 4px #e8cfae,0 0 18px #ff7a5a}
 .wm-note{margin:0;font-size:calc(.8*var(--u));color:#8a6a4e;text-align:center}
 body.vport .wm-i{width:calc(5.6*var(--u))}body.vport .wm-i b{font-size:calc(.68*var(--u))}`;document.head.append(st)}
+// 給 3D 島讀寫補血罐頭數量（主城、野外用角色真的數量）
+window.potGet=()=>potions
+window.potSet=n=>{potions=Math.max(0,n|0);save();return potions}
+window.mpCode=()=>typeof MP!=='undefined'&&MP.code?String(MP.code):''

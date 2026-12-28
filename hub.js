@@ -62,9 +62,9 @@ function peerMine(){let eq=SLOTS.map(([k,n])=>{let it=gear[k];return it?{s:n,n:S
 // 點玩家先跳出小選單：角色資訊／邀請組隊／密語
 window.peerOpen=o=>setTimeout(()=>{PEER.via=o.field?'field':'hub';PEER.who={id:String(o.id),nm:o.nm,lv:o.lv};PEER.info=null;PEER.msg='';peerSend(o.id,{k:'info?'});peerMenu()},0)
 function peerMenu(){document.querySelectorAll('.pmenu').forEach(e=>e.remove());let w=PEER.who;if(!w)return
- let d=document.createElement('div');d.className='pmenu';d.innerHTML='<div class="pm-box"><b>'+esc(w.nm||'玩家')+'</b><small>Lv.'+(w.lv||1)+'</small><button data-pm="info">👤 角色資訊</button><button data-pm="inv">🐾 邀請組隊</button><button data-pm="wsp">💬 密語</button><button class="pm-x" data-pm="x">取消</button></div>'
+ let d=document.createElement('div');d.className='pmenu';d.innerHTML='<div class="pm-box"><b>'+esc(w.nm||'玩家')+'</b><small>Lv.'+(w.lv||1)+'</small><button data-pm="info">👤 角色資訊</button><button data-pm="inv">🐾 邀請組隊</button><button data-pm="wsp">💬 密語</button>'+(PEER.via==='hub'&&typeof trStart==='function'?'<button data-pm="trade">🤝 交易</button>':'')+'<button class="pm-x" data-pm="x">取消</button></div>'
  d.onclick=e=>{let b=e.target.closest('[data-pm]');if(!b){if(e.target===d)d.remove();return}let k=b.dataset.pm;d.remove()
-  if(k==='info')openPanel('peer');else if(k==='inv'){openPanel('peer');peerInvite()}else if(k==='wsp')peerWsp(w)}
+  if(k==='info')openPanel('peer');else if(k==='inv'){openPanel('peer');peerInvite()}else if(k==='wsp')peerWsp(w);else if(k==='trade')trStart(w)}
  document.body.append(d)}
 function peerWsp(w){document.querySelectorAll('.pmenu').forEach(e=>e.remove());let d=document.createElement('div');d.className='pmenu';d.innerHTML='<div class="pm-box wide"><b>密語給 '+esc(w.nm||'玩家')+'</b><input maxlength=60 placeholder="想說什麼？（60 字內）"><div class="pm-row"><button class="pm-x" data-pm="x">取消</button><button class="pm-go" data-pm="go">送出</button></div></div>'
  let inp=d.querySelector('input'),go=()=>{let t=inp.value.trim();if(!t)return;peerSend(w.id,{k:'wsp',t:t.slice(0,60),nm:BS.charName||'貓咪'});wspLog(w.nm,t,true);d.remove()}

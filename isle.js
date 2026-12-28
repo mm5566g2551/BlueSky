@@ -862,7 +862,9 @@ window.netOn=d=>{if(!NET)return
  else if(d.t==='ev'){let k=d.k
   if(k==='hurt'){NET.hurt(d.n*(NET.field?LINK.dr||1:1),d.x,d.z);if(d.i){let m=mobs.find(o=>o.nid===d.i);if(m)m.swingT=clock}}
   else if(k==='say')say(d.m,3,d.c||'#fff8dc')
-  else if(k==='kill'&&NET.field){if((d.by||[]).includes(NET.me))try{parent.fieldKill&&parent.fieldKill({t:d.mt,lv:d.lv,boss:d.boss,x:d.x,z:d.z})}catch(e){}}
+  else if(k==='kill'&&NET.field){let by=d.by||[],me=NET.me,mx=d.xp?d.xp.includes(me):by.includes(me),ml=d.loot?d.loot.includes(me):by.includes(me)
+   // 組隊：伺服器決定誰拿經驗（附近隊員共享）、誰拿掉落（每隊隨機一人）
+   if(mx||ml)try{parent.fieldKill&&parent.fieldKill({t:d.mt,lv:d.lv,boss:d.boss,x:d.x,z:d.z,share:ml?0:1})}catch(e){}}
   else if(k==='shot')NET.shoot(d.x,d.z,d.h,d.v,d.d)
   else if(k==='kill'){run.kills++;if(hypot(d.x-P.x,d.z-P.z)<1600&&!P.dead)gainXp(d.xp);if(d.e){run.elites++;shards(6,d.x,d.z,1);run.q.push('relic')}
    if(d.g&&!run.seal.includes(d.g)){run.seal.push(d.g);say('隊友打倒'+d.nm+'！得到星印',3,'#ffe27a');sfx('win');run.q.push('relic')}}
@@ -886,7 +888,7 @@ function netApply(d){let seen=new Set
 function netMob(m,dt){if(m.nx==null)return;if(m.swingT&&clock-m.swingT<.3){let k=sin((clock-m.swingT)/.3*PI)*26;m.y=gy(m.x,m.z)+k*.3;m.x+=sin(m.h)*k*dt*6;m.z+=cos(m.h)*k*dt*6}let ox=m.x,oz=m.z,ex=m.nT?min(.15,(netNow()-m.nT)/1000):0,gx=m.px!=null?m.px+(m.nvx||0)*ex:m.nx,gz=m.pz!=null?m.pz+(m.nvz||0)*ex:m.nz,k=min(1,dt*12);if(hypot(gx-m.x,gz-m.z)>500){m.x=gx;m.z=gz}m.x+=(gx-m.x)*k;m.z+=(gz-m.z)*k;m.h+=angd(m.nh,m.h)*k;m.y+=(gy(m.x,m.z)-m.y)*min(1,dt*16);if(hypot(m.x-ox,m.z-oz)>dt*20)m.mv=clock}
 // 每幀：送自己的狀態；主機送世界狀態；檢查是不是全隊倒下
 function netTick(){if(!NET||!run)return;let now=netNow()
- if(now-NET.stT>(NET.field||NET.town?45:80)){NET.stT=now;let A=P.act,o={t:'st',ts:now,w:SHOOT||'',pt:(()=>{try{return parent.mpHas&&parent.mpHas()?1:0}catch(e){return 0}})(),x:round(P.x),z:round(P.z),y:round(P.y),h:+P.h.toFixed(2),hp:round(P.hp),mh:DEF.hp,dead:P.dead?1:0,da:P.dash>0?1:0,lv:NET.town||NET.field?LINK.level:run.lv,nm:LINK.name,a:A?[A.k,A.i|0,A.n|0,+(clock-A.t0).toFixed(2),+(A.len||.3).toFixed(2)]:0};if(now-NET.oT>3000){NET.oT=now;o.o=LINK.opt}netSend(o)}
+ if(now-NET.stT>(NET.field||NET.town?45:80)){NET.stT=now;let A=P.act,o={t:'st',ts:now,w:SHOOT||'',pc:(()=>{try{return parent.mpCode?parent.mpCode():''}catch(e){return ''}})(),pt:(()=>{try{return parent.mpHas&&parent.mpHas()?1:0}catch(e){return 0}})(),x:round(P.x),z:round(P.z),y:round(P.y),h:+P.h.toFixed(2),hp:round(P.hp),mh:DEF.hp,dead:P.dead?1:0,da:P.dash>0?1:0,lv:NET.town||NET.field?LINK.level:run.lv,nm:LINK.name,a:A?[A.k,A.i|0,A.n|0,+(clock-A.t0).toFixed(2),+(A.len||.3).toFixed(2)]:0};if(now-NET.oT>3000){NET.oT=now;o.o=LINK.opt}netSend(o)}
  if(NET.isHost&&run.events>(NET.ev|0)){NET.ev=run.events;netSend({t:'ev',k:'evok'})}
  if(NET.isHost&&now-NET.snapT>100){NET.snapT=now
   netSend({t:'snap',m:mobs.filter(m=>m.hp>0&&m.nid).map(m=>[m.nid,m.type,round(m.x),round(m.z),round(m.h*100),round(m.hp),round(m.max),(m.boss?1:0)|(m.elite?2:0)|(m.thief?4:0),m.elite||m.boss||m.thief?m.name||'':0,m.elite?m.aff||0:0,m.guard||0,round((m.s||1)*100)]),w:NET.wq.splice(0),tl:room.type==='field'?round(left()):null,rt:room.type,e:run.ev&&room.type==='field'?{k:run.ev.k,x:round(run.ev.x),z:round(run.ev.z),r:run.ev.r||0,n:+(run.ev.n||0).toFixed(1),need:run.ev.need||0,end:round(run.ev.end-clock),c:run.ev.c,label:run.ev.label}:0})
@@ -1201,6 +1203,10 @@ addEventListener('keydown',e=>{let w=document.getElementById('bless');if(!w||w.o
  if(n!=null&&bs[n]){e.preventDefault();e.stopPropagation();bs[n].click();return}
  if(e.code==='Enter'){let y=document.querySelector('#cards [data-yes]');if(y){e.preventDefault();y.click()}}else if(e.code==='Escape'){let x=document.querySelector('#cards [data-no]');if(x){e.preventDefault();x.click()}}},true)
 {const st=document.createElement('style');st.textContent='#cards{counter-reset:ck}#cards > button{position:relative;counter-increment:ck}body:not(.touch) #cards > button::before{content:counter(ck);position:absolute;left:10px;top:8px;width:24px;height:24px;border-radius:50%;background:#ff9a5a;color:#fff;font:900 14px/24px sans-serif;text-align:center;box-shadow:0 2px 0 #c8602a}';document.head.append(st)}
+// 主城、野外的補血罐頭用角色身上真的數量（買多少就有多少），喝掉也扣角色的
+{let last=null;setInterval(()=>{try{if(!(CF.mode==='field'||CF.mode==='town')||typeof run==='undefined'||!run||!parent.potGet)return;let pp=parent.potGet()
+ if(last!=null&&run.pots<last)pp=parent.potSet(Math.max(0,pp-(last-run.pots)))
+ run.pots=pp;last=pp}catch(e){}},250)}
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act

@@ -79,7 +79,7 @@ export class Field{
     if(d.t==='st'){let now=Date.now();if(now-me.t<35)return;me.t=now;me.x=+d.x||0;me.z=+d.z||0;me.dead=d.dead?1:0;me.lv=Math.max(1,Math.min(200,d.lv|0))
      let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:me.x,z:me.z,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:me.dead,da:d.da?1:0,lv:me.lv,nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0}
      if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
-     me.pt=d.pt?1:0;me.st=o;let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
+     me.pt=d.pt?1:0;me.pc=String(d.pc||'').slice(0,16);me.st=o;let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
     else if(d.t==='dmg'){let M=this.mobs.find(q=>q.i===d.i);if(!M||M.hp<=0||me.dead)return;if(Math.hypot(M.x-me.x,M.z-me.z)>1100)return
      let n=Math.max(0,Math.min(+d.n||0,hitCap(me.lv)));if(!n)return;M.hp-=n;M.by[me.id]=(M.by[me.id]||0)+n;{let out=JSON.stringify({t:'hd',i:M.i,n:Math.round(n),from:me.id});for(const q of this.m.values())if(q!==me&&Math.hypot(q.x-M.x,q.z-M.z)<1800)try{q.ws.send(out)}catch{}}if(M.st!=='chase'){M.st='chase';M.tg=me.id}if(M.hp<=0)this.kill(M)}
     else if(d.t==='pm')relayPm(this.m,me,d)
@@ -95,7 +95,12 @@ export class Field{
  spawnBoss(){let B=this.F.boss,S=mobStat(B.t,B.lv,1),[cx,cz]=FD.ellipse,far=this.F.nests.filter(n=>Math.hypot(n.x-this.F.start[0],n.z-this.F.start[1])>1400),N=(far.length?far:this.F.nests)[Math.floor(Math.random()*(far.length||this.F.nests.length))],x=N.x,z=N.z
   this.mobs.push({i:++this.nid,t:B.t,k:-1,x,z,h:3.14,hp:S.max,max:S.max,dmg:S.dmg,lv:B.lv,sp:90,st:'idle',tg:null,atk:0,wt:0,tx:x,tz:z,hx:x,hz:z,by:{},boss:1,name:B.n,s:B.s,at:Date.now()})
   let dx=x-cx,dz=z-cz,dir=(Math.abs(dz)>500?(dz<0?'北':'南'):'')+(Math.abs(dx)>500?(dx<0?'西':'東'):'')||'中間';this.all({t:'ev',k:'say',m:B.n+' 出現在島的'+dir+(dir==='中間'?'':'邊')+'！',c:'#ffb0b0'})}
- kill(M){M.hp=0;let by=Object.keys(M.by);this.all({t:'ev',k:'kill',i:M.i,mt:M.t,lv:M.lv,boss:M.boss?1:0,x:Math.round(M.x),z:Math.round(M.z),by});this.mobs=this.mobs.filter(q=>q!==M)
+ kill(M){M.hp=0;let by=Object.keys(M.by)
+  // 組隊：同隊、在附近（1500 內）的隊員都拿經驗；掉落物每隊隨機給一個人。沒組隊的照舊：有出手就拿經驗和掉落
+  let xp=new Set(by),loot=[],pcs=new Set
+  for(const h of by){let q=this.m.get(h),pc=q&&q.pc;if(pc)pcs.add(pc);else loot.push(h)}
+  for(const pc of pcs){let c=[...this.m.values()].filter(q=>q.pc===pc&&!q.dead&&Math.hypot(q.x-M.x,q.z-M.z)<1500).map(q=>q.id);for(const h of by){let q=this.m.get(h);if(q&&q.pc===pc&&!c.includes(h))c.push(h)}c.forEach(i=>xp.add(i));if(c.length)loot.push(c[Math.floor(Math.random()*c.length)])}
+  this.all({t:'ev',k:'kill',i:M.i,mt:M.t,lv:M.lv,boss:M.boss?1:0,x:Math.round(M.x),z:Math.round(M.z),by,xp:[...xp],loot});this.mobs=this.mobs.filter(q=>q!==M)
   if(M.boss){this.bossAt=Date.now()+600000;this.all({t:'ev',k:'say',m:'打倒 '+M.name+'！10 分鐘後會再出現',c:'#ffe27a'})}else this.spawn(M.k,6000+Math.random()*4000)}
  all(o){let out=JSON.stringify(o);for(const q of this.m.values())try{q.ws.send(out)}catch{}}
  start(){if(this.timer)return;this.last=Date.now();this.timer=setInterval(()=>this.tick(),100)}
