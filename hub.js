@@ -59,11 +59,30 @@ const peerNet=()=>PEER.via==='field'&&typeof fieldNet!=='undefined'?fieldNet:hub
 function peerSend(to,b){peerNet().send({t:'pm',to:String(to),b})}
 function peerMine(){let eq=SLOTS.map(([k,n])=>{let it=gear[k];return it?{s:n,n:String(it.name||'').slice(0,24),r:it.r|0,u:it.up|0}:{s:n}})
  return {nm:BS.charName||'貓咪',lv:level,job:JOBS[job].n,atk:flatAtk()+level*3,hp:maxHP(),eq,pt:mpHas()?1:0,ptn:typeof MP!=='undefined'?MP.members.length:0}}
-window.peerOpen=o=>setTimeout(()=>{PEER.via=o.field?'field':'hub';PEER.who={id:String(o.id),nm:o.nm,lv:o.lv};PEER.info=null;PEER.msg='';peerSend(o.id,{k:'info?'});openPanel('peer')},0)
+// 點玩家先跳出小選單：角色資訊／邀請組隊／密語
+window.peerOpen=o=>setTimeout(()=>{PEER.via=o.field?'field':'hub';PEER.who={id:String(o.id),nm:o.nm,lv:o.lv};PEER.info=null;PEER.msg='';peerSend(o.id,{k:'info?'});peerMenu()},0)
+function peerMenu(){document.querySelectorAll('.pmenu').forEach(e=>e.remove());let w=PEER.who;if(!w)return
+ let d=document.createElement('div');d.className='pmenu';d.innerHTML='<div class="pm-box"><b>'+esc(w.nm||'玩家')+'</b><small>Lv.'+(w.lv||1)+'</small><button data-pm="info">👤 角色資訊</button><button data-pm="inv">🐾 邀請組隊</button><button data-pm="wsp">💬 密語</button><button class="pm-x" data-pm="x">取消</button></div>'
+ d.onclick=e=>{let b=e.target.closest('[data-pm]');if(!b){if(e.target===d)d.remove();return}let k=b.dataset.pm;d.remove()
+  if(k==='info')openPanel('peer');else if(k==='inv'){openPanel('peer');peerInvite()}else if(k==='wsp')peerWsp(w)}
+ document.body.append(d)}
+function peerWsp(w){document.querySelectorAll('.pmenu').forEach(e=>e.remove());let d=document.createElement('div');d.className='pmenu';d.innerHTML='<div class="pm-box wide"><b>密語給 '+esc(w.nm||'玩家')+'</b><input maxlength=60 placeholder="想說什麼？（60 字內）"><div class="pm-row"><button class="pm-x" data-pm="x">取消</button><button class="pm-go" data-pm="go">送出</button></div></div>'
+ let inp=d.querySelector('input'),go=()=>{let t=inp.value.trim();if(!t)return;peerSend(w.id,{k:'wsp',t:t.slice(0,60),nm:BS.charName||'貓咪'});wspLog(w.nm,t,true);d.remove()}
+ inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')go();if(e.key==='Escape')d.remove()})
+ d.onclick=e=>{let b=e.target.closest('[data-pm]');if(!b){if(e.target===d)d.remove();return}if(b.dataset.pm==='go')go();else d.remove()}
+ document.body.append(d);setTimeout(()=>inp.focus(),30)}
+// 密語：右下角小對話框，最近 6 則
+const WSP=[]
+function wspLog(nm,t,mine,from){WSP.push({nm,t,mine,from,at:Date.now()});if(WSP.length>6)WSP.shift();let box=document.getElementById('wspbox');if(!box){box=document.createElement('div');box.id='wspbox';document.body.append(box)}
+ box.innerHTML='<div class="wsp-h">密語<button aria-label="關閉">✕</button></div>'+WSP.map(m=>'<p class="'+(m.mine?'me':'')+'"><b>'+(m.mine?'→ '+esc(m.nm):esc(m.nm))+'</b>'+esc(m.t)+(!m.mine&&m.from?' <a data-wr="'+esc(m.from)+'">回覆</a>':'')+'</p>').join('')
+ box.classList.add('on');clearTimeout(box._t);box._t=setTimeout(()=>box.classList.remove('on'),12000)
+ box.querySelector('.wsp-h button').onclick=()=>box.classList.remove('on')
+ box.querySelectorAll('[data-wr]').forEach(a=>a.onclick=()=>{let m=WSP.find(q=>q.from===a.dataset.wr);peerWsp({id:a.dataset.wr,nm:m?m.nm:''})})}
 window.peerPm=(d,via)=>{let b=d.b||{},from=String(d.from)
  if(b.k==='info?'){PEER.via=via;peerSend(from,{k:'info',v:peerMine()});return}
  if(b.k==='info'){if(PEER.who&&PEER.who.id===from){PEER.info=b.v;if(modal&&panel==='peer')display()}return}
  if(b.k==='gone'){if(PEER.who&&PEER.who.id===from){PEER.msg='對方已經離開這張地圖了。';if(modal&&panel==='peer')display()}return}
+ if(b.k==='wsp'){PEER.via=via;wspLog(d.nm||b.nm||'玩家',String(b.t||'').slice(0,60),false,from);return}
  if(b.k==='inv'){PEER.via=via
   if(mpHas()){peerSend(from,{k:'invno',why:'busy'});return}
   PEER.inv={from,nm:d.nm||b.nm||'玩家',code:b.code,lv:b.lv|0};openPanel('peerInv');return}
@@ -104,5 +123,14 @@ document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('
 .pv-eq li{background:#fff;border:2px solid #f0dcc0;border-radius:calc(.7*var(--u));padding:.45em .7em;display:flex;flex-direction:column}
 .pv-eq li span{font-size:calc(.72*var(--u));color:#a07a5e}.pv-eq li b{font-size:calc(.88*var(--u))}.pv-eq li b.empty{color:#c8b8a8;font-weight:600}.pv-eq li.wait{grid-column:1/-1;text-align:center;color:#a07a5e}
 .pv-msg{margin:0;background:#fff1e8;border:2px dashed #f0b090;border-radius:calc(.7*var(--u));padding:.5em .8em;color:#b0502a;font-size:calc(.85*var(--u))}
+.pmenu{position:fixed;inset:0;z-index:99980;display:flex;align-items:center;justify-content:center;background:#2a183033}
+.pm-box{background:#fff8ec;border:3px solid #e8cfae;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:200px;box-shadow:0 10px 30px #0004}
+.pm-box.wide{min-width:280px}.pm-box b{color:#5a3a2a;font-size:17px}.pm-box small{color:#a07a5e;margin-top:-6px}
+.pm-box button{font:inherit;font-weight:800;border:2px solid #f0dcc0;background:#fff;border-radius:12px;padding:9px 12px;text-align:left;color:#5a3a2a;cursor:pointer}.pm-box button:hover{background:#fff1dc}
+.pm-box .pm-x{text-align:center;color:#a07a5e}.pm-box .pm-go{background:#ff9a5a;border-color:#e07a3a;color:#fff;text-align:center}.pm-row{display:flex;gap:8px}.pm-row button{flex:1}
+.pm-box input{font:inherit;border:2px solid #f0dcc0;border-radius:12px;padding:9px 12px;outline:none}
+#wspbox{position:fixed;right:12px;bottom:120px;z-index:99970;width:min(300px,80vw);background:#fff8ecf2;border:2px solid #e8cfae;border-radius:14px;padding:8px 10px;font-size:13px;color:#5a3a2a;box-shadow:0 6px 18px #0003;transform:translateX(120%);transition:transform .3s}
+#wspbox.on{transform:none}.wsp-h{display:flex;justify-content:space-between;font-weight:900;color:#c8602a}.wsp-h button{border:0;background:none;cursor:pointer;color:#a07a5e}
+#wspbox p{margin:4px 0}#wspbox p b{margin-right:6px;color:#3a8ae0}#wspbox p.me b{color:#c8602a}#wspbox a{color:#2ab090;cursor:pointer;font-weight:800;margin-left:4px}
 .pv-note{margin:0;color:#8a6a4e;font-size:calc(.82*var(--u))}.pv-big{margin:.4em 0;font-size:calc(1.05*var(--u));color:#5a3a2a;text-align:center}
 body.vport .pv-eq{grid-template-columns:1fr}`;document.head.append(st)}

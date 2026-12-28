@@ -161,12 +161,12 @@ function mpHud(){if(!MP.on||portrait||modal||!MP.members.length)return
 function mpHTML(){let body,foot=''
  const card=m=>'<li class="'+(m.on?'':'off')+'"><b style="color:'+(m.id===MP.me?'#c8602a':'#4a2e28')+'">'+(m.id===MP.leader?'♛ ':'')+esc(m.name)+(m.id===MP.me?'（你）':'')+'</b><span>'+(JOBS[m.job]?JOBS[m.job].n:'')+' Lv.'+m.lv+'</span><i class="'+(m.ready||m.id===MP.leader?'ok':'')+'">'+(!m.on?'斷線中':m.id===MP.leader?'隊長':m.ready?'準備好了':'還沒準備')+'</i>'+(MP.leader===MP.me&&m.id!==MP.me&&m.on?'<button class=ghost data-mplead="'+esc(m.id)+'">交給他當隊長</button>':'')+'</li>'
  if(!MP.on){
-  body='<p class=note>和朋友一起去「貓咪大遠征」，1～4 人一起練功、打首領。建立隊伍後把代碼告訴朋友，或從下面的清單加入。建議 3～4 人，人數越多王越硬，掉寶每人各自拿。</p>'
+  body='<p class=note>和朋友一起去「貓咪大遠征」，1～4 人一起練功、打首領。自己建立隊伍後點其他玩家邀請，或從下面的清單直接加入。建議 3～4 人，人數越多王越硬，掉寶每人各自拿。</p>'
    +(mpCan()?'':'<p class="note warn">要登入帳號才能組隊（離線模式不行）。</p>')+(TOWNS.includes(mapId)?'':'<p class="note warn">要在主城才能建立或加入隊伍。</p>')
-   +'<div class=mprow><button class=cta data-mpnew>建立隊伍</button><input id=mpcode maxlength=5 placeholder="輸入隊伍代碼" autocomplete=off value="'+esc(MP.code||'')+'"><button class=ghost data-mpjoin>加入</button></div>'
+   +'<div class=mprow><button class=cta data-mpnew>建立隊伍</button><span class=note>建立後，在主城點其他玩家就能邀請他。</span></div>'
    +'<h4>可以加入的隊伍 <button class=ghost data-mplist>重新整理</button></h4><ul class=mplist>'+(MP.list.length?MP.list.map(p=>'<li><b>'+esc(p.leader)+' 的隊伍</b><span>'+p.n+' / 4 人・隊長 Lv.'+p.lv+'</span><button class=ghost data-mpjoinc="'+esc(p.code)+'">加入</button></li>').join(''):'<li class=off>目前沒有公開的隊伍</li>')+'</ul>'}
  else{let lead=MP.leader===MP.me,me=MP.members.find(m=>m.id===MP.me)||{},allReady=MP.members.every(m=>!m.on||m.ready||m.id===MP.leader)
-  body='<div class=mpcode><small>隊伍代碼</small><b>'+MP.code+'</b><small>把代碼告訴朋友，在主城的「組隊」輸入就能加入</small></div><ul class=mpmem>'+MP.members.map(card).join('')+'</ul>'+(MP.phase==='run'?'':mpPickHTML(lead))
+  body='<p class=note>在主城點其他玩家，選「邀請組隊」就能拉他進來。</p><ul class=mpmem>'+MP.members.map(card).join('')+'</ul>'+(MP.phase==='run'?'':mpPickHTML(lead))
    +'<p class=note>'+(MP.phase==='run'?'隊伍正在副本裡。':lead?(allReady?'大家都準備好了，可以出發！':'等隊員按「準備好了」。'):'準備好了就按下面的按鈕，等隊長出發。')+'　'+MP.members.length+' / 4 人（建議 3～4 人）</p>'
   foot='<button class=ghost data-mpleave>離開隊伍</button>'+(MP.phase==='run'?(mpIn()?'':'<button class=cta data-mpback>回到副本</button>'):lead?'<button class=cta data-mpstart '+(allReady?'':'disabled')+'>出發！</button>':'<button class=cta data-mpready>'+(me.ready?'取消準備':'準備好了')+'</button>')}
  if(MP.msg)body+='<p class="note warn">'+esc(MP.msg)+'</p>'
