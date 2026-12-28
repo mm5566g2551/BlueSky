@@ -40,12 +40,18 @@ export class Town{
     if(d.t==='st'){let now=Date.now();if(now-me.t<35)return;me.t=now
      let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:+d.x||0,z:+d.z||0,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:0,da:d.da?1:0,lv:Math.max(1,Math.min(999,d.lv|0)),nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0}
      if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
-     me.st={...o,o:me.o};let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}}
+     me.pt=d.pt?1:0;me.st={...o,o:me.o};let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
+    else if(d.t==='pm')relayPm(this.m,me,d)}
    catch(err){send(s,{t:'err',msg:String(err.message||err)})}})
   const bye=()=>{if(me&&this.m.get(me.id)===me){this.m.delete(me.id);let out=JSON.stringify({t:'gone',id:me.id});for(const q of this.m.values())try{q.ws.send(out)}catch{}}}
   s.addEventListener('close',bye);s.addEventListener('error',bye)
   return new Response(null,{status:101,webSocket:c})}}
 const send=(s,o)=>{try{s.send(JSON.stringify(o))}catch{}}
+// 玩家之間的私訊（查看裝備、組隊邀請）：伺服器只轉送；對方已有隊伍時直接擋下邀請
+function relayPm(m,me,d){let q=m.get(String(d.to)),b=d.b&&typeof d.b==='object'?d.b:null;if(!b||JSON.stringify(b).length>3000)return
+ if(!q||q===me){send(me.ws,{t:'pm',from:String(d.to),b:{k:'gone',re:b.k}});return}
+ if(b.k==='inv'&&q.pt){send(me.ws,{t:'pm',from:q.id,nm:q.name,b:{k:'invno',why:'busy'}});return}
+ send(q.ws,{t:'pm',from:me.id,nm:me.name,b})}
 // 驗證帳號：用 Supabase 的登入憑證確認角色屬於這個帳號（開發模式略過）
 async function authChar(env,d){
  if(env.DEV==='1')return {user:String(d.name||'測試').slice(0,16),cid:String(d.cid||d.name||'dev')}
@@ -73,9 +79,10 @@ export class Field{
     if(d.t==='st'){let now=Date.now();if(now-me.t<35)return;me.t=now;me.x=+d.x||0;me.z=+d.z||0;me.dead=d.dead?1:0;me.lv=Math.max(1,Math.min(200,d.lv|0))
      let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:me.x,z:me.z,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:me.dead,da:d.da?1:0,lv:me.lv,nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0}
      if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
-     me.st=o;let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
+     me.pt=d.pt?1:0;me.st=o;let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
     else if(d.t==='dmg'){let M=this.mobs.find(q=>q.i===d.i);if(!M||M.hp<=0||me.dead)return;if(Math.hypot(M.x-me.x,M.z-me.z)>1100)return
      let n=Math.max(0,Math.min(+d.n||0,hitCap(me.lv)));if(!n)return;M.hp-=n;M.by[me.id]=(M.by[me.id]||0)+n;{let out=JSON.stringify({t:'hd',i:M.i,n:Math.round(n),from:me.id});for(const q of this.m.values())if(q!==me&&Math.hypot(q.x-M.x,q.z-M.z)<1800)try{q.ws.send(out)}catch{}}if(M.st!=='chase'){M.st='chase';M.tg=me.id}if(M.hp<=0)this.kill(M)}
+    else if(d.t==='pm')relayPm(this.m,me,d)
     else if(d.t==='fx'){let out=JSON.stringify({...d,from:me.id});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}}
    catch(err){send(s,{t:'err',msg:String(err.message||err)})}})
   const bye=()=>{if(me&&this.m.get(me.id)===me){this.m.delete(me.id);let out=JSON.stringify({t:'gone',id:me.id});for(const q of this.m.values())try{q.ws.send(out)}catch{}}}

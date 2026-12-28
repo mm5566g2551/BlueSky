@@ -24,7 +24,7 @@ function fieldClose(keep){let f=fieldFrame;if(!f)return;try{f.contentWindow.exBy
 function fieldConnect(){FN.want=true;if(FN.ws||BS.offline||!BS.token||FN.timer)return
  let id=fieldId,ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/mp/field/'+id)}catch{return}FN.ws=ws
  ws.onopen=()=>{FN.tries=0;ws.send(JSON.stringify({t:'hello',tok:BS.token,cid:String(BS.char),name:BS.charName||BS.user||'貓咪',lv:level}))}
- ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.t==='err'){try{fieldFrame.contentWindow.townSay(d.msg,3,'#ffb0b0')}catch{}return}try{fieldFrame&&fieldFrame.contentWindow.netOn&&fieldFrame.contentWindow.netOn(d)}catch{}}
+ ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.t==='pm'){typeof peerPm==='function'&&peerPm(d,'field');return}if(d.t==='err'){try{fieldFrame.contentWindow.townSay(d.msg,3,'#ffb0b0')}catch{}return}try{fieldFrame&&fieldFrame.contentWindow.netOn&&fieldFrame.contentWindow.netOn(d)}catch{}}
  ws.onclose=()=>{if(FN.ws!==ws)return;FN.ws=null;if(FN.want&&fieldId===id){let w=Math.min(30000,2000*2**FN.tries++);FN.timer=setTimeout(()=>{FN.timer=null;if(FN.want)fieldConnect()},w)}}}
 function fieldDisconnect(){FN.want=false;clearTimeout(FN.timer);FN.timer=null;let w=FN.ws;FN.ws=null;if(w)try{w.close()}catch{}}
 // 打倒怪物（伺服器說你有出手）：經驗、金幣、掉寶照 2D
