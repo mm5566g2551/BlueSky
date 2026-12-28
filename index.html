@@ -92,7 +92,7 @@ body.vport .cosoff{font-size:12px;padding:3px 7px}body.vport .cosoff b{display:n
 .stats dt{font-size:calc(.95*var(--u));color:#8a6656}.stats dd{margin:0;font-weight:900;font-size:calc(1*var(--u))}
 .detw{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:#fff7ea99;border-radius:calc(1.4*var(--u));animation:fade .12s}
 .detw{background:transparent;pointer-events:none}.detw>.idet{pointer-events:auto}
-body.vport .detw{display:flex;justify-content:center}body.vport .win>.detw{position:absolute;left:6px;right:6px;bottom:6px;top:auto;inset:auto 6px 6px 6px;z-index:60;background:transparent;pointer-events:none;border-radius:0}body.vport .detw>.idet{width:100%;pointer-events:auto;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-shadow:0 -6px 18px #0003}
+body.vport .detw{display:flex;justify-content:center}body.vport .win>.detw{transform:translateZ(0);-webkit-transform:translateZ(0);isolation:isolate;position:absolute;left:6px;right:6px;bottom:6px;top:auto;inset:auto 6px 6px 6px;z-index:60;background:transparent;pointer-events:none;border-radius:0}body.vport .detw>.idet{width:100%;pointer-events:auto;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-shadow:0 -6px 18px #0003}
 body.vport .detw .idet .dacts{position:sticky;bottom:-1px;background:inherit;padding-top:6px;z-index:2}
 .idet{--rc:#d8c0a8;position:relative;width:min(100%,calc(30*var(--u)));max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:calc(.5*var(--u));padding:calc(1*var(--u)) calc(1.1*var(--u));background:#fffdf8;border:calc(.24*var(--u)) solid var(--rc);border-radius:calc(1.4*var(--u));box-shadow:0 calc(.6*var(--u)) calc(1.6*var(--u)) #8a564044}
 .idet.r1{--rc:#5aa0e0}.idet.r2{--rc:#e8b020}.idet.r3{--rc:#f07a30}.idet.r4{--rc:#b0641e}
@@ -242,7 +242,7 @@ body.vport .wh{flex-wrap:wrap;padding:10px 12px 8px!important}
 body.vport .wh .tabs{order:3;width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 body.vport .wh .tabs button{padding:6px 0;font-size:13px}
 body.vport .wt h2{font-size:18px;white-space:nowrap}
-body.vport .wb{padding:10px!important;-webkit-overflow-scrolling:touch}
+body.vport .wb{padding:10px!important}
 body.vport .eqv{display:flex!important;flex-direction:column;gap:10px}
 body.vport .eqv>*{width:100%!important;max-width:none!important;min-width:0}
 body.vport .doll{--t:64px}

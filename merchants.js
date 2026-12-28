@@ -69,4 +69,4 @@ const MER_CSS='<style>.exshop{padding:calc(.8*var(--u));border-radius:calc(1.2*v
 
 // 手機裝備詳細資料的位置（detwDock 在 rpg.js）
 {let el=null;const ob=new MutationObserver(()=>{ob.disconnect();try{detwDock()}catch(e){}if(el)ob.observe(el,{childList:true,subtree:true})});const go=()=>{el=document.getElementById('menu');if(el)ob.observe(el,{childList:true,subtree:true});else setTimeout(go,500)};go()}
-setInterval(()=>{try{if(document.querySelector('.wb .detw'))detwDock()}catch(e){}},250)
+setInterval(()=>{try{if(document.querySelector('.wb .detw'))detwDock();else detwCover()}catch(e){}},250)

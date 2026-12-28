@@ -455,4 +455,7 @@ function drawChests(t){
 function detwDock(){if(!document.body.classList.contains('vport'))return;let d=document.querySelector('.wb .detw'),w=d&&d.closest('.win'),wb=w&&w.querySelector('.wb')
  document.querySelectorAll('.win .wb').forEach(b=>{if(!b.querySelector('.detw')&&!(b.parentElement&&b.parentElement.querySelector(':scope>.detw')))b.style.paddingBottom=''})
  if(!d||!w||!wb)return;let top=wb.scrollTop;w.appendChild(d);let id=d.querySelector('.idet');if(id)id.style.maxHeight=Math.round(w.clientHeight*.46)+'px'
- wb.style.setProperty('padding-bottom',(d.offsetHeight+14)+'px','important');wb.scrollTop=top}
+ wb.style.setProperty('padding-bottom',(d.offsetHeight+14)+'px','important');wb.scrollTop=top;detwCover()}
+// iPhone Safari：可捲動區裡的 3D 預覽會畫在最上層，被詳細資料蓋住的時候先藏起來
+function detwCover(){let d=document.querySelector('.win>.detw');for(const c of document.querySelectorAll('.wb .pt3d,.wb .ptm')){let hide=false;if(d){let a=c.getBoundingClientRect(),b=d.getBoundingClientRect();hide=a.bottom>b.top+4&&a.top<b.bottom}c.style.visibility=hide?'hidden':''}}
+addEventListener('scroll',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('wb'))try{detwCover()}catch{}},true)
