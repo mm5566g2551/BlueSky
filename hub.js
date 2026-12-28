@@ -21,9 +21,9 @@ function hubHide(){if(hubFrame)hubFrame.style.display='none';hubDisconnect();if(
 const HN={ws:null,want:false,tries:0,timer:null}
 window.hubNet={send:o=>{if(HN.ws&&HN.ws.readyState===1)HN.ws.send(JSON.stringify(o))}}
 function hubConnect(){HN.want=true;if(HN.ws||BS.offline||!BS.token&&!BS.dev||HN.timer)return
- let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/mp/town')}catch{return}HN.ws=ws
+ let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/mp/town?ch='+(window.SHOPS?SHOPS.ch:1))}catch{return}HN.ws=ws
  ws.onopen=()=>{HN.tries=0;ws.send(JSON.stringify({t:'hello',tok:BS.token,cid:String(BS.char),name:BS.charName||BS.user||'貓咪'}))}
- ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.t==='pm'){peerPm(d,'hub');return}try{hubFrame&&hubFrame.contentWindow.netOn&&hubFrame.contentWindow.netOn(d)}catch{}}
+ ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.t==='pm'){peerPm(d,'hub');return}if(d.t==='shop'){window.shopPing&&shopPing(d);return}try{hubFrame&&hubFrame.contentWindow.netOn&&hubFrame.contentWindow.netOn(d)}catch{}}
  ws.onclose=()=>{if(HN.ws!==ws)return;HN.ws=null;if(HN.want){let w=Math.min(30000,2000*2**HN.tries++);HN.timer=setTimeout(()=>{HN.timer=null;if(HN.want)hubConnect()},w)}}}
 function hubDisconnect(){HN.want=false;clearTimeout(HN.timer);HN.timer=null;let w=HN.ws;HN.ws=null;if(w)try{w.close()}catch{}}
 // 2D 畫面跳出的提示文字，在 3D 主城裡也顯示

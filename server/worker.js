@@ -24,7 +24,8 @@ export default {
   if(u.pathname==='/mp/list')return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby/list')
   let fm=u.pathname.match(/^\/mp\/field\/(\d{1,2})$/)
   if(fm&&FD.fields.some(f=>f.id===+fm[1])){if(req.headers.get('Upgrade')!=='websocket')return json({error:'需要 WebSocket'},426);return env.FIELD.get(env.FIELD.idFromName('field-'+fm[1])).fetch(req)}
-  if(u.pathname==='/mp/town'){if(req.headers.get('Upgrade')!=='websocket')return json({error:'需要 WebSocket'},426);return env.TOWN.get(env.TOWN.idFromName('town-1')).fetch(req)}
+  if(u.pathname==='/mp/towns'){let L=await Promise.all([1,2,3,4,5].map(async c=>{try{let r=await env.TOWN.get(env.TOWN.idFromName('town-'+c)).fetch('https://town/n');return (await r.json()).n|0}catch{return 0}}));return json({ch:L,max:TOWN_MAX})}
+  if(u.pathname==='/mp/town'){if(req.headers.get('Upgrade')!=='websocket')return json({error:'需要 WebSocket'},426);let ch=Math.max(1,Math.min(5,+u.searchParams.get('ch')||1));return env.TOWN.get(env.TOWN.idFromName('town-'+ch)).fetch(req)}
   let m=u.pathname.match(/^\/mp\/party\/([A-Z2-9]{5})$/)
   if(m){if(req.headers.get('Upgrade')!=='websocket')return json({error:'需要 WebSocket'},426);return env.PARTY.get(env.PARTY.idFromName(m[1])).fetch(req)}
   return json({error:'找不到'},404)}}
@@ -33,15 +34,16 @@ export default {
 const TOWN_MAX=60
 export class Town{
  constructor(state,env){this.state=state;this.env=env;this.m=new Map}
- async fetch(req){const pair=new WebSocketPair(),[c,s]=Object.values(pair);s.accept();let me=null
+ async fetch(req){if(new URL(req.url).pathname==='/n')return json({n:this.m.size});const pair=new WebSocketPair(),[c,s]=Object.values(pair);s.accept();let me=null
   s.addEventListener('message',async e=>{let d;try{d=JSON.parse(e.data)}catch{return}
-   try{if(!me){if(d.t!=='hello')return;if(this.m.size>=TOWN_MAX)throw new Error('主城人太多了，等一下再試');let a=await authChar(this.env,d),id=a.cid,old=this.m.get(id);if(old){try{old.ws.close()}catch{}}
+   try{if(!me){if(d.t!=='hello')return;if(this.m.size>=TOWN_MAX)throw new Error('這個分流人太多了，換一個分流試試');let a=await authChar(this.env,d),id=a.cid,old=this.m.get(id);if(old){try{old.ws.close()}catch{}}
      me={id,ws:s,name:String(d.name||a.user).slice(0,16),st:null,t:0};this.m.set(id,me);send(s,{t:'welcome',me:id,peers:[...this.m.values()].filter(o=>o!==me&&o.st).map(o=>({...o.st,from:o.id}))});return}
     if(d.t==='st'){let now=Date.now();if(now-me.t<35)return;me.t=now
      let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:+d.x||0,z:+d.z||0,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:0,da:d.da?1:0,lv:Math.max(1,Math.min(999,d.lv|0)),nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0,rd:String(d.rd||'').slice(0,16),pc:String(d.pc||'').slice(0,16)}
      if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
      me.pt=d.pt?1:0;me.st={...o,o:me.o};let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
-    else if(d.t==='pm')relayPm(this.m,me,d)}
+    else if(d.t==='pm')relayPm(this.m,me,d)
+    else if(d.t==='shop'){let out=JSON.stringify({t:'shop',h:d.h|0,from:me.id});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}}
    catch(err){send(s,{t:'err',msg:String(err.message||err)})}})
   const bye=()=>{if(me&&this.m.get(me.id)===me){this.m.delete(me.id);let out=JSON.stringify({t:'gone',id:me.id});for(const q of this.m.values())try{q.ws.send(out)}catch{}}}
   s.addEventListener('close',bye);s.addEventListener('error',bye)

@@ -973,7 +973,7 @@ if(TOWN){window.TOWN_=TOWN
  {const _nr=near;near=function(){if(!run||P.dead)return null;for(const G of TOWN.gates)if(hypot(G.x-P.x,G.z-P.z)<190)return {k:'gate',G,t:G.n+'（前往野外島）'};let b=null,bd=150;for(const q of TOWN.npcs){let d=hypot(q.x-P.x,q.z-P.z);if(d<bd){bd=d;b=q}}return b?{k:'npc',q:b,t:b.n.name+'（'+(TOWN.ROLE[b.n.role]||'聊天')+'）'}:null}}
  {const _u=use;use=function(){let n=near();if(n&&n.k==='gate'){sfx('pop');try{parent.hubOpen&&parent.hubOpen('field')}catch(e){}return}if(n&&n.k==='npc'){sfx('pop');try{parent.hubAct&&parent.hubAct(n.q.n.id)}catch(e){}return}return _u()}}
  // 選單按鈕（叫主城的面板）
- {let bar=document.createElement('div');bar.id='tmenu';bar.innerHTML=[['bag','背包'],['skills','技能'],['tree','天賦'],['job','職業'],['shop2','商城'],['party','組隊'],['worldmap','地圖'],['ride','坐騎'],['set','設定'],...((()=>{try{return parent.eval('BS.gm')}catch{}})()?[['gm','GM']]:[])].map(([k,n])=>'<button data-h="'+k+'">'+n+'</button>').join('');document.body.append(bar)
+ {let bar=document.createElement('div');bar.id='tmenu';bar.innerHTML=[['bag','背包'],['skills','技能'],['tree','天賦'],['job','職業'],['shop2','商城'],['party','組隊'],['worldmap','地圖'],['ride','坐騎'],['ch','分流'],['set','設定'],...((()=>{try{return parent.eval('BS.gm')}catch{}})()?[['gm','GM']]:[])].map(([k,n])=>'<button data-h="'+k+'">'+n+'</button>').join('');document.body.append(bar)
   addEventListener('keydown',e=>{let k={KeyI:'bag',KeyK:'skills',KeyP:'tree',KeyJ:'job',KeyB:'shop2',Escape:'set'}[e.code];if(k&&!e.repeat){e.preventDefault();try{parent.hubOpen&&parent.hubOpen(k)}catch(err){}}},true)
   bar.onclick=e=>{let b=e.target.closest('button');if(!b)return;sfx('pop');try{parent.hubOpen&&parent.hubOpen(b.dataset.h)}catch(err){}}
   let st=document.createElement('style');st.textContent='body.town #room,body.town #xpb,body.town #lv,body.town #sh,body.town #bV,body.town #bQ,body.town #bE,body.town #bH,body.town #rel,body.town #pause{display:none!important}#tmenu{display:none;position:fixed;right:calc(12px + var(--sr,0px));top:calc(64px + var(--st,0px));z-index:30;flex-direction:column;gap:6px}body.town #tmenu{display:flex}#tmenu button{font:900 15px "Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;background:#2a2040e0;border:2px solid #b07aff;border-radius:12px;padding:7px 14px;box-shadow:0 0 12px #b07aff88;cursor:pointer}#tmenu button:hover{background:#4a3070}';document.head.append(st);document.body.classList.add('town')}
@@ -1037,6 +1037,33 @@ if(TOWN&&WORLD.town.train){const TR=WORLD.town.train,DUM=[]
   let [x,y]=proj(TR.x,260,TR.z-300);if(hypot(P.x-TR.x,P.z-TR.z)<1500)label('稻草人訓練場　測試 DPS',x,y,18*U+1,'#ffb04a','#2a1a08',6)
   let J=WORLD.town.jp;if(J&&hypot(P.x-J.x,P.z-J.z)<1600){let [a,b]=proj(J.x,300,J.z);label('轉職教官區',a,b,20*U+1,'#ffd84a','#2a1040',6)}}}}
 if(TOWN)window.TW_=WORLD.town
+
+// ---------- 玩家商店：房子可以租來擺攤（資料在 parent 的 shop.js，伺服器算錢） ----------
+if(TOWN&&WORLD.town.houses){const HS=WORLD.town.houses,TIER=[1, 1, 1, 1, 2, 2, 3, 3, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 2, 3, 2, 3, 3, 3, 2, 2, 2, 3, 3, 3, 2, 2, 3, 3, 2, 3, 0, 1, 2, 2, 2, 2, 1, 1, 1, 2, 1, 1, 0, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 3, 3, 2, 2, 1, 1, 2, 2, 3, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0],TC=['#aaa','#c8f0ff','#9affc8','#ffd84a']
+ window.SHOPS_=window.SHOPS_||{}
+ const inHouse=(h,px,pz,pad)=>{let dx=px-h.x,dz=pz-h.z,c=Math.cos(-h.ry),s=Math.sin(-h.ry),lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.abs(lx)<h.w/2+pad&&Math.abs(lz)<h.d/2+pad}
+ const houseNear=()=>{let b=null,bd=1e9;for(const h of HS){if(!TIER[h.id])continue;if(!inHouse(h,P.x,P.z,75))continue;let d=hypot(h.x-P.x,h.z-P.z);if(d<bd){bd=d;b=h}}return b}
+ const hText=h=>{let s=SHOPS_[h.id];return s?'「'+s.n+'」逛店':'空屋・出租中（看看）'}
+ {const _n=near;near=function(){let n=_n();if(n||!run||P.dead)return n;let h=houseNear();return h?{k:'house',h,t:hText(h)}:null}}
+ {const _u=use;use=function(){let n=near();if(n&&n.k==='house'){sfx('pop');try{parent.houseOpen&&parent.houseOpen(n.h.id)}catch(e){}return}return _u()}}
+ // 招牌：有店的房子顯示店名；附近的空屋顯示「出租中」
+ {const _tl=townLabels;townLabels=function(U){_tl(U);let E=[]
+  for(const h of HS){let t=TIER[h.id];if(!t)continue;let d=hypot(P.x-h.x,P.z-h.z),s=SHOPS_[h.id]
+   if(s){if(d>1400)continue;let [x,y]=proj(h.x,h.H+70,h.z);label('🏪 '+s.n+(s.c?'　'+s.c+' 件':''),x,y,(t===3?17:15)*U+1,t===3?'#ffe27a':'#fff','#3a2430',6)}
+   else if(d<650)E.push([d,h,t])}
+  E.sort((a,b)=>a[0]-b[0]);for(const [d,h,t] of E.slice(0,6)){let [x,y]=proj(h.x,h.H+50,h.z);label('出租中'+(t===3?'・熱門':t===2?'・近傳送點':''),x,y,13*U+1,TC[t],'#2a1a30',4)}}}
+ // 點房子：打開店（離太遠就提示走近）
+ {let dn=null;addEventListener('pointerdown',e=>{dn=e.target&&e.target.tagName==='CANVAS'?{x:e.clientX,y:e.clientY,t:performance.now()}:null},true)
+  addEventListener('pointerup',e=>{if(!dn)return;let d0=dn;dn=null;if(hypot(e.clientX-d0.x,e.clientY-d0.y)>12||performance.now()-d0.t>500)return
+   if(NET&&NET.peers){let now=netNow(),R=Math.max(46,Math.min(W,H)*.07);for(const q of Object.values(NET.peers)){if(!q.model||now-q.rt>6000)continue;let [x,y]=proj(q.x,q.y+70,q.z);if(hypot(x-e.clientX,y-e.clientY)<R)return}}
+   let hit=null,hd=1e9;for(const h of HS){if(!TIER[h.id])continue;let d=hypot(P.x-h.x,P.z-h.z);if(d>1500)continue
+    let xs=[],ys=[];for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]])for(const y of [0,h.H]){let c=Math.cos(h.ry),s=Math.sin(h.ry),lx=a*h.w/2,lz=b*h.d/2,[px,py]=proj(h.x+lx*c+lz*s,y,h.z-lx*s+lz*c);xs.push(px);ys.push(py)}
+    if(e.clientX>Math.min(...xs)&&e.clientX<Math.max(...xs)&&e.clientY>Math.min(...ys)&&e.clientY<Math.max(...ys)&&d<hd){hd=d;hit=h}}
+   if(!hit)return
+   if(hd>700){say('走近一點才能逛這間店',1.6,'#fff');return}
+   sfx('pop');try{parent.houseOpen&&parent.houseOpen(hit.id)}catch(err){}},true)}
+ window.__houses={near:()=>{let h=houseNear();return h&&h.id},list:()=>HS.map(h=>[h.id,Math.round(h.x),Math.round(h.z),TIER[h.id]])}
+}
 
 // ---------- 野外島模式：怪物來自伺服器，打怪拿 2D 的經驗和掉寶 ----------
 const FIELD=CF.mode==='field'?{F:CF.FLD,deadT:0}:null
