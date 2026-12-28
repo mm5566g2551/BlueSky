@@ -32,7 +32,7 @@ window.fieldKill=d=>{if(!fieldFrame||!kinds[d.t])return;let lv=Math.max(1,Math.m
  // 野外經驗：同等級的怪大約 40～250 隻升一級（等級越高越多）；怪比你低很多經驗會變少，王給 25 倍
  let k=d.lv>=level?Math.min(1.3,1+(d.lv-level)*.06):Math.max(.08,1-(level-d.lv)*.09),per=level<120?needXp()/(40+level*1.8):0,n=Math.max(1,Math.round(Math.max(S.xp*xpK(),per*k)*(d.boss?25:1)*D().xp));if(level>=120)paraGain(Math.round(S.xp*xpK()*D().xp*10*(d.boss?25:1)));else exGain(n)
  if(typeof tstat==='function'&&tstat('keyStr'))try{fieldFrame.contentWindow.healPct&&fieldFrame.contentWindow.healPct(.03)}catch{}
- if(d.share){if(level>lv0){hp=maxHP();try{fieldFrame.contentWindow.townSay('升級！Lv.'+level+'　天賦點 +1',3,'#ffe27a');fieldFrame.contentWindow.fieldPow(fieldPowNow())}catch{}}return}
+ if(d.share){if(level>lv0){hp=maxHP();try{fieldFrame.contentWindow.townSay('升級！Lv.'+level+'　天賦點 +1',3,'#ffe27a');fieldFrame.contentWindow.fieldPow(fieldPowNow())}catch{}}fieldUiNow();return}
  let cg=Math.round(S.coin*D().coin*(1+stat('gold')/100));coins+=cg
  let b0=bag.length,o0=JSON.stringify(orbs),m={x,y,lv,boss:!!d.boss,elite:0,mini:0,type:d.t};drops=[];dropLoot(m);for(const o of drops){o.x=x;o.y=y}pickDrops()
  if(bag.length>b0)try{fieldFrame.contentWindow.townSay('獲得 '+bag[bag.length-1].name,2.4,RARITY[bag[bag.length-1].r]?.c||'#fff')}catch{}
