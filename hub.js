@@ -9,11 +9,11 @@ function hubList(){let L=[],seen=new Set
  const off=D2_OFF?['dg','rd','rift']:[]
  for(const t of TOWNS)(maps[t].npcs||[]).forEach((n,i)=>{if(off.includes(n.role))return;let key=n.role==='shop'||n.role==='talk'?n.name:n.role==='job'?n.name:n.role;if(seen.has(key))return;seen.add(key);L.push({id:t+':'+i,name:n.name,role:n.role,look:n.look||{},t,i})})
  if(!D2_OFF&&!L.some(n=>n.role==='dg'))L.push({id:'dg',name:'遺跡引導貓 星婆',role:'dg',look:{kind:'elder',cloth:'#5a6ad8',scarf:'#ffe27a',acc:'beard'}})
- const ord={ex:0,party:1,dg:2,rd:3,rift:4,job:5,shop:6,talk:7};if(!D2_OFF)L.push({id:'rift',name:'時光守門貓',role:'rift',look:{kind:'british',cloth:'#5a3aa0',scarf:'#c8a8ff'}});L.push({id:'party',name:'組隊看板貓',role:'party',look:{kind:'tabby',cloth:'#3a8a6a',scarf:'#ffe27a'}})
+ const ord={field:-1,ex:0,party:1,dg:2,rd:3,rift:4,job:5,shop:6,talk:7};if(!D2_OFF)L.push({id:'rift',name:'時光守門貓',role:'rift',look:{kind:'british',cloth:'#5a3aa0',scarf:'#c8a8ff'}});L.push({id:'field',name:'野外傳送門 貓導遊',role:'field',look:{kind:'orange',cloth:'#2a8a8a',scarf:'#7ae8ff'}});L.push({id:'party',name:'組隊看板貓',role:'party',look:{kind:'tabby',cloth:'#3a8a6a',scarf:'#ffe27a'}})
  L.sort((a,b)=>ord[a.role]-ord[b.role]);hubNpcs=L;return L}
 function hubOpenFrame(){if(hubFrame)return
  let p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(p);let S=getComputedStyle(p),safe=[S.paddingTop,S.paddingRight,S.paddingBottom,S.paddingLeft];p.remove()
- window.EXL={name:BS.charName||'貓咪',job:JOBS[job].n,sk:[],shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,pow:{atk:1,hp:1,crit:0,spd:1},diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'town',isl:'',mods:'',party:null,npcs:hubList().map(n=>({id:n.id,name:n.name,role:n.role,look:n.look}))}
+ window.EXL={name:BS.charName||'貓咪',job:JOBS[job].n,sk:[],shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,pow:{atk:1,hp:1,crit:0,spd:1},diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'town',isl:'',mods:'',party:null,me:String(BS.char),npcs:hubList().map(n=>({id:n.id,name:n.name,role:n.role,look:n.look}))}
  let f=document.createElement('iframe');f.src='isle.html?run';f.title='霓虹貓街';f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#120c22';f.onload=()=>f.contentWindow&&f.contentWindow.focus();document.body.append(f);hubFrame=f}
 function hubShow(){if(!HUB_ON)return;if(portrait)toggle();if(!hubFrame)hubOpenFrame();hubFrame.style.display='';hubConnect();hold={};try{hubFrame.contentWindow.focus()}catch{}}
 function hubHide(){if(hubFrame)hubFrame.style.display='none';hubDisconnect();if(typeof hubLayer==='function')hubLayer()}
@@ -30,7 +30,7 @@ function hubDisconnect(){HN.want=false;clearTimeout(HN.timer);HN.timer=null;let 
 setInterval(()=>{if(!hubOn())return;for(const o of damage)if(o&&!o._hub&&typeof o.n==='string'&&/[^\d\s+\-,.!！]/.test(o.n)&&clock-o.t<1){o._hub=1;try{hubFrame.contentWindow.townSay(o.n,2.6,o.c||'#fff')}catch{}}},200)
 // 主城裡跟 NPC 說話：照 2D 主城的規則打開面板（轉職要在那位師父的城，所以先把所在城換過去）
 window.hubAct=id=>setTimeout(()=>{let n=hubNpcs.find(q=>q.id===id);if(!n)return;window.focus()
- if(n.role==='rift'){openPanel('rift');return}if(n.id==='dg'){openPanel('dg');return}if(n.role==='party'){openPanel('party');mpRefreshList();return}
+ if(n.role==='field'){openPanel('field');return}if(n.role==='rift'){openPanel('rift');return}if(n.id==='dg'){openPanel('dg');return}if(n.role==='party'){openPanel('party');mpRefreshList();return}
  let N=maps[n.t].npcs[n.i];if(!N)return;if(TOWNS.includes(n.t)&&mapId!==n.t){mapId=n.t;lastTown=n.t}shopNpc=N
  if(N.role==='talk')say(N.lines);else if(N.role==='dg')openPanel('dg');else openPanel(N.role==='job'?'job':N.role==='rd'?'rd':N.role==='ex'?'ex':'shop')},0)
 window.hubOpen=k=>setTimeout(()=>{window.focus();if(k==='party'){openPanel('party');mpRefreshList();return}openPanel({shop2:'cash',set:'settings'}[k]||k)},0)

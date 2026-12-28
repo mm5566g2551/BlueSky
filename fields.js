@@ -1,0 +1,53 @@
+// 野外島：2D 的每張狩獵地圖變成一座 3D 大島（isle.html 的野外模式）。
+// 怪物由伺服器（/mp/field/ID）計算；打倒怪物的經驗、金幣、掉寶照 2D 的規則在這裡發。
+// 在 hub.js 之後載入。
+const FIELD_ORDER=[8,0,9,1,10,11,12,13,14,15,16,17,18,19,20,21]
+let fieldFrame=null,fieldId=null,fieldSaveT=0
+const FN={ws:null,want:false,tries:0,timer:null}
+window.fieldNet={send:o=>{if(FN.ws&&FN.ws.readyState===1)FN.ws.send(JSON.stringify(o))}}
+const fieldIn=()=>!!fieldFrame
+// 玩家在野外的戰鬥數值：照 2D 的攻擊、血量、暴擊、防禦
+function fieldPowNow(){let B=(68+level*4+flatAtk())*(1+stat('atk')/100);return {atk:B/62,hp:maxHP()/1000,crit:Math.min(.75,stat('crit')/100),spd:1+Math.min(.5,stat('spd')/100)}}
+function fieldUiNow(){try{fieldFrame.contentWindow.fieldUi({lv:level,xp:level>=120?0:xp/needXp()})}catch{}}
+function fieldGo(id){if(!maps[id]||!FIELD_ORDER.includes(id)||exFrame)return
+ if(fieldFrame)fieldClose(true)
+ save();hubHide();openPanel('')
+ let p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(p);let S=getComputedStyle(p),safe=[S.paddingTop,S.paddingRight,S.paddingBottom,S.paddingLeft];p.remove()
+ let sk=exSel().map(i=>({i,n:skills[i][0],col:skills[i][2],p:skills[i][3],cd:skills[i][4],d:i>=14?SK2[i-14][5]:EX_OLD[i],lv:Math.max(1,gemLv[i]|0),k:EX_K[i]||1}))
+ window.EXL={name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,pow:fieldPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'field',field:id,isl:'',mods:'',party:null,me:String(BS.char),dr:Math.max(.3,1-Math.min(70,stat('def')||0)/100)}
+ fieldId=id;mapId=id
+ let f=document.createElement('iframe');f.src='isle.html?run';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
+ fieldConnect()}
+function fieldClose(keep){let f=fieldFrame;if(!f)return;try{f.contentWindow.exBye&&f.contentWindow.exBye()}catch{}f.remove();fieldFrame=null;fieldDisconnect();save();if(!keep){window.focus();loadMap(TOWNS.includes(lastTown)?lastTown:7)}}
+function fieldConnect(){FN.want=true;if(FN.ws||BS.offline||!BS.token||FN.timer)return
+ let id=fieldId,ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/mp/field/'+id)}catch{return}FN.ws=ws
+ ws.onopen=()=>{FN.tries=0;ws.send(JSON.stringify({t:'hello',tok:BS.token,cid:String(BS.char),name:BS.charName||BS.user||'貓咪',lv:level}))}
+ ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.t==='err'){try{fieldFrame.contentWindow.townSay(d.msg,3,'#ffb0b0')}catch{}return}try{fieldFrame&&fieldFrame.contentWindow.netOn&&fieldFrame.contentWindow.netOn(d)}catch{}}
+ ws.onclose=()=>{if(FN.ws!==ws)return;FN.ws=null;if(FN.want&&fieldId===id){let w=Math.min(30000,2000*2**FN.tries++);FN.timer=setTimeout(()=>{FN.timer=null;if(FN.want)fieldConnect()},w)}}}
+function fieldDisconnect(){FN.want=false;clearTimeout(FN.timer);FN.timer=null;let w=FN.ws;FN.ws=null;if(w)try{w.close()}catch{}}
+// 打倒怪物（伺服器說你有出手）：經驗、金幣、掉寶照 2D
+window.fieldKill=d=>{if(!fieldFrame||!kinds[d.t])return;let lv=Math.max(1,Math.min(130,d.lv|0)),S=mobStat(d.t,lv,!!d.boss),lv0=level
+ let n=Math.max(1,Math.round(S.xp*xpK()*D().xp));if(level>=120)paraGain(n);else exGain(n)
+ coins+=Math.round(S.coin*D().coin*(1+stat('gold')/100))
+ let b0=bag.length,o0=JSON.stringify(orbs),m={x,y,lv,boss:!!d.boss,elite:0,mini:0,type:d.t};drops=[];dropLoot(m);for(const o of drops){o.x=x;o.y=y}pickDrops()
+ if(bag.length>b0)try{fieldFrame.contentWindow.townSay('獲得 '+bag[bag.length-1].name,2.4,RARITY[bag[bag.length-1].r]?.c||'#fff')}catch{}
+ if(JSON.stringify(orbs)!==o0)try{fieldFrame.contentWindow.townSay('獲得 寶珠',2,'#ffd84a')}catch{}
+ if(level>lv0){hp=maxHP();try{fieldFrame.contentWindow.townSay('升級！Lv.'+level+'　天賦點 +1',3,'#ffe27a');fieldFrame.contentWindow.fieldPow(fieldPowNow())}catch{}}
+ let D0=exDQ();for(const q of D0.list)if(q.t==='kill'&&!q.got)q.n=Math.min(EX_DQ.kill.need,q.n+1)
+ fieldUiNow();if(Date.now()-fieldSaveT>15000){fieldSaveT=Date.now();save()}}
+window.fieldDied=()=>{}
+window.fieldPortal=p=>setTimeout(()=>{if(p.k==='town')fieldClose();else fieldGo(p.to)},0)
+// 主城的「野外傳送門」面板：照等級列出 16 座島
+function fieldHTML(){let body='<div class="rdlist"><div class="rdcard"><b>選一座島出發</b><small>跟以前一樣，一座島一個等級帶。島上的怪物大家共用，看得到其他玩家一起打。</small><div class="rdd">'+FIELD_ORDER.map(id=>{let M=maps[id],[a,b]=M.lv,good=level>=a-2&&level<=b+3;return '<button class="'+(good?'cta':'ghost')+'" data-fgo="'+id+'">'+M.name+'<small>Lv.'+a+'–'+b+(good?'　推薦':level>b+3?'　經驗變少':'　怪物很強')+'</small></button>'}).join('')+'</div></div></div>'
+ return win('野外傳送門','前往野外島　目前 Lv.<b>'+level+'</b>',body,'')}
+function fieldClick(b){let d=b.dataset;if(d.fgo!=null){fieldGo(+d.fgo);return true}return false}
+{const _ph=panelHTML;panelHTML=function(){return panel==='field'?fieldHTML():_ph()}}
+document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-fgo]');if(b&&!b.disabled){e.stopPropagation();fieldClick(b)}},true)
+// 主城、遠征時不要顯示野外；野外開著時不跑 2D
+{const _fr=frame;frame=function(now){if(fieldFrame&&!modal){last=now;requestAnimationFrame(frame);return}return _fr(now)}}
+{const _lm=loadMap;loadMap=function(id,ax){if(fieldFrame&&id!==fieldId)fieldClose(true);return _lm(id,ax)}}
+{const _sh=hubShow;hubShow=function(){if(fieldFrame)return;return _sh()}}
+// 面板蓋在野外上面（和主城一樣）
+{const _d=display;display=function(){let r=_d();let m=document.querySelector('main'),on=fieldFrame&&modal;if(fieldFrame){m.classList.toggle('hubm',!!on);m.style.zIndex=on?9500:''}return r}}
+// 野外裡面的等級、能力有變（轉職、換裝備）就更新
+setInterval(()=>{if(fieldFrame&&!modal)try{fieldFrame.contentWindow.fieldPow(fieldPowNow())}catch{}},3000)
