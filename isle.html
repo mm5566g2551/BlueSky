@@ -123,6 +123,11 @@ h1{margin:0 0 .35em;font-size:calc(2.2*var(--u));color:#c8602a}.over p{margin:0 
 #fhud{font-weight:900!important;display:flex;align-items:center;gap:8px}
 #fhud .fr{padding:1px 8px;border-radius:99px;background:#4a2e28;color:#ffe27a;font-size:11px}
 #snd{display:none!important}
+/* 主城沒有技能鈕：翻滾、補血靠著普攻排在內圈，不要孤零零浮在畫面中間 */
+body.town.touch #bX{right:calc(var(--A)/2 + var(--R) - var(--S)/2)!important;bottom:calc(var(--A)/2 - var(--S)/2)!important}
+body.town.touch #acts{width:calc(var(--A)/2 + var(--R) + var(--S)/2 + 4px)!important;height:calc(var(--A) + 4px)!important}
+/* 野外：技能少於三招時，空出來的位置讓翻滾補上 */
+body:not(.town).touch #acts:has(#bE[hidden]) #bX{right:calc(var(--A)/2 - var(--S)/2)!important;bottom:calc(var(--A)/2 + var(--R) - var(--S)/2)!important}
 </style></head><body><style>
 #load{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;overflow:hidden;font-family:"Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 38%,var(--l2) 0%,var(--l1) 55%,#0b0718 100%);transition:opacity .6s ease}
 #load.out{opacity:0;pointer-events:none}
