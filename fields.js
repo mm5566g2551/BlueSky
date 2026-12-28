@@ -47,7 +47,9 @@ function fieldHTML(){let body='<div class="rdlist"><div class="rdcard"><b>選一
  return win('野外傳送門','前往野外島　目前 Lv.<b>'+level+'</b>',body,'')}
 function fieldClick(b){let d=b.dataset;if(d.fgo!=null){fieldGo(+d.fgo);return true}return false}
 {const _ph=panelHTML;panelHTML=function(){return panel==='field'?fieldHTML():_ph()}}
-document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-fgo]');if(b&&!b.disabled){e.stopPropagation();fieldClick(b)}},true)
+// 手機：打開面板那一下的觸控會變成點擊，落在剛出現的地圖按鈕上 → 面板剛開的 0.5 秒內不接受選圖
+{const _op=openPanel;openPanel=function(...a){window.panelT=Date.now();return _op.apply(this,a)}}
+document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-fgo]');if(b&&!b.disabled){e.stopPropagation();if(Date.now()-(window.panelT||0)<500){e.preventDefault();return}fieldClick(b)}},true)
 // 主城、遠征時不要顯示野外；野外開著時不跑 2D
 {const _fr=frame;frame=function(now){if(fieldFrame&&!modal){last=now;requestAnimationFrame(frame);return}return _fr(now)}}
 {const _lm=loadMap;loadMap=function(id,ax){if(fieldFrame&&id!==fieldId)fieldClose(true);return _lm(id,ax)}}
