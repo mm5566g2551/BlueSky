@@ -395,10 +395,12 @@ const WORLD=(()=>{let rnd=seeded(7);const seedDo=(n,f)=>{let q=rnd;rnd=seeded(n)
    orchard:(x,z,i)=>{BR=18;A(new T.CylinderGeometry(12,18,80,7),'#8a5a3a',x,40,z);B(jit('#6ac84a',.06),x,110,z,70,56,70);for(let k=0;k<3;k++)A(new T.SphereGeometry(10,8,6),'#ffd84a',x+cos(k*2)*50,100+k*8,z+sin(k*2)*50)},
    swamp:(x,z,i)=>{BR=0;if(i%3===0){BR=20;put(DEAD(),x,0,z,1,rnd()*6,200)}else if(i%3===1){for(let k=0;k<5;k++)A(new T.CylinderGeometry(2,3,60+k*8,4),'#5a7a5a',x+(k-2)*8,30+k*4,z+(k%2)*8)}else glowAt(new T.SphereGeometry(8,8,6),'#c8e8ff',x,40+rnd()*40,z,1.6,.8)}}
   const avoid=(x,z)=>F.nests.some(n=>hypot(n.x-x,n.z-z)<110)||F.lm.some(([a,b,s])=>hypot(a-x,b-z)<380*s)||F.portals.some(p=>hypot(p.x-x,p.z-z)<200)||hypot(F.start[0]-x,F.start[1]-z)<260
-  let BR=0
+  let BR=0,NB=blocks.length
   for(let i=0,t=0;i<240&&t<5000;t++){let x=BX0+rnd()*(BX1-BX0),z=BZ0+rnd()*(BZ1-BZ0);BR=22;if(hAt(x,z)!==0||edgeD(fP,x,z)<120||avoid(x,z)||blocks.some(b=>hypot(b.x-x,b.z-z)<b.r+50))continue
    if(simple[K])simple[K](x,z,i);else if(T0.deco&&DECO[T0.deco])DECO[T0.deco](x,z,i);else if(i%5===4)gAlt(x,z);else gTree(x,z,.85+rnd()*.35);if(BR)blocks.push({x,z,r:BR});i++}
   for(let i=0;i<500;i++){let x=BX0+rnd()*(BX1-BX0),z=BZ0+rnd()*(BZ1-BZ0);if(hAt(x,z)!==0||avoid(x,z))continue;gSmall(x,z,0,i)}
+  // 野外的小擺設（樹、石頭、水晶…）都可以穿過去，只有大地標會擋
+  blocks.length=NB
   for(const g of chunks.values()){Cat.bake(g);solid(g)}
   root.updateMatrixWorld(true);root.traverse(o=>{o.matrixAutoUpdate=false})
   const map=document.createElement('canvas');map.width=680;map.height=600;{let g=map.getContext('2d');g.fillStyle='#2a6ab8';g.fillRect(0,0,680,600);g.fillStyle=T0.gr[0];g.beginPath();fP.forEach(p=>g.lineTo(...mp(...p)));g.fill();g.fillStyle=LC[0];for(const [x,z,r] of LK){let [a,b]=mp(x,z),[c]=mp(x+r,z);g.beginPath();g.arc(a,b,Math.abs(c-a),0,TAU);g.fill()}}
@@ -467,7 +469,8 @@ const WORLD=(()=>{let rnd=seeded(7);const seedDo=(n,f)=>{let q=rnd;rnd=seeded(n)
  return {ghosts,spots,chests,map,sea,hz,belts,stones,guards}})()
 function mp(x,z){return [(x+3500)*.0862,(z+3290)*.0862]}
 // 移動：只能走上小落差；玩家可以從高處跳下去，海裡不能走
-const BLOCKED=(x,z)=>x>-620&&x<130&&z<-560&&z>-1330||room&&room.type!=='boss'&&z<-1000&&zoneAt(x,z)==='b'
+// 大遠征島專用的擋牆（星落王座、首領區）；主城和野外沒有這些東西，不要擋
+const BLOCKED=(x,z)=>CF.mode!=='town'&&CF.mode!=='field'&&(x>-620&&x<130&&z<-560&&z>-1330||room&&room.type!=='boss'&&z<-1000&&zoneAt(x,z)==='b')
 function okTo(h0,x,z,drop){let h=hAt(x,z);return h===h&&h-h0<(drop>1?72:26)&&(drop||h0-h<26)&&!BLOCKED(x,z)}
 function tryMove(o,nx,nz,drop,pad=12){let h0=hAt(o.x,o.z);if(h0!==h0){if(o.gx!=null){o.x=o.gx;o.z=o.gz}return}o.gx=o.x;o.gz=o.z
  let dx=nx-o.x,dz=nz-o.z,ex=Math.sign(dx)*pad,ez=Math.sign(dz)*pad;if(!dx&&!dz)return
