@@ -15,7 +15,7 @@ function cashCard(p,sel){let own=p.slot?cash.owned.includes(p.id):false,wear=p.s
  let price=own||wear?'<span class="cp own">✓ 已擁有</span>':p.use&&cash.items[p.id]?'<span class="cp">持有 '+cash.items[p.id]+'</span>':p.gacha?'<span class="cp">🎰 扭蛋</span>':'<span class="cp">🐾 '+p.price+'</span>'
  return '<button class="c2card'+(sel?' on':'')+(fit?' fit':'')+'" data-cash-select="'+p.id+'" style="--t1:'+T[0]+';--t2:'+T[1]+'">'+badge+'<span class="c2art"><i>'+p.icon+'</i></span><b>'+esc(p.name)+'</b><small>'+(p.slot?CASH_SLOTS[p.slot]:p.cat)+'</small>'+price+'</button>'}
 cashHTML=function(){
- const item=cashItem(cashSelected)||CASH_ITEMS[0],shop=CASH_ITEMS.filter(p=>!p.gacha)
+ const item=cashItem(cashSelected)||CASH_ITEMS[0],shop=CASH_ITEMS.filter(p=>!p.gacha&&!p.ex)
  const cats=[...CASH_CATS.filter(c=>c!=='我的物品'),'我的物品','儲值']
  let list=cashCat==='推薦'?['halo','cloudcape','kitten','cloudmount','stardust','dye_pink','xp2','catpack','crown','starcape'].map(cashItem).filter(Boolean):cashCat==='我的物品'?CASH_ITEMS.filter(cashOwns):cashCat==='扭蛋'?CASH_ITEMS.filter(p=>p.gacha):shop.filter(p=>p.cat===cashCat)
  let grid=cashCat==='扭蛋'?cashGachaHTML():cashCat==='儲值'?'<div class="c2packs">'+CASH_PACKS.map(k=>'<div class="c2pack">'+(k.tag?'<em>'+k.tag+'</em>':'')+'<span class="c2art"><i>💎</i></span><b>🐾 '+k.pts.toLocaleString()+'</b><small>貓掌點</small><button class="cta" data-cash-pay="'+k.id+'">NT$ '+k.price+'</button></div>').join('')+'</div><p class="c2hint">儲值功能準備中，開放後就能在這裡購買貓掌點。貓掌點也可以每天在遊戲裡賺。</p>':list.length?'<div class="c2grid">'+list.map(p=>cashCard(p,p.id===item.id)).join('')+'</div>':'<p class="cash-empty">'+(cashCat==='我的物品'?'還沒有買任何東西，先逛逛吧！':'這一區還沒有商品。')+'</p>'
@@ -37,7 +37,7 @@ cashHTML=function(){
  let body='<div class="c2">'+room+'<section class="c2main">'+head+tabs+'<div class="c2scroll">'+grid+'</div>'+detail+(cashMessage?'<p class="c2msg" role="status">'+esc(cashMessage)+'</p>':'')+'</section></div>'
  return win('貓咪商城','',body,'')}
 {const _ck=cashClick;cashClick=function(b){const d=b.dataset
- if(d.cashCat){cashCat=d.cashCat;cashConfirm=false;cashMessage='';if(cashCat!=='儲值'&&cashCat!=='扭蛋'){let L=cashCat==='推薦'?null:CASH_ITEMS.filter(p=>cashCat==='我的物品'?cashOwns(p):p.cat===cashCat&&!p.gacha);if(L&&L.length&&!L.some(p=>p.id===cashSelected))cashSelected=L[0].id}display();return true}
+ if(d.cashCat){cashCat=d.cashCat;cashConfirm=false;cashMessage='';if(cashCat!=='儲值'&&cashCat!=='扭蛋'){let L=cashCat==='推薦'?null:CASH_ITEMS.filter(p=>cashCat==='我的物品'?cashOwns(p):p.cat===cashCat&&!p.gacha&&!p.ex);if(L&&L.length&&!L.some(p=>p.id===cashSelected))cashSelected=L[0].id}display();return true}
  if(d.cashSelect){let p=cashItem(d.cashSelect);if(p){cashSelected=p.id;if(p.slot&&CASH_FIT_SLOTS.includes(p.slot)&&cash.on[p.slot]!==p.id)cashFit[p.slot]=p.id}cashConfirm=false;cashMessage='';display();return true}
  if(d.cashFit!=null){let p=cashItem(cashSelected);if(p&&p.slot){if(cashFit[p.slot]===p.id)delete cashFit[p.slot];else cashFit[p.slot]=p.id}display();return true}
  if(d.cashUnfit){delete cashFit[d.cashUnfit];display();return true}

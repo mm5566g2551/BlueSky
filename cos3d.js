@@ -12,6 +12,8 @@ const Cos3D=(()=>{
   if(kind==='tag_paw'){rr(x,18,w,92,46);g.fillStyle='#ffe4c0';g.fill();g.lineWidth=8;g.strokeStyle='#c8602a';g.stroke();paw(x+44,64,30,'#c8602a');paw(x+w-44,64,30,'#c8602a')}
   else if(kind==='tag_star'){rr(x,18,w,92,46);g.fillStyle='#5a8ad8';g.fill();g.lineWidth=8;g.strokeStyle='#fff';g.stroke();star(x+42,64,24,'#ffe27a');star(x+w-42,64,24,'#ffe27a');fg='#fff';st='#2a3a72'}
   else if(kind==='tag_gold'){rr(x,18,w,92,46);let f=g.createLinearGradient(x,0,x+w,0);f.addColorStop(0,'#ffcf3a');f.addColorStop(.5,'#fff8d0');f.addColorStop(1,'#e8a020');g.fillStyle=f;g.fill();g.lineWidth=8;g.strokeStyle='#a8640e';g.stroke()}
+  else if(/^tag_ex\d$/.test(kind)){let C=[['#ffd0e0','#e8507a','#fff'],['#3a2a7a','#ffd84a','#ffe27a'],['#e8b86a','#7a4a1a','#fff3c0'],['#5a1a1a','#ff7a2a','#ffb03a'],['#1a1438','#b88aff','#e8d8ff']][+kind.slice(6)];rr(x,18,w,92,46);let f=g.createLinearGradient(0,18,0,110);f.addColorStop(0,C[0]);f.addColorStop(1,C[1]);g.fillStyle=f;g.fill();g.lineWidth=8;g.strokeStyle=C[2];g.stroke()
+   const crown=(X)=>{g.fillStyle=C[2];g.beginPath();g.moveTo(X-22,78);g.lineTo(X-22,50);g.lineTo(X-11,62);g.lineTo(X,44);g.lineTo(X+11,62);g.lineTo(X+22,50);g.lineTo(X+22,78);g.closePath();g.fill()};crown(x+46);crown(x+w-46);fg='#fff';st=C[1]}
   g.textAlign='center';g.textBaseline='middle';g.lineWidth=10;g.strokeStyle=st;g.strokeText(name,256,66);g.fillStyle=fg;g.fillText(name,256,66)
   let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;let s=new T.Sprite(new T.SpriteMaterial({map:t,depthWrite:false,depthTest:false}));s.renderOrder=999;s.scale.set(120,30,1);s.renderOrder=9;return s}
  function build(T,o={}){const root=new T.Group,parts={},upd=[]

@@ -48,6 +48,11 @@ const CASH_ITEMS=[
  {id:'tag_paw',cat:'名牌',slot:'tag',name:'貓掌名牌',icon:'🏷️',price:200,desc:'名字底下多一塊貓掌圖案的牌子。'},
  {id:'tag_star',cat:'名牌',slot:'tag',name:'星星名牌',icon:'🌠',price:250,desc:'藍色底、兩邊有星星的名牌。'},
  {id:'tag_gold',cat:'名牌',slot:'tag',name:'黃金名牌',icon:'🥇',price:0,gacha:1,desc:'扭蛋限定。閃亮的金色名牌。'},
+ {id:'tag_ex0',cat:'名牌',slot:'tag',ex:1,name:'菇菇女王名牌',icon:'🍄',price:0,desc:'大遠征「新手島」困難首通限定，商城買不到。'},
+ {id:'tag_ex1',cat:'名牌',slot:'tag',ex:1,name:'星落貓王名牌',icon:'🌟',price:0,desc:'大遠征「貓咪群島」困難首通限定，商城買不到。'},
+ {id:'tag_ex2',cat:'名牌',slot:'tag',ex:1,name:'沙漠法老名牌',icon:'🏺',price:0,desc:'大遠征「沙海與礦坑」困難首通限定，商城買不到。'},
+ {id:'tag_ex3',cat:'名牌',slot:'tag',ex:1,name:'熔岩巨獸名牌',icon:'🌋',price:0,desc:'大遠征「冰與火」困難首通限定，商城買不到。'},
+ {id:'tag_ex4',cat:'名牌',slot:'tag',ex:1,name:'夢魘大貓名牌',icon:'🌙',price:0,desc:'大遠征「星空盡頭」困難首通限定，商城買不到。'},
  // 便利道具（消耗品）
  {id:'xp2',cat:'便利道具',use:1,name:'雙倍經驗卷',icon:'📜',price:300,desc:'使用後 30 分鐘內打怪經驗 ×2（只在遊戲進行中計時）。'},
  {id:'drop2',cat:'便利道具',use:1,name:'雙倍掉寶卷',icon:'🎁',price:300,desc:'使用後 30 分鐘內怪物多擲一次掉寶（只在遊戲進行中計時）。'},
@@ -155,7 +160,7 @@ function cashHud(){cashHudH=0;if(portrait||modal)return
 function cashOwns(p){return p.slot?cash.owned.includes(p.id):p.use?(cash.items[p.id]||0)>0:false}
 function cashHTML(){
  const item=cashItem(cashSelected)||CASH_ITEMS[0]
- const shop=CASH_ITEMS.filter(p=>!p.gacha)
+ const shop=CASH_ITEMS.filter(p=>!p.gacha&&!p.ex)
  let list=cashCat==='推薦'?['halo','cloudcape','kitten','cloudmount','stardust','dye_pink','xp2','catpack'].map(cashItem)
   :cashCat==='我的物品'?CASH_ITEMS.filter(cashOwns):cashCat==='扭蛋'?CASH_ITEMS.filter(p=>p.gacha):shop.filter(p=>p.cat===cashCat)
  const charImg=R3?portraitURL():iconArt(cardKind({job,pick}))
@@ -180,6 +185,7 @@ function cashGachaHTML(){let sum=CASH_GACHA.pool.reduce((a,b)=>a+b[1],0)
  return '<div class="cash-gacha"><div class="cash-capsule" aria-hidden="true">🎰</div><b>貓咪扭蛋機</b><p>每次 🐾 '+CASH_GACHA.price+'。抽到已經有的外觀，會換回 🐾 '+CASH_GACHA.refund+'。</p><button class="cta" data-cash-gacha '+(cash.pts<CASH_GACHA.price?'disabled':'')+'>轉一次 🐾 '+CASH_GACHA.price+'</button>'
   +'<table class="cash-odds"><tr><th>獎品</th><th>機率</th></tr>'+CASH_GACHA.pool.map(([id,w])=>'<tr><td>'+(id==='pts'?'🐾 貓掌點 '+CASH_GACHA.refund:cashItem(id).icon+' '+cashItem(id).name)+'</td><td>'+(w*100/sum).toFixed(0)+'%</td></tr>').join('')+'</table></div>'}
 function cashBuy(p){
+ if(p.ex)return '這是大遠征困難首通的限定獎勵，商城買不到。'
  if(p.gacha||cash.pts<p.price)return '貓掌點不夠。'
  if(p.slot&&cash.owned.includes(p.id))return '已經有了。'
  if(p.id==='catpack'&&cash.bagLv>=4)return '背包已經擴充到最大了。'

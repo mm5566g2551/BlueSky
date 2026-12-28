@@ -29,7 +29,9 @@ const CSETS=[
  ['天龍槍騎','warrior','#7a9ad8',[120,121,122,123,124],'龍槍類技能傷害 +60%','暴擊率 +12%','龍槍類技能傷害 ×2','crit'],
  ['時空支配','mage','#a8e8ff',[125,126,127,128,129],'時空類技能傷害 +60%','35% 機率馬上可以再放一次','時空類技能傷害 ×2','cd'],
  ['機關工坊','archer','#ffb03a',[130,131,132,133,134],'機關類技能傷害 +60%','砲台數量 +2','機關類技能傷害 ×2','pet'],
- ['雙刃劍聖','thief','#ff5a3a',[135,136,137,138,139],'雙刀類技能傷害 +60%','暴擊率 +12%','雙刀類技能傷害 ×2','crit']]
+ ['雙刃劍聖','thief','#ff5a3a',[135,136,137,138,139],'雙刀類技能傷害 +60%','暴擊率 +12%','雙刀類技能傷害 ×2','crit'],
+ ['天使光環','priest','#fff0b0',[70,71,75,76,78],'光環類技能傷害 +60%','天使與光環數量 +2','光環類技能傷害 ×2','pet'],
+ ['靈珠秘術','summoner','#9ad8ff',[95,96,98,102,104],'靈珠類技能傷害 +60%','暴擊率 +12%','靈珠類技能傷害 ×2','crit']]
 const CS_SLOT={weapon:'爪刃',hat:'頭飾',armor:'戰衣',boots:'肉球靴',ring:'尾環',amulet:'項圈'}
 const ASP=[
  ['烈焰旋風','warrior','環繞類技能打到的敵人會燒傷'],['巨力震擊','warrior','衝擊類技能範圍 +40%'],['鋼鐵貓毛','warrior','受到的傷害 -15%'],['吸血貓牙','warrior','吸血 +3%'],
@@ -68,6 +70,8 @@ function csSkillMul(i){let m=1
    if(id===11)m*=Math.min(3,1+.15*pets.length)}
   if(n>=4&&id===2)m*=1+.25*maxHP()/1000})
  return m}
+// 3D 島用：流派 2 件 ×1.6、6 件 ×2（特殊 6 件效果在 3D 先用 ×1.5 代替）
+function csIsleMul(i){let m=1;CSETS.forEach((S,id)=>{if(!S[3].includes(i))return;let n=csCount()[id]||0;if(n>=2)m*=1.6;if(n>=6)m*=[0,1,11].includes(id)?1.5:2;if(n>=4&&id===2)m*=1+.25*maxHP()/1000});return m}
 function csHitMul(m,s){let k=1
  if(cs(4,4)&&m.ice>clock)k*=2
  if(cs(8,6)&&CSETS[8][3].includes(s.k)){let n=beamHits.get(m)||[0,0];n=clock-n[1]<5?[Math.min(10,n[0]+1),clock]:[1,clock];beamHits.set(m,n);k*=Math.min(3,1+.2*(n[0]-1))}
