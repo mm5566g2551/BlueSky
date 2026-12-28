@@ -820,7 +820,7 @@ const h0=(x,z)=>gy(x,z)
 const NET=(()=>{let p=LINK&&(LINK.party||(CF.mode==='town'||CF.mode==='field'?{me:'',host:'-',n:1}:null));if(!p)return null;if(!p.me&&LINK.me)p={...p,me:LINK.me};return {town:CF.mode==='town',field:CF.mode==='field',me:p.me,isHost:p.host===p.me,n:Math.max(1,Math.min(4,p.n|0)),peers:{},nid:0,wq:[],snapT:0,stT:0,oT:-99,gone:{},mk:0,over:0,down:0}})()
 window.NET_=NET;window.NET_cast=s=>castG(s)
 const netSend=o=>{try{let N=NET&&NET.town?parent.hubNet:NET&&NET.field?parent.fieldNet:parent.exNet;N&&N.send(o)}catch{}}
-const netNow=()=>Date.now()
+const netNow=()=>Date.now(),NET_DELAY=130
 const netAlive=()=>NET?Object.values(NET.peers).filter(q=>q.s&&!q.s.dead&&netNow()-q.rt<4000):[]
 if(NET){
  // 主機：怪物追最近的玩家；打到隊友就把傷害送給那位隊友
@@ -850,7 +850,7 @@ if(NET){
 }
 // 收訊息（主城轉過來）
 window.netOn=d=>{if(!NET)return
- if(d.t==='st'){let q=NET.peers[d.from]||(NET.peers[d.from]={id:d.from,x:d.x,z:d.z,y:d.y||0,h:d.h||0,g:{ghost:1,id:d.from,vx:0,vz:0,vy:0,inv:0,dash:0,act:null,stride:0},model:null});q.s=d;q.rt=netNow();if(abs(q.x-d.x)>600||abs(q.z-d.z)>600){q.x=d.x;q.z=d.z}
+ if(d.t==='st'){let q=NET.peers[d.from]||(NET.peers[d.from]={id:d.from,x:d.x,z:d.z,y:d.y||0,h:d.h||0,g:{ghost:1,id:d.from,vx:0,vz:0,vy:0,inv:0,dash:0,act:null,stride:0},model:null});q.s=d;q.rt=netNow();{let rc=q.rt,ts=d.ts||rc,off=rc-ts;if(q.off==null||off<q.off||rc-(q.offT||0)>4000){q.off=off;q.offT=rc}else q.off+=(off-q.off)*.02;let b=q.buf||(q.buf=[]),t=ts+q.off;if(b.length&&t<=b[b.length-1].t)t=b[b.length-1].t+1;b.push({t,x:d.x,z:d.z,y:d.y||0,h:d.h||0});if(b.length>16)b.shift()}if(abs(q.x-d.x)>600||abs(q.z-d.z)>600){q.x=d.x;q.z=d.z;q.buf=[q.buf[q.buf.length-1]]}
   Object.assign(q.g,{x:d.x,z:d.z,y:d.y||0,h:d.h||0,dead:!!d.dead,hp:d.hp});if(d.o&&!q.model){try{q.model=Cat.build(d.o);q.model.ph=0;solid(q.model.root);scene.add(q.model.root)}catch(e){q.model=null}}}
  else if(d.t==='fx'){let q=NET.peers[d.from],t=d.s&&d.s.d&&d.s.d.t;if(!q||!['proj','nova','rain','chain','field','beam'].includes(t)||hypot(d.x-P.x,d.z-P.z)>1800)return;let g={...q.g,x:d.x,z:d.z,y:d.y,h:d.h,ghost:1},sp=P;P=g;try{castG({...d.s,fake:1})}catch(e){}finally{P=sp}}
  else if(d.t==='welcome'){NET.me=d.me;for(const q of Object.values(NET.peers))netDrop(q.id);for(const o of d.peers||[])netOn(o)}
@@ -873,6 +873,7 @@ window.netOn=d=>{if(!NET)return
 function netApply(d){let seen=new Set
  for(const [i,t,x,z,h,hp,max,f,nm,aff,gd,sc,mlv,sw] of d.m){seen.add(i);let m=mobs.find(o=>o.nid===i)
   if(!m){if(NET.gone[i]||!MK[t])continue;NET.mk=1;try{m=spawn(t,x,z,{awake:1,boss:f&1?1:0,elite:f&2?1:0,thief:f&4?1:undefined,guard:gd||undefined,name:nm||undefined,aff:aff||undefined,s:sc/100})}finally{NET.mk=0}m.nid=i;m.born=-9;if(f&1){boss=m;$('bname').textContent=nm}}
+  {let tn=netNow();if(m.nx!=null&&m.nT){let d0=(tn-m.nT)/1000;if(d0>.03&&d0<.5){let vx=(x-m.nx)/d0,vz=(z-m.nz)/d0,l=hypot(vx,vz);if(l>600){vx*=600/l;vz*=600/l}m.nvx=vx;m.nvz=vz}}else{m.nvx=0;m.nvz=0}m.nT=tn;m.px=x;m.pz=z}
   m.nx=x;m.nz=z;m.nh=h/100;if(mlv)m.lv=mlv;if(sw)m.swingT=clock;m.hp=min(m.hp,hp);if(hp>m.hp+1)m.hp=hp;m.max=max}
  for(const m of mobs)if(m.nid!=null&&m.hp>0&&!seen.has(m.nid)){burst(m);m.hp=0}
  for(const w of d.w||[]){let own=w.own?mobs.find(o=>o.nid===w.own):null;warn({...w,hit:clock+w.hit,own,net:1})}
@@ -881,10 +882,10 @@ function netApply(d){let seen=new Set
  if(room.type==='field'){if(d.rt==='boss')toBoss(false);else if(d.tl!=null)run.end=clock+d.tl}
  let now=netNow();for(const k in NET.gone)if(now-NET.gone[k]>5000)delete NET.gone[k]}
 // 隊員畫面上的怪：往主機的位置平滑移動
-function netMob(m,dt){if(m.nx==null)return;if(m.swingT&&clock-m.swingT<.3){let k=sin((clock-m.swingT)/.3*PI)*26;m.y=gy(m.x,m.z)+k*.3;m.x+=sin(m.h)*k*dt*6;m.z+=cos(m.h)*k*dt*6}let k=min(1,dt*10),ox=m.x,oz=m.z;m.x+=(m.nx-m.x)*k;m.z+=(m.nz-m.z)*k;m.h+=angd(m.nh,m.h)*k;m.y+=(gy(m.x,m.z)-m.y)*min(1,dt*16);if(hypot(m.x-ox,m.z-oz)>dt*20)m.mv=clock}
+function netMob(m,dt){if(m.nx==null)return;if(m.swingT&&clock-m.swingT<.3){let k=sin((clock-m.swingT)/.3*PI)*26;m.y=gy(m.x,m.z)+k*.3;m.x+=sin(m.h)*k*dt*6;m.z+=cos(m.h)*k*dt*6}let ox=m.x,oz=m.z,ex=m.nT?min(.15,(netNow()-m.nT)/1000):0,gx=m.px!=null?m.px+(m.nvx||0)*ex:m.nx,gz=m.pz!=null?m.pz+(m.nvz||0)*ex:m.nz,k=min(1,dt*12);if(hypot(gx-m.x,gz-m.z)>500){m.x=gx;m.z=gz}m.x+=(gx-m.x)*k;m.z+=(gz-m.z)*k;m.h+=angd(m.nh,m.h)*k;m.y+=(gy(m.x,m.z)-m.y)*min(1,dt*16);if(hypot(m.x-ox,m.z-oz)>dt*20)m.mv=clock}
 // 每幀：送自己的狀態；主機送世界狀態；檢查是不是全隊倒下
 function netTick(){if(!NET||!run)return;let now=netNow()
- if(now-NET.stT>80){NET.stT=now;let A=P.act,o={t:'st',x:round(P.x),z:round(P.z),y:round(P.y),h:+P.h.toFixed(2),hp:round(P.hp),mh:DEF.hp,dead:P.dead?1:0,da:P.dash>0?1:0,lv:NET.town||NET.field?LINK.level:run.lv,nm:LINK.name,a:A?[A.k,A.i|0,A.n|0,+(clock-A.t0).toFixed(2),+(A.len||.3).toFixed(2)]:0};if(now-NET.oT>3000){NET.oT=now;o.o=LINK.opt}netSend(o)}
+ if(now-NET.stT>80){NET.stT=now;let A=P.act,o={t:'st',ts:now,x:round(P.x),z:round(P.z),y:round(P.y),h:+P.h.toFixed(2),hp:round(P.hp),mh:DEF.hp,dead:P.dead?1:0,da:P.dash>0?1:0,lv:NET.town||NET.field?LINK.level:run.lv,nm:LINK.name,a:A?[A.k,A.i|0,A.n|0,+(clock-A.t0).toFixed(2),+(A.len||.3).toFixed(2)]:0};if(now-NET.oT>3000){NET.oT=now;o.o=LINK.opt}netSend(o)}
  if(NET.isHost&&run.events>(NET.ev|0)){NET.ev=run.events;netSend({t:'ev',k:'evok'})}
  if(NET.isHost&&now-NET.snapT>100){NET.snapT=now
   netSend({t:'snap',m:mobs.filter(m=>m.hp>0&&m.nid).map(m=>[m.nid,m.type,round(m.x),round(m.z),round(m.h*100),round(m.hp),round(m.max),(m.boss?1:0)|(m.elite?2:0)|(m.thief?4:0),m.elite||m.boss||m.thief?m.name||'':0,m.elite?m.aff||0:0,m.guard||0,round((m.s||1)*100)]),w:NET.wq.splice(0),tl:room.type==='field'?round(left()):null,rt:room.type,e:run.ev&&room.type==='field'?{k:run.ev.k,x:round(run.ev.x),z:round(run.ev.z),r:run.ev.r||0,n:+(run.ev.n||0).toFixed(1),need:run.ev.need||0,end:round(run.ev.end-clock),c:run.ev.c,label:run.ev.label}:0})
@@ -892,8 +893,13 @@ function netTick(){if(!NET||!run)return;let now=netNow()
 // 畫隊友
 function netView(t){if(!NET)return;let now=netNow()
  for(const q of Object.values(NET.peers)){if(!q.model)continue;let on=now-q.rt<6000;q.model.root.visible=on;if(!on)continue
-  let s=q.s,k=.25;q.x+=(s.x-q.x)*k;q.z+=(s.z-q.z)*k;q.y+=(s.y-q.y)*k;q.h+=angd(s.h,q.h)*k
-  let mv=hypot(s.x-q.x,s.z-q.z),g=q.g;g.vx=mv>3?DEF.speed:0;g.vz=0;g.stride=(g.stride||0)+mv*.05;g.dead=!!s.dead;g.dash=s.da?.13:0;g.act=s.a?{k:s.a[0],i:s.a[1],n:s.a[2],t0:clock-s.a[3],len:s.a[4],at:0}:null
+  let s=q.s,b=q.buf||[],rt=now-NET_DELAY,tx=s.x,tz=s.z,ty=s.y,th=s.h,spd=0
+  if(b.length){let i=b.length-1;while(i>0&&b[i].t>rt)i--;let A=b[i],B=b[i+1]
+   if(B){let u=clamp((rt-A.t)/((B.t-A.t)||1));tx=A.x+(B.x-A.x)*u;tz=A.z+(B.z-A.z)*u;ty=A.y+(B.y-A.y)*u;th=A.h+angd(B.h,A.h)*u;spd=hypot(B.x-A.x,B.z-A.z)/(((B.t-A.t)||1)/1000)}
+   else if(b.length>1&&rt>A.t){let Z=b[b.length-2],dt0=(A.t-Z.t)||1,ex=min(rt-A.t,140);tx=A.x+(A.x-Z.x)/dt0*ex;tz=A.z+(A.z-Z.z)/dt0*ex;ty=A.y;th=A.h;spd=hypot(A.x-Z.x,A.z-Z.z)/(dt0/1000)}
+   else{tx=A.x;tz=A.z;ty=A.y;th=A.h}}
+  let k=.55;q.x+=(tx-q.x)*k;q.z+=(tz-q.z)*k;q.y+=(ty-q.y)*k;q.h+=angd(th,q.h)*k
+  let mv=spd/60,g=q.g;g.vx=spd>25?min(spd,DEF.speed*1.6):0;g.vz=0;g.stride=(g.stride||0)+mv*.05;g.dead=!!s.dead;g.dash=s.da?.13:0;g.act=s.a?{k:s.a[0],i:s.a[1],n:s.a[2],t0:clock-s.a[3],len:s.a[4],at:0}:null
   let sp=P,sh=hero,pose;P=g;hero=q.model;try{pose=heroPose(t)}catch{pose=null}finally{P=sp;hero=sh}
   if(pose)poseCat(q.model,pose,1,q.x,q.y,1.28,q.z);q.model.yaw.rotation.y=q.h}}
 function netLabels(U){if(!NET)return;let now=netNow()
@@ -945,7 +951,7 @@ const FIELD=CF.mode==='field'?{F:CF.FLD,deadT:0}:null
 if(FIELD){window.FIELD_=FIELD
  zoneAt=()=>'c';events=function(){};nests=function(){};guards=function(){}
  {const _r=newRun;newRun=function(){_r();P.x=FIELD.F.start[0];P.z=FIELD.F.start[1];P.h=PI/2;camX=P.x;camZ=P.z;say(FIELD.F.n+'　Lv.'+FIELD.F.lv.join('–'),3,'#fff8dc')}}
- {const _nr=near;near=function(){if(!run||P.dead)return null;for(const p of FIELD.F.portals)if(hypot(p.x-P.x,p.z-P.z)<170)return {k:'portal',p,t:(p.k==='town'?'回到 ':'前往 ')+p.n};let n=_nr();return n&&n.k==='boss'?null:n}}
+ {const _nr=near;near=function(){if(!run||P.dead)return null;for(const p of FIELD.F.portals)if(hypot(p.x-P.x,p.z-P.z)<170)return {k:'portal',p,t:(p.k==='town'?'回到 ':'前往 ')+p.n};let n=_nr();return n&&(n.k==='boss'||n.k==='shrine')?null:n}}
  {const _u=use;use=function(){let n=near();if(n&&n.k==='portal'){sfx('pop');try{parent.fieldPortal&&parent.fieldPortal(n.p)}catch(e){}return}return _u()}}
  // 選單（和主城一樣）
  {let bar=document.createElement('div');bar.id='tmenu';bar.innerHTML=[['bag','背包'],['skills','技能'],['tree','天賦'],['job','職業'],['shop2','商城'],['party','組隊'],['set','設定'],...((()=>{try{return parent.eval('BS.gm')}catch{}})()?[['gm','GM']]:[])].map(([k,n])=>'<button data-h="'+k+'">'+n+'</button>').join('');document.body.append(bar)
@@ -1117,7 +1123,9 @@ if(/cliptest/.test(location.search))window.__clipShot=(job,wk,mode,i,u,yaw=0,ex=
  cam.position.copy(c0);cam.quaternion.copy(q0);if(!ex.real)scene.remove(h.root);hero=sh;sh.root.visible=true;Object.assign(P,sp);return d}
 if(/cliptest/.test(location.search))window.__jobs=()=>typeof parent.JOBS!=='undefined'?Object.keys(parent.JOBS):typeof JOBS!=='undefined'?Object.keys(JOBS):[]
 window.__hitLog=null;{const _h=hurtMob;hurtMob=function(m,...a){if(window.__hitLog)__hitLog.push([Math.hypot(m.x-P.x,m.z-P.z)|0,m.hp>0]);return _h(m,...a)}}
-window.__dbgI={skBuild:sk=>skBuild(sk),get SL(){return SL},act:k=>act(k),hAt:(x,z)=>hAt(x,z),get gObj(){return gObj},get gZone(){return gZone}}
+window.__dbgI={near:()=>near(),skBuild:sk=>skBuild(sk),get SL(){return SL},act:k=>act(k),hAt:(x,z)=>hAt(x,z),get gObj(){return gObj},get gZone(){return gZone}}
+window.__netPeers=()=>NET?Object.values(NET.peers).map(q=>[q.x,q.z]):[]
+window.__nv=()=>netView(performance.now()/1000)
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act
