@@ -2,7 +2,7 @@
 // 登入成功才依序載入遊戲程式；沒網路時可以先離線玩，進度只存在這台裝置。
 const BS={user:null,ukey:null,token:null,gm:false,offline:false,char:null,charName:'',chars:[],stash:[]}
 const SB_URL='https://loppsqagbgtclziidpnw.supabase.co',SB_KEY='sb_publishable_7WDQ1q0u53a3yMnF0wcxNw_gDmdr2_i'
-const GAME_JS=['vendor/three.min.js','ui.js','world.js','rpg.js','music.js','cash-shop.js','jobs.js','union.js','diff.js','endgame.js','builds.js','rift.js','fx.js','hero.js','catkit.js','hero3d.js','move.js','towns.js','world2.js','dungeon.js','skills2.js','assassin.js','garden.js','rooms.js','expedition.js','dmode.js','gm.js','ink.js','game.js','mp.js','glowfx.js','hub.js','fields.js','shopui.js']
+const GAME_JS=['vendor/three.min.js','ui.js','world.js','rpg.js','music.js','cash-shop.js','jobs.js','union.js','diff.js','endgame.js','builds.js','rift.js','fx.js','hero.js','catkit.js','hero3d.js','move.js','towns.js','world2.js','dungeon.js','skills2.js','assassin.js','garden.js','rooms.js','expedition.js','dmode.js','gm.js','ink.js','game.js','mp.js','glowfx.js','hub.js','fields.js','shopui.js','cashui.js']
 // 選角預先載入模型模組，進入遊戲時重用，避免重複宣告全域物件。
 const menuScripts=new Map()
 function menuLoadScript(path){
