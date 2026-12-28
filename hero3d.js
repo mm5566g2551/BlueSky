@@ -227,7 +227,7 @@ function portraitURL(yaw=ptYaw){
  if(!prR){prR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});prR.setPixelRatio(1);prR.setSize(440,560,false)}
  const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;r.noSmooth=1;G.add(r.root);sc.add(G)
  {let wk0=AK(r.wk),B=pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:wk0==='staff'?-3.05:-2.5,gl:-2.3,...(AN_REST[wk0]||{}),tail:.35,tw:.12,hz:-.04});if(o.cos&&o.cos.mount&&typeof Cos3D!=='undefined'&&Cos3D.ride)B=Cos3D.ride(B,o.cos.mount,0,0,null);poseCat(r,B,1,0,0,1,0,true)}
- let mh=o.cos&&o.cos.mount&&typeof Cos3D!=='undefined'&&Cos3D.RIDE&&Cos3D.RIDE[o.cos.mount]?Cos3D.RIDE[o.cos.mount].h:0;G.position.y=-Math.min(60,mh)*.5;G.rotation.y=yaw*Math.PI/12
+ let mh=o.cos&&o.cos.mount&&typeof Cos3D!=='undefined'&&Cos3D.RIDE&&Cos3D.RIDE[o.cos.mount]?Cos3D.RIDE[o.cos.mount].h:0;let gs=Math.min(1,165/(150+mh));G.scale.setScalar(gs);G.position.y=-Math.min(40,mh*.6)*gs;G.rotation.y=yaw*Math.PI/12
  const cam=new T.OrthographicCamera(-66,66,152,-16,1,4000);cam.position.z=1500;prR.render(sc,cam)
  Cat.dispose(r.root);return prC[k]=prR.domElement.toDataURL()}
 // 角色欄立繪：左右拖曳轉圈（手機直拿時畫面轉了 90 度，改看上下）
@@ -242,9 +242,9 @@ function ptScene(){const T=R3.T;let o=heroOpt();if(PTM[ptMK()]&&o.cos&&o.cos.mou
  const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;G.add(r.root);sc.add(G)
  {let B=pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:AK(r.wk)==='staff'?-3.05:-2.5,gl:-2.3,tail:.35,tw:.12,hz:-.04});if(o.cos&&o.cos.mount&&typeof Cos3D!=='undefined'&&Cos3D.ride)B=Cos3D.ride(B,o.cos.mount,0,0,null);poseCat(r,B,1,0,0,1,0,true)}
  let mh=o.cos&&o.cos.mount&&typeof Cos3D!=='undefined'&&Cos3D.RIDE&&Cos3D.RIDE[o.cos.mount]?Cos3D.RIDE[o.cos.mount].h:0;G.position.y=-Math.min(60,mh)*.5
- let cos=null;if(o.cos&&typeof Cos3D!=='undefined'){cos=Cos3D.build(T,{...o.cos,name:BS.charName||''});G.add(cos.root);cos.root.children.forEach(c=>{if(c.isSprite)c.position.y=150;if(c.userData&&c.userData.cat){c.position.set(-46,0,-26);c.scale.setScalar(.44)}})}
+ let cos=null;if(o.cos&&typeof Cos3D!=='undefined'){cos=Cos3D.build(T,{...o.cos,name:BS.charName||''});G.add(cos.root);cos.root.children.forEach(c=>{if(c.isSprite)c.position.y=(150+(o.cosHat?8:0)-G.position.y)/G.scale.y;if(c.userData&&c.userData.cat){c.position.set(-46,0,-26);c.scale.setScalar(.44)}})}
  // 角色大小固定：不論有沒有寵物、名牌、特效，鏡頭都一樣，換裝試穿不會忽大忽小
- const cam=new T.OrthographicCamera(-77,77,172,-24,1,4000);cam.position.z=1500;return ptLive={k,sc,G,r,cam,cos}}
+ const cam=new T.OrthographicCamera(-98,98,208,-42,1,4000);cam.position.z=1500;return ptLive={k,sc,G,r,cam,cos}}
 function ptDraw(){if(!R3)return;let L=ptScene();L.G.rotation.y=ptA;if(L.cos)L.cos.update(performance.now()/1000);prR.render(L.sc,L.cam)}
 // 有寵物、特效時，預覽會一直動（只有角色欄或商城開著的時候）
 {let last=0;const loop=now=>{requestAnimationFrame(loop);if(now-last<33)return;last=now;if(ptLive&&ptLive.cos&&modal&&prR&&prR.domElement.isConnected&&!ptDrag)ptDraw()};requestAnimationFrame(loop)}

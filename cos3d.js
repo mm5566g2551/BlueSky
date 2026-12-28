@@ -13,7 +13,7 @@ const Cos3D=(()=>{
   else if(kind==='tag_star'){rr(x,18,w,92,46);g.fillStyle='#5a8ad8';g.fill();g.lineWidth=8;g.strokeStyle='#fff';g.stroke();star(x+42,64,24,'#ffe27a');star(x+w-42,64,24,'#ffe27a');fg='#fff';st='#2a3a72'}
   else if(kind==='tag_gold'){rr(x,18,w,92,46);let f=g.createLinearGradient(x,0,x+w,0);f.addColorStop(0,'#ffcf3a');f.addColorStop(.5,'#fff8d0');f.addColorStop(1,'#e8a020');g.fillStyle=f;g.fill();g.lineWidth=8;g.strokeStyle='#a8640e';g.stroke()}
   g.textAlign='center';g.textBaseline='middle';g.lineWidth=10;g.strokeStyle=st;g.strokeText(name,256,66);g.fillStyle=fg;g.fillText(name,256,66)
-  let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;let s=new T.Sprite(new T.SpriteMaterial({map:t,depthWrite:false}));s.scale.set(120,30,1);s.renderOrder=9;return s}
+  let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;let s=new T.Sprite(new T.SpriteMaterial({map:t,depthWrite:false,depthTest:false}));s.renderOrder=999;s.scale.set(120,30,1);s.renderOrder=9;return s}
  function build(T,o={}){const root=new T.Group,parts={},upd=[]
   // 坐騎：腳下的雲或葉子滑板
   if(o.mount==='cloudmount'){let g=new T.Group;for(const [x,z,r] of [[-34,0,20],[-12,10,24],[14,8,24],[36,0,19],[0,-10,22],[20,-12,18]]){let m=new T.Mesh(new T.SphereGeometry(r,12,8),M(T,'#ffffff',.35));m.position.set(x*1.2,4,z);m.scale.y=.55;g.add(m)}g.userData.mount=1;root.add(g);upd.push(t=>{g.position.y=Math.sin(t*3)*2.5})}
@@ -39,12 +39,12 @@ const Cos3D=(()=>{
   // 寵物：跟在旁邊（漂浮的會上下飄）
   let P=PETS[o.pet];if(P&&typeof Cat!=='undefined'){try{let r=Cat.build({kind:P.kind,job:'novice',npc:true,weapon:'none',tier:1,eq:{}});let g=new T.Group;g.add(r.root);g.userData.cat=r.root;g.scale.setScalar(.5);g.position.set(-70,0,-30);root.add(g);if(P.nurse){let c=new T.Mesh(new T.BoxGeometry(14,4,4),M(T,'#ff4a5a',.4));c.position.set(0,148,10);r.root.add(c);let c2=c.clone();c2.rotation.z=Math.PI/2;r.root.add(c2)}upd.push(t=>{g.position.y=P.float?40+Math.sin(t*2.6)*8:Math.abs(Math.sin(t*3))*3;g.rotation.y=Math.sin(t*.8)*.3})}catch(e){}}
   // 名牌：頭上
-  if(o.tag&&o.name){let s=tagSprite(T,o.tag,o.name);s.position.y=176;root.add(s)}
+  if(o.tag&&o.name){let s=tagSprite(T,o.tag,o.name);s.position.y=176+(o.hat?14:0);root.userData.tag=s;root.userData.tagY=s.position.y;root.add(s)}
   return {root,update(t){for(const f of upd)f(t)}}}
  function dispose(o){if(!o)return;let skip=new Set;o.root.traverse(m=>{if(m.userData&&m.userData.cat){try{Cat.dispose(m.userData.cat)}catch(e){}m.userData.cat.traverse(q=>skip.add(q))}});o.root.traverse(m=>{if(skip.has(m))return;if(m.geometry)m.geometry.dispose();if(m.material){if(m.material.map)m.material.map.dispose();m.material.dispose()}});if(o.root.parent)o.root.parent.remove(o.root)}
  function tagCanvas(kind,name){let T={CanvasTexture:function(c){this.c=c},SpriteMaterial:function(){},Sprite:function(){this.scale={set(){}};this.position={}},SRGBColorSpace:0};let c=null;const _C=T.CanvasTexture;T.CanvasTexture=function(cv){c=cv};try{tagSprite(T,kind,name)}catch(e){}return c}
  // 騎乘：h 角色抬高多少、p 姿勢（stand 站、board 側身衝浪、sit 坐著腳往前、in 坐進去只露上半身）
- const RIDE={cloudmount:{h:16,p:'stand'},leafboard:{h:9,p:'board'},carpet:{h:18,p:'sit'},broom:{h:22,p:'side'},koi:{h:46,p:'sit'},box:{h:6,p:'in'},yarnball:{h:66,p:'stand'},rocket:{h:30,p:'sit'},pumpkin:{h:50,p:'sit'},duck:{h:44,p:'sit'},starmount:{h:22,p:'stand'},cauldron:{h:36,p:'in'}}
+ const RIDE={cloudmount:{h:19,p:'stand'},leafboard:{h:16,p:'board'},carpet:{h:18,p:'sit'},broom:{h:40,p:'side'},koi:{h:62,p:'sit'},box:{h:6,p:'in'},yarnball:{h:72,p:'stand'},rocket:{h:42,p:'sit'},pumpkin:{h:69,p:'sit'},duck:{h:51,p:'sit'},starmount:{h:23,p:'stand'},cauldron:{h:36,p:'in'}}
  function ride(B,id,k,t,A){let R=RIDE[id];if(!R)return B;let bob=Math.sin(t*3)*2.5
   B.y=(B.y||0)*.2+R.h+bob;B.hx=(B.hx||0)-.06*k
   if(R.p==='stand'){B.lR=-.08;B.lL=.08;B.lean=(A?B.lean:0)+.12*k;if(!A){B.aR=-.25-.1*k;B.aL=-.25-.1*k;B.zR=.4;B.zL=.4}B.tail=.2+.1*k}

@@ -1112,10 +1112,10 @@ if(CF.mode==='town'&&!window.fieldUi)window.fieldUi=o=>{charHud(o.lv,(o.xp*100).
   for(let i=DROPS.length-1;i>=0;i--)if(DROPS[i].done){scene.remove(DROPS[i].s);DROPS[i].s.material.dispose();DROPS.splice(i,1)}}}
 // ---------- 商城外觀（寵物、坐騎、特效、名牌）在島上也看得到 ----------
 {let C=null,K=''
- const mk=()=>{let o=LINK&&LINK.opt&&LINK.opt.cos,k=JSON.stringify(o||{});if(k===K)return;K=k;if(C){Cos3D.dispose(C);C=null}if(o&&typeof Cos3D!=='undefined'){try{C=Cos3D.build(T,{...o,name:LINK.name||''});scene.add(C.root)}catch(e){console.warn(e)}}}
+ const mk=()=>{let o=LINK&&LINK.opt&&LINK.opt.cos,k=JSON.stringify(o||{})+(LINK.opt&&LINK.opt.cosHat||'');if(k===K)return;K=k;if(C){Cos3D.dispose(C);C=null}if(o&&typeof Cos3D!=='undefined'){try{C=Cos3D.build(T,{...o,name:LINK.name||'',hat:!!LINK.opt.cosHat});scene.add(C.root)}catch(e){console.warn(e)}}}
  try{mk()}catch(e){}
  const _hs=window.heroSet;window.heroSet=o=>{_hs(o);mk()}
- const _t=gTick;gTick=function(dt){_t(dt);if(C&&P){C.root.position.set(P.x,P.y,P.z);C.root.rotation.y=P.h;C.update(clock);C.root.visible=!P.dead}}}
+ const _t=gTick;gTick=function(dt){_t(dt);if(C&&P){C.root.position.set(P.x,P.y,P.z);C.root.rotation.y=P.h;C.update(clock);{let tg=C.root.userData.tag;if(tg){let m=LINK&&LINK.opt&&LINK.opt.cos&&LINK.opt.cos.mount,R=m&&Cos3D.RIDE&&Cos3D.RIDE[m];tg.position.y=C.root.userData.tagY+(R&&typeof RIDE!=='undefined'&&RIDE.on&&!P.dash?R.h+10:0)}}C.root.visible=!P.dead}}}
 // ---------- 升級：貓咪小號角＋喵一聲＋肉球噴發＋光柱 ----------
 // 測試用：把音效錄到離線音軌（list：[[秒數,'hit'|'crit'|'swing'|'lvup'],...]）
 window.__sfxTest=(ctx,list)=>{let r=ac,m=mute,bs=window.__busSwap?__busSwap(null):null;mute=false;try{for(const [t,k] of list){ac=new Proxy(ctx,{get(o,p){if(p==='currentTime')return t;let v=o[p];return typeof v==='function'?v.bind(o):v}});if(k==='lvup')levelUpFx(2);else{sfx[k]=-9;sfx(k)}}}finally{ac=r;mute=m;window.__busSwap&&__busSwap(bs)}}
