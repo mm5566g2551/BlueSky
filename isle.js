@@ -983,6 +983,17 @@ if(CF.mode==='town'||CF.mode==='field')pause=function(){}
 // 角色經驗條（主城、野外共用）
 function charXpBar(p){let bar=document.querySelector('.bar.xp');if(!bar)return;let c=document.getElementById('cxp');if(!c){c=document.createElement('b');c.id='cxp';c.style.cssText='position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:linear-gradient(#ffe27a,#f0a83a);transition:width .4s';bar.style.position='relative';bar.append(c)}c.style.width=p+'%';bar.title='經驗 '+p+'%'}
 if(CF.mode==='town'&&!window.fieldUi)window.fieldUi=o=>{charXpBar((o.xp*100).toFixed(2));if(o.lv)LINK.level=o.lv}
+// ---------- 戰鬥畫面 v2：手機選單鈕、搖桿提示、職業顏色 ----------
+{const TE=document.querySelector('.touch')||document.documentElement
+ try{let c=parent.eval('JOBS[job]&&(JOBS[job].c||JOBS[job].col)');if(c)document.documentElement.style.setProperty('--jc',c)}catch(e){}
+ let ui=document.getElementById('hudui')
+ addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.5)TE.classList.add('moving')})
+ const up=()=>TE.classList.remove('moving');addEventListener('pointerup',up);addEventListener('pointercancel',up)
+ setTimeout(()=>{let m=document.getElementById('tmenu');if(!m)return
+  let b=document.createElement('button');b.id='mbtn';b.innerHTML='<b>☰</b>選單';let v=document.createElement('div');v.id='mveil'
+  const set=o=>{m.classList.toggle('open',o);v.classList.toggle('open',o)}
+  b.onclick=e=>{e.stopPropagation();set(!m.classList.contains('open'))};v.onclick=()=>set(false);m.addEventListener('click',()=>setTimeout(()=>set(false),50));
+  (ui||document.body).append(b);document.body.append(v)},300)}
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act

@@ -42,6 +42,77 @@ h1{margin:0 0 .35em;font-size:calc(2.2*var(--u));color:#c8602a}.over p{margin:0 
 .cta{background:#ff9a4a;color:#fff;border:calc(.22*var(--u)) solid var(--line);border-radius:9em;padding:.5em 2.2em;font-size:calc(1.5*var(--u));box-shadow:0 calc(.3*var(--u)) 0 #b8602a}
 #cards{display:flex;gap:calc(1*var(--u));justify-content:center;flex-wrap:wrap}#cards button{width:calc(15*var(--u));background:#fffaf0;border:calc(.2*var(--u)) solid #ecc898;border-radius:calc(1.2*var(--u));padding:calc(1.2*var(--u)) calc(.8*var(--u));display:grid;gap:.5em}#cards button:hover,#cards button:focus-visible{border-color:#ff9a4a;background:#fff2dc}#cards b{font-size:calc(1.5*var(--u));color:#8a3a9a}#cards span{font-size:calc(1.05*var(--u))}
 @media(orientation:portrait){:root{--u:clamp(10px,2.5vw,16px)}#me{width:calc(17*var(--u))}#room{top:calc(8.6*var(--u))}#bossbar{top:calc(12.4*var(--u));width:80vw}.touch #acts,.touch #pad{margin-bottom:4vmin}}
+</style><style>/* ===== 戰鬥畫面 v2：奶油色、圓角、貓咪風；電腦／手機直向／手機橫向 ===== */
+:root{--cream:#fff8ec;--ink:#4a2e28;--line:#8a5a42;--soft:#f3e3cf;--or:#f08a3a;--pk:#ff7a96;--gd:#ffc84a;
+ --SL:max(max(env(safe-area-inset-left),var(--sl,0px)),var(--sl,0px));--SR:max(max(env(safe-area-inset-right),var(--sr,0px)),var(--sr,0px));--ST:max(max(env(safe-area-inset-top),var(--st,0px)),var(--st,0px));--SB:max(max(env(safe-area-inset-bottom),var(--sb,0px)),var(--sb,0px))}
+/* 角色卡 */
+#me{left:calc(10px + var(--SL))!important;top:calc(10px + var(--ST))!important;width:min(300px,46vw)!important;padding:10px 12px 10px 62px!important;border-radius:22px!important;border:3px solid var(--line)!important;background:var(--cream)!important;box-shadow:0 4px 0 #0002,0 8px 18px #0002!important;min-height:52px}
+#me::before{content:"";position:absolute;left:9px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 50% 62%,#fff 0 30%,transparent 31%),radial-gradient(circle at 28% 36%,#fff 0 11%,transparent 12%),radial-gradient(circle at 44% 26%,#fff 0 11%,transparent 12%),radial-gradient(circle at 60% 26%,#fff 0 11%,transparent 12%),radial-gradient(circle at 76% 36%,#fff 0 11%,transparent 12%),var(--jc,#f08a3a);border:3px solid var(--line)}
+#me b#who{font-size:16px!important;display:inline-block;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+#me small#job{font-size:12px!important;color:#a07a5e}
+#me .bar{height:16px!important;margin-top:5px!important;padding:2px!important;background:#5a3a32!important;border-radius:99px!important}
+#me .bar i#hpb{background:linear-gradient(#ffa0b4,#ff5a7a)!important;border-radius:99px}
+#me #hpt{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;color:#fff;text-shadow:0 1px 2px #0008;letter-spacing:.02em}
+#me .bar.xp{height:9px!important;margin-top:4px!important;padding:1px!important}
+#me .bar.xp #cxp{background:linear-gradient(#ffe27a,#f0a83a)!important}
+#fhud{left:calc(10px + var(--SL))!important;top:calc(96px + var(--ST))!important;background:var(--cream)!important;color:var(--ink)!important;border:2px solid var(--line)!important;border-radius:99px!important;padding:4px 12px!important;font-size:12px!important;text-shadow:none!important;box-shadow:0 3px 0 #0002}
+#fhud i{display:none!important}
+/* 小地圖：右上圓角 */
+#mini{right:calc(10px + var(--SR))!important;top:calc(10px + var(--ST))!important;width:min(170px,24vw)!important;height:auto!important;aspect-ratio:680/600;border:3px solid var(--line)!important;outline:none!important;border-radius:18px!important;box-shadow:0 4px 0 #0002}
+#mini.big{right:auto!important;left:50%!important;top:50%!important;width:min(86vw,80vh)!important}
+/* 右上的小按鈕：音效、暫停 → 小圓鈕排在小地圖左邊 */
+.top{right:calc(min(170px,24vw) + 20px + var(--SR))!important;top:calc(10px + var(--ST))!important;gap:6px!important}
+.top .pill{font-size:12px!important;padding:6px 10px!important;border-radius:99px!important;border:2px solid var(--line)!important;background:var(--cream)!important;box-shadow:0 3px 0 #0002}
+/* 選單：電腦是右邊一排圖示鈕 */
+#tmenu{right:calc(10px + var(--SR))!important;top:calc(min(170px,24vw)*.882 + 22px + var(--ST))!important;gap:6px!important}
+#tmenu button{display:flex;align-items:center;gap:6px;min-width:86px;font:900 13px "Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif!important;color:var(--ink)!important;background:var(--cream)!important;border:2px solid var(--line)!important;border-radius:14px!important;padding:6px 10px!important;box-shadow:0 3px 0 #0002!important}
+#tmenu button:hover{background:#ffe9c8!important}
+#tmenu button::before{font-size:16px;line-height:1}
+#tmenu [data-h=bag]::before{content:"🎒"}#tmenu [data-h=skills]::before{content:"✨"}#tmenu [data-h=tree]::before{content:"🌱"}#tmenu [data-h=job]::before{content:"🎖️"}#tmenu [data-h=shop2]::before{content:"🛍️"}#tmenu [data-h=party]::before{content:"🐾"}#tmenu [data-h=set]::before{content:"⚙️"}#tmenu [data-h=gm]::before{content:"🛠️"}
+#mbtn{display:none}
+/* 技能鈕（電腦）：右下一排，下面寫名字、角落是按鍵 */
+.sk{border:3px solid var(--line)!important;background:var(--cream)!important;box-shadow:0 4px 0 #0002!important}
+#bZ{background:linear-gradient(#ffb06a,#f07a2a)!important}
+.sk u{font-size:11px!important;color:#fff!important;text-shadow:0 1px 2px #000,0 0 3px #000!important}
+.sk kbd{background:var(--ink)!important;color:#fff!important;border-radius:6px!important;font-size:10px!important}
+/* ---------- 手機 ---------- */
+.touch{--A:clamp(74px,21vmin,104px);--S:clamp(52px,14.5vmin,72px);--G:14px;--mt:calc(min(130px,30vw)*.882 + 20px + var(--ST))}
+.touch #me{width:min(270px,56vw)!important;padding:8px 10px 8px 54px!important;min-height:46px}
+.touch #me::before{width:38px;height:38px;left:8px}
+.touch #me b#who{font-size:14px!important}
+.touch #fhud{top:calc(80px + var(--ST))!important}
+.touch #mini{width:min(130px,30vw)!important}
+.touch #tmenu{display:none!important}
+.touch #tmenu.open{display:grid!important;position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(16px + var(--SB))!important;transform:translateX(-50%);grid-template-columns:repeat(4,1fr);gap:8px!important;width:min(380px,92vw);padding:12px;background:var(--cream);border:3px solid var(--line);border-radius:24px;box-shadow:0 10px 30px #0006;z-index:60}
+.touch #tmenu.open button{flex-direction:column;justify-content:center;min-width:0;height:64px;font-size:12px!important;gap:3px;border-radius:16px!important}
+.touch #tmenu.open button::before{font-size:22px}
+.touch #mbtn{display:grid;place-items:center;position:absolute;right:calc(10px + var(--SR));top:var(--mt);width:48px;height:48px;border-radius:50%;background:var(--cream);border:3px solid var(--line);box-shadow:0 4px 0 #0002;font:900 11px "Zen Maru Gothic","PingFang TC",sans-serif;color:var(--ink);pointer-events:auto;line-height:1.1;padding:0}
+.touch #mbtn b{font-size:18px;display:block}
+.touch #mveil{display:none}.touch #mveil.open{display:block;position:fixed;inset:0;background:#0005;z-index:59;pointer-events:auto}
+/* 技能鈕（手機）：大普攻在右下角，技能沿著弧線排，每顆下面有名字 */
+.touch #acts{width:calc(var(--A)/2 + var(--R2) + var(--S)/2 + 4px)!important;height:calc(var(--A)/2 + var(--R2) + var(--S)/2 + 4px)!important;right:calc(12px + var(--SR))!important;bottom:calc(12px + var(--SB))!important;margin:0!important}
+.touch{--R:calc(var(--A)/2 + var(--S)/2 + var(--G));--R2:calc(var(--R) + var(--S) + 6px)}
+.touch .sk{position:absolute!important;width:var(--S)!important;height:var(--S)!important}
+.touch .sk u{display:none!important}
+.touch #bZ{width:var(--A)!important;height:var(--A)!important;right:0!important;bottom:0!important}
+.touch #bV{right:calc(var(--A)/2 + var(--R) - var(--S)/2)!important;bottom:calc(var(--A)/2 - var(--S)/2)!important}
+.touch #bQ{right:calc(var(--A)/2 + var(--R)*.707 - var(--S)/2)!important;bottom:calc(var(--A)/2 + var(--R)*.707 - var(--S)/2)!important}
+.touch #bE{right:calc(var(--A)/2 - var(--S)/2)!important;bottom:calc(var(--A)/2 + var(--R) - var(--S)/2)!important}
+.touch #bX{right:calc(var(--A)/2 + var(--R2)*.924 - var(--S)/2)!important;bottom:calc(var(--A)/2 + var(--R2)*.383 - var(--S)/2)!important}
+.touch #bH{width:calc(var(--S)*.82)!important;height:calc(var(--S)*.82)!important;right:calc(var(--A)/2 + var(--R2)*.383 - var(--S)*.41)!important;bottom:calc(var(--A)/2 + var(--R2)*.924 - var(--S)*.41)!important}
+.touch .sk em{font-size:18px!important}
+.touch .sk kbd{display:none!important}
+/* 手機：音效鈕排在選單鈕下面 */
+.touch .top{right:calc(10px + var(--SR))!important;top:calc(var(--mt) + 56px)!important;flex-direction:column}
+.touch .top .pill{width:48px;padding:5px 0!important;font-size:10px!important}
+/* 搖桿：沒碰的時候左下角也有一個淡淡的圈，告訴你在這裡拖 */
+.touch #ghost{position:absolute;left:calc(22px + var(--SL));bottom:calc(22px + var(--SB));width:clamp(110px,30vmin,150px);height:clamp(110px,30vmin,150px);border-radius:50%;border:3px dashed #fff8ecaa;background:#fff8ec22;display:grid;place-items:center;color:#fff8ecdd;font:900 12px "Zen Maru Gothic","PingFang TC",sans-serif;text-shadow:0 1px 2px #0008;pointer-events:none;transition:opacity .3s}
+#ghost{display:none}.touch #ghost{display:grid}.touch.moving #ghost{opacity:0}
+#pad{border-color:#fff8ecdd!important;background:#fff8ec33!important}
+/* 手機直向：技能小一點、卡片窄一點 */
+@media (orientation:portrait){.touch{--A:clamp(76px,22vw,96px);--S:clamp(52px,14.5vw,64px);--G:14px;--mt:calc(min(120px,30vw)*.882 + 18px + var(--ST))}.touch #me{width:min(250px,58vw)!important}.touch #mini{width:min(120px,30vw)!important}}
+/* 手機橫向（高度很矮）：全部縮一點，不擋畫面 */
+@media (orientation:landscape) and (max-height:500px){.touch{--A:clamp(66px,19vh,86px);--S:clamp(46px,13vh,58px);--G:12px;--mt:calc(min(120px,18vw)*.882 + 18px + var(--ST))}.touch #me{width:min(240px,34vw)!important}.touch #mini{width:min(120px,18vw)!important}.touch #fhud{top:calc(66px + var(--ST))!important}.touch #ghost{width:110px;height:110px}}
 </style></head><body><style>
 #load{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;overflow:hidden;font-family:"Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 38%,var(--l2) 0%,var(--l1) 55%,#0b0718 100%);transition:opacity .6s ease}
 #load.out{opacity:0;pointer-events:none}
