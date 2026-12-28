@@ -48,7 +48,7 @@ function exGo(d,isl,boss,pt){let c=pt?pt.ch:exCur();if(exFrame)return
  save();let D0=EX_DIFF[d],J=typeof gfxJob==='function'?gfxJob():null
  // 把手機瀏海的安全距離一起帶進去（iframe 裡讀不到）
  let p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(p);let S=getComputedStyle(p),safe=[S.paddingTop,S.paddingRight,S.paddingBottom,S.paddingLeft];p.remove()
- let sk=exSel().map(i=>({i,n:skills[i][0],col:skills[i][2],p:skills[i][3],cd:skills[i][4],d:i>=14?SK2[i-14][5]:EX_OLD[i],lv:Math.max(1,gemLv[i]|0),k:EX_K[i]||1}))
+ let sk=typeof isleSk==='function'?isleSk():exSel().map(i=>({i,n:skills[i][0],col:skills[i][2],p:skills[i][3],cd:skills[i][4],d:i>=14?SK2[i-14][5]:EX_OLD[i],lv:Math.max(1,gemLv[i]|0),k:EX_K[i]||1}))
  window.EXL={name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:J?J.c:'',borrow:!asnLine(),level,pow:exPower(),diff:{n:D0.n,hp:D0.hp,dmg:D0.dmg},safe,vol:muted?0:gameVolume/100,d,ch:c,mode,isl:isl||'',mods:mods.join(),party:pt?{me:pt.me,host:pt.host,n:pt.n}:null}
  openPanel('');hold={};let f=document.createElement('iframe');f.src='isle.html?run';f.title='貓咪大遠征';f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#1f9cb4';f.onload=()=>f.contentWindow&&f.contentWindow.focus();document.body.append(f);exFrame=f}
 function exClose(){let f=exFrame;if(!f)return;try{f.contentWindow.exBye&&f.contentWindow.exBye()}catch{}f.remove();exFrame=null;hold={};window.focus();if(typeof exPartyDone==='function')exPartyDone()}

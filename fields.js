@@ -56,7 +56,14 @@ setInterval(()=>{if(fieldFrame&&!modal)try{fieldFrame.contentWindow.fieldPow(fie
 
 // 島上的技能跟著角色面板走：V＝目前裝備的技能，刺客的 Q／E＝欄位 2、3，其餘用遠征選的補滿
 {const _es=exSel;exSel=function(){let A=exAll(),r=[];const add=i=>{if(Number.isInteger(i)&&A.includes(i)&&!r.includes(i)&&r.length<3)r.push(i)};add(active);if(typeof asnLine==='function'&&asnLine())aslots.forEach(add);_es().forEach(add);return r}}
-function isleSk(){return exSel().map(i=>({i,n:skills[i][0],col:skills[i][2],p:skills[i][3],cd:skills[i][4],d:i>=14?SK2[i-14][5]:EX_OLD[i],lv:Math.max(1,gemLv[i]|0),k:EX_K[i]||1}))}
+// 每個職業路線的技能長相都不一樣（不會跟別的職業撞款）
+const ISLE_G={'磨爪地裂':'greatsword','飛撲突擊':'greatsword','貓掌震地':'greatsword','旋風貓爪':'greatsword','血爪旋風':'greatsword','狂暴咆哮':'lion','獅吼斬':'lion','萬獸之怒':'lion','守護肉球盾':'shield','天使貓鈴':'shield',
+ '燃燒毛球':'orb','毛球連射':'orb','冰凍小魚':'icicle','寒冰魚陣':'icicle','罐頭雨':'meteor','熔岩罐頭砲':'meteor','末日罐頭':'meteor','靜電連鎖':'rune','雷鳴貓鈴':'rune',
+ '追蹤逗貓球':'arrow','三連小魚箭':'arrow','靜電毛球':'arrow','小魚乾雨':'arrow','穿雲小魚箭':'arrow','爆裂魚骨箭':'arrow','風暴小魚雨':'arrow','神射貫星':'arrow','回旋貓爪鏢':'boomerang','十字弓連射':'bolt',
+ '貓草毒魚骨':'dagger','千爪亂舞':'dagger','毒牙飛鏢雨':'dagger','毛線陷阱':'web','偷襲貓拳':'moon','虛影爪痕':'moon','虛空之門':'void',
+ '治癒肉球':'halo','瞬身斬':'kunai','疾風連斬':'kunai','修羅一閃':'kunai','靈獸撲擊':'spirit','火元素':'element','冰元素':'element','元素風暴':'element','鐮刀橫掃':'scythe','龍息':'dragon'}
+const ISLE_PET={'影分身之術':'ninja','萬影亂舞':'ninja','靈貓召喚':'spirit','靈獸夥伴':'spirit','靈獸大軍':'spirit','靈獸王降臨':'spirit','骷髏貓召喚':'skull','骷髏衛兵':'skull','亡靈軍團':'skull','機械貓砲台':'mech'}
+function isleSk(){return exSel().map(i=>{let n=skills[i][0],d={...(i>=14?SK2[i-14][5]:EX_OLD[i])};if(ISLE_G[n])d.g=ISLE_G[n];if(ISLE_PET[n])d.pet=ISLE_PET[n];return {i,n,col:skills[i][2],p:skills[i][3],cd:skills[i][4],d,lv:Math.max(1,gemLv[i]|0),k:EX_K[i]||1}})}
 // 在主城、野外換技能或升級，馬上套用到島上
 setInterval(()=>{let f=fieldFrame||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);if(!f)return;let sk=isleSk(),k=JSON.stringify(sk.map(s=>[s.i,s.lv]))+job;try{let w=f.contentWindow;if(w.skSet&&w.__sk!==k){if(w.__sk!=null||JSON.stringify((w.LINK_sk||[]).map(s=>[s.i,s.lv]))!==k)w.skSet(sk);w.__sk=k}}catch{}},700)
 // 換職業、換外觀（GM 換職業、轉職、換裝）也馬上套到島上的角色
