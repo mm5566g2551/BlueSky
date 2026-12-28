@@ -10,12 +10,15 @@ const mpPeerCol=id=>MPCOL[Math.max(0,MP.members.filter(m=>m.id!==MP.me).findInde
 function mpSend(o){if(MP.ws&&MP.ws.readyState===1)MP.ws.send(JSON.stringify(o))}
 function mpSaveSlot(v){try{if(v)localStorage.setItem('blue-party',JSON.stringify(v));else localStorage.removeItem('blue-party')}catch{}}
 // ---------- 連線 ----------
+// 野外也能組隊（設定裡可以關掉）
+const mpFieldOK=()=>{try{return localStorage.getItem('blue-fparty')!=='0'}catch{return true}}
+const mpPlaceOK=()=>TOWNS.includes(mapId)||(typeof fieldId!=='undefined'&&fieldId!=null&&mpFieldOK())
 async function mpCreate(){if(!mpCan()){MP.msg='要登入帳號才能組隊（離線模式不行）';display();return}
- if(!TOWNS.includes(mapId)){MP.msg='要在主城才能建立隊伍';display();return}
+ if(!mpPlaceOK()){MP.msg='要在主城（或開啟「野外也能組隊」）才能建立隊伍';display();return}
  try{let r=await fetch('/mp/new');let j=await r.json();mpConnect(j.code,true)}catch{MP.msg='連不上多人伺服器';display()}}
 function mpJoin(code){code=String(code||'').toUpperCase().replace(/[^A-Z2-9]/g,'');if(code.length!==5){MP.msg='隊伍代碼是 5 個英文或數字';display();return}
  if(!mpCan()){MP.msg='要登入帳號才能組隊（離線模式不行）';display();return}
- if(!TOWNS.includes(mapId)){MP.msg='要在主城才能加入隊伍';display();return}
+ if(!mpPlaceOK()){MP.msg='要在主城（或開啟「野外也能組隊」）才能加入隊伍';display();return}
  mpConnect(code,false)}
 function mpConnect(code,create,rk){
  if(MP.ws){MP.want=false;try{MP.ws.close()}catch{}}

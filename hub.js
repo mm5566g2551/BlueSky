@@ -91,7 +91,7 @@ window.peerPm=(d,via)=>{let b=d.b||{},from=String(d.from)
  if(b.k==='invok'){let w=(d.nm||'對方')+' 加入了你的隊伍！';PEER.msg=w;say3d(w);if(modal&&panel==='peer')display();return}}
 function say3d(t){try{let f=(typeof fieldFrame!=='undefined'&&fieldFrame)||hubFrame;f&&f.contentWindow&&f.contentWindow.townSay?f.contentWindow.townSay(t,3,'#bfe8ff'):damage.push({x,y:y-140,n:t,t:clock,c:'#bfe8ff'})}catch(e){}}
 async function peerInvite(){let w=PEER.who;if(!w)return
- if(!TOWNS.includes(mapId)){PEER.msg='要在主城才能邀請組隊。';display();return}
+ if(!mpPlaceOK()){PEER.msg='要在主城才能邀請組隊（設定裡可以開啟「野外也能組隊」）。';display();return}
  if(typeof MP!=='undefined'&&MP.members.length>=4){PEER.msg='你的隊伍已經滿了（4 人）。';display();return}
  if(PEER.info&&PEER.info.pt){PEER.msg='對方已經在隊伍裡了，要等他自己退出隊伍才能邀請。';display();return}
  if(Date.now()-PEER.sentT<3000)return;PEER.sentT=Date.now()
@@ -99,14 +99,14 @@ async function peerInvite(){let w=PEER.who;if(!w)return
  peerSend(w.id,{k:'inv',code:MP.code,nm:BS.charName||'貓咪',lv:level});PEER.msg='已經送出邀請，等對方回覆…';display()}
 function peerAccept(){let v=PEER.inv;if(!v)return
  if(mpHas()){PEER.msg='你已經在隊伍裡了，要先退出隊伍才能加入別人的。';display();return}
- if(!TOWNS.includes(mapId)){peerSend(v.from,{k:'invno',why:'town'});PEER.inv=null;PEER.msg='';openPanel('');return}
+ if(!mpPlaceOK()){peerSend(v.from,{k:'invno',why:'town'});PEER.inv=null;PEER.msg='';openPanel('');return}
  peerSend(v.from,{k:'invok'});PEER.inv=null;mpJoin(v.code);openPanel('party')}
 function peerDecline(){let v=PEER.inv;if(v)peerSend(v.from,{k:'invno',why:'no'});PEER.inv=null;openPanel('')}
 const PEER_RC=['#a89880','#3a8ae0','#e0a020','#e0702a','#b06a2a']
 function peerHTML(){let w=PEER.who||{},v=PEER.info
  let pic='';if(v&&v.o){try{pic=portraitURL(-2,v.o)}catch{}}
  let eq=v?'<div class="pv-slots">'+v.eq.map(e=>'<div class="pv-slot'+(e.n?' on':'')+'" style="--rc:'+PEER_RC[e.r|0]+'"><img src="'+(e.k?Cat.icon(e.k,0,v.wk||''):'')+'" alt=""><span><small>'+e.s+'</small><b>'+(e.n?esc(e.n)+(e.u?' +'+e.u:''):'沒有裝備')+'</b>'+(e.cs?'<i>'+esc(e.cs)+'</i>':'')+'</span></div>').join('')+'</div>':'<p class="pv-note">讀取中…</p>'
- let me=mpHas(),inTown=TOWNS.includes(mapId),busy=v&&v.pt,dis=!inTown||busy||!v
+ let me=mpHas(),inTown=mpPlaceOK(),busy=v&&v.pt,dis=!inTown||busy||!v
  let note=PEER.msg?'<p class="pv-msg">'+esc(PEER.msg)+'</p>':busy?'<p class="pv-msg">對方已經在隊伍裡（'+(v.ptn||'?')+' 人），要等他自己退出才能邀請。</p>':!inTown?'<p class="pv-msg">要在主城才能邀請組隊。</p>':''
  let st=v?'<div class="pv-st"><span>攻擊 <b>'+v.atk+'</b></span><span>生命 <b>'+v.hp+'</b></span>'+(v.crit!=null?'<span>暴擊 <b>+'+v.crit+'%</b></span><span>移速 <b>+'+v.spd+'%</b></span>':'')+'<span>隊伍 <b>'+(v.pt?'已有隊伍':'沒有隊伍')+'</b></span></div>':''
  return win(esc(v?v.nm:w.nm||'玩家'),'Lv.'+(v?v.lv:w.lv||1)+(v?'　'+esc(v.job):''),PV_CSS+'<div class="pv pv2"><div class="pv-pic">'+(pic?'<img src="'+pic+'" alt="">':'')+'<b>'+esc(v?v.nm:w.nm||'')+'</b><small>'+(v?esc(v.job)+'・Lv.'+v.lv:'')+'</small></div><div class="pv-r">'+st+eq+note+'</div></div>',
