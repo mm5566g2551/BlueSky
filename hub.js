@@ -7,13 +7,13 @@ const hubOn=()=>!!(hubFrame&&hubFrame.style.display!=='none')
 // 把五座城的 NPC 收在一起（重複的只留一個），再加上時光貓洞和組隊
 function hubList(){let L=[],seen=new Set
  const off=D2_OFF?['dg','rd','rift']:[]
- for(const t of TOWNS)(maps[t].npcs||[]).forEach((n,i)=>{if(off.includes(n.role))return;let key=n.role==='shop'||n.role==='talk'?n.name:n.role==='job'?n.name:n.role;if(seen.has(key))return;seen.add(key);L.push({id:t+':'+i,name:n.name,role:n.role,look:n.look||{},t,i})})
+ for(const t of TOWNS)(maps[t].npcs||[]).forEach((n,i)=>{if(off.includes(n.role))return;let key=n.role==='shop'||n.role==='talk'?n.name:n.role==='job'?n.name:n.role;if(seen.has(key))return;seen.add(key);L.push({id:t+':'+i,name:n.name,role:n.role,job:n.job||'',tag:n.role==='job'&&JOBS[n.job]?JOBS[n.job].n+'轉職':'',look:n.look||(n.job?{job:n.job,weapon:n.weapon,girl:!!n.girl}:{}),t,i})})
  if(!D2_OFF&&!L.some(n=>n.role==='dg'))L.push({id:'dg',name:'遺跡引導貓 星婆',role:'dg',look:{kind:'elder',cloth:'#5a6ad8',scarf:'#ffe27a',acc:'beard'}})
  const ord={field:-1,ex:0,party:1,dg:2,rd:3,rift:4,job:5,shop:6,talk:7};if(!D2_OFF)L.push({id:'rift',name:'時光守門貓',role:'rift',look:{kind:'british',cloth:'#5a3aa0',scarf:'#c8a8ff'}});L.push({id:'field',name:'野外傳送門 貓導遊',role:'field',look:{kind:'orange',cloth:'#2a8a8a',scarf:'#7ae8ff'}});L.push({id:'party',name:'組隊看板貓',role:'party',look:{kind:'tabby',cloth:'#3a8a6a',scarf:'#ffe27a'}})
  L.sort((a,b)=>ord[a.role]-ord[b.role]);hubNpcs=L;return L}
 function hubOpenFrame(){if(hubFrame)return
  let p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(p);let S=getComputedStyle(p),safe=[S.paddingTop,S.paddingRight,S.paddingBottom,S.paddingLeft];p.remove()
- window.EXL={name:BS.charName||'貓咪',job:JOBS[job].n,sk:[],shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,pow:{atk:1,hp:1,crit:0,spd:1},diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'town',isl:'',mods:'',party:null,me:String(BS.char),npcs:hubList().map(n=>({id:n.id,name:n.name,role:n.role,look:n.look}))}
+ window.EXL={name:BS.charName||'貓咪',job:JOBS[job].n,sk:[],shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,pow:{atk:1,hp:1,crit:0,spd:1},diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'town',isl:'',mods:'',party:null,me:String(BS.char),npcs:hubList().map(n=>({id:n.id,name:n.name,role:n.role,job:n.job,tag:n.tag,look:n.look}))}
  let f=document.createElement('iframe');f.src='isle.html?run';f.title='霓虹貓街';f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#120c22';f.onload=()=>f.contentWindow&&f.contentWindow.focus();document.body.append(f);hubFrame=f}
 function hubShow(){if(!HUB_ON)return;if(portrait)toggle();if(!hubFrame)hubOpenFrame();hubFrame.style.display='';hubConnect();hold={};try{hubFrame.contentWindow.focus()}catch{}}
 function hubHide(){if(hubFrame)hubFrame.style.display='none';hubDisconnect();if(typeof hubLayer==='function')hubLayer()}
@@ -43,7 +43,7 @@ if(HUB_ON){
  {const _go=exGo;exGo=function(...a){let r=_go(...a);if(exFrame)hubHide();return r}}
  {const _cl=exClose;exClose=function(){_cl();if(TOWNS.includes(mapId))hubShow()}}
  // 關掉面板就把鍵盤交回主城
- {const _op=openPanel;openPanel=function(name){let r=_op(name);if(!name&&hubOn())setTimeout(()=>{try{hubFrame.contentWindow.focus()}catch{}},0);return r}}
+ {const _op=openPanel;openPanel=function(name){let r=_op(name);if(!name)setTimeout(()=>{let f=(typeof fieldFrame!=='undefined'&&fieldFrame)||exFrame||(hubOn()?hubFrame:null);try{f&&f.contentWindow.focus()}catch{}},0);return r}}
  // 3D 主城開著時，2D 主城不用跑（省電）
  {const _fr=frame;frame=function(now){if(hubOn()&&!modal){last=now;requestAnimationFrame(frame);return}return _fr(now)}}
  if(TOWNS.includes(mapId))hubShow()

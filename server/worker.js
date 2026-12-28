@@ -84,8 +84,10 @@ export class Field{
  init(){this.mobs=[];this.F.nests.forEach((N,k)=>{for(let j=0;j<N.n;j++)this.spawn(k,0)});this.bossAt=Date.now()+60000}
  spawn(k,delay){let N=this.F.nests[k],a=Math.random()*Math.PI*2,r=Math.random()*N.r,S=mobStat(N.t,N.lv),K=KIND[N.t]||{sp:100}
   this.mobs.push({i:++this.nid,t:N.t,k,x:N.x+Math.cos(a)*r,z:N.z+Math.sin(a)*r,h:Math.random()*6,hp:S.max,max:S.max,dmg:S.dmg,lv:N.lv,sp:Math.max(70,K.sp||100),st:'idle',tg:null,atk:0,wt:0,tx:N.x,tz:N.z,hx:N.x,hz:N.z,by:{},at:Date.now()+(delay||0)})}
- spawnBoss(){let B=this.F.boss,S=mobStat(B.t,B.lv,1);this.mobs.push({i:++this.nid,t:B.t,k:-1,x:B.x,z:B.z,h:3.14,hp:S.max,max:S.max,dmg:S.dmg,lv:B.lv,sp:90,st:'idle',tg:null,atk:0,wt:0,tx:B.x,tz:B.z,hx:B.x,hz:B.z,by:{},boss:1,name:B.n,s:B.s,at:Date.now()})
-  this.all({t:'ev',k:'say',m:B.n+' 出現了！',c:'#ffb0b0'})}
+ // 王每次出現在隨機的巢穴附近（不固定地點），並告訴大家大概的方向
+ spawnBoss(){let B=this.F.boss,S=mobStat(B.t,B.lv,1),[cx,cz]=FD.ellipse,far=this.F.nests.filter(n=>Math.hypot(n.x-this.F.start[0],n.z-this.F.start[1])>1400),N=(far.length?far:this.F.nests)[Math.floor(Math.random()*(far.length||this.F.nests.length))],x=N.x,z=N.z
+  this.mobs.push({i:++this.nid,t:B.t,k:-1,x,z,h:3.14,hp:S.max,max:S.max,dmg:S.dmg,lv:B.lv,sp:90,st:'idle',tg:null,atk:0,wt:0,tx:x,tz:z,hx:x,hz:z,by:{},boss:1,name:B.n,s:B.s,at:Date.now()})
+  let dx=x-cx,dz=z-cz,dir=(Math.abs(dz)>500?(dz<0?'北':'南'):'')+(Math.abs(dx)>500?(dx<0?'西':'東'):'')||'中間';this.all({t:'ev',k:'say',m:B.n+' 出現在島的'+dir+(dir==='中間'?'':'邊')+'！',c:'#ffb0b0'})}
  kill(M){M.hp=0;let by=Object.keys(M.by);this.all({t:'ev',k:'kill',i:M.i,mt:M.t,lv:M.lv,boss:M.boss?1:0,x:Math.round(M.x),z:Math.round(M.z),by});this.mobs=this.mobs.filter(q=>q!==M)
   if(M.boss){this.bossAt=Date.now()+600000;this.all({t:'ev',k:'say',m:'打倒 '+M.name+'！10 分鐘後會再出現',c:'#ffe27a'})}else this.spawn(M.k,6000+Math.random()*4000)}
  all(o){let out=JSON.stringify(o);for(const q of this.m.values())try{q.ws.send(out)}catch{}}

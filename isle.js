@@ -181,61 +181,67 @@ const WORLD=(()=>{let rnd=seeded(7);const seedDo=(n,f)=>{let q=rnd;rnd=seeded(n)
  const grass=(x,z,y=0,c='#4a9a34')=>{for(let i=0;i<4;i++){let a=i*1.6+rnd();A(new T.ConeGeometry(4.5,24+rnd()*20,4),jit(c),x+cos(a)*7,y+12,z+sin(a)*6,0,{r:[sin(a)*.5,0,-cos(a)*.5]})}}
  const flower=(x,z,y=0)=>{let c=['#ffffff','#ffd24a','#ff9ac8','#c8a4ff'][floor(rnd()*4)];for(let k=0;k<3;k++){let a=x+(rnd()-.5)*46,b=z+(rnd()-.5)*36;A(new T.CylinderGeometry(1.4,1.4,15,4),'#4a9a3a',a,y+7,b);for(let i=0;i<5;i++)B(c,a+cos(i*1.257)*5,y+16,b+sin(i*1.257)*5,4.4,2.6,4.4,0);B('#ffb83a',a,y+17,b,3,2.6,3,0)}}
  const yarn=(x,z,r,c)=>{B(c,x,r*.9,z,r,r,r,0);for(let i=0;i<4;i++)A(new T.TorusGeometry(r*.96,r*.07,6,24),jit(c,.16),x,r*.9,z,0,{r:[i*.7,i*.9,0]});blocks.push({x,z,r})}
- // ---- 主城：霓虹貓街（只有一座島，所有 NPC 都在這裡；霓影巷的夜晚霓虹風） ----
+ // ---- 主城：霓虹普隆德拉（中間噴水池、東南西北四個門、北邊城堡；霓影巷的夜晚霓虹風） ----
  if(CF.mode==='town'){
   let sea=new T.Mesh(new T.CircleGeometry(9000,48),new T.MeshStandardMaterial({color:'#1a1a46',roughness:.35,metalness:.1}));sea.rotation.x=-PI/2;sea.position.set(0,WATER,0);sea.receiveShadow=true;root.add(sea)
-  const tP=blob(0,0,1500,1150,.05,90),glowAt=(geo,c,x,y,z,k=1.4,o=1,ry=0)=>{let m=new T.Mesh(geo,GLOW(c,k,o));m.position.set(x,y,z);m.rotation.y=ry;root.add(m);return m}
+  const glowAt=(geo,c,x,y,z,k=1.4,o=1,ry=0)=>{let m=new T.Mesh(geo,GLOW(c,k,o));m.position.set(x,y,z);m.rotation.y=ry;root.add(m);return m}
   const NEON=['#ff4ab8','#4ae8ff','#ffd84a','#b07aff','#5affa8','#ff8a4a']
-  top(tP,0,(g,a,b,w,h)=>{patchy('#3a3254',['#423a5e','#342c4a','#4a3e66','#38345a'],300,40,160)(g,a,b,w,h)
-   for(let r=0;r<7;r++)for(let i=0,n=8+r*8;i<n;i++){let q=i/n*TAU+r*.3;g.fillStyle=jit(r%2?'#4a3e66':'#3e3458',.05);g.beginPath();g.ellipse(cos(q)*r*62,sin(q)*r*62,30,24,q,0,TAU);g.fill()}
-   for(let k=0;k<4;k++){let a0=k*PI/2+PI/4;g.strokeStyle=k%2?'#4ae8ff':'#ff4ab8';g.globalAlpha=.5;g.lineWidth=7;g.setLineDash([40,26]);g.beginPath();g.moveTo(cos(a0)*470,sin(a0)*470);g.lineTo(cos(a0)*1300,sin(a0)*1000);g.stroke()}
-   g.setLineDash([]);for(const [r,c] of [[440,'#c87aff'],[452,'#4ae8ff']]){g.strokeStyle=c;g.lineWidth=6;g.globalAlpha=.55;g.beginPath();g.arc(0,0,r,0,TAU);g.stroke()}g.globalAlpha=1
-   for(let i=0;i<120;i++){let x=a+rnd()*w,z=b+rnd()*h;soft(g,NEON[i%NEON.length],x,z,20+rnd()*40,.12)}})
-  foam(tP,1);cliff(tP,-150,0,['#2a2238','#221c30','#342a44'],'#6a4a8a')
-  for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){let x=GX0+(i+.5)*GC,z=GZ0+(j+.5)*GC;HG[j*GW+i]=inP(tP,x,z)&&edgeD(tP,x,z)>12?0:NaN}
-  // 店面：牆、招牌、窗戶燈、遮雨棚
-  const house=(x,z,ry,w,c,sc,i)=>{let d=150,H=190+(i%3)*50,ux=sin(ry),uz=cos(ry),px=-uz,pz=ux
-   A(new T.BoxGeometry(w,H,d),jit(c,.04),x,H/2,z,0,{r:[0,ry,0]});A(new T.BoxGeometry(w+24,18,d+24),'#1a1428',x,H+9,z,0,{r:[0,ry,0]})
-   if(i%2)A(new T.ConeGeometry(w*.62,70,4),jit('#3a2a52',.05),x,H+52,z,0,{r:[0,ry+PI/4,0],s:[1,1,.6]})
-   let fx=x+ux*(d/2+2),fz=z+uz*(d/2+2)
-   A(new T.BoxGeometry(70,110,6),'#1a1020',fx,55,fz,0,{r:[0,ry,0]})
-   for(let k=0;k<5;k++)A(new T.BoxGeometry(w/5-2,8,60),k%2?sc:'#f4ecff',fx+ux*28+px*(k-2)*w/5,130,fz+uz*28+pz*(k-2)*w/5,0,{r:[.35,ry,0]})
-   glowAt(new T.PlaneGeometry(w*.7,34),sc,fx+ux*4,H-34,fz+uz*4,1.6,.95,ry)
-   for(const s of [-1,1])for(const yy of [H*.55]){glowAt(new T.PlaneGeometry(34,30),'#ffd88a',fx+ux*3+px*s*w*.3,yy+40,fz+uz*3+pz*s*w*.3,1.1,.85,ry)}
-   for(let k=0;k<3;k++)blocks.push({x:x+px*(k-1)*w*.33,z:z+pz*(k-1)*w*.33,r:Math.max(55,w*.2)})}
-  // 南邊是矮攤位（不擋鏡頭）：櫃台、彩色遮棚、霓虹招牌
-  const stall=(x,z,ry,sc,i)=>{let ux=sin(ry),uz=cos(ry),px=-uz,pz=ux
-   A(new T.BoxGeometry(170,56,60),jit(['#4a3a62','#3a4a6a','#5a3a5a'][i%3],.05),x,28,z,0,{r:[0,ry,0]});A(new T.BoxGeometry(180,8,70),'#e8dcff',x,60,z,0,{r:[0,ry,0]})
-   for(const s of [-1,1])A(new T.CylinderGeometry(4,4,130,6),'#1a1428',x+px*s*82-ux*24,65,z+pz*s*82-uz*24)
-   for(let k=0;k<5;k++)A(new T.BoxGeometry(36,6,90),k%2?sc:'#fff4fa',x+px*(k-2)*36-ux*6,132,z+pz*(k-2)*36-uz*6,0,{r:[-.3,ry,0]})
-   glowAt(new T.PlaneGeometry(120,22),sc,x-ux*30,150,z-uz*30,1.6,.95,ry);for(let k=0;k<4;k++)B(['#ffd84a','#ff8ac0','#8ae8ff','#5affa8'][(k+i)%4],x+px*(k-1.5)*34,72,z+pz*(k-1.5)*34,10,9,10)
-   blocks.push({x,z,r:62},{x:x+px*60,z:z+pz*60,r:40},{x:x-px*60,z:z-pz*60,r:40})}
-  // NPC 攤位：繞著廣場一圈，店面在後面
-  const N=24,slots=[]
-  for(let i=0;i<N;i++){let a=-PI/2+(i+.5)/N*TAU,r=i%2?690:640,x=cos(a)*r*1.08,z=sin(a)*r*.86,ry=atan2(-x,-z)
-   if(abs(a+PI/2)<.2)continue
-   let hx=x-sin(ry)*230,hz=z-cos(ry)*230
-   if(hAt(hx,hz)===0){if(z>120)stall(hx+sin(ry)*90,hz+cos(ry)*90,ry,NEON[i%NEON.length],i);else house(hx,hz,ry,190+(i%3)*30,['#3a2a52','#2a3a5a','#4a2a4a','#2a4248'][i%4],NEON[i%NEON.length],i)}
-   slots.push({x,z,ry,sx:hx+sin(ry)*80,sz:hz+cos(ry)*80,c:NEON[i%NEON.length]})}
-  // 北邊：遠征傳送門
-  {let x=0,z=-820;for(const s of [-1,1]){A(new T.BoxGeometry(60,300,60),'#2a2040',x+s*170,150,z);glowAt(new T.BoxGeometry(66,12,66),'#4ae8ff',x+s*170,300,z)}
-   A(new T.BoxGeometry(420,50,70),'#2a2040',x,320,z);glowAt(new T.PlaneGeometry(380,40),'#ff4ab8',x,320,z+36,1.6,.95)
-   let ring=glowAt(new T.TorusGeometry(140,10,8,48),'#7ae8ff',x,150,z,1.6,.9);ring.rotation.x=0;glowAt(new T.CircleGeometry(132,40),'#4a6aff',x,150,z,1,.35)
-   for(const s of [-1,1])blocks.push({x:x+s*170,z,r:50})}
-  // 廣場中間：霓虹貓雕像噴泉
-  {A(new T.CylinderGeometry(150,170,30,24),'#3a3050',0,15,0);A(new T.CylinderGeometry(126,126,8,24),'#5aa8ff',0,30,0);A(new T.CylinderGeometry(30,40,90,10),'#4a3e66',0,70,0)
-   B('#2a2040',0,150,0,46,44,42);for(const s of [-1,1])A(new T.ConeGeometry(16,34,4),'#2a2040',s*24,198,0,0,{r:[0,PI/4,s*-.2]});for(const s of [-1,1])glowAt(new T.SphereGeometry(7,10,8),'#ffd84a',s*16,158,38,1.8)
-   glowAt(new T.TorusGeometry(160,4,6,64),'#ff4ab8',0,34,0,1.4,.9).rotation.x=PI/2;blocks.push({x:0,z:0,r:165})}
-  // 路燈與燈籠
-  for(let i=0;i<12;i++){let a=i/12*TAU+.13,x=cos(a)*470,z=sin(a)*380;if(z<-300&&abs(x)<260)continue;A(new T.CylinderGeometry(6,9,170,8),'#1a1428',x,85,z);glowAt(new T.SphereGeometry(16,12,8),NEON[i%NEON.length],x,180,z,1.7);blocks.push({x,z,r:14})}
-  for(let i=0;i<60;i++){let a=i/60*TAU,x=cos(a)*560,z=sin(a)*450;glowAt(new T.SphereGeometry(7,8,6),NEON[i%3],x,150+sin(i*.9)*10,z,1.6,.9)}
-  // 外圈：販賣機、盆栽、紙箱
-  const VEND=stamp(()=>{A(new T.BoxGeometry(70,140,50),'#d84a6a',0,70,0);A(new T.BoxGeometry(56,70,4),'#bfe8ff',0,90,26);for(let k=0;k<3;k++)B(['#ffd84a','#5affa8','#ff8ac0'][k],(k-1)*16,96,27,7,7,3)}),POT=stamp(()=>{A(new T.CylinderGeometry(22,16,36,10),'#6a4a3a',0,18,0);for(let k=0;k<5;k++)B(k%2?'#3a8a5a':'#4aa868',cos(k*1.3)*12,48+k*6,sin(k*1.3)*12,18,16,18)})
-  for(let i=0,t=0;i<26&&t<900;t++){let a=rnd()*TAU,r=1000+rnd()*300,x=cos(a)*r,z=sin(a)*r*.8;if(hAt(x,z)!==0||edgeD(tP,x,z)<60||blocks.some(b=>hypot(b.x-x,b.z-z)<b.r+60))continue;put(i%3?POT:VEND,x,0,z,1,atan2(-x,-z));blocks.push({x,z,r:34});i++}
+  // 城：長方形，城牆 X ±1500、Z -1700～1900；北邊是護城河和城堡
+  const W=1500,N=-1700,S=1900,FX=0,FZ=150,RING=880
+  const tP=[[-W-260,N-900],[W+260,N-900],[W+260,S+300],[-W-260,S+300]]
+  const oct=r=>Array.from({length:8},(_,i)=>{let a=(i+.5)/8*TAU;return [FX+cos(a)*r,FZ+sin(a)*r*.95]})
+  top(tP,0,(g,a,b,w,h)=>{patchy('#2e3a2e',['#364436','#2a362a','#3a4a3a'],200,40,120)(g,a,b,w,h)
+   g.fillStyle='#3a3254';g.fillRect(-W,N,W*2,S-N);for(let i=0;i<900;i++){g.fillStyle=jit(i%2?'#443c62':'#3a3456',.05);g.fillRect(-W+rnd()*W*2,N+rnd()*(S-N),60+rnd()*60,40+rnd()*40)}
+   const st=(pts,w,c1,c2)=>{for(const [ww,c] of [[w,c1],[w-20,c2]]){g.strokeStyle=c;g.lineWidth=ww;g.lineJoin='round';g.beginPath();pts.forEach(p=>g.lineTo(...p));g.stroke()}}
+   st([[0,N+40],[0,S]],190,'#6a6090','#8a80b0');st([[-W,FZ],[W,FZ]],170,'#6a6090','#8a80b0')
+   st([...oct(RING),oct(RING)[0]],150,'#6a6090','#8a80b0')
+   for(const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]])st([[FX+x*250,FZ+z*240],[FX+x*1300,FZ+z*(z<0?1700:1600)]],120,'#6a6090','#8a80b0')
+   g.fillStyle='#8a80b0';g.beginPath();g.arc(FX,FZ,420,0,TAU);g.fill();for(let r=0;r<6;r++)for(let i=0,n=8+r*8;i<n;i++){let q=i/n*TAU+r*.3;g.fillStyle=jit(r%2?'#9a90c0':'#7a70a4',.05);g.beginPath();g.ellipse(FX+cos(q)*r*64,FZ+sin(q)*r*64,30,24,q,0,TAU);g.fill()}
+   for(const [r,c] of [[410,'#ff4ab8'],[424,'#4ae8ff']]){g.strokeStyle=c;g.lineWidth=6;g.globalAlpha=.6;g.beginPath();g.arc(FX,FZ,r,0,TAU);g.stroke()}
+   g.globalAlpha=.5;for(const [p,c] of [[[[0,N+40],[0,S]],'#ff4ab8'],[[[-W,FZ],[W,FZ]],'#4ae8ff']]){g.strokeStyle=c;g.lineWidth=5;g.setLineDash([40,26]);g.beginPath();p.forEach(q=>g.lineTo(...q));g.stroke()}g.setLineDash([]);g.globalAlpha=1
+   g.fillStyle='#2a3a8a';g.fillRect(-W-200,N-470,W*2+400,330);g.fillStyle='#3a4aa8';g.fillRect(-W-200,N-470,W*2+400,26)})
+  foam(tP,1);cliff(tP,-150,0,['#2a2238','#221c30','#342a44'],'#4a6a4a')
+  // 可走：城牆裡面＋城堡橋；護城河不能走
+  for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){let x=GX0+(i+.5)*GC,z=GZ0+(j+.5)*GC,ok=inP(tP,x,z)&&edgeD(tP,x,z)>14;if(ok&&z<N-130&&z>N-480&&abs(x)>110)ok=false;HG[j*GW+i]=ok?0:NaN}
+  // 城牆和四個門
+  const wall=(x0,z0,x1,z1)=>{let L=hypot(x1-x0,z1-z0),a=atan2(x1-x0,z1-z0);A(new T.BoxGeometry(46,150,L),'#4a4060',(x0+x1)/2,75,(z0+z1)/2,0,{r:[0,a,0]});for(let k=0;k<=L;k+=110){let t=k/L;B('#5a5074',x0+(x1-x0)*t,160,z0+(z1-z0)*t,22,18,22)}for(let k=0;k<=L;k+=46){let t=k/L;blocks.push({x:x0+(x1-x0)*t,z:z0+(z1-z0)*t,r:30})}}
+  const GW2=150
+  for(const [a,b] of [[[-W,N],[-GW2,N]],[[GW2,N],[W,N]],[[-W,S],[-GW2,S]],[[GW2,S],[W,S]],[[-W,N],[-W,FZ-GW2]],[[-W,FZ+GW2],[-W,S]],[[W,N],[W,FZ-GW2]],[[W,FZ+GW2],[W,S]]])wall(a[0],a[1],b[0],b[1])
+  for(const [x,z] of [[-W,N],[W,N],[-W,S],[W,S]]){A(new T.CylinderGeometry(80,95,260,10),'#4a4060',x,130,z);A(new T.ConeGeometry(100,120,10),'#2a2040',x,320,z);glowAt(new T.SphereGeometry(14,8,6),'#ffd84a',x,300,z+90,1.8);blocks.push({x,z,r:100})}
+  const gates=[{k:'S',x:0,z:S,ry:0,n:'南門',c:'#5affa8'},{k:'E',x:W,z:FZ,ry:PI/2,n:'東門',c:'#ffd84a'},{k:'W',x:-W,z:FZ,ry:-PI/2,n:'西門',c:'#ff8a4a'}]
+  for(const G of gates){let px=cos(G.ry),pz=-sin(G.ry);for(const q of [-1,1]){A(new T.BoxGeometry(80,280,80),'#3a3050',G.x+px*q*GW2,140,G.z+pz*q*GW2);blocks.push({x:G.x+px*q*GW2,z:G.z+pz*q*GW2,r:56})}A(new T.BoxGeometry(GW2*2+80,60,90),'#3a3050',G.x,290,G.z,0,{r:[0,G.ry,0]});glowAt(new T.PlaneGeometry(GW2*1.6,40),G.c,G.x,290,G.z,1.6,.95,G.ry)
+   glowAt(new T.TorusGeometry(120,8,8,40),G.c,G.x,130,G.z,1.4,.8,G.ry);glowAt(new T.CircleGeometry(112,32),G.c,G.x,130,G.z,1,.22,G.ry)}
+  // 北邊：護城河上的橋和城堡（大遠征從這裡出發）
+  {A(new T.BoxGeometry(220,20,360),'#6a6090',0,6,N-300);for(const q of [-1,1])A(new T.BoxGeometry(14,40,360),'#4a4060',q*110,26,N-300)
+   let cz=N-700;A(new T.BoxGeometry(900,320,260),'#4a4060',0,160,cz);for(const q of [-1,1]){A(new T.CylinderGeometry(110,125,520,10),'#524870',q*480,260,cz);A(new T.ConeGeometry(140,200,10),'#2a2040',q*480,620,cz);glowAt(new T.PlaneGeometry(80,120),'#ffd88a',q*480,300,cz+128,1.2,.85)}
+   A(new T.CylinderGeometry(130,150,680,10),'#5a5078',0,340,cz-40);A(new T.ConeGeometry(170,260,10),'#2a2040',0,810,cz-40);glowAt(new T.OctahedronGeometry(40),'#4ae8ff',0,980,cz-40,1.8,1,0)
+   A(new T.BoxGeometry(220,240,20),'#1a1428',0,120,cz+132);glowAt(new T.PlaneGeometry(380,46),'#4ae8ff',0,350,cz+134,1.7,.95);for(let k=0;k<9;k++)glowAt(new T.PlaneGeometry(40,60),'#ffd88a',-360+k*90,240,cz+132,1.1,.8)
+   for(let k=-4;k<=4;k++)blocks.push({x:k*110,z:cz+40,r:110})}
+  // 噴水池
+  {A(new T.CylinderGeometry(200,220,34,28),'#5a5078',FX,17,FZ);A(new T.CylinderGeometry(178,178,8,28),'#5aa8ff',FX,34,FZ);A(new T.CylinderGeometry(70,90,60,16),'#6a6090',FX,60,FZ);A(new T.CylinderGeometry(90,90,8,16),'#7ac8ff',FX,92,FZ);A(new T.CylinderGeometry(22,30,120,10),'#6a6090',FX,140,FZ)
+   B('#2a2040',FX,230,FZ,46,44,42);for(const s of [-1,1])A(new T.ConeGeometry(16,34,4),'#2a2040',FX+s*24,278,FZ,0,{r:[0,PI/4,s*-.2]});for(const s of [-1,1])glowAt(new T.SphereGeometry(7,10,8),'#ffd84a',FX+s*16,238,FZ+38,1.8)
+   for(let k=0;k<10;k++){let a=k/10*TAU;glowAt(new T.SphereGeometry(10,8,6),'#bfe8ff',FX+cos(a)*120,70+(k%2)*20,FZ+sin(a)*120,1.4,.7)}glowAt(new T.TorusGeometry(205,5,6,64),'#ff4ab8',FX,38,FZ,1.4,.9).rotation.x=PI/2;blocks.push({x:FX,z:FZ,r:225})}
+  // 房子：街區裡的霓虹店面（避開大路、環狀路、斜大道、廣場）
+  const onRoad=(x,z)=>{if(abs(x)<190||abs(z-FZ)<180)return true;let d=hypot(x-FX,(z-FZ)/.95);if(d<600)return true;let p=oct(RING),best=1e9;for(let i=0;i<8;i++){let [ax,az]=p[i],[bx,bz]=p[(i+1)%8],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)),qx=ax+dx*t,qz=az+dz*t;best=min(best,hypot(x-qx,z-qz))}if(best<200)return true
+   for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){let ax=FX+sx*250,az=FZ+sz*240,bx=FX+sx*1300,bz=FZ+sz*(sz<0?1700:1600),dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz));if(hypot(x-(ax+dx*t),z-(az+dz*t))<170)return true}return false}
+  const house=(x,z,ry,w,c,sc,i)=>{let d=140,H=150+(i%3)*40,ux=sin(ry),uz=cos(ry);A(new T.BoxGeometry(w,H,d),jit(c,.05),x,H/2,z,0,{r:[0,ry,0]});A(new T.ConeGeometry(w*.66,80,4),jit(['#6a2a3a','#3a2a5a','#2a4a5a'][i%3],.05),x,H+38,z,0,{r:[0,ry+PI/4,0],s:[1,1,.75]})
+   glowAt(new T.PlaneGeometry(w*.6,26),sc,x+ux*(d/2+3),H-30,z+uz*(d/2+3),1.5,.9,ry);glowAt(new T.PlaneGeometry(30,30),'#ffd88a',x+ux*(d/2+2),H*.45,z+uz*(d/2+2),1.1,.8,ry);blocks.push({x,z,r:max(w,d)*.62})}
+  {let i=0;for(let z=N+180;z<S-140;z+=230)for(let x=-W+170;x<W-140;x+=240){let hx=x+rnd()*50-25,hz=z+rnd()*50-25;if(onRoad(hx,hz)||rnd()<.12)continue;let ry=abs(hx)>abs(hz-FZ)*1.2?(hx>0?-PI/2:PI/2):(hz>FZ?PI:0);house(hx,hz,ry,140+rnd()*50,['#3a2a52','#2a3a5a','#4a2a4a','#2a4248','#4a3a2a'][i%5],NEON[i%NEON.length],i);i++}}
+  // 路燈、燈串
+  for(let i=0;i<16;i++){let a=i/16*TAU+.1,x=FX+cos(a)*520,z=FZ+sin(a)*500;A(new T.CylinderGeometry(6,9,170,8),'#1a1428',x,85,z);glowAt(new T.SphereGeometry(15,12,8),NEON[i%NEON.length],x,180,z,1.7);blocks.push({x,z,r:14})}
+  for(const [x0,z0,x1,z1] of [[0,N+80,0,FZ-430],[0,FZ+430,0,S-60],[-W+60,FZ,-430,FZ],[430,FZ,W-60,FZ]])for(let k=0,L=hypot(x1-x0,z1-z0);k<L;k+=150){let t=k/L,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;for(const q of [-1,1]){let ox=abs(x1-x0)>1?0:q*120,oz=abs(x1-x0)>1?q*110:0;glowAt(new T.SphereGeometry(8,8,6),NEON[(k/150|0)%NEON.length],x+ox,120,z+oz,1.6,.9)}}
+  // NPC 位置：轉職教官各自在環狀路上有攤位（掛職業旗）；商店在南大街市集；遠征隊長在城堡橋頭；野外傳送門在三個城門
+  const jobs=[],shops=[],talk=[],FLAG=['#e8604a','#8a6aff','#5ad06a','#5a5a7a','#3aa8c8','#ffe27a','#3a3a5a','#c8a86a','#6a3a8a']
+  for(let i=0;i<9;i++){let a=-PI/2+(i+.5)/9*TAU,x=FX+cos(a)*RING*1.02,z=FZ+sin(a)*RING*.97,ry=atan2(FX-x,FZ-z),ox=x-sin(ry)*120,oz=z-cos(ry)*120
+   A(new T.CylinderGeometry(6,6,260,6),'#2a2040',ox,130,oz);let fl=new T.Mesh(new T.PlaneGeometry(70,110),new T.MeshStandardMaterial({color:FLAG[i],side:T.DoubleSide,emissive:FLAG[i],emissiveIntensity:.35}));fl.position.set(ox+cos(ry)*38,210,oz-sin(ry)*38);fl.rotation.y=ry+PI/2;root.add(fl)
+   A(new T.CylinderGeometry(70,76,12,16),'#6a6090',x,6,z);glowAt(new T.TorusGeometry(72,3,6,32),FLAG[i],x,14,z,1.4,.8).rotation.x=PI/2;jobs.push({x,z,ry,c:FLAG[i],sx:ox,sz:oz,i})}
+  for(let k=0;k<6;k++){let side=k%2?1:-1,z=FZ+700+(k>>1)*300,x=side*290,ry=side>0?-PI/2:PI/2;house(x+side*120,z,ry,160,'#4a3a2a',NEON[k],k);shops.push({x,z,ry,c:NEON[k],sx:x+side*120,sz:z})}
+  for(let k=0;k<4;k++){let a=PI/4+k*PI/2,x=FX+cos(a)*330,z=FZ+sin(a)*320;talk.push({x,z,ry:atan2(FX-x,FZ-z),c:'#ffe27a'})}
+  const special={ex:{x:0,z:N-90,ry:0,c:'#4ae8ff',sx:0,sz:N-700},party:{x:180,z:N+120,ry:0,c:'#5affa8'},field:{x:0,z:S-190,ry:PI,c:'#5affa8',sx:0,sz:S}}
   for(const g of chunks.values()){Cat.bake(g);solid(g)}
   root.updateMatrixWorld(true);root.traverse(o=>{o.matrixAutoUpdate=false})
   const map=document.createElement('canvas');map.width=680;map.height=600;{let g=map.getContext('2d');g.fillStyle='#1a1a46';g.fillRect(0,0,680,600);g.fillStyle='#3a3050';g.beginPath();tP.forEach(p=>g.lineTo(...mp(...p)));g.fill()}
-  return {ghosts,spots:[],chests:[],map,sea,hz:[],belts:[],stones:[],guards:[],town:{slots,P:tP}}}
+  return {ghosts,spots:[],chests:[],map,sea,hz:[],belts:[],stones:[],guards:[],town:{jobs,shops,talk,special,gates,start:[0,FZ+560],P:tP}}}
  // ---- 海 ----
  let sea=new T.Mesh(new T.CircleGeometry(9000,48),new T.MeshStandardMaterial({color:'#1f9cb4',roughness:.4,metalness:.05}));sea.rotation.x=-PI/2;sea.position.set(300,WATER,200);sea.receiveShadow=true;root.add(sea)
  // ---- 島 ----
@@ -353,8 +359,8 @@ const WORLD=(()=>{let rnd=seeded(7);const seedDo=(n,f)=>{let q=rnd;rnd=seeded(n)
    if(K==='factory')for(let i=0;i<140;i++){let x=a+rnd()*w,z=b+rnd()*h;g.fillStyle=jit('#8c989e',.05);g.fillRect(x,z,130,96)}
    g.globalAlpha=1;let R=T0.road,S=F.start
    for(const p of F.portals)road(g,smooth(S,[p.x,p.z],40),110,...R)
-   road(g,smooth(S,[CX,CZ],60),120,...R);road(g,smooth([CX,CZ],[F.boss.x,F.boss.z],-80),110,...R);for(const [x,z] of F.lm)road(g,smooth([CX,CZ],[x,z+260],50),100,...R)
-   let [x,z]=[F.boss.x,F.boss.z];for(const [r,l,c] of [[430,10,'#fff4d8'],[400,4,'#ffd84a']]){g.strokeStyle=c;g.lineWidth=l;g.globalAlpha=.8;g.beginPath();g.arc(x,z,r,0,TAU);g.stroke()}g.globalAlpha=1})
+   road(g,smooth(S,[CX,CZ],60),120,...R);for(const [x,z] of F.lm)road(g,smooth([CX,CZ],[x,z+260],50),100,...R)
+   })
   foam(fP,T0.dark);cliff(fP,-150,0,T0.cl,T0.lip)
   for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){let x=GX0+(i+.5)*GC,z=GZ0+(j+.5)*GC;HG[j*GW+i]=inP(fP,x,z)&&edgeD(fP,x,z)>14?0:NaN}
   // 地標：每個主題一個大地標
@@ -379,7 +385,7 @@ const WORLD=(()=>{let rnd=seeded(7);const seedDo=(n,f)=>{let q=rnd;rnd=seeded(n)
    volcano:(x,z,i)=>{if(i%2)A(new T.ConeGeometry(30,110,6),'#3a282e',x,55,z);else rock(x,z,.6+rnd()*.6,0,rockC.volcano??=rockM('#4a3438'))},
    orchard:(x,z,i)=>{A(new T.CylinderGeometry(12,18,80,7),'#8a5a3a',x,40,z);B(jit('#6ac84a',.06),x,110,z,70,56,70);for(let k=0;k<3;k++)A(new T.SphereGeometry(10,8,6),'#ffd84a',x+cos(k*2)*50,100+k*8,z+sin(k*2)*50)},
    swamp:(x,z,i)=>{if(i%3===0){put(DEAD(),x,0,z,1,rnd()*6,200)}else if(i%3===1){for(let k=0;k<5;k++)A(new T.CylinderGeometry(2,3,60+k*8,4),'#5a7a5a',x+(k-2)*8,30+k*4,z+(k%2)*8)}else glowAt(new T.SphereGeometry(8,8,6),'#c8e8ff',x,40+rnd()*40,z,1.6,.8)}}
-  const avoid=(x,z)=>F.nests.some(n=>hypot(n.x-x,n.z-z)<110)||F.lm.some(([a,b,s])=>hypot(a-x,b-z)<380*s)||F.portals.some(p=>hypot(p.x-x,p.z-z)<200)||hypot(F.start[0]-x,F.start[1]-z)<260||hypot(F.boss.x-x,F.boss.z-z)<440
+  const avoid=(x,z)=>F.nests.some(n=>hypot(n.x-x,n.z-z)<110)||F.lm.some(([a,b,s])=>hypot(a-x,b-z)<380*s)||F.portals.some(p=>hypot(p.x-x,p.z-z)<200)||hypot(F.start[0]-x,F.start[1]-z)<260
   for(let i=0,t=0;i<240&&t<4000;t++){let x=CX+(rnd()*2-1)*RX,z=CZ+(rnd()*2-1)*RZ;if(hAt(x,z)!==0||edgeD(fP,x,z)<120||avoid(x,z)||blocks.some(b=>hypot(b.x-x,b.z-z)<b.r+50))continue
    if(simple[K])simple[K](x,z,i);else if(T0.deco&&DECO[T0.deco])DECO[T0.deco](x,z,i);else if(i%5===4)gAlt(x,z);else gTree(x,z,.85+rnd()*.35);blocks.push({x,z,r:34});i++}
   for(let i=0;i<500;i++){let x=CX+(rnd()*2-1)*RX,z=CZ+(rnd()*2-1)*RZ;if(hAt(x,z)!==0||avoid(x,z))continue;gSmall(x,z,0,i)}
@@ -767,18 +773,18 @@ function netDrop(id){let q=NET&&NET.peers[id];if(!q)return;if(q.model){scene.rem
 // ---------- 主城模式（霓虹貓街）：NPC、互動、夜景、選單 ----------
 const TOWN=CF.mode==='town'?(()=>{const ROLE={field:'野外傳送門',job:'轉職',shop:'商店',dg:'星落聖殿',rd:'房間副本',ex:'貓咪大遠征',talk:'聊天',rift:'時光貓洞',party:'組隊'}
  let L=LINK&&LINK.npcs||[{id:'a',name:'遠征隊長',role:'ex',look:{kind:'tabby',cloth:'#2a5a8a',scarf:'#ffb03a'}},{id:'b',name:'黑貓商人 萊',role:'shop',look:{kind:'black',cloth:'#5a2a6a'}},{id:'c',name:'橘貓師父 葛倫',role:'job',look:{kind:'orange',cloth:'#b8483a'}},{id:'d',name:'副本管理員',role:'rd',look:{kind:'gray'}},{id:'e',name:'村長 老鬍',role:'talk',look:{kind:'cream'}}]
- let S=WORLD.town.slots.slice(),npcs=[]
- for(const n of L){let s=n.role==='ex'?{x:0,z:-660,ry:0,c:'#4ae8ff',sx:0,sz:-820}:n.role==='field'?{x:0,z:900,ry:PI,c:'#7ae8ff',sx:0,sz:1000}:S.shift();if(!s)break;let m=null;try{m=Cat.build({npc:1,kind:'cream',weapon:'none',...(n.look||{})});m.ph=rnd()*9;solid(m.root);scene.add(m.root)}catch(e){m=null}
+ const TW=WORLD.town,JORD=['warrior','mage','archer','thief','pirate','priest','ninja','summoner','necro'],SH=TW.shops.slice(),TK=TW.talk.slice(),npcs=[]
+ for(const n of L){let s=TW.special[n.role]||(n.role==='job'?TW.jobs[JORD.indexOf(n.job)]:null)||(n.role==='shop'?SH.shift():null)||TK.shift();if(!s)continue;let m=null;try{m=Cat.build({npc:1,kind:'cream',weapon:'none',...(n.look||{})});m.ph=rnd()*9;solid(m.root);scene.add(m.root)}catch(e){m=null}
   npcs.push({n,x:s.x,z:s.z,ry:s.ry,c:s.c,m,sx:s.sx,sz:s.sz,face:s.ry});blocks.push({x:s.x,z:s.z,r:30})}
- return {ROLE,npcs}})():null
+ return {ROLE,npcs,gates:TW.gates}})():null
 if(TOWN){window.TOWN_=TOWN
- {const _nr=near;near=function(){if(!run||P.dead)return null;let b=null,bd=150;for(const q of TOWN.npcs){let d=hypot(q.x-P.x,q.z-P.z);if(d<bd){bd=d;b=q}}return b?{k:'npc',q:b,t:b.n.name+'（'+(TOWN.ROLE[b.n.role]||'聊天')+'）'}:null}}
- {const _u=use;use=function(){let n=near();if(n&&n.k==='npc'){sfx('pop');try{parent.hubAct&&parent.hubAct(n.q.n.id)}catch(e){}return}return _u()}}
+ {const _nr=near;near=function(){if(!run||P.dead)return null;for(const G of TOWN.gates)if(hypot(G.x-P.x,G.z-P.z)<190)return {k:'gate',G,t:G.n+'（前往野外島）'};let b=null,bd=150;for(const q of TOWN.npcs){let d=hypot(q.x-P.x,q.z-P.z);if(d<bd){bd=d;b=q}}return b?{k:'npc',q:b,t:b.n.name+'（'+(TOWN.ROLE[b.n.role]||'聊天')+'）'}:null}}
+ {const _u=use;use=function(){let n=near();if(n&&n.k==='gate'){sfx('pop');try{parent.hubOpen&&parent.hubOpen('field')}catch(e){}return}if(n&&n.k==='npc'){sfx('pop');try{parent.hubAct&&parent.hubAct(n.q.n.id)}catch(e){}return}return _u()}}
  // 選單按鈕（叫主城的面板）
- {let bar=document.createElement('div');bar.id='tmenu';bar.innerHTML=[['bag','背包'],['skills','技能'],['tree','天賦'],['job','職業'],['shop2','商城'],['party','組隊'],['set','設定']].map(([k,n])=>'<button data-h="'+k+'">'+n+'</button>').join('');document.body.append(bar)
+ {let bar=document.createElement('div');bar.id='tmenu';bar.innerHTML=[['bag','背包'],['skills','技能'],['tree','天賦'],['job','職業'],['shop2','商城'],['party','組隊'],['set','設定'],...((()=>{try{return parent.eval('BS.gm')}catch{}})()?[['gm','GM']]:[])].map(([k,n])=>'<button data-h="'+k+'">'+n+'</button>').join('');document.body.append(bar)
   addEventListener('keydown',e=>{let k={KeyI:'bag',KeyK:'skills',KeyP:'tree',KeyJ:'job',KeyB:'shop2',Escape:'set'}[e.code];if(k&&!e.repeat){e.preventDefault();try{parent.hubOpen&&parent.hubOpen(k)}catch(err){}}},true)
   bar.onclick=e=>{let b=e.target.closest('button');if(!b)return;sfx('pop');try{parent.hubOpen&&parent.hubOpen(b.dataset.h)}catch(err){}}
-  let st=document.createElement('style');st.textContent='body.town #room,body.town #xpb,body.town #lv,body.town #sh,body.town #bV,body.town #bQ,body.town #bE,body.town #bH,body.town #rel{display:none!important}#tmenu{display:none;position:fixed;right:calc(12px + var(--sr,0px));top:calc(64px + var(--st,0px));z-index:30;flex-direction:column;gap:6px}body.town #tmenu{display:flex}#tmenu button{font:900 15px "Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;background:#2a2040e0;border:2px solid #b07aff;border-radius:12px;padding:7px 14px;box-shadow:0 0 12px #b07aff88;cursor:pointer}#tmenu button:hover{background:#4a3070}';document.head.append(st);document.body.classList.add('town')}
+  let st=document.createElement('style');st.textContent='body.town #room,body.town #xpb,body.town #lv,body.town #sh,body.town #bV,body.town #bQ,body.town #bE,body.town #bH,body.town #rel,body.town #pause{display:none!important}#tmenu{display:none;position:fixed;right:calc(12px + var(--sr,0px));top:calc(64px + var(--st,0px));z-index:30;flex-direction:column;gap:6px}body.town #tmenu{display:flex}#tmenu button{font:900 15px "Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;background:#2a2040e0;border:2px solid #b07aff;border-radius:12px;padding:7px 14px;box-shadow:0 0 12px #b07aff88;cursor:pointer}#tmenu button:hover{background:#4a3070}';document.head.append(st);document.body.classList.add('town')}
 }
 function townView(t){if(!TOWN)return
  for(const q of TOWN.npcs){if(!q.m)continue;let d=hypot(P.x-q.x,P.z-q.z),want=d<320?atan2(P.x-q.x,P.z-q.z):q.face;q.ry+=angd(want,q.ry)*.12
@@ -786,11 +792,12 @@ function townView(t){if(!TOWN)return
  // 夜晚霓虹燈光
  hemi.color.set('#8a7ac8');hemi.groundColor.set('#2a2040');hemi.intensity=1.3;sun.color.set('#d8c4ff');sun.intensity=1.7;WORLD.sea.material.color.set('#1a1a46');if(!townView.bg){townView.bg=1;scene.background=new T.Color('#120c22')}}
 function townLabels(U){if(!TOWN)return
- for(const q of TOWN.npcs){let d=hypot(P.x-q.x,P.z-q.z);if(d>1100)continue;let [x,y]=proj(q.x,175,q.z);label(q.n.name,x,y,(d<260?17:14)*U+1,'#fff','#2a1040',5);let [a,b]=proj(q.sx??q.x,q.n.role==='ex'?360:230,q.sz??q.z);label(TOWN.ROLE[q.n.role]||'',a,b,(q.n.role==='ex'?24:19)*U+1,q.c,'#1a0a2a',6)}
+ for(const G of TOWN.gates){if(hypot(G.x-P.x,G.z-P.z)>1400)continue;let [x,y]=proj(G.x,330,G.z);label(G.n+'　野外島',x,y,20*U+1,G.c,'#1a0a2a',6)}
+ for(const q of TOWN.npcs){let d=hypot(P.x-q.x,P.z-q.z);if(d>1300)continue;let [x,y]=proj(q.x,175,q.z);label(q.n.name,x,y,(d<260?17:14)*U+1,'#fff','#2a1040',5);let [a,b]=proj(q.sx??q.x,q.n.role==='ex'?360:230,q.sz??q.z);label(q.n.tag||TOWN.ROLE[q.n.role]||'',a,b,(q.n.role==='ex'?24:19)*U+1,q.c,'#1a0a2a',6)}
  if(TOWN.peers)for(const q of TOWN.peers){}}
 if(TOWN){window.TOWN_=TOWN
  zoneAt=()=>'c';events=function(){};nests=function(){};guards=function(){}
- {const _r=newRun;newRun=function(){_r();P.x=0;P.z=430;P.h=PI;camX=P.x;camZ=P.z;say('歡迎來到霓虹貓街！走近 NPC 按 F 說話',3,'#ffd8ff')}}
+ {const _r=newRun;newRun=function(){_r();P.x=WORLD.town.start[0];P.z=WORLD.town.start[1];P.h=PI;camX=P.x;camZ=P.z;say('歡迎來到霓虹貓街！走近 NPC 按 F 說話',3,'#ffd8ff')}}
  document.head.insertAdjacentHTML('beforeend','<style>body.town #quit,body.town #mini{display:none!important}</style>')
  // 主城不用按「開始」
  {let t=setInterval(()=>{let g=$('go');if(g&&g.textContent==='開始'&&!g.disabled){clearInterval(t);if(!/manual/.test(location.search))g.click()}},200)}
@@ -805,10 +812,10 @@ if(FIELD){window.FIELD_=FIELD
  {const _nr=near;near=function(){if(!run||P.dead)return null;for(const p of FIELD.F.portals)if(hypot(p.x-P.x,p.z-P.z)<170)return {k:'portal',p,t:(p.k==='town'?'回到 ':'前往 ')+p.n};let n=_nr();return n&&n.k==='boss'?null:n}}
  {const _u=use;use=function(){let n=near();if(n&&n.k==='portal'){sfx('pop');try{parent.fieldPortal&&parent.fieldPortal(n.p)}catch(e){}return}return _u()}}
  // 選單（和主城一樣）
- {let bar=document.createElement('div');bar.id='tmenu';bar.innerHTML=[['bag','背包'],['skills','技能'],['tree','天賦'],['job','職業'],['shop2','商城'],['party','組隊'],['set','設定']].map(([k,n])=>'<button data-h="'+k+'">'+n+'</button>').join('');document.body.append(bar)
+ {let bar=document.createElement('div');bar.id='tmenu';bar.innerHTML=[['bag','背包'],['skills','技能'],['tree','天賦'],['job','職業'],['shop2','商城'],['party','組隊'],['set','設定'],...((()=>{try{return parent.eval('BS.gm')}catch{}})()?[['gm','GM']]:[])].map(([k,n])=>'<button data-h="'+k+'">'+n+'</button>').join('');document.body.append(bar)
   bar.onclick=e=>{let b=e.target.closest('button');if(!b)return;sfx('pop');try{parent.hubOpen&&parent.hubOpen(b.dataset.h)}catch(err){}}
   addEventListener('keydown',e=>{let k={KeyI:'bag',KeyK:'skills',KeyP:'tree',KeyJ:'job',KeyB:'shop2',Escape:'set'}[e.code];if(k&&!e.repeat){e.preventDefault();try{parent.hubOpen&&parent.hubOpen(k)}catch(err){}}},true)
-  let st=document.createElement('style');st.textContent='body.town #room,body.town #xpb,body.town #lv,body.town #sh,body.town #rel,body.town #quit{display:none!important}#tmenu{display:none;position:fixed;right:calc(12px + var(--sr,0px));top:calc(64px + var(--st,0px));z-index:30;flex-direction:column;gap:6px}body.town #tmenu{display:flex}#tmenu button{font:900 15px "Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;background:#2a2040e0;border:2px solid #b07aff;border-radius:12px;padding:7px 14px;box-shadow:0 0 12px #b07aff88;cursor:pointer}#fhud{position:fixed;left:calc(14px + var(--sl,0px));top:calc(138px + var(--st,0px));z-index:30;font:900 14px "Zen Maru Gothic","PingFang TC",sans-serif;color:#fff;background:#2a2040c8;border:2px solid #ffd84a;border-radius:12px;padding:6px 12px;text-shadow:0 1px 0 #000}#fhud i{display:block;height:7px;margin-top:4px;background:#3a2430;border-radius:4px;overflow:hidden}#fhud i b{display:block;height:100%;background:linear-gradient(90deg,#ffd84a,#ff9a3a)}';document.head.append(st);document.body.classList.add('town')
+  let st=document.createElement('style');st.textContent='body.town #room,body.town #xpb,body.town #lv,body.town #sh,body.town #rel,body.town #pause,body.town #quit{display:none!important}#tmenu{display:none;position:fixed;right:calc(12px + var(--sr,0px));top:calc(64px + var(--st,0px));z-index:30;flex-direction:column;gap:6px}body.town #tmenu{display:flex}#tmenu button{font:900 15px "Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;background:#2a2040e0;border:2px solid #b07aff;border-radius:12px;padding:7px 14px;box-shadow:0 0 12px #b07aff88;cursor:pointer}#fhud{position:fixed;left:calc(14px + var(--sl,0px));top:calc(138px + var(--st,0px));z-index:30;font:900 14px "Zen Maru Gothic","PingFang TC",sans-serif;color:#fff;background:#2a2040c8;border:2px solid #ffd84a;border-radius:12px;padding:6px 12px;text-shadow:0 1px 0 #000}#fhud i{display:block;height:7px;margin-top:4px;background:#3a2430;border-radius:4px;overflow:hidden}#fhud i b{display:block;height:100%;background:linear-gradient(90deg,#ffd84a,#ff9a3a)}';document.head.append(st);document.body.classList.add('town')
   let h=document.createElement('div');h.id='fhud';document.body.append(h)}
  window.fieldUi=o=>{let e=$('fhud');if(e)e.innerHTML=FIELD.F.n+'　<span style="color:#ffd84a">Lv.'+o.lv+'</span>　經驗 '+(o.xp*100).toFixed(1)+'%<i><b style="width:'+(o.xp*100).toFixed(1)+'%"></b></i>';if(o.lv)LINK.level=o.lv}
  window.fieldPow=o=>{try{PW.atk=o.atk;PW.hp=o.hp;PW.crit=o.crit;DEF.atk=62*o.atk}catch(e){}}
@@ -822,6 +829,8 @@ function fieldTick(){if(!FIELD||!run)return
 function fieldLabels(U){if(!FIELD)return
  for(const m of mobs){if(m.hp<=0||m.nid==null)continue;let d=hypot(m.x-P.x,m.z-P.z);if(m.boss){let [x,y]=proj(m.x,m.y+(m.r||60)*2.6,m.z);label(m.name||'王',x,y,19*U+1,'#ffd0d0','#3a0a0a',6);let w=150*U,h=9*U+1;g2.fillStyle='#3a2430';g2.fillRect(x-w/2-2,y+14*U-2,w+4,h+4);g2.fillStyle='#ff5a5a';g2.fillRect(x-w/2,y+14*U,w*clamp(m.hp/(m.max||1)),h)}else if(d<520){let [x,y]=proj(m.x,m.y+(m.r||34)*2.4,m.z);label('Lv.'+(m.lv||1),x,y,12*U+1,'#fff','#2a1a1a',4)}}
  for(const p of FIELD.F.portals){if(hypot(p.x-P.x,p.z-P.z)>1400)continue;let [x,y]=proj(p.x,260,p.z);label((p.k==='town'?'🏠 ':'➜ ')+p.n,x,y,17*U+1,p.k==='town'?'#ffb8e0':'#bff4ff','#1a1030',6)}}
+// 主城、野外不是副本，沒有暫停
+if(CF.mode==='town'||CF.mode==='field')pause=function(){}
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act
