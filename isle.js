@@ -1227,6 +1227,18 @@ setInterval(()=>{try{if(!parent.keyLabel)return;for(const [id,a,d] of [['bZ','at
 {const _cg=castG;castG=function(s){let r=_cg(s);try{if(!s.fake&&s.d&&s.d.heal&&!P.dead){let n=round(DEF.hp*s.d.heal);P.hp=min(DEF.hp,P.hp+n);nums.push({x:P.x,y:140,z:P.z,n:'+'+n,t:clock,heal:1});fxRing(P.x,P.z,(s.d.r||200),'#8affb0',.45)}}catch(e){}return r}}
 window.__allyHeal=(d)=>{try{let h=d.s&&d.s.d&&d.s.d.heal;if(!h||P.dead)return;let same=!!(LINK.party)||(()=>{let me=parent.mpCode?parent.mpCode():'',q=NET&&NET.peers[d.from];return !!(me&&q&&q.s&&q.s.pc===me)})();if(!same)return
  if(hypot((d.x||0)-P.x,(d.z||0)-P.z)>(d.s.d.r||280)*1.8)return;let n=round(DEF.hp*h);P.hp=min(DEF.hp,P.hp+n);nums.push({x:P.x,y:140,z:P.z,n:'隊友治療 +'+n,t:clock,heal:1})}catch(e){}}
+// 輔助毛球的命中效果（3D）：致命貓拳雙倍、舔舔回血、吸血、爆裂毛球、兩團毛線、回音喵叫
+{const _gh=gHit;gHit=function(m,mul,s,o={}){if(!s||s.fake||!s.gx)return _gh(m,mul,s,o);let G=s.gx
+  if(G.includes(9)&&rnd()<.25)mul*=2
+  let hp0=m.hp,r=_gh(m,mul,s,o),dealt=max(0,hp0-m.hp)
+  if(dealt>0&&s.n==='守護肉球盾'&&clock-(P.__shT||0)>.25){P.__shT=clock;P.hp=min(DEF.hp,P.hp+DEF.hp*.012)}
+  if(dealt>0&&s.bm&&!o.sub&&rnd()<.35){for(const q of [...mobs])if(q!==m&&q.hp>0&&hypot(q.x-m.x,q.z-m.z)<90)_gh(q,mul*.4,s,{...o,sub:1,k:60});try{fxRing(m.x,m.z,90,'#ff8a3a',.25)}catch(e){}}
+  if(dealt>0){let lc=(G.includes(6)?.08:0)+(s.lch||0);if(lc>0&&!P.dead)P.hp=min(DEF.hp,P.hp+dealt*lc)
+   if(!o.sub){if(G.includes(11)&&rnd()<.55){let n=0;for(const q of [...mobs])if(q!==m&&q.hp>0&&n<4&&hypot(q.x-m.x,q.z-m.z)<120){n++;_gh(q,mul*.4,s,{...o,sub:1,k:60})}try{fxRing(m.x,m.z,120,'#ff9a3a',.3)}catch(e){}}
+    if(G.includes(2)&&!(o.cast&&o.cast.__split)){if(o.cast)o.cast.__split=1;let n=0;for(const q of [...mobs])if(q!==m&&q.hp>0&&n<2&&hypot(q.x-m.x,q.z-m.z)<260){n++;_gh(q,mul*.5,s,{...o,sub:1})}}}}
+  return r}}
+{const _cg=castG;castG=function(s){let r=_cg(s);try{if(!s.fake&&s.hc&&!P.dead)P.hp=min(DEF.hp,P.hp+DEF.hp*.04);if(!s.fake&&s.crs&&rnd()<.35){for(const k in SL||{})if(SL[k]===s||SL[k].i===s.i)setT(.02,()=>{P.cd[k]=0})}}catch(e){}try{if(!s.fake&&!s.echo&&s.gx&&s.gx.includes(10)&&s.d&&!s.d.heal&&s.d.t!=='dash'&&s.d.t!=='summon')setT(.35,()=>{try{castG({...s,mul:s.mul*.6,echo:1})}catch(e){}})}catch(e){}return r}}
+window.healPct=f=>{try{if(!P.dead){let n=round(DEF.hp*f);P.hp=min(DEF.hp,P.hp+n)}}catch(e){}}
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act

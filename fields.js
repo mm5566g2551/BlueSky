@@ -31,6 +31,7 @@ function fieldDisconnect(){FN.want=false;clearTimeout(FN.timer);FN.timer=null;le
 window.fieldKill=d=>{if(!fieldFrame||!kinds[d.t])return;let lv=Math.max(1,Math.min(130,d.lv|0)),S=mobStat(d.t,lv,!!d.boss),lv0=level
  // 野外經驗：同等級的怪大約 40～250 隻升一級（等級越高越多）；怪比你低很多經驗會變少，王給 25 倍
  let k=d.lv>=level?Math.min(1.3,1+(d.lv-level)*.06):Math.max(.08,1-(level-d.lv)*.09),per=level<120?needXp()/(40+level*1.8):0,n=Math.max(1,Math.round(Math.max(S.xp*xpK(),per*k)*(d.boss?25:1)*D().xp));if(level>=120)paraGain(Math.round(S.xp*xpK()*D().xp*10*(d.boss?25:1)));else exGain(n)
+ if(typeof tstat==='function'&&tstat('keyStr'))try{fieldFrame.contentWindow.healPct&&fieldFrame.contentWindow.healPct(.03)}catch{}
  if(d.share){if(level>lv0){hp=maxHP();try{fieldFrame.contentWindow.townSay('升級！Lv.'+level+'　天賦點 +1',3,'#ffe27a');fieldFrame.contentWindow.fieldPow(fieldPowNow())}catch{}}return}
  let cg=Math.round(S.coin*D().coin*(1+stat('gold')/100));coins+=cg
  let b0=bag.length,o0=JSON.stringify(orbs),m={x,y,lv,boss:!!d.boss,elite:0,mini:0,type:d.t};drops=[];dropLoot(m);for(const o of drops){o.x=x;o.y=y}pickDrops()
@@ -70,9 +71,9 @@ const ISLE_G={'磨爪地裂':'greatsword','飛撲突擊':'greatsword','貓掌震
  '治癒肉球':'halo','瞬身斬':'kunai','疾風連斬':'kunai','修羅一閃':'kunai','靈獸撲擊':'spirit','火元素':'element','冰元素':'element','元素風暴':'element','鐮刀橫掃':'scythe','龍息':'dragon'}
 const ISLE_PET={'影分身之術':'ninja','萬影亂舞':'ninja','靈貓召喚':'spirit','靈獸夥伴':'spirit','靈獸大軍':'spirit','靈獸王降臨':'spirit','骷髏貓召喚':'skull','骷髏衛兵':'skull','亡靈軍團':'skull','機械貓砲台':'mech'}
 function isleSk(){return exSel().map(isleSkOne)}
-function isleSkOne(i){return (i=>{let n=skills[i][0],d={...(i>=14?SK2[i-14][5]:EX_OLD[i])};if(ISLE_G[n])d.g=ISLE_G[n];if(ISLE_PET[n])d.pet=ISLE_PET[n];if(d.t==='summon'&&typeof cs4==='function'&&cs4('pet',i))d.n=(d.n||1)+2;return {i,n,col:skills[i][2],p:skills[i][3],cd:skills[i][4],d,lv:Math.max(1,gemLv[i]|0),k:(EX_K[i]||1)*(typeof csIsleMul==='function'?csIsleMul(i):1)}})(i)}
+function isleSkOne(i){return isleGems((i=>{let n=skills[i][0],d={...(i>=14?SK2[i-14][5]:EX_OLD[i])};if(ISLE_G[n])d.g=ISLE_G[n];if(ISLE_PET[n])d.pet=ISLE_PET[n];if(d.t==='summon'&&typeof cs4==='function'&&cs4('pet',i))d.n=(d.n||1)+2;return {i,n,col:skills[i][2],p:skills[i][3],cd:skills[i][4],d,lv:Math.max(1,gemLv[i]|0),k:(EX_K[i]||1)*(typeof csIsleMul==='function'?csIsleMul(i):1)}})(i))}
 // 在主城、野外換技能或升級，馬上套用到島上
-setInterval(()=>{let f=fieldFrame||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);if(!f)return;let sk=isleSk(),k=JSON.stringify(sk.map(s=>[s.i,s.lv,+s.k.toFixed(3),s.d.n||0]))+job;try{let w=f.contentWindow;if(w.skSet&&w.__sk!==k){if(w.__sk!=null||JSON.stringify((w.LINK_sk||[]).map(s=>[s.i,s.lv,+(s.k||1).toFixed(3),(s.d&&s.d.n)||0]))+job!==k)w.skSet(sk);w.__sk=k}}catch{}},700)
+setInterval(()=>{let f=fieldFrame||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);if(!f)return;let sk=isleSk(),k=JSON.stringify(sk.map(s=>[s.i,s.lv,+s.k.toFixed(3),s.d.n||0,s.cd,s.gx,s.d.el,s.d.r]))+job;try{let w=f.contentWindow;if(w.skSet&&w.__sk!==k){if(w.__sk!=null||JSON.stringify((w.LINK_sk||[]).map(s=>[s.i,s.lv,+(s.k||1).toFixed(3),(s.d&&s.d.n)||0]))+job!==k)w.skSet(sk);w.__sk=k}}catch{}},700)
 // 換職業、換外觀（GM 換職業、轉職、換裝）也馬上套到島上的角色
 setInterval(()=>{let f=fieldFrame||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);if(!f)return;let opt=JSON.parse(JSON.stringify(heroOpt())),k=JSON.stringify(opt)+job;try{let w=f.contentWindow;if(w.heroSet&&w.HERO_&&w.HERO_()&&w.__hk!==k){if(w.__hk!=null||JSON.stringify(w.LINK_opt)+w.LINK_job!==k)w.heroSet({opt,job:JOBS[job].n,shoot:isShooter()?heroWK():''});w.__hk=k}}catch{}},800)
 
@@ -134,3 +135,18 @@ window.potSet=n=>{potions=Math.max(0,n|0);save();return potions}
 window.mpCode=()=>typeof MP!=='undefined'&&MP.code?String(MP.code):''
 // 所有職業技能的 3D 資料（進島時先預熱特效，避免別人第一次放某招時畫面卡住）
 window.isleSkAll=()=>{let L=[];for(let i=0;i<skills.length;i++){try{let o=isleSkOne(i);if(o&&o.d&&o.d.t)L.push(o)}catch{}}return L}
+// 輔助毛球、技能傷害、範圍、吸血帶進 3D（以前只有 2D 有效）
+function isleGems(o){try{let G=new Set((typeof links!=='undefined'?links:[]).filter(g=>typeof gemOK!=='function'||gemOK(g))),d={...o.d},t=d.t,k=1,cd=1
+ const many=['proj','rain','orbit','summon'].includes(t)
+ if(G.has(0)&&t==='proj'){d.n=(d.n||1)+4;k*=.55}
+ if(G.has(1)&&t==='proj')d.pierce=(d.pierce||0)+3
+ if(G.has(3)&&t==='chain')d.n=(d.n||5)+3
+ if(G.has(4)){for(const q of ['r','rad','spread','boom'])if(d[q])d[q]*=1.6;k*=1.45;cd*=1.25}
+ if(G.has(5)){cd/=1.8;k*=.8}
+ if(G.has(7)&&!d.el)d.el='ice'
+ if(G.has(8)&&!d.el)d.el='fire'
+ if(G.has(12))k*=1.35
+ if(G.has(13)&&many)d.n=(d.n||1)+1
+ let aoe=Math.min(.8,(stat('aoe')||0)/100);if(aoe>0)for(const q of ['r','rad','spread'])if(d[q])d[q]=Math.round(d[q]*(1+aoe))
+ k*=1+Math.min(3,(stat('spell')||0)/100)
+ return {...o,d,k:+(o.k*k).toFixed(4),cd:+(o.cd*cd).toFixed(3),hc:typeof cs4==='function'&&cs4('heal',o.i)?1:0,crs:typeof cs4==='function'&&cs4('cd',o.i)?1:0,bm:typeof cs4==='function'&&cs4('boom',o.i)?1:0,gx:[...G].filter(g=>[2,6,9,10,11].includes(g)),lch:Math.min(.3,(stat('leech')||0)/100)}}catch(e){return o}}
