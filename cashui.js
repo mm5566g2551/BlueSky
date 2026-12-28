@@ -172,3 +172,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .c2art.th img{opacity:1}.c2art.th i{opacity:0}
 .c2art i{transition:opacity .2s}
 </style>`)
+
+// ---------- GM 贈送的貓掌點：伺服器上有待領的就加進來並馬上存檔 ----------
+async function cashClaim(){if(BS.offline||!BS.token||!BS.char||typeof cash==='undefined'||typeof rpc!=='function')return
+ try{let r=await rpc('bs_grant_claim',{p_token:BS.token,p_id:BS.char});if(r&&r.pts>0){cash.pts+=r.pts;try{damage.push({x,y:y-150,n:'收到贈送 🐾 '+r.pts,t:clock,c:'#ffe27a'})}catch(e){}try{let f=(typeof fieldFrame!=='undefined'&&fieldFrame)||(typeof hubFrame!=='undefined'&&hubFrame);f&&f.contentWindow.townSay&&f.contentWindow.townSay('收到贈送的貓掌點 '+r.pts+' 點！',4,'#ffe27a')}catch(e){}save();if(modal)display()}}catch(e){}}
+setTimeout(cashClaim,4000);setInterval(cashClaim,45000)

@@ -1138,9 +1138,13 @@ window.__nv=()=>netView(performance.now()/1000)
 {const MT=()=>{try{return LINK&&LINK.opt&&LINK.opt.cos&&LINK.opt.cos.mount||''}catch(e){return ''}}
  const _hp=heroPose;heroPose=function(t){let B=_hp(t),m=MT();if(!m||P.ghost||P.dead||P.dash>0)return B
   let k=min(1,hypot(P.vx||0,P.vz||0)/DEF.speed),A=P.act
-  if(m==='cloudmount'){B.lR=-.08;B.lL=.08;B.y=(B.y||0)*.2+16+sin(clock*3)*2.5;B.lean=(A?B.lean:0)+.12*k;if(!A){B.aR=-.55-.25*k;B.aL=-.55-.25*k;B.zR=.6;B.zL=.6}B.tail=.5+.3*k}
-  else{B.lR=-.32;B.lL=.32;B.y=(B.y||0)*.2+9;B.lean=(A?B.lean:0)+.22*k;B.tw=(B.tw||0)+(A?0:.5*k);if(!A){B.aR=-.2-.5*k;B.aL=-.9-.4*k;B.zR=.9;B.zL=.7}B.tail=.6+.4*k}
+  if(m==='cloudmount'){B.lR=-.08;B.lL=.08;B.y=(B.y||0)*.2+16+sin(clock*3)*2.5;B.lean=(A?B.lean:0)+.12*k;if(!A){B.aR=-.25-.1*k;B.aL=-.25-.1*k;B.zR=.4;B.zL=.4}B.tail=.2+.1*k}
+  else{B.lR=-.32;B.lL=.32;B.y=(B.y||0)*.2+9;B.lean=(A?B.lean:0)+.22*k;B.tw=(B.tw||0)+(A?0:.5*k);if(!A){B.aR=-.15-.15*k;B.aL=-.35-.15*k;B.zR=.75;B.zL=.55}B.tail=.25+.1*k}
   B.hx=(B.hx||0)-.06*k;return B}}
+// ---------- 小地圖：其他玩家用紅點標出來 ----------
+{const _mm=minimap;minimap=function(t){let m0=mT;_mm(t);if(mT===m0||!NET)return;let now=netNow()
+ for(const q of Object.values(NET.peers)){if(now-q.rt>6000||!q.s)continue;let [a,b]=mp(q.x,q.z);mg.fillStyle='#fff';mg.beginPath();mg.arc(a,b,13,0,TAU);mg.fill();mg.fillStyle=q.s.dead?'#a8a0a0':'#e8283a';mg.beginPath();mg.arc(a,b,9,0,TAU);mg.fill()}
+ let [a,b]=mp(P.x,P.z);mg.save();mg.translate(a,b);mg.rotate(PI-P.h);mg.fillStyle='#ff7a2a';mg.strokeStyle='#fff';mg.lineWidth=4;mg.beginPath();mg.moveTo(0,-23);mg.lineTo(17,17);mg.lineTo(0,8);mg.lineTo(-17,17);mg.closePath();mg.stroke();mg.fill();mg.restore()}}
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act
