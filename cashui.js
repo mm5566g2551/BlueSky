@@ -6,9 +6,9 @@ const CASH_TINT={'頭飾':['#fff1d6','#ffd89a'],'披風':['#e8f0ff','#b8ccff'],'
 // 儲值方案（之後接金流；價格可以再改）
 const CASH_PACKS=[{id:'p100',pts:100,price:30,tag:''},{id:'p350',pts:350,price:90,tag:'多送 10%'},{id:'p800',pts:800,price:190,tag:'人氣'},{id:'p2000',pts:2000,price:450,tag:'最划算'}]
 function cashPay(id){/* 之後在這裡接金流：成功後 cash.pts+=pack.pts;save() */return '儲值即將開放，敬請期待！'}
-const CASH_FIT_SLOTS=['hat','cape','dye','wskin']
+const CASH_FIT_SLOTS=['hat','cape','dye','wskin','pet','mount','aura','tag']
 cashLook=function(){let on={...cash.on};if(modal&&panel==='cash')for(const s in cashFit)on[s]=cashFit[s]
- let o={};if(on.hat)o.cosHat=on.hat;if(on.cape)o.cosCape=on.cape;if(on.wskin)o.wskin=on.wskin;if(on.dye){let d=cashItem(on.dye);if(d&&d.dye){o.cloth=d.dye[0];o.scarf=d.dye[1]}}return o}
+ let o={};if(on.hat)o.cosHat=on.hat;if(on.cape)o.cosCape=on.cape;if(on.wskin)o.wskin=on.wskin;if(on.dye){let d=cashItem(on.dye);if(d&&d.dye){o.cloth=d.dye[0];o.scarf=d.dye[1]}}if(on.pet||on.mount||on.aura||on.tag)o.cos={pet:on.pet,mount:on.mount,aura:on.aura,tag:on.tag};return o}
 const cashCart=()=>Object.values(cashFit).map(cashItem).filter(p=>p&&!cash.owned.includes(p.id)&&!p.gacha)
 function cashCard(p,sel){let own=p.slot?cash.owned.includes(p.id):false,wear=p.slot&&cash.on[p.slot]===p.id,fit=p.slot&&cashFit[p.slot]===p.id,T=CASH_TINT[p.cat]||['#fff8ec','#ffe0b8']
  let badge=wear?'<em class="b-wear">穿戴中</em>':fit?'<em class="b-fit">試穿中</em>':own?'<em class="b-own">已擁有</em>':p.gacha?'<em class="b-gacha">扭蛋限定</em>':p.price>=600?'<em class="b-hot">精選</em>':''
@@ -23,7 +23,7 @@ cashHTML=function(){
  let act='',own=item.slot&&cash.owned.includes(item.id),wear=item.slot&&cash.on[item.slot]===item.id,canFit=item.slot&&CASH_FIT_SLOTS.includes(item.slot)
  if(item.slot)act=(canFit?'<button class="ghost" data-cash-fit>'+(cashFit[item.slot]===item.id?'脫下試穿':'👗 試穿')+'</button>':'')+(own?(wear?'<button class="ghost" data-cash-off>卸下</button>':'<button class="cta" data-cash-on>穿上</button>'):item.gacha?'<button class="ghost" disabled>只能從扭蛋獲得</button>':'<button class="cta" data-cash-buy '+(cash.pts<item.price?'disabled':'')+'>'+(cashConfirm?'確認購買':'購買 🐾 '+item.price)+'</button>')
  else{let lim=item.id==='catpack'&&cash.bagLv>=4;act=(item.use&&cash.items[item.id]&&item.id!=='charm'?'<button class="ghost" data-cash-use>使用（持有 '+cash.items[item.id]+'）</button>':'')+(item.gacha?'':'<button class="cta" data-cash-buy '+(cash.pts<item.price||lim?'disabled':'')+'>'+(lim?'已經買滿了':cashConfirm?'確認購買':'購買 🐾 '+item.price)+'</button>')}
- let extra=item.id==='catpack'?'目前背包 '+BAG_MAX+' 格（已買 '+cash.bagLv+' / 4 次）':item.id==='charm'?'身上有 '+(cash.items.charm||0)+' 個':item.use&&cash.buffs[item.id]>0?'效果剩 '+Math.ceil(cash.buffs[item.id]/60)+' 分鐘':item.slot?'部位：'+CASH_SLOTS[item.slot]+(canFit?'　・可以試穿':'　・買了才看得到'):''
+ let extra=item.id==='catpack'?'目前背包 '+BAG_MAX+' 格（已買 '+cash.bagLv+' / 4 次）':item.id==='charm'?'身上有 '+(cash.items.charm||0)+' 個':item.use&&cash.buffs[item.id]>0?'效果剩 '+Math.ceil(cash.buffs[item.id]/60)+' 分鐘':item.slot?'部位：'+CASH_SLOTS[item.slot]+'　・可以試穿':''
  let detail=cashCat==='扭蛋'||cashCat==='儲值'?'':'<div class="c2detail"><span class="c2art big"><i>'+item.icon+'</i></span><div class="c2dt"><b>'+esc(item.name)+'</b><small>'+extra+'</small><p>'+esc(item.desc)+'</p></div><div class="c2act">'+act+'</div></div>'
  // 試衣間
  let cart=cashCart(),total=cart.reduce((n,p)=>n+p.price,0)
@@ -59,9 +59,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .c2stage{position:relative;flex:1;min-height:calc(18*var(--u));border-radius:calc(1.4*var(--u));overflow:hidden;background:radial-gradient(ellipse 55% 10% at 50% 88%,#e8c8a8 0 60%,transparent 62%),radial-gradient(circle at 50% 40%,#fff 0 25%,#ffe9cf 65%,#ffd8b0);border:calc(.16*var(--u)) solid #e8c8a6;touch-action:none;cursor:grab}
 .c2stage .pt{position:absolute;left:50%;bottom:4%;height:92%;translate:-50% 0;pointer-events:none}
 .c2stage .rothint{position:absolute;left:50%;top:6px;translate:-50% 0;font-size:calc(.85*var(--u));color:#a07a5e;background:#fff8;border-radius:9em;padding:.1em .7em;white-space:nowrap}
-.c2slots{display:grid;grid-template-columns:1fr 1fr;gap:calc(.4*var(--u))}
+.c2slots{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:calc(.35*var(--u))}
 .c2slot{position:relative;padding:calc(.35*var(--u)) calc(.6*var(--u));background:#fff;border:calc(.14*var(--u)) solid #ecd6be;border-radius:calc(.9*var(--u));min-width:0}
-.c2slot.fit{border-color:#3ac0a0;background:#effcf7}.c2slot small{display:block;color:#a07a5e;font-size:calc(.8*var(--u))}.c2slot b{display:block;font-size:calc(.95*var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c2slot.fit{border-color:#3ac0a0;background:#effcf7}.c2slot small{display:block;color:#a07a5e;font-size:calc(.8*var(--u))}.c2slot b{display:block;font-size:calc(.85*var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c2slot button{position:absolute;right:4px;top:4px;width:1.6em;height:1.6em;border-radius:50%;border:0;background:#ffd8d8;color:#a03030;font-size:calc(.75*var(--u));padding:0}
 .c2cart{display:flex;flex-wrap:wrap;align-items:center;gap:calc(.5*var(--u));padding:calc(.6*var(--u));background:#fff;border:calc(.16*var(--u)) dashed #f0a860;border-radius:calc(1*var(--u));font-size:calc(.95*var(--u))}.c2cart span{flex:1 1 100%}
 .c2main{display:flex;flex-direction:column;gap:calc(.6*var(--u));min-height:0}

@@ -113,6 +113,15 @@ h1{margin:0 0 .35em;font-size:calc(2.2*var(--u));color:#c8602a}.over p{margin:0 
 @media (orientation:portrait){.touch{--A:clamp(76px,22vw,96px);--S:clamp(52px,14.5vw,64px);--G:14px;--mt:calc(min(120px,30vw)*.882 + 18px + var(--ST))}.touch #me{width:min(250px,58vw)!important}.touch #mini{width:min(120px,30vw)!important}}
 /* 手機橫向（高度很矮）：全部縮一點，不擋畫面 */
 @media (orientation:landscape) and (max-height:500px){.touch{--A:clamp(66px,19vh,86px);--S:clamp(46px,13vh,58px);--G:12px;--mt:calc(min(120px,18vw)*.882 + 18px + var(--ST))}.touch #me{width:min(240px,34vw)!important}.touch #mini{width:min(120px,18vw)!important}.touch #fhud{top:calc(66px + var(--ST))!important}.touch #ghost{width:110px;height:110px}}
+
+/* 角色卡 v3：等級徽章、HP／EXP 標籤、地圖名稱 */
+#lvb{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:99px;background:#4a2e28;color:#ffe27a;font:900 13px "Zen Maru Gothic","PingFang TC",sans-serif;vertical-align:2px;letter-spacing:.02em}
+#me small#job{display:inline-block;margin-left:6px!important;padding:0 7px;border-radius:99px;background:#f3e3cf;color:#8a5a42!important;font-weight:900}
+#me .bar:not(.xp)::before{content:"HP";position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:2;font:900 10px sans-serif;color:#fff;text-shadow:0 1px 2px #0008}
+#me .bar.xp{height:13px!important;position:relative}
+#xpt{position:absolute;inset:0;display:grid;place-items:center;z-index:2;font:900 9.5px sans-serif;color:#fff;text-shadow:0 1px 2px #000a;letter-spacing:.03em}
+#fhud{font-weight:900!important;display:flex;align-items:center;gap:8px}
+#fhud .fr{padding:1px 8px;border-radius:99px;background:#4a2e28;color:#ffe27a;font-size:11px}
 </style></head><body><style>
 #load{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;overflow:hidden;font-family:"Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 38%,var(--l2) 0%,var(--l1) 55%,#0b0718 100%);transition:opacity .6s ease}
 #load.out{opacity:0;pointer-events:none}
@@ -164,5 +173,5 @@ window.loadDone=()=>{let e=document.getElementById('load');if(!e||e.classList.co
 <div id="fade"></div>
 <section class="over" id="bless" hidden><article><h1 id="ctitle"></h1><p id="csub"></p><div id="cards"></div></article></section>
 <section class="over" id="sheet"><article><h1 id="title">貓咪大遠征</h1><script>try{let L=parent.EXL||{},F={};try{F.n=parent.eval('maps['+(+L.field)+'].name')}catch(e){}let n=L.mode==='town'?'霓虹貓街':L.mode==='field'?(F.n||'野外島'):L.mode==='boss'?'王者挑戰':'貓咪大遠征';document.getElementById('title').textContent=n;document.title=n}catch(e){}</script><p id="info">載入中…</p><button class="cta" id="go" disabled>載入中</button> <button class="pill" id="quit" hidden>回主城</button></article></section>
-<script src="vendor/three.min.js"></script><script src="jobs.js"></script><script src="hero.js"></script><script src="catkit.js"></script><script src="hero3d.js"></script>
+<script src="vendor/three.min.js"></script><script src="jobs.js"></script><script src="hero.js"></script><script src="catkit.js"></script><script src="cos3d.js"></script><script src="hero3d.js"></script>
 <script>const POS={},kinds={},kindName={},kindCol={},speeds={},HUNT=[],STORY=[]</script><script src="world2.js"></script><script src="isle.js"></script></body></html>

@@ -208,11 +208,14 @@ function portraitURL(yaw=ptYaw){
 let ptLive=null,ptA=0,ptV=0,ptRaf=0
 function ptScene(){const T=R3.T,o=heroOpt(),k=JSON.stringify(o);if(ptLive&&ptLive.k===k)return ptLive
  if(!prR){prR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});prR.setPixelRatio(Math.min(2,devicePixelRatio||1));prR.setSize(440,560,false)}
- if(ptLive){Cat.dispose(ptLive.r.root)}
+ if(ptLive){Cat.dispose(ptLive.r.root);if(ptLive.cos)Cos3D.dispose(ptLive.cos)}
  const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;G.add(r.root);sc.add(G)
  poseCat(r,pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:AK(r.wk)==='staff'?-3.05:-2.5,gl:-2.3,tail:.35,tw:.12,hz:-.04}),1,0,0,1,0,true)
- const cam=new T.OrthographicCamera(-66,66,152,-16,1,4000);cam.position.z=1500;return ptLive={k,sc,G,r,cam}}
-function ptDraw(){if(!R3)return;let L=ptScene();L.G.rotation.y=ptA;prR.render(L.sc,L.cam)}
+ let cos=null;if(o.cos&&typeof Cos3D!=='undefined'){cos=Cos3D.build(T,{...o.cos,name:BS.charName||''});G.add(cos.root)}
+ const wide=!!(o.cos&&(o.cos.pet||o.cos.tag||o.cos.aura)),cam=wide?new T.OrthographicCamera(-110,110,256,-24,1,4000):new T.OrthographicCamera(-66,66,152,-16,1,4000);cam.position.z=1500;return ptLive={k,sc,G,r,cam,cos}}
+function ptDraw(){if(!R3)return;let L=ptScene();L.G.rotation.y=ptA;if(L.cos)L.cos.update(performance.now()/1000);prR.render(L.sc,L.cam)}
+// 有寵物、特效時，預覽會一直動（只有角色欄或商城開著的時候）
+{let last=0;const loop=now=>{requestAnimationFrame(loop);if(now-last<33)return;last=now;if(ptLive&&ptLive.cos&&modal&&prR&&prR.domElement.isConnected&&!ptDrag)ptDraw()};requestAnimationFrame(loop)}
 function ptMount(){let im=document.querySelector('.stage img.pt');if(!im||!R3)return;ptScene();let c=prR.domElement;c.className='pt pt3d';c.style.height='94%';c.style.width='auto';c.style.aspectRatio='440/560';im.replaceWith(c);ptDraw()}
 // display 在後面的檔案才定義，等遊戲全部載入完再包
 {let w=setInterval(()=>{if(typeof display!=='function'||typeof fieldGo!=='function')return;clearInterval(w);const _d=display;display=function(){let r=_d.apply(this,arguments);try{ptMount()}catch(e){}return r}},200)}

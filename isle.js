@@ -951,7 +951,7 @@ if(FIELD){window.FIELD_=FIELD
   let st=document.createElement('style');st.textContent='body.town #room,body.town #xpb,body.town #lv,body.town #sh,body.town #rel,body.town #pause,body.town #quit{display:none!important}#tmenu{display:none;position:fixed;right:calc(12px + var(--sr,0px));top:calc(64px + var(--st,0px));z-index:30;flex-direction:column;gap:6px}body.town #tmenu{display:flex}#tmenu button{font:900 15px "Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;background:#2a2040e0;border:2px solid #b07aff;border-radius:12px;padding:7px 14px;box-shadow:0 0 12px #b07aff88;cursor:pointer}#fhud{position:fixed;left:calc(14px + var(--sl,0px));top:calc(138px + var(--st,0px));z-index:30;font:900 14px "Zen Maru Gothic","PingFang TC",sans-serif;color:#fff;background:#2a2040c8;border:2px solid #ffd84a;border-radius:12px;padding:6px 12px;text-shadow:0 1px 0 #000}#fhud i{display:block;height:7px;margin-top:4px;background:#3a2430;border-radius:4px;overflow:hidden}#fhud i b{display:block;height:100%;background:linear-gradient(90deg,#ffd84a,#ff9a3a)}';document.head.append(st);document.body.classList.add('town')
   let h=document.createElement('div');h.id='fhud';document.body.append(h)}
  // 主城、野外：血條下面那條顯示角色真正的經驗（不是大遠征的）
-window.fieldUi=o=>{let p=(o.xp*100).toFixed(2),e=$('fhud');if(e&&FIELD)e.innerHTML=FIELD.F.n+'　<span style="color:#ffd84a">Lv.'+o.lv+'</span>　經驗 '+p+'%<i><b style="width:'+p+'%"></b></i>';charXpBar(p);if(o.lv)LINK.level=o.lv}
+window.fieldUi=o=>{let p=(o.xp*100).toFixed(2),e=$('fhud');if(e&&FIELD){let L=FIELD.F.lv||[];e.innerHTML='📍 '+FIELD.F.n+(L.length?'<span class="fr">建議 Lv.'+L[0]+'–'+L[1]+'</span>':'')}charHud(o.lv,p);if(o.lv)LINK.level=o.lv}
  window.fieldPow=o=>{try{PW.atk=o.atk;PW.hp=o.hp;PW.crit=o.crit;if(o.as)PW.as=o.as;DEF.atk=62*o.atk}catch(e){}}
  window.townSay=(t,d,c)=>say(t,d,c)
  {let t=setInterval(()=>{let g=$('go');if(g&&g.textContent==='開始'&&!g.disabled){clearInterval(t);if(!/manual/.test(location.search))g.click()}},200)}
@@ -991,7 +991,9 @@ if(CF.mode==='town'||CF.mode==='field')pause=function(){}
 
 // 角色經驗條（主城、野外共用）
 function charXpBar(p){let bar=document.querySelector('.bar.xp');if(!bar)return;let c=document.getElementById('cxp');if(!c){c=document.createElement('b');c.id='cxp';c.style.cssText='position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:linear-gradient(#ffe27a,#f0a83a);transition:width .4s';bar.style.position='relative';bar.append(c)}c.style.width=p+'%';bar.title='經驗 '+p+'%'}
-if(CF.mode==='town'&&!window.fieldUi)window.fieldUi=o=>{charXpBar((o.xp*100).toFixed(2));if(o.lv)LINK.level=o.lv}
+// 角色卡：等級徽章、經驗數字
+function charHud(lv,p){charXpBar(p);let me=document.getElementById('me');if(!me)return;let b=document.getElementById('lvb');if(!b){b=document.createElement('span');b.id='lvb';me.prepend(b)}b.textContent='Lv.'+lv;let x=document.getElementById('xpt');let bar=document.querySelector('#me .bar.xp');if(bar&&!x){x=document.createElement('span');x.id='xpt';bar.append(x)}if(x)x.textContent='EXP '+p+'%'}
+if(CF.mode==='town'&&!window.fieldUi)window.fieldUi=o=>{charHud(o.lv,(o.xp*100).toFixed(2));if(o.lv)LINK.level=o.lv}
 // ---------- 戰鬥畫面 v2：手機選單鈕、搖桿提示、職業顏色 ----------
 {const TE=document.querySelector('.touch')||document.documentElement
  try{let c=parent.eval('JOBS[job]&&(JOBS[job].c||JOBS[job].col)');if(c)document.documentElement.style.setProperty('--jc',c)}catch(e){}
@@ -1017,6 +1019,12 @@ if(CF.mode==='town'&&!window.fieldUi)window.fieldUi=o=>{charXpBar((o.xp*100).toF
    else{let k=min(1,dt*9);d.x+=(P.x-d.x)*k;d.z+=(P.z-d.z)*k;d.s.position.set(d.x,P.y+50,d.z);if(hypot(P.x-d.x,P.z-d.z)<30||a>2.6)d.done=1}
    d.s.scale.setScalar(d.sz*(a<.12?a/.12:1))}
   for(let i=DROPS.length-1;i>=0;i--)if(DROPS[i].done){scene.remove(DROPS[i].s);DROPS[i].s.material.dispose();DROPS.splice(i,1)}}}
+// ---------- 商城外觀（寵物、坐騎、特效、名牌）在島上也看得到 ----------
+{let C=null,K=''
+ const mk=()=>{let o=LINK&&LINK.opt&&LINK.opt.cos,k=JSON.stringify(o||{});if(k===K)return;K=k;if(C){Cos3D.dispose(C);C=null}if(o&&typeof Cos3D!=='undefined'){try{C=Cos3D.build(T,{...o,name:LINK.name||''});scene.add(C.root)}catch(e){console.warn(e)}}}
+ try{mk()}catch(e){}
+ const _hs=window.heroSet;window.heroSet=o=>{_hs(o);mk()}
+ const _t=gTick;gTick=function(dt){_t(dt);if(C&&P){C.root.position.set(P.x,P.y,P.z);C.root.rotation.y=P.h;C.update(clock);C.root.visible=!P.dead}}}
 
 // ---------- 首領：六種招式，都有地面預警 ----------
 function bossAI(m,dt,dx,dz,d){let ph=m.hp<m.max*.5,K=ph?.82:1,A=m.act
