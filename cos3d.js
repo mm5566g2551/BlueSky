@@ -29,4 +29,5 @@ const Cos3D=(()=>{
   if(o.tag&&o.name){let s=tagSprite(T,o.tag,o.name);s.position.y=176;root.add(s)}
   return {root,update(t){for(const f of upd)f(t)}}}
  function dispose(o){if(!o)return;let skip=new Set;o.root.traverse(m=>{if(m.userData&&m.userData.cat){try{Cat.dispose(m.userData.cat)}catch(e){}m.userData.cat.traverse(q=>skip.add(q))}});o.root.traverse(m=>{if(skip.has(m))return;if(m.geometry)m.geometry.dispose();if(m.material){if(m.material.map)m.material.map.dispose();m.material.dispose()}});if(o.root.parent)o.root.parent.remove(o.root)}
- return {build,dispose}})()
+ function tagCanvas(kind,name){let T={CanvasTexture:function(c){this.c=c},SpriteMaterial:function(){},Sprite:function(){this.scale={set(){}};this.position={}},SRGBColorSpace:0};let c=null;const _C=T.CanvasTexture;T.CanvasTexture=function(cv){c=cv};try{tagSprite(T,kind,name)}catch(e){}return c}
+ return {build,dispose,tagCanvas}})()

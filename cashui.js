@@ -96,3 +96,42 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .c2pack b{font-size:calc(1.3*var(--u))}.c2hint{color:#8a6656;font-size:calc(.9*var(--u));text-align:center}
 .c2pack .cta{white-space:nowrap;width:100%}
 </style>`)
+// ---------- 商品縮圖：不用 emoji，改成真的 3D 圖（穿在自己角色身上）或手繪插圖 ----------
+const CTH={},CTQ=[];let ctR=null,ctBusy=false
+function ctDraw2D(id){let c=document.createElement('canvas');c.width=c.height=256;let g=c.getContext('2d');g.translate(128,128);g.lineJoin='round';g.lineCap='round'
+ const sh=(f)=>{g.save();g.shadowColor='#0003';g.shadowBlur=14;g.shadowOffsetY=8;f();g.restore()}
+ const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+ const grad=(y0,y1,a,b)=>{let q=g.createLinearGradient(0,y0,0,y1);q.addColorStop(0,a);q.addColorStop(1,b);return q}
+ const paw=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y+r*.35,r*.55,r*.45,0,0,7);g.fill();for(const [a,b] of [[-.55,-.25],[-.2,-.6],[.2,-.6],[.55,-.25]]){g.beginPath();g.arc(x+a*r,y+b*r,r*.21,0,7);g.fill()}}
+ if(id==='xp2'){sh(()=>{rr(-70,-80,140,160,18);g.fillStyle=grad(-80,80,'#fff4d6','#f0d6a0');g.fill()});g.lineWidth=6;g.strokeStyle='#a8743a';rr(-70,-80,140,160,18);g.stroke();for(const y of [-80,80]){g.fillStyle=grad(y-14,y+14,'#c8904a','#8a5a2a');rr(-84,y-14,168,28,14);g.fill()}g.fillStyle='#8a3ad0';g.font='900 50px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('EXP',0,-18);g.fillStyle='#f07a2a';g.font='900 56px sans-serif';g.fillText('×2',0,36)}
+ else if(id==='drop2'){sh(()=>{rr(-76,-30,152,110,14);g.fillStyle=grad(-30,80,'#ff8ab0','#e0487a');g.fill()});rr(-86,-58,172,40,12);g.fillStyle=grad(-58,-18,'#ffa8c4','#ff6a98');g.fill();g.fillStyle='#ffe27a';g.fillRect(-14,-58,28,138);for(const q of [-1,1]){g.beginPath();g.ellipse(q*30,-74,34,20,q*.5,0,7);g.fill()}g.beginPath();g.arc(0,-66,14,0,7);g.fill();g.fillStyle='#fff';g.font='900 40px sans-serif';g.textAlign='center';g.fillText('×2',44,52)}
+ else if(id==='charm'){g.strokeStyle='#c8901a';g.lineWidth=6;g.beginPath();g.moveTo(-40,-100);g.quadraticCurveTo(0,-60,40,-100);g.stroke();sh(()=>{g.beginPath();g.arc(0,10,74,0,7);g.fillStyle=grad(-64,84,'#7ad0ff','#2a6ad0');g.fill()});g.lineWidth=9;g.strokeStyle='#ffd24a';g.beginPath();g.arc(0,10,74,0,7);g.stroke();g.beginPath();g.arc(0,10,44,0,7);g.fillStyle='#fff';g.fill();paw(0,14,46,'#2a6ad0');g.fillStyle='#ffffffaa';g.beginPath();g.ellipse(-34,-26,16,9,-.6,0,7);g.fill()}
+ else if(id==='catpack'){sh(()=>{rr(-70,-56,140,140,34);g.fillStyle=grad(-56,84,'#ff8a6a','#d8483a');g.fill()});g.strokeStyle='#8a2a2a';g.lineWidth=9;g.beginPath();g.arc(0,-56,34,Math.PI,0);g.stroke();rr(-48,6,96,60,16);g.fillStyle=grad(6,66,'#ffb08a','#f07a5a');g.fill();for(const q of [-1,1]){g.fillStyle='#d8483a';g.beginPath();g.moveTo(q*30,-56);g.lineTo(q*58,-98);g.lineTo(q*68,-46);g.fill()}paw(0,34,30,'#fff3e0')}
+ else if(id==='cans'){for(const [x,y] of [[-46,40],[46,40],[0,-34]])sh(()=>{rr(x-40,y-34,80,68,12);g.fillStyle=grad(y-34,y+34,'#e8ecf2','#a8b0bc');g.fill();g.fillStyle='#ff7a8a';g.fillRect(x-40,y-14,80,28);g.fillStyle='#fff';g.beginPath();g.ellipse(x-4,y,14,8,0,0,7);g.fill();g.beginPath();g.moveTo(x+8,y);g.lineTo(x+18,y-8);g.lineTo(x+18,y+8);g.fill();g.fillStyle='#d8dce4';g.beginPath();g.ellipse(x,y-34,40,8,0,0,7);g.fill()})}
+ else if(/^tag_/.test(id)){let t=Cos3D.tagCanvas(id,'名牌');if(t){g.drawImage(t,-124,-31,248,62)}}
+ return c.toDataURL()}
+function ctRender3D(p){const T=R3.T;if(!ctR){ctR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});ctR.setPixelRatio(1);ctR.setSize(256,256,false)}
+ const sc=new T.Scene;Cat.light(sc);let base={...heroOpt()};delete base.cos;delete base.cosHat;delete base.cosCape;delete base.wskin
+ let cam=(x0,x1,y0,y1)=>{let c=new T.OrthographicCamera(x0,x1,y1,y0,1,4000);c.position.z=1500;return c},view,root=null,rig=null,cos=null,yaw=.35
+ if(p.slot==='pet'||p.slot==='mount'||p.slot==='aura'){cos=Cos3D.build(T,{[p.slot]:p.id,name:''});sc.add(cos.root);cos.update(1.2)
+  if(p.slot==='pet'){let g=cos.root.children.find(q=>q.userData&&q.userData.cat);if(g){g.position.set(0,0,0);g.scale.setScalar(1);g.rotation.y=.4}view=cam(-80,80,-12,148)}
+  else if(p.slot==='mount')view=cam(-85,85,-70,100),cos.root.rotation.x=1.05
+  else{rig=Cat.build({...base,weapon:'none'});rig.ph=0;sc.add(rig.root);poseCat(rig,pz({aR:-.4,aL:-.4,tail:.3}),1,0,0,1,0,true);view=cam(-100,100,-20,180)}}
+ else{let o={...base};if(p.slot==='hat')o.cosHat=p.id;else if(p.slot==='cape')o.cosCape=p.id;else if(p.slot==='wskin')o.wskin=p.id;else if(p.slot==='dye'){o.cloth=p.dye[0];o.scarf=p.dye[1]}
+  rig=Cat.build(o);rig.ph=0;let G=new T.Group;G.add(rig.root);sc.add(G);poseCat(rig,pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:-2.5,gl:-2.3,tail:.35,tw:.12}),1,0,0,1,0,true)
+  if(p.slot==='hat'){view=cam(-62,62,46,170);G.rotation.y=.35}else if(p.slot==='cape'){view=cam(-75,75,-10,140);G.rotation.y=2.5}else{view=cam(-68,68,-6,130);G.rotation.y=.3}}
+ ctR.setClearColor(0,0);ctR.render(sc,view);let url=ctR.domElement.toDataURL()
+ if(rig)Cat.dispose(rig.root);if(cos)Cos3D.dispose(cos);return url}
+function cashThumb(p){if(CTH[p.id])return CTH[p.id];if(!CTQ.includes(p.id))CTQ.push(p.id);ctPump();return ''}
+function ctPump(){if(ctBusy||!CTQ.length||typeof R3==='undefined'||!R3)return;ctBusy=true;setTimeout(()=>{let id=CTQ.shift(),p=cashItem(id);try{if(p)CTH[id]=p.slot&&!/^tag/.test(p.slot)?ctRender3D(p):ctDraw2D(id)}catch(e){CTH[id]='x'}ctBusy=false
+ for(const im of document.querySelectorAll('img[data-th="'+id+'"]'))if(CTH[id]&&CTH[id]!=='x'){im.src=CTH[id];im.parentNode.classList.add('th')}
+ ctPump()},16)}
+const ctArt=(p,big)=>{let u=cashThumb(p);return '<span class="c2art'+(big?' big':'')+(u&&u!=='x'?' th':'')+'"><img data-th="'+p.id+'" src="'+(u&&u!=='x'?u:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==')+'" alt=""><i>'+p.icon+'</i></span>'}
+{const _card=cashCard;cashCard=function(p,sel){return _card(p,sel).replace('<span class="c2art"><i>'+p.icon+'</i></span>',ctArt(p))}}
+{const _h=cashHTML;cashHTML=function(){let it=cashItem(cashSelected)||CASH_ITEMS[0],h=_h();return h.replace('<span class="c2art big"><i>'+it.icon+'</i></span>',ctArt(it,true))}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.c2art{position:relative;overflow:hidden}
+.c2art img{position:absolute;inset:4%;width:92%;height:92%;object-fit:contain;opacity:0;transition:opacity .25s;filter:drop-shadow(0 3px 3px #0002)}
+.c2art.th img{opacity:1}.c2art.th i{opacity:0}
+.c2art i{transition:opacity .2s}
+</style>`)
