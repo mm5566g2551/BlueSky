@@ -91,7 +91,9 @@ let job='novice',jobSure=''
 function jobPath(j=job){let p=[];while(j){p.unshift(j);j=JOBS[j].from}return p}
 const skillOK=i=>jobPath().some(j=>JOBS[j].skills.includes(i))
 const gemOK=i=>jobPath().some(j=>JOBS[j].gems.includes(i))
-const gemSlots=()=>JOBS[job].slots
+// 輔助毛球欄位：一轉 1 格、二轉 2 格、三轉 3 格、四轉 4 格（能選的毛球永遠比欄位多）
+const gemSlotsOf=j=>Math.max(1,Math.min(4,JOBS[j].tier|0))
+const gemSlots=()=>gemSlotsOf(job)
 const jstat=k=>jobPath().reduce((s,j)=>s+(JOBS[j].bonus[k]||0),0)
 const nextJobs=()=>Object.keys(JOBS).filter(k=>JOBS[k].from===job)
 const canAdvance=()=>nextJobs().some(k=>level>=JOBS[k].lv)
@@ -113,7 +115,7 @@ function jobCard(k){
  let J=JOBS[k],path=jobPath(),on=path.includes(k),cur=k===job,avail=J.from===job,base=jobPath(k)[1],town=TOWN_OF[base],here=mapId===town||typeof HUB_ON!=='undefined'&&HUB_ON,ready=avail&&level>=J.lv&&here,need=avail&&level>=J.lv&&!here
  let unl=J.skills.map(i=>'<span class=sk style="--c:'+skills[i][2]+'"><img src="'+artURL('s',i)+'" alt="">'+skills[i][0]+'</span>').join('')+J.gems.map(i=>'<span class=gm style="--c:'+gems[i][2]+'"><img src="'+artURL('g',i)+'" alt="">'+gems[i][0]+'</span>').join('')
  let btn=cur?'<b class=cur>目前職業</b>':ready?'<button class="cta" data-job="'+k+'">'+(jobSure===k?'確定轉職？再按一次':'轉職')+'</button>':need?'<small class=lock>前往 '+maps[town].name+' 找貓師父</small>':avail?'<small class=lock>Lv.'+J.lv+' 可轉職</small>':on?'<b class=done>已完成</b>':''
- return '<div class="jcard t'+J.tier+(on?' on':'')+(cur?' cur':'')+(ready?' ready':'')+'" style="--jc:'+J.style.top+'"><div class=jh><b>'+J.n+'</b><small>'+(J.tier?J.tier+' 轉・Lv.'+J.lv:'起點')+'</small></div><small class=jd>'+J.d+'</small><div class=unl>'+unl+'</div><small class=slots>輔助欄位 '+J.slots+'</small>'+btn+'</div>'
+ return '<div class="jcard t'+J.tier+(on?' on':'')+(cur?' cur':'')+(ready?' ready':'')+'" style="--jc:'+J.style.top+'"><div class=jh><b>'+J.n+'</b><small>'+(J.tier?J.tier+' 轉・Lv.'+J.lv:'起點')+'</small></div><small class=jd>'+J.d+'</small><div class=unl>'+unl+'</div><small class=slots>輔助欄位 '+gemSlotsOf(k)+'</small>'+btn+'</div>'
 }
 let jobView=null
 function jobHTML(){
