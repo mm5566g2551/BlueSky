@@ -227,6 +227,32 @@ button.ghost{padding:calc(.5*var(--u)) calc(1.2*var(--u));font-weight:800;font-s
 .rlegend span{display:flex;align-items:center;gap:.3em}.rlegend i{width:.8em;height:.8em;border-radius:3px;display:inline-block}
 .stage canvas.pt3d{position:absolute;left:50%;bottom:3%;translate:-50% 0;pointer-events:none}
 .rothint{font-size:calc(.9*var(--u))}
+
+/* ===== 手機直拿：面板直式排版（不再轉 90 度） ===== */
+body.vport main{background:transparent}
+body.vport .win{width:calc(100% - 12px)!important;max-width:none!important;height:calc(100% - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:none!important;margin-top:calc(10px + env(safe-area-inset-top))!important;border-radius:18px!important}
+body.vport .wh{flex-wrap:wrap;padding:10px 12px 8px!important}
+body.vport .wh .tabs{order:3;width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+body.vport .wh .tabs button{padding:6px 0;font-size:13px}
+body.vport .wt h2{font-size:18px;white-space:nowrap}
+body.vport .wb{padding:10px!important;-webkit-overflow-scrolling:touch}
+body.vport .eqv{display:flex!important;flex-direction:column;gap:10px}
+body.vport .doll{--t:64px}
+body.vport .stage{min-height:230px}
+body.vport .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+body.vport .igrid{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+body.vport .g4,body.vport .g3{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+body.vport .skill-card small{display:block}
+body.vport .c2{display:flex!important;flex-direction:column;height:auto;min-width:0}body.vport .c2main{min-width:0;width:100%}body.vport .c2earn{display:none}body.vport .c2tabs{max-width:100%}body.vport .c2art{width:64px;height:64px}body.vport .c2art i{font-size:34px}body.vport .c2card{padding:8px 4px}
+body.vport .c2room{order:2}
+body.vport .c2stage{min-height:260px}
+body.vport .c2grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+body.vport .c2slots{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.vport .c2detail{flex-wrap:wrap} body.vport .c2act{width:100%}
+body.vport .sp-upg{grid-template-columns:1fr!important}
+body.vport .sp-slots{flex-direction:row!important;flex-wrap:wrap} body.vport .sp-slot{flex:1 1 45%}
+body.vport .wf{padding:6px 12px;font-size:12px}
+body.vport .keys{display:none}
 </style></head><body>
 <main><img src="assets/valley.png" alt=""><canvas id=land width=1600 height=900></canvas><canvas id=actors></canvas><canvas id=ui width=1600 height=900></canvas>
 <button id="bar" aria-label="技能連結"></button><div id="menu" hidden></div></main>

@@ -74,3 +74,9 @@ setInterval(()=>{let f=fieldFrame||(typeof hubFrame!=='undefined'&&hubFrame&&hub
 
 // 繪製攻擊（2D 用手畫招式）在 3D 版用不到：拿掉設定和技能頁裡的說明，並關掉
 if(typeof Ink!=='undefined'){Ink.guide=()=>'';try{Ink.cancel&&Ink.cancel()}catch{}{const _t=Ink.toggle;try{if(localStorage.getItem('blue-ink')!=='off')_t()}catch{}Ink.toggle=()=>{}}}
+
+// ---------- 手機直拿：面板不要轉 90 度，直接用直式排版 ----------
+const portraitUI=()=>typeof touchUI!=='undefined'&&touchUI&&innerHeight>innerWidth*1.05
+{const _rs=resizeStage;resizeStage=function(){_rs();if(!portraitUI()){document.body.classList.remove('vport');return}
+ turned=false;let w=innerWidth,h=innerHeight,m=document.querySelector('main'),st=m.style;st.rotate='';st.width=w+'px';st.height=h+'px';st.setProperty('--u',Math.max(10,Math.min(14,w/30))+'px');document.body.classList.add('vport')}}
+try{resizeStage()}catch{}
