@@ -80,3 +80,36 @@ const EXS_CSS='<style>.exs{display:flex;flex-direction:column;gap:calc(.8*var(--
  +'.exshop,.exspick{padding:calc(.8*var(--u));border-radius:calc(1.2*var(--u));background:#fff6e6;border:2px solid #e8cfae;display:flex;flex-direction:column;gap:6px}.exshop .h{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}.exshop .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.exshop .row button{padding:5px 12px}.exshop .row button.on,.exspick button:hover{background:var(--c,#e8762a);color:#fff;border-color:var(--c,#e8762a)}.exshop .row small{opacity:.8}'
  +'.exspick>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px}.exspick button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:8px 10px;border:2px solid var(--c);border-radius:10px;background:#fff;font:inherit;cursor:pointer}.exspick button b{color:var(--c);filter:brightness(.75)}.exspick button small{font-size:.8em;opacity:.8}'
  +'body.vport .exs .cards{grid-template-columns:1fr}body.vport .exs .top b{font-size:18px}</style>'
+// ---------- 組隊面板簡化：只顯示隊員；大遠征由隊長在遠征隊長那裡選難度、隊友同意後出發 ----------
+function mpHTML(){let body,foot=''
+ const card=m=>'<li class="'+(m.on?'':'off')+'"><b style="color:'+(m.id===MP.me?'#c8602a':'#4a2e28')+'">'+(m.id===MP.leader?'♛ ':'')+esc(m.name)+(m.id===MP.me?'（你）':'')+'</b><span>'+(JOBS[m.job]?JOBS[m.job].n:'')+' Lv.'+m.lv+'</span><i class="'+(m.on?'ok':'')+'">'+(!m.on?'斷線中':m.id===MP.leader?'隊長':MP.ask?(m.ready?'同意出發':'等待回覆'):'隊員')+'</i>'+(MP.leader===MP.me&&m.id!==MP.me&&m.on&&MP.phase!=='run'?'<button class=ghost data-mplead="'+esc(m.id)+'">交給他當隊長</button>':'')+'</li>'
+ if(!MP.on){
+  body='<p class=note>建立隊伍後，在主城點其他玩家選「邀請組隊」。要去大遠征時，由隊長到「遠征隊長」那裡選難度，隊友同意後一起出發。</p>'
+   +(mpCan()?'':'<p class="note warn">要登入帳號才能組隊（離線模式不行）。</p>')+(TOWNS.includes(mapId)?'':'<p class="note warn">要在主城才能建立隊伍。</p>')
+   +'<div class=mprow><button class=cta data-mpnew>建立隊伍</button></div>'}
+ else{let lead=MP.leader===MP.me
+  body='<ul class=mpmem>'+MP.members.map(card).join('')+'</ul><p class=note>'+MP.members.length+' / 4 人　'+(MP.phase==='run'?'隊伍正在大遠征裡。':MP.ask?'正在等隊友同意出發…':lead?'要出發：到「遠征隊長」那裡選難度，按「組隊出發」。':'等隊長到遠征隊長那裡選難度。')+'</p>'
+  foot='<button class=ghost data-mpleave>離開隊伍</button>'+(MP.phase==='run'&&!mpIn()?'<button class=cta data-mpback>回到大遠征</button>':'')}
+ if(MP.msg)body+='<p class="note warn">'+esc(MP.msg)+'</p>'
+ return win('組隊','隊伍成員',body,foot)}
+// 隊長按「組隊出發」：問隊友
+function exsAsk(k){let ch=exsPartyCh();if(k>Math.min(2,exSave.st[ch])){exsMsg='這個難度還沒開放';display();return}
+ MP.pick={kind:'ex',ch,d:k};MP.ask={ch,d:k,t:Date.now()};MP.msg='';try{mpSend({t:'ask',ch,d:k})}catch{}openPanel('party')}
+{const _c=exClick;exClick=function(b){let d=b.dataset
+ if(d.exparty!=null){let k=+d.exparty
+  if(typeof mpHas==='function'&&mpHas()){if(MP.leader!==MP.me){exsMsg='只有隊長可以帶隊出發';display();return true}
+   if(MP.members.filter(m=>m.on).length<2){exGo(k);return true}exsAsk(k);return true}
+  if(typeof mpCreate==='function'){exsMsg='已建立隊伍：在主城點其他玩家「邀請組隊」，人到齊後再按一次「組隊出發」';mpCreate();display()}return true}
+ return _c(b)}}
+// 收到隊長詢問／隊友拒絕；大家同意後隊長自動出發
+{const _o=mpOn;mpOn=function(d){
+ if(d.t==='ask'){if(MP.leader===MP.me)return;MP.ask={ch:d.ch,d:d.d,t:Date.now()};exsAskBox(d);return}
+ if(d.t==='deny'){MP.ask=null;MP.msg=(d.name||'隊友')+' 不參加這次大遠征';if(MP.leader===MP.me)say3d(MP.msg);if(panel==='party')display();return}
+ _o(d)
+ if(d.t==='start')MP.ask=null
+ if(d.t==='party'&&MP.ask&&MP.leader===MP.me&&MP.phase==='lobby'){let on=MP.members.filter(m=>m.on);if(on.every(m=>m.ready||m.id===MP.leader)){MP.ask=null;try{mpSend({t:'start',mods:exMods(MP.pick.ch).join()})}catch{}}}}}
+function exsAskBox(d){document.querySelectorAll('.exask').forEach(e=>e.remove());let C=EX_CH[d.ch],D0=EX_DIFF[d.d],box=document.createElement('div');box.className='pmenu exask'
+ box.innerHTML='<div class="pm-box"><b>⚔ '+esc(d.from||'隊長')+' 邀你一起出發</b><small>貓咪大遠征・'+C.n.split('・').pop()+'・'+D0.n+'</small><button data-pm="ok">參加</button><button class="pm-x" data-pm="no">不參加</button></div>'
+ let t=setTimeout(()=>{box.remove();try{mpSend({t:'deny'})}catch{}},30000)
+ box.onclick=e=>{let b=e.target.closest('[data-pm]');if(!b)return;clearTimeout(t);box.remove();if(b.dataset.pm==='ok'){if(level<EX_CH[d.ch].lv){say3d('等級不夠，不能參加這一章');try{mpSend({t:'deny'})}catch{}return}try{mpSend({t:'ready',v:true})}catch{}say3d('已同意，等隊長出發')}else{try{mpSend({t:'deny'})}catch{}}}
+ document.body.append(box)}

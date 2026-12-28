@@ -220,9 +220,9 @@ function npcRigs(){for(let r of R3.npcs)drop3D(r);R3.npcs=(maps[mapId].npcs||[])
 // 角色欄的全身立繪：用另一個渲染器拍一張，換裝或轉職才重拍
 // 可以拖曳旋轉：每 15 度拍一張（共 24 個角度），拍過就留著
 let prR=null,ptYaw=0,ptDrag=null;const prC={}
-function portraitURL(yaw=ptYaw){
+function portraitURL(yaw=ptYaw,oo){
  if(!R3)return ''
- let o=heroOpt(),k=JSON.stringify(o)+'|'+yaw;if(prC[k])return prC[k]
+ let o=oo||heroOpt(),k=JSON.stringify(o)+'|'+yaw;if(prC[k])return prC[k]
  const T=R3.T
  if(!prR){prR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});prR.setPixelRatio(1);prR.setSize(440,560,false)}
  const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;r.noSmooth=1;G.add(r.root);sc.add(G)

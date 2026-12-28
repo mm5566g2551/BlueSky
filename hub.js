@@ -57,8 +57,9 @@ window.mpHas=()=>!!(typeof MP!=='undefined'&&MP.code)
 const PEER={who:null,info:null,msg:'',inv:null,sentT:0,via:'hub'}
 const peerNet=()=>PEER.via==='field'&&typeof fieldNet!=='undefined'?fieldNet:hubNet
 function peerSend(to,b){peerNet().send({t:'pm',to:String(to),b})}
-function peerMine(){let eq=SLOTS.map(([k,n])=>{let it=gear[k];return it?{s:n,n:String(it.name||'').slice(0,24),r:it.r|0,u:it.up|0}:{s:n}})
- return {nm:BS.charName||'貓咪',lv:level,job:JOBS[job].n,atk:flatAtk()+level*3,hp:maxHP(),eq,pt:mpHas()?1:0,ptn:typeof MP!=='undefined'?MP.members.length:0}}
+function peerMine(){let eq=SLOTS.map(([k,n])=>{let it=gear[k];return it?{k,s:n,n:String(it.name||'').slice(0,24),r:it.r|0,u:it.up|0,cs:it.cs!=null?(typeof CSETS!=='undefined'&&CSETS[it.cs]?CSETS[it.cs][0]:''):''}:{k,s:n}})
+ let o=null;try{o=JSON.parse(JSON.stringify(heroOpt()));if(o.cos)delete o.cos.mount;if(JSON.stringify(o).length>1600)o={kind:o.kind,job:o.job,tier:o.tier,girl:o.girl,cosHat:o.cosHat,cosCape:o.cosCape,wskin:o.wskin,cloth:o.cloth,scarf:o.scarf}}catch{}
+ return {nm:BS.charName||'貓咪',lv:level,job:JOBS[job].n,atk:flatAtk()+level*3,hp:maxHP(),eq,o,pt:mpHas()?1:0,ptn:typeof MP!=='undefined'?MP.members.length:0,crit:Math.round(stat('crit')),spd:Math.round(stat('spd')),wk:typeof wkNow==='function'?wkNow():''}}
 // 點玩家先跳出小選單：角色資訊／邀請組隊／密語
 window.peerOpen=o=>setTimeout(()=>{PEER.via=o.field?'field':'hub';PEER.who={id:String(o.id),nm:o.nm,lv:o.lv};PEER.info=null;PEER.msg='';peerSend(o.id,{k:'info?'});peerMenu()},0)
 function peerMenu(){document.querySelectorAll('.pmenu').forEach(e=>e.remove());let w=PEER.who;if(!w)return
@@ -102,17 +103,21 @@ function peerAccept(){let v=PEER.inv;if(!v)return
  peerSend(v.from,{k:'invok'});PEER.inv=null;mpJoin(v.code);openPanel('party')}
 function peerDecline(){let v=PEER.inv;if(v)peerSend(v.from,{k:'invno',why:'no'});PEER.inv=null;openPanel('')}
 const PEER_RC=['#a89880','#3a8ae0','#e0a020','#e0702a','#b06a2a']
-function peerHTML(){let w=PEER.who||{},v=PEER.info,eq=v?v.eq.map(e=>'<li><span>'+e.s+'</span>'+(e.n?'<b style="color:'+PEER_RC[e.r|0]+'">'+esc(e.n)+(e.u?' +'+e.u:'')+'</b>':'<b class=empty>沒有裝備</b>')+'</li>').join(''):'<li class=wait>讀取中…</li>'
+function peerHTML(){let w=PEER.who||{},v=PEER.info
+ let pic='';if(v&&v.o){try{pic=portraitURL(-2,v.o)}catch{}}
+ let eq=v?'<div class="pv-slots">'+v.eq.map(e=>'<div class="pv-slot'+(e.n?' on':'')+'" style="--rc:'+PEER_RC[e.r|0]+'"><img src="'+(e.k?Cat.icon(e.k,0,v.wk||''):'')+'" alt=""><span><small>'+e.s+'</small><b>'+(e.n?esc(e.n)+(e.u?' +'+e.u:''):'沒有裝備')+'</b>'+(e.cs?'<i>'+esc(e.cs)+'</i>':'')+'</span></div>').join('')+'</div>':'<p class="pv-note">讀取中…</p>'
  let me=mpHas(),inTown=TOWNS.includes(mapId),busy=v&&v.pt,dis=!inTown||busy||!v
- let note=PEER.msg?'<p class="pv-msg">'+esc(PEER.msg)+'</p>':busy?'<p class="pv-msg">對方已經在隊伍裡（'+(v.ptn||'?')+' 人），要等他自己退出才能邀請。</p>':!inTown?'<p class="pv-msg">要在主城才能邀請組隊。</p>':me?'<p class="pv-note">邀請對方加入你目前的隊伍。</p>':''
- return win(esc(v?v.nm:w.nm||'玩家'),'Lv.'+(v?v.lv:w.lv||1)+(v?'　'+esc(v.job):''),'<div class="pv">'+(v?'<div class="pv-st"><span>攻擊 <b>'+v.atk+'</b></span><span>生命 <b>'+v.hp+'</b></span><span>隊伍 <b>'+(v.pt?'已有隊伍':'沒有隊伍')+'</b></span></div>':'')+'<ul class="pv-eq">'+eq+'</ul>'+note+'</div>',
-  '<button class="cta" data-peer-inv '+(dis?'disabled':'')+'>邀請組隊</button>')}
+ let note=PEER.msg?'<p class="pv-msg">'+esc(PEER.msg)+'</p>':busy?'<p class="pv-msg">對方已經在隊伍裡（'+(v.ptn||'?')+' 人），要等他自己退出才能邀請。</p>':!inTown?'<p class="pv-msg">要在主城才能邀請組隊。</p>':''
+ let st=v?'<div class="pv-st"><span>攻擊 <b>'+v.atk+'</b></span><span>生命 <b>'+v.hp+'</b></span>'+(v.crit!=null?'<span>暴擊 <b>+'+v.crit+'%</b></span><span>移速 <b>+'+v.spd+'%</b></span>':'')+'<span>隊伍 <b>'+(v.pt?'已有隊伍':'沒有隊伍')+'</b></span></div>':''
+ return win(esc(v?v.nm:w.nm||'玩家'),'Lv.'+(v?v.lv:w.lv||1)+(v?'　'+esc(v.job):''),PV_CSS+'<div class="pv pv2"><div class="pv-pic">'+(pic?'<img src="'+pic+'" alt="">':'')+'<b>'+esc(v?v.nm:w.nm||'')+'</b><small>'+(v?esc(v.job)+'・Lv.'+v.lv:'')+'</small></div><div class="pv-r">'+st+eq+note+'</div></div>',
+  '<button class="ghost" data-peer-trade '+(v&&inTown?'':'disabled')+'>🤝 交易</button><button class="cta" data-peer-inv '+(dis?'disabled':'')+'>邀請組隊</button>')}
+const PV_CSS='<style>.pv2{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:12px;align-items:start}.pv-pic{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px;border-radius:14px;background:radial-gradient(circle at 50% 40%,#fff,#ffe6c8);border:2px solid #ecc9a4}.pv-pic img{width:100%;max-width:200px;aspect-ratio:440/560;object-fit:contain}.pv-pic small{opacity:.75}.pv-r{display:flex;flex-direction:column;gap:8px;min-width:0}.pv-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pv-slot{display:flex;gap:6px;align-items:center;padding:5px 8px;border:2px dashed #e0c8a8;border-radius:10px;background:#fffaf2;min-width:0;opacity:.7}.pv-slot.on{border:2px solid var(--rc);opacity:1;background:#fff}.pv-slot img{width:36px;height:36px;flex:none}.pv-slot span{display:flex;flex-direction:column;min-width:0}.pv-slot small{font-size:.75em;opacity:.7}.pv-slot b{color:var(--rc);font-size:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pv-slot i{font-style:normal;font-size:.72em;color:#2a9a5a}body.vport .pv2{grid-template-columns:1fr}body.vport .pv-pic img{max-width:150px}</style>'
 function peerInvHTML(){let v=PEER.inv||{},me=mpHas()
  return win('組隊邀請','','<div class="pv"><p class="pv-big"><b>'+esc(v.nm||'玩家')+'</b>（Lv.'+(v.lv||1)+'）邀請你加入隊伍</p>'+(me?'<p class="pv-msg">你已經在隊伍裡了，要先退出隊伍才能加入別人的。</p>':'')+(PEER.msg&&!me?'<p class="pv-msg">'+esc(PEER.msg)+'</p>':'')+'</div>',
   '<button class="ghost" data-peer-no>婉拒</button><button class="cta" data-peer-ok '+(me?'disabled':'')+'>加入</button>')}
 {const _ph=panelHTML;panelHTML=function(){return panel==='peer'?peerHTML():panel==='peerInv'?peerInvHTML():_ph()}}
-document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-peer-inv],[data-peer-ok],[data-peer-no]');if(!b||b.disabled)return;e.stopPropagation()
- if(b.hasAttribute('data-peer-inv'))peerInvite();else if(b.hasAttribute('data-peer-ok'))peerAccept();else peerDecline()},true)
+document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-peer-inv],[data-peer-ok],[data-peer-no],[data-peer-trade]');if(!b||b.disabled)return;e.stopPropagation()
+ if(b.hasAttribute('data-peer-trade')){let w=PEER.who;openPanel('');if(w&&typeof trStart==='function')trStart(w)}else if(b.hasAttribute('data-peer-inv'))peerInvite();else if(b.hasAttribute('data-peer-ok'))peerAccept();else peerDecline()},true)
 // 已經有隊伍時不能再建立或加入別的隊伍：要自己先退出
 {const _c=mpCreate;mpCreate=function(){if(mpHas()){MP.msg='你已經在隊伍裡了，要先退出隊伍才能建立新的。';display();return}return _c.apply(this,arguments)}}
 {const _j=mpJoin;mpJoin=function(c){if(mpHas()){MP.msg='你已經在隊伍裡了，要先退出隊伍才能加入別的隊伍。';display();return}return _j.apply(this,arguments)}}

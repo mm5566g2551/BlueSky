@@ -202,6 +202,9 @@ export class Party{
     // 大遠征：所有人都離開大地圖，隊伍就回到大廳
     if(this.phase==='run'&&this.run&&this.run.kind==='ex'&&Date.now()-this.run.t>5000&&![...this.m.values()].some(o=>o.ws&&o.inDg)){this.phase='lobby';this.run=null;for(const o of this.m.values())o.ready=false;this.all({t:'ended'})}
     this.sync();break
+   // 隊長在遠征隊長那裡選好難度：問每個隊員要不要參加，大家同意（ready）後隊長那邊自動出發
+   case 'ask':if(id===this.leader&&this.phase==='lobby'){let ch=Math.max(0,Math.min(4,d.ch|0)),dd=Math.max(0,Math.min(2,d.d|0));this.pick={kind:'ex',ch,d:dd};for(const o of this.m.values())o.ready=o.id===this.leader;this.all({t:'ask',ch,d:dd,from:M.name});this.sync()}break
+   case 'deny':if(this.phase==='lobby'){M.ready=false;this.all({t:'deny',name:M.name});this.sync()}break
    case 'start':
     if(id!==this.leader)throw new Error('只有隊長可以開始')
     if(this.phase!=='lobby')return
