@@ -887,7 +887,7 @@ if(NET){
 }
 // 收訊息（主城轉過來）
 window.netOn=d=>{if(!NET)return
- if(d.t==='st'){let q=NET.peers[d.from]||(NET.peers[d.from]={id:d.from,x:d.x,z:d.z,y:d.y||0,h:d.h||0,g:{ghost:1,id:d.from,vx:0,vz:0,vy:0,inv:0,dash:0,act:null,stride:0},model:null});q.s=d;q.rt=netNow();{let rc=q.rt,ts=d.ts||rc,off=rc-ts;if(q.off==null||off<q.off||rc-(q.offT||0)>4000){q.off=off;q.offT=rc}else q.off+=(off-q.off)*.02;let b=q.buf||(q.buf=[]),t=ts+q.off;if(b.length&&t<=b[b.length-1].t)t=b[b.length-1].t+1;b.push({t,x:d.x,z:d.z,y:d.y||0,h:d.h||0});if(b.length>16)b.shift()}if(abs(q.x-d.x)>600||abs(q.z-d.z)>600){q.x=d.x;q.z=d.z;q.buf=[q.buf[q.buf.length-1]]}
+ if(d.t==='st'){let q=NET.peers[d.from]||(NET.peers[d.from]={id:d.from,x:d.x,z:d.z,y:d.y||0,h:d.h||0,g:{ghost:1,id:d.from,vx:0,vz:0,vy:0,inv:0,dash:0,act:null,stride:0},model:null});q.s=d;q.rt=netNow();if(d.da&&!(q.rollT>clock-.32))q.rollT=clock;{let rc=q.rt,ts=d.ts||rc,off=rc-ts;if(q.off==null||off<q.off||rc-(q.offT||0)>4000){q.off=off;q.offT=rc}else q.off+=(off-q.off)*.02;let b=q.buf||(q.buf=[]),t=ts+q.off;if(b.length&&t<=b[b.length-1].t)t=b[b.length-1].t+1;b.push({t,x:d.x,z:d.z,y:d.y||0,h:d.h||0});if(b.length>16)b.shift()}if(abs(q.x-d.x)>600||abs(q.z-d.z)>600){q.x=d.x;q.z=d.z;q.buf=[q.buf[q.buf.length-1]]}
   Object.assign(q.g,{x:d.x,z:d.z,y:d.y||0,h:d.h||0,dead:!!d.dead,hp:d.hp});if(d.o){let k=JSON.stringify(d.o)+'|'+(d.nm||'');if(k!==q.ok){q.ok=k;peerLook(q,d)}}}
  else if(d.t==='fx'){try{window.__allyHeal&&__allyHeal(d)}catch(e){}let q=NET.peers[d.from],t=d.s&&d.s.d&&d.s.d.t;if(!q||!t||['dash','spirit','angel'].includes(t)||hypot(d.x-P.x,d.z-P.z)>1800||NET_FX()==='simple')return;window.__fxSeen=(window.__fxSeen||0)+1;let g={...q.g,x:d.x,z:d.z,y:d.y,h:d.h,ghost:1}
   if(t==='orbit'||t==='summon'){let L=t==='orbit'?gOrb:gPet;for(const o of L)if(o.own===d.from&&o.s&&o.s.i===d.s.i)o.end=0;let n0=L.length;asGhost(g,()=>castG({...d.s,fake:1}));L=t==='orbit'?gOrb:gPet;for(const o of L.slice(n0))o.own=d.from;return}
@@ -941,12 +941,12 @@ function netView(t){if(!NET)return;let now=netNow()
    else if(b.length>1&&rt>A.t){let Z=b[b.length-2],dt0=(A.t-Z.t)||1,ex=min(rt-A.t,120);tx=A.x+(A.x-Z.x)/dt0*ex;tz=A.z+(A.z-Z.z)/dt0*ex;ty=A.y;th=A.h;spd=hypot(A.x-Z.x,A.z-Z.z)/(dt0/1000)}
    else{tx=A.x;tz=A.z;ty=A.y;th=A.h}}
   let k=.6;q.x+=(tx-q.x)*k;q.z+=(tz-q.z)*k;q.y+=(ty-q.y)*k;q.h+=angd(th,q.h)*k
-  let mv=spd/60,g=q.g;g.vx=spd>25?min(spd,DEF.speed*1.6):0;g.vz=0;g.stride=(g.stride||0)+mv*.05;g.dead=!!s.dead;g.dash=s.da?.13:0;g.act=s.a?{k:s.a[0],i:s.a[1],n:s.a[2],t0:clock-s.a[3],len:s.a[4],at:0}:null
+  let mv=spd/60,g=q.g;g.vx=spd>25?min(spd,DEF.speed*1.6):0;g.vz=0;g.stride=(g.stride||0)+mv*.05;g.dead=!!s.dead;{let u=q.rollT!=null?(clock-q.rollT)/.27:9;g.dash=u<1?.27*(1-u):0;if(u<1&&!q.rollP){q.rollP=1;try{puff(q.x,20,q.z,'#fff6e8',8,160)}catch(e){}}if(u>=1)q.rollP=0}g.act=s.a?{k:s.a[0],i:s.a[1],n:s.a[2],t0:clock-s.a[3],len:s.a[4],at:0}:null
   if(s.a&&s.a[0]==='Z'){let key=s.a[1]+':'+round((netNow()-s.a[3]*1000)/100);if(key!==q.zk&&s.a[3]<.25){q.zk=key;if(NET_FX()!=='off'){if(s.w){let sp0=P,sh0=SHOOT;P={...g,x:q.x,z:q.z,y:q.y,h:q.h,ghost:1};SHOOT=s.w;try{shootZ(s.a[1])}catch(e){}finally{P=sp0;SHOOT=sh0}}else{let i=s.a[1],r=[118,118,140,175][i]||118;try{slash(q.x,q.z,dirA(sin(q.h),cos(q.h)),r+26,['#bfe8ff','#d8c8ff','#bfe8ff','#fff0a8'][i]||'#bfe8ff',.2)}catch(e){}}}}}
   let sp=P,sh=hero,pose;P=g;hero=q.model;try{pose=heroPose(t)}catch{pose=null}finally{P=sp;hero=sh}
   let C=q.cos,rd=s.rd&&!s.dead&&!g.dash?s.rd:'';if(C){C.root.position.set(q.x,q.y,q.z);C.root.rotation.y=q.h;C.root.visible=true;try{C.update(clock)}catch(e){}C.root.traverse(o=>{if(o.userData&&o.userData.mount)o.visible=!!rd});let tg=C.root.userData.tag;if(tg){let R=rd&&Cos3D.RIDE&&Cos3D.RIDE[rd];tg.position.y=C.root.userData.tagY+(R?R.h+10:0)}}
   if(pose&&rd&&typeof Cos3D!=='undefined'&&Cos3D.ride){Cos3D.ride.dy=C&&C.mountDy?C.mountDy():0;try{pose=Cos3D.ride(pose,rd,min(1,spd/400),clock,s.a?1:null)}catch(e){}}
-  if(pose)poseCat(q.model,pose,1,q.x,q.y,1.28,q.z);q.model.yaw.rotation.y=q.h}}
+  if(pose)poseCat(q.model,pose,1,q.x,q.y,1.28,q.z);q.model.yaw.rotation.y=q.h;if(q.model.spin)q.model.spin.rotation.x=g.dash>0?TAU*(1-g.dash/.27):0}}
 function netLabels(U){if(!NET)return;let now=netNow()
  for(const q of Object.values(NET.peers)){if(!q.model||now-q.rt>6000)continue;let s=q.s,[x,y]=proj(q.x,q.y+200,q.z);label((q.cos&&q.cos.root.userData.tag?'':(s.nm||'隊友')+'　')+'Lv.'+(s.lv||1),x,y,15*U+1,s.dead?'#c8c8c8':'#bfe8ff','#1a3a5a',5)
   if(!s.dead){let w=60*U,h=6*U+1;g2.fillStyle='#3a2430';g2.fillRect(x-w/2-2,y+12*U-2,w+4,h+4);g2.fillStyle='#5ad06a';g2.fillRect(x-w/2,y+12*U,w*clamp(s.hp/(s.mh||1)),h)}}}
