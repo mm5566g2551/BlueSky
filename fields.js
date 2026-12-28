@@ -30,10 +30,12 @@ function fieldDisconnect(){FN.want=false;clearTimeout(FN.timer);FN.timer=null;le
 window.fieldKill=d=>{if(!fieldFrame||!kinds[d.t])return;let lv=Math.max(1,Math.min(130,d.lv|0)),S=mobStat(d.t,lv,!!d.boss),lv0=level
  // 野外經驗：同等級的怪大約 40～250 隻升一級（等級越高越多）；怪比你低很多經驗會變少，王給 25 倍
  let k=d.lv>=level?Math.min(1.3,1+(d.lv-level)*.06):Math.max(.08,1-(level-d.lv)*.09),per=level<120?needXp()/(40+level*1.8):0,n=Math.max(1,Math.round(Math.max(S.xp*xpK(),per*k)*(d.boss?25:1)*D().xp));if(level>=120)paraGain(Math.round(S.xp*xpK()*D().xp*10*(d.boss?25:1)));else exGain(n)
- coins+=Math.round(S.coin*D().coin*(1+stat('gold')/100))
+ let cg=Math.round(S.coin*D().coin*(1+stat('gold')/100));coins+=cg
  let b0=bag.length,o0=JSON.stringify(orbs),m={x,y,lv,boss:!!d.boss,elite:0,mini:0,type:d.t};drops=[];dropLoot(m);for(const o of drops){o.x=x;o.y=y}pickDrops()
  if(bag.length>b0)try{fieldFrame.contentWindow.townSay('獲得 '+bag[bag.length-1].name,2.4,RARITY[bag[bag.length-1].r]?.c||'#fff')}catch{}
  if(JSON.stringify(orbs)!==o0)try{fieldFrame.contentWindow.townSay('獲得 寶珠',2,'#ffd84a')}catch{}
+ // 掉落的小縮圖：金幣和撿到的裝備從怪物身上彈出來、飛向自己（只是畫面效果，不會多傳資料）
+ try{let L=[{k:'coin',n:Math.min(5,1+Math.floor(cg/40))}];for(const it of bag.slice(b0))L.push({k:'item',img:Cat.icon(it.slot,setOf(it),wkNow()),c:RARITY[it.r]?.c||'#fff'});if(JSON.stringify(orbs)!==o0)L.push({k:'orb'});fieldFrame.contentWindow.dropFx&&fieldFrame.contentWindow.dropFx(L,d.x,d.z)}catch{}
  if(level>lv0){hp=maxHP();try{fieldFrame.contentWindow.townSay('升級！Lv.'+level+'　天賦點 +1',3,'#ffe27a');fieldFrame.contentWindow.fieldPow(fieldPowNow())}catch{}}
  let D0=exDQ();for(const q of D0.list)if(q.t==='kill'&&!q.got)q.n=Math.min(EX_DQ.kill.need,q.n+1)
  fieldUiNow();if(Date.now()-fieldSaveT>15000){fieldSaveT=Date.now();save()}}

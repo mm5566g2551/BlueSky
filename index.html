@@ -218,6 +218,15 @@ button.ghost{padding:calc(.5*var(--u)) calc(1.2*var(--u));font-weight:800;font-s
 .rdtabs{display:flex;gap:calc(.5*var(--u));margin-bottom:calc(.6*var(--u))}.rdlist{display:grid;gap:calc(.6*var(--u))}.rdcard{background:#fff8ec;border:calc(.15*var(--u)) solid #ecc898;border-radius:calc(1*var(--u));padding:calc(.6*var(--u)) calc(.9*var(--u));display:grid;gap:calc(.3*var(--u))}.rdcard.lock{opacity:.6}.rdcard b{font-size:calc(1.15*var(--u))}.rdcard small{color:#a07a5e;font-weight:800}
 .rdd{display:flex;gap:calc(.5*var(--u));flex-wrap:wrap}.rdd button{display:flex;flex-direction:column;align-items:center;min-width:calc(7*var(--u))}.rdd button small{font-size:calc(.7*var(--u));color:inherit;opacity:.85}.rdbless{text-align:left;cursor:pointer;display:grid;gap:calc(.3*var(--u))}.rdbless b{font-size:calc(1.1*var(--u))}
 .ink-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(12*var(--u)),1fr));gap:calc(.4*var(--u));margin:.6em 0}.ink-item{display:flex;align-items:center;gap:.5em;border:1px solid var(--line);border-radius:.75em;background:#fffaf1;padding:.4em}.ink-item svg{width:2.6em;flex:none}.ink-item small{display:block}.settings-card details p{margin-top:.5em;color:var(--mute)}
+
+/* 角色欄 v2：屬性有圖示、稀有度圖例、360 旋轉 */
+.stats.st2 div{flex-direction:row!important;justify-content:space-between!important;align-items:center!important;padding:calc(.3*var(--u)) calc(.6*var(--u))!important;cursor:help}
+.stats.st2 dt{display:flex;align-items:center;gap:.25em;color:#8a6656;font-weight:800;white-space:nowrap;font-size:.92em}.stats.st2 dd{white-space:nowrap}.stats.st2 dt i{font-style:normal;font-size:1.1em}
+.stats.st2 dd{margin:0;font-weight:900;color:var(--ink)}
+.rlegend{display:flex;flex-wrap:wrap;gap:calc(.4*var(--u)) calc(.9*var(--u));margin-top:calc(.6*var(--u));font-size:calc(.9*var(--u));color:#8a6656;font-weight:800}
+.rlegend span{display:flex;align-items:center;gap:.3em}.rlegend i{width:.8em;height:.8em;border-radius:3px;display:inline-block}
+.stage canvas.pt3d{position:absolute;left:50%;bottom:3%;translate:-50% 0;pointer-events:none}
+.rothint{font-size:calc(.9*var(--u))}
 </style></head><body>
 <main><img src="assets/valley.png" alt=""><canvas id=land width=1600 height=900></canvas><canvas id=actors></canvas><canvas id=ui width=1600 height=900></canvas>
 <button id="bar" aria-label="技能連結"></button><div id="menu" hidden></div></main>

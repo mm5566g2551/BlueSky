@@ -204,9 +204,22 @@ function portraitURL(yaw=ptYaw){
  const cam=new T.OrthographicCamera(-66,66,152,-16,1,4000);cam.position.z=1500;prR.render(sc,cam)
  Cat.dispose(r.root);return prC[k]=prR.domElement.toDataURL()}
 // 角色欄立繪：左右拖曳轉圈（手機直拿時畫面轉了 90 度，改看上下）
-document.addEventListener('pointerdown',e=>{let s=e.target.closest&&e.target.closest('.stage');if(!s)return;ptDrag={p:turned?e.clientY:e.clientX,y:ptYaw};try{s.setPointerCapture(e.pointerId)}catch{};e.preventDefault()})
-document.addEventListener('pointermove',e=>{if(!ptDrag)return;let d=(turned?e.clientY:e.clientX)-ptDrag.p,y=((ptDrag.y-Math.round(d/16))%24+24)%24;if(y===ptYaw)return;ptYaw=y;let im=document.querySelector('.stage .pt');if(im)im.src=portraitURL()})
-for(let ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>{ptDrag=null})
+// 360 度自由旋轉：角色欄裡放一個即時畫面，拖多少轉多少，放開還會慢慢滑一下
+let ptLive=null,ptA=0,ptV=0,ptRaf=0
+function ptScene(){const T=R3.T,o=heroOpt(),k=JSON.stringify(o);if(ptLive&&ptLive.k===k)return ptLive
+ if(!prR){prR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});prR.setPixelRatio(Math.min(2,devicePixelRatio||1));prR.setSize(440,560,false)}
+ if(ptLive){Cat.dispose(ptLive.r.root)}
+ const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;G.add(r.root);sc.add(G)
+ poseCat(r,pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:AK(r.wk)==='staff'?-3.05:-2.5,gl:-2.3,tail:.35,tw:.12,hz:-.04}),1,0,0,1,0,true)
+ const cam=new T.OrthographicCamera(-66,66,152,-16,1,4000);cam.position.z=1500;return ptLive={k,sc,G,r,cam}}
+function ptDraw(){if(!R3)return;let L=ptScene();L.G.rotation.y=ptA;prR.render(L.sc,L.cam)}
+function ptMount(){let im=document.querySelector('.stage img.pt');if(!im||!R3)return;ptScene();let c=prR.domElement;c.className='pt pt3d';c.style.height='94%';c.style.width='auto';c.style.aspectRatio='440/560';im.replaceWith(c);ptDraw()}
+// display 在後面的檔案才定義，等遊戲全部載入完再包
+{let w=setInterval(()=>{if(typeof display!=='function'||typeof fieldGo!=='function')return;clearInterval(w);const _d=display;display=function(){let r=_d.apply(this,arguments);try{ptMount()}catch(e){}return r}},200)}
+function ptSpin(){ptRaf=0;if(ptDrag)return;if(Math.abs(ptV)<.0005)return;ptA+=ptV;ptV*=.92;ptDraw();ptRaf=requestAnimationFrame(ptSpin)}
+document.addEventListener('pointerdown',e=>{let s=e.target.closest&&e.target.closest('.stage');if(!s)return;let p=turned?e.clientY:e.clientX;ptDrag={p,a:ptA,last:p,t:performance.now()};ptV=0;try{s.setPointerCapture(e.pointerId)}catch{};e.preventDefault()})
+document.addEventListener('pointermove',e=>{if(!ptDrag)return;let p=turned?e.clientY:e.clientX,now=performance.now();ptV=(p-ptDrag.last)*.012*Math.min(1,16/Math.max(1,now-ptDrag.t))*1;ptDrag.last=p;ptDrag.t=now;ptA=ptDrag.a+(p-ptDrag.p)*.012;ptDraw()})
+for(let ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>{if(!ptDrag)return;ptDrag=null;if(!ptRaf)ptRaf=requestAnimationFrame(ptSpin)})
 function heroRig(){let o=heroOpt(),k=JSON.stringify(o);if(R3.key!==k){drop3D(R3.hero);R3.hero=rig3D(o);R3.key=k}return R3.hero}
 function sync3D(t){
  if(!R3)return
