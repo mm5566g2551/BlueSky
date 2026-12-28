@@ -996,7 +996,13 @@ if(CF.mode==='town'||CF.mode==='field')pause=function(){}
   // 重擊、爆炸
   boom:t=>{noise(t,{f:400,f2:90,q:.7,v:.45,a:.004,d:.32,type:'lowpass'});tone(t,{f:120,f2:38,v:.6,d:.3});noise(t,{f:2200,q:.8,v:.18,d:.06})},
   thud:t=>{tone(t,{f:170,f2:60,v:.4,d:.12});noise(t,{f:900,q:.8,v:.12,d:.05})}}
- sfx=function(k){if(mute||!ac)return;let f=S[k];if(!f)return old(k);let t=ac.currentTime;if(sfx[k]&&t-sfx[k]<(k==='hit'?.05:.04))return;sfx[k]=t;f(t)}}
+ // RO 打擊音效（放在 assets/sfx/ro/）；要換掉或移除就把 USE_RO_SFX 改成 false，會改回上面合成的音效
+ const USE_RO_SFX=true,ROF={hit:'hit_sword',hitR:'hit_arrow',crit:'ef_hit2',swing:'attack_dagger'},ROB={};let roLoad=false
+ const roInit=()=>{if(roLoad||!ac||!USE_RO_SFX)return;roLoad=true;for(const [k,n] of Object.entries(ROF))fetch('assets/sfx/ro/'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buf=>{ROB[k]=buf}).catch(()=>{})}
+ const roPlay=(k,t)=>{let b=ROB[k];if(!b)return false;let s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=.96+Math.random()*.08;g.gain.value=k==='swing'?.45:.7;s.connect(g).connect(bus());s.start(t);return true}
+ sfx=function(k){if(mute||!ac)return;roInit();let f=S[k];if(!f)return old(k);let t=ac.currentTime;if(sfx[k]&&t-sfx[k]<(k==='hit'?.05:.04))return;sfx[k]=t
+  if(USE_RO_SFX&&(k==='hit'||k==='crit'||k==='swing')){let key=k==='hit'&&SHOOT?'hitR':k;if(roPlay(key,t))return}
+  f(t)}}
 
 // 角色經驗條（主城、野外共用）
 function charXpBar(p){let bar=document.querySelector('.bar.xp');if(!bar)return;let c=document.getElementById('cxp');if(!c){c=document.createElement('b');c.id='cxp';c.style.cssText='position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:linear-gradient(#ffe27a,#f0a83a);transition:width .4s';bar.style.position='relative';bar.append(c)}c.style.width=p+'%';bar.title='經驗 '+p+'%'}
