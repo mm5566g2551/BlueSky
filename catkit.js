@@ -347,7 +347,7 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
   if(E.amulet!=null){add(to,tor(12.6,1.9,28),SC[E.amulet][1],0,29.5,2,.9,{r:[PI/2-.16,0,0]});charm(to,E.amulet,1,0,25,16)}
   // 武器
   const BRL=lineOf(o.job),wk=o.weapon||(BR[BRL]||[])[0]||KW[o.kind]||{novice:'wood',warrior:'sword',mage:'staff',archer:'bow',thief:'claw'}[id]
-  if(wk!=='none')for(let i of wk==='claw'||wk==='kunai'||wk==='blades'||wk==='glove'?[0,1]:wk==='bow'?[1]:[0]){let w=grp(hand[i]);w.userData.hand=i;if(o.wskin&&wskinFits(o.wskin,wk))wskin(w,o.wskin);else weapon(w,wk,E.weapon,o.rar);let tip=new T.Object3D;tip.position.y=w.userData.len;w.add(tip);w.userData.tip=tip;R.w[i]=w}
+  if(wk!=='none')for(let i of wk==='claw'||wk==='kunai'||wk==='blades'||wk==='glove'?[0,1]:wk==='bow'?[1]:[0]){let w=grp(hand[i]);w.userData.hand=i;if(o.wskin&&wskinFits(o.wskin,wk)){wskin(w,o.wskin);if(wk==='claw'||wk==='kunai'||wk==='blades'){let k=.62;w.children.forEach(c=>{c.position.multiplyScalar(k);c.scale.multiplyScalar(k)});w.userData.len*=k;if(w.userData.th)w.userData.th*=k}}else weapon(w,wk,E.weapon,o.rar);let tip=new T.Object3D;tip.position.y=w.userData.len;w.add(tip);w.userData.tip=tip;R.w[i]=w}
   R.wk=wk
   if(wk==='bow'){let a=grp(R.w[1]);R.arrow=a;add(a,caps(.9,36),'#d9b98a',0,0,-4,.6,{r:[PI/2,0,0]});add(a,new T.ConeGeometry(2.6,7,8),'#e8f0fa',0,0,18,.7,{r:[PI/2,0,0]})}
   // 頭
