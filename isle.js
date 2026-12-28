@@ -684,14 +684,14 @@ function castG(s){const d=s.d,c=s.col,m0=s.mul,more=BL0('multi'),y0=P.y,cast=new
   let a=dirA(ux,uz);for(const [ww,cc,k,o,tn] of [[w*1.25,dk(c),0,.5,1],[w,c,.6,.8],[w*.38,'#ffffff',1.6,1]]){let m=tn?gTint('p',cc,o,3):gMesh('p',cc,k,o,4);m.rotation.set(-PI/2,0,a);m.position.set(P.x+ux*L/2,y0+40,P.z+uz*L/2);m.scale.set(L,ww,1);fx.push({m,t:clock,life:.32,o,raw:1,upd(u){m.scale.y=ww*(1-u*.7)}})}
   for(let i=0;i<14;i++){let q=rnd()*L;spark(P.x+ux*q,46,P.z+uz*q,c,(rnd()-.5)*200,(rnd()-.5)*200)}shake=max(shake,8);punch=max(punch,.4);sfx('boom')}}
 function gRing(x,z,r,c){let m=gTint('r',dk(c),.7,3);m.rotation.x=-PI/2;m.position.set(x,gy(x,z)+3,z);fx.push({m,t:clock,life:.38,o:.7,raw:1,upd(u){m.scale.setScalar(r*(.4+.6*(1-(1-u)**2)))}})}
-function gShot(o){let ms=[gTint('s',dk(o.c),.85,4),gMesh('s',o.c,1.1,.95,5),gMesh('s','#ffffff',1.6,1,6)],r=13*o.sz;ms[0].scale.setScalar(r*1.15);ms[1].scale.setScalar(r);ms[2].scale.setScalar(r*.45);gObj.push({...o,ms,r:r*1.7,t:clock,seen:new Set,gh:gy(o.x,o.z),vx:sin(o.a)*o.v,vz:cos(o.a)*o.v})}
+function gShot(o){if(P&&P.ghost)o.own=P;let ms=[gTint('s',dk(o.c),.85,4),gMesh('s',o.c,1.1,.95,5),gMesh('s','#ffffff',1.6,1,6)],r=13*o.sz;ms[0].scale.setScalar(r*1.15);ms[1].scale.setScalar(r);ms[2].scale.setScalar(r*.45);gObj.push({...o,ms,r:r*1.7,t:clock,seen:new Set,gh:gy(o.x,o.z),vx:sin(o.a)*o.v,vz:cos(o.a)*o.v})}
 function gDrop(x,z,r,c,mul,s,dur,big,cast){let ms=[gMesh('s',c,1.3,1,6),gTint('c',dk(c),.35,2),gMesh('r',c,1,.9,3)],h=gy(x,z);ms[0].scale.setScalar(big?26:14);for(const m of ms.slice(1)){m.rotation.x=-PI/2;m.position.set(x,h+2.5,z);m.scale.setScalar(r*1.1)}gObj.push({drop:1,ms,x,z,h,r,c,mul,s,t:clock,dur,big,x0:x-sin(P.h)*120,z0:z-cos(P.h)*120,cast})}
 function gTick(dt){
  // 投射物與落下物
  for(const o of gObj){let a=clock-o.t
   if(o.drop){let u=a/o.dur;o.ms[0].position.set(o.x0+(o.x-o.x0)*u,o.h+700*(1-u),o.z0+(o.z-o.z0)*u);o.ms[2].scale.setScalar(o.r*1.1*(1-u*.3));if(u>=1){o.end=1;fxRing(o.x,o.z,o.r,o.c,.35);puff(o.x,10,o.z,o.c,o.big?24:8,o.big?420:220);for(const m of [...mobs])if(inRange(m,o.h)&&hypot(m.x-o.x,m.z-o.z)<o.r+m.r*.6)gHit(m,o.mul,o.s,{x:o.x,z:o.z,k:o.big?300:150,cast:o.cast});if(o.big){shake=max(shake,6+o.big*4);sfx('boom')}else sfx('thud')}continue}
   if(o.home){let T0=null,bd=520;for(const m of mobs)if(inRange(m,o.gh)&&!o.seen.has(m)){let e=hypot(m.x-o.x,m.z-o.z);if(e<bd&&abs(angd(atan2(m.x-o.x,m.z-o.z),o.a))<1.2&&losOk(o.x,o.z,m.x,m.z,o.gh)){bd=e;T0=m}}if(T0){let w=atan2(T0.x-o.x,T0.z-o.z);o.a+=angd(w,o.a)*min(1,dt*6);o.vx=sin(o.a)*o.v;o.vz=cos(o.a)*o.v}}
-  if(o.ret&&a>o.life*.5){let w=atan2(P.x-o.x,P.z-o.z);o.vx=sin(w)*o.v;o.vz=cos(w)*o.v;if(a>o.life*.55&&!o.back){o.back=1;o.seen.clear()}if(hypot(P.x-o.x,P.z-o.z)<40)o.end=1}
+  if(o.ret&&a>o.life*.5){let Q=o.own?((typeof NET!=='undefined'&&NET&&NET.peers&&NET.peers[o.own.id])||o.own):P,w=atan2(Q.x-o.x,Q.z-o.z);o.vx=sin(w)*o.v;o.vz=cos(w)*o.v;if(a>o.life*.55&&!o.back){o.back=1;o.seen.clear()}if(hypot(Q.x-o.x,Q.z-o.z)<40)o.end=1}
   o.x+=o.vx*dt;o.z+=o.vz*dt;let h=hAt(o.x,o.z);if(!(h===h)||h-o.gh>40||(!o.ret&&blockAt(o.x,o.z)))o.end=1;else if(abs(h-o.gh)<30)o.gh=h
   for(const b of blocks)if(hypot(o.x-b.x,o.z-b.z)<b.r*.8)o.end=1
   for(const m of [...mobs])if(!o.end&&inRange(m,o.gh)&&!o.seen.has(m)&&hypot(m.x-o.x,m.z-o.z)<m.r+o.r){o.seen.add(m);gHit(m,o.mul,o.s,{x:o.x-o.vx,z:o.z-o.vz,k:120,cast:o.cast});if(o.boom){o.end=1}else if(o.pierce--<=0&&!o.ret)o.end=1}
@@ -889,7 +889,7 @@ if(NET){
 window.netOn=d=>{if(!NET)return
  if(d.t==='st'){let q=NET.peers[d.from]||(NET.peers[d.from]={id:d.from,x:d.x,z:d.z,y:d.y||0,h:d.h||0,g:{ghost:1,id:d.from,vx:0,vz:0,vy:0,inv:0,dash:0,act:null,stride:0},model:null});q.s=d;q.rt=netNow();{let rc=q.rt,ts=d.ts||rc,off=rc-ts;if(q.off==null||off<q.off||rc-(q.offT||0)>4000){q.off=off;q.offT=rc}else q.off+=(off-q.off)*.02;let b=q.buf||(q.buf=[]),t=ts+q.off;if(b.length&&t<=b[b.length-1].t)t=b[b.length-1].t+1;b.push({t,x:d.x,z:d.z,y:d.y||0,h:d.h||0});if(b.length>16)b.shift()}if(abs(q.x-d.x)>600||abs(q.z-d.z)>600){q.x=d.x;q.z=d.z;q.buf=[q.buf[q.buf.length-1]]}
   Object.assign(q.g,{x:d.x,z:d.z,y:d.y||0,h:d.h||0,dead:!!d.dead,hp:d.hp});if(d.o){let k=JSON.stringify(d.o)+'|'+(d.nm||'');if(k!==q.ok){q.ok=k;peerLook(q,d)}}}
- else if(d.t==='fx'){try{window.__allyHeal&&__allyHeal(d)}catch(e){}let q=NET.peers[d.from],t=d.s&&d.s.d&&d.s.d.t;if(!q||!t||['dash','orbit','summon','spirit','angel'].includes(t)||hypot(d.x-P.x,d.z-P.z)>1800||NET_FX()==='simple')return;window.__fxSeen=(window.__fxSeen||0)+1;let g={...q.g,x:d.x,z:d.z,y:d.y,h:d.h,ghost:1},sp=P;P=g;try{castG({...d.s,fake:1})}catch(e){}finally{P=sp}}
+ else if(d.t==='fx'){try{window.__allyHeal&&__allyHeal(d)}catch(e){}let q=NET.peers[d.from],t=d.s&&d.s.d&&d.s.d.t;if(!q||!t||['dash','orbit','summon','spirit','angel'].includes(t)||hypot(d.x-P.x,d.z-P.z)>1800||NET_FX()==='simple')return;window.__fxSeen=(window.__fxSeen||0)+1;let g={...q.g,x:d.x,z:d.z,y:d.y,h:d.h,ghost:1};asGhost(g,()=>castG({...d.s,fake:1}))}
  else if(d.t==='hd'){if(NET_FX()==='off')return;let m=mobs.find(o=>o.nid===d.i);if(m&&hypot(m.x-P.x,m.z-P.z)<1600){nums.push({m,x:m.x,y:m.boss?290:m.elite?200:105,z:m.z,n:d.n,t:clock,pr:1});window.__numsSeen=(window.__numsSeen||0)+1}}
  else if(d.t==='welcome'){NET.me=d.me;for(const q of Object.values(NET.peers))netDrop(q.id);for(const o of d.peers||[])netOn(o)}
  else if(d.t==='gone'){netDrop(d.id)}
@@ -976,6 +976,15 @@ function peerLook(q,d){try{if(q.model){scene.remove(q.model.root);try{Cat.dispos
   let h=L.slice(0,6).map(q=>{let s=q.s,mh=s.mh||1,hp=Math.max(0,s.hp||0),p=s.dead?0:Math.min(100,hp/mh*100);return '<div class="pm'+(s.dead?' dd':'')+'"><b>'+String(s.nm||'隊友').replace(/[<&>]/g,'')+'</b><small>Lv.'+(s.lv||'?')+'</small><i class=pb><u style="width:'+p.toFixed(0)+'%;background:'+(p<30?'#ff5a5a':p<60?'#ffb84a':'#5ad07a')+'"></u></i><em>'+(s.dead?'倒下':round(hp)+'/'+mh)+'</em></div>'}).join('')
   if(h!==last){last=h;box.innerHTML=h?'<div class=pt>隊伍 '+(L.length+1)+' 人</div>'+h:'';box.hidden=!h}
  }catch(e){}},400)}
+
+// 隊友的技能在自己畫面重播時：延遲觸發的效果（第二圈爆炸、落下的特效）和每幀更新的特效，都用隊友施放的位置，不會跑到自己身上
+function asGhost(g,f){const st=setT
+ const gst=(t,cb)=>st(t,()=>run(cb))
+ const run=(fn,self,args)=>{let sp=P,ss=setT,A=fx,mine=!Object.prototype.hasOwnProperty.call(A,'push');P=g;setT=gst
+  if(mine)A.push=function(...items){for(const o of items)if(o&&typeof o.upd==='function'&&!o.__gw){let u=o.upd;o.upd=function(...a){return run(u,this,a)};o.__gw=1}return Array.prototype.push.apply(this,items)}
+  try{return fn.apply(self,args||[])}catch(e){}finally{P=sp;setT=ss;if(mine)delete A.push}}
+ run(f)}
+window.__fxPos=()=>fx.map(f=>f.m&&f.m.position&&f.m.visible!==false?[Math.round(f.m.position.x),Math.round(f.m.position.z)]:null).filter(Boolean)
 
 // ---------- 主城模式（霓虹貓街）：NPC、互動、夜景、選單 ----------
 const TOWN=CF.mode==='town'?(()=>{const ROLE={field:'野外傳送門',job:'轉職',shop:'商店',dg:'星落聖殿',rd:'房間副本',ex:'貓咪大遠征',talk:'聊天',rift:'時光貓洞',party:'組隊'}
