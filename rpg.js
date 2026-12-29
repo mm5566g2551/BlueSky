@@ -304,7 +304,7 @@ function skillsHTML(){
  if(skillInspect==null||!skillOK(skillInspect))skillInspect=active
  let skCard=({v,i})=>{
   let sel=i===skillInspect,using=skSlotOf(i)>=0||i===active,max=gemLv[i]>=skillMax(i)
-  return '<div class="skill-card'+(sel?' inspect':'')+(using?' equipped':'')+'"><button class="skill-pick" data-skill-inspect="'+i+'" aria-pressed="'+sel+'"><img src="'+artURL('s',i)+'" alt=""><span><b>'+esc(v[0])+'</b><small>'+esc(v[1])+'</small><em>Lv.'+gemLv[i]+' / '+skillMax(i)+(skSlotOf(i)>=0?' · 技能欄 '+skKey(skSlotOf(i)):using?' · 使用中':'')+'</em></span></button><button class="skill-plus" data-skill-up="'+i+'" aria-label="升級 '+esc(v[0])+'" '+(max||!points||skLocked(i)?'disabled':'')+'>'+(skLocked(i)&&!max?'🔒':'＋')+'</button></div>'}
+  return '<div class="skill-card'+(sel?' inspect':'')+(using?' equipped':'')+'"><button class="skill-pick" data-skill-inspect="'+i+'" aria-pressed="'+sel+'"><img src="'+artURL('s',i)+'" alt=""><span><b>'+esc(v[0])+'</b><small>'+esc(v[1])+'</small><em>Lv.'+gemLv[i]+' / '+skillMax(i)+(skSlotOf(i)>=0?' · 技能欄 '+skKey(skSlotOf(i)):using?' · 使用中':'')+'</em></span></button><button class="skill-plus" data-skill-up="'+i+'" aria-label="升級 '+esc(v[0])+'" '+(max||!points||skLocked(i)?'disabled':'')+'>'+(skLocked(i)&&!max?'<span class="sk-lock">🔒</span>':'＋')+'</button></div>'}
  let nDone=skNoviceDone(),tiers=[]
  skills.forEach((v,i)=>{if(!skillOK(i))return;let k=skTierOf(i);(tiers[k]=tiers[k]||[]).push({v,i})})
  let sk=tiers.map((L,k)=>{if(!L||!L.length)return '';let p=jobPath(),used=L.reduce((a,o)=>a+Math.max(0,gemLv[o.i]-1),0),cap=L.reduce((a,o)=>a+skillMax(o.i)-1,0),lock=k>0&&!nDone

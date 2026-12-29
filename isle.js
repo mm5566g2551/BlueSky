@@ -970,14 +970,14 @@ function netView(t){if(!NET)return;let now=netNow()
   let mv=spd/60,g=q.g;g.vx=spd>25?min(spd,DEF.speed*1.6):0;g.vz=0;g.stride=(g.stride||0)+mv*.05;g.dead=!!s.dead;{let u=q.rollT!=null?(clock-q.rollT)/.27:9;g.dash=u<1?.27*(1-u):0;if(u<1&&!q.rollP){q.rollP=1;try{puff(q.x,20,q.z,'#fff6e8',8,160)}catch(e){}}if(u>=1)q.rollP=0}g.act=s.a?{k:s.a[0],i:s.a[1],n:s.a[2],t0:clock-s.a[3],len:s.a[4],at:0}:null
   if(s.a&&s.a[0]==='Z'){let key=s.a[1]+':'+round((netNow()-s.a[3]*1000)/100);if(key!==q.zk&&s.a[3]<.25){q.zk=key;if(NET_FX()!=='off'){if(s.w){if(NET_FX()!=='simple'){let sh0=SHOOT;SHOOT=s.w;try{asGhost({...g,x:q.x,z:q.z,y:q.y,h:q.h,ghost:1},()=>shootZ(s.a[1]),NET_FX()==='fade')}finally{SHOOT=sh0}}}else{let i=s.a[1],r=[118,118,140,175][i]||118;try{slash(q.x,q.z,dirA(sin(q.h),cos(q.h)),r+26,['#bfe8ff','#d8c8ff','#bfe8ff','#fff0a8'][i]||'#bfe8ff',.2)}catch(e){}}}}}
   let sp=P,sh=hero,pose;P=g;hero=q.model;try{pose=heroPose(t)}catch{pose=null}finally{P=sp;hero=sh}
-  let C=q.cos,rd=s.rd&&!s.dead&&!g.dash?s.rd:'';if(C){C.root.position.set(q.x,q.y,q.z);C.root.rotation.y=q.h;C.root.visible=true;try{C.update(clock)}catch(e){}C.root.traverse(o=>{if(o.userData&&o.userData.mount)o.visible=!!rd});let tg=C.root.userData.tag;if(tg){let R=rd&&Cos3D.RIDE&&Cos3D.RIDE[rd];tg.position.y=C.root.userData.tagY+(R?R.h+10:0)}}
+  let C=q.cos,rd=s.rd&&!s.dead&&!g.dash?s.rd:'';if(C){C.root.position.set(q.x,q.y,q.z);C.root.rotation.y=q.h;C.root.visible=true;try{C.update(clock)}catch(e){}C.root.traverse(o=>{if(o.userData&&o.userData.mount)o.visible=!!rd});let tg=C.root.userData.tag;if(tg)tg.position.set(-66*sin(q.h),4,66*cos(q.h))}
   if(pose&&rd&&typeof Cos3D!=='undefined'&&Cos3D.ride){Cos3D.ride.dy=C&&C.mountDy?C.mountDy():0;try{pose=Cos3D.ride(pose,rd,min(1,spd/400),clock,s.a?1:null)}catch(e){}}
   if(pose)poseCat(q.model,pose,1,q.x,q.y,1.28,q.z);q.model.yaw.rotation.y=q.h;if(q.model.spin)q.model.spin.rotation.x=g.dash>0?TAU*(1-g.dash/.27):0}}
 function netLabels(U){if(!NET)return;let now=netNow()
- for(const q of Object.values(NET.peers)){if(!q.model||now-q.rt>6000)continue;let s=q.s,[x,y]=proj(q.x,q.y+200,q.z);label((q.cos&&q.cos.root.userData.tag?'':(s.nm||'隊友')+'　')+'Lv.'+(s.lv||1),x,y,15*U+1,s.dead?'#c8c8c8':'#bfe8ff','#1a3a5a',5);if(q.say&&now-q.say.t<5500)label('💬 '+q.say.x,x,y-26*U,15*U+1,'#3a2a20','#fffaf0',6)
+ for(const q of Object.values(NET.peers)){if(!q.model||now-q.rt>6000)continue;let s=q.s,[x,y]=proj(q.x,q.y+200,q.z),[fx,fy]=proj(q.x,q.y,q.z+66),tag=q.cos&&q.cos.root.userData.tag;label((tag?'':(s.nm||'隊友')+'　')+'Lv.'+(s.lv||1),fx,fy+(tag?22*U:0),15*U+1,s.dead?'#c8c8c8':'#bfe8ff','#1a3a5a',5);if(q.say&&now-q.say.t<5500)label('💬 '+q.say.x,x,y-12*U,15*U+1,'#3a2a20','#fffaf0',6)
   if(!s.dead){let w=60*U,h=6*U+1;g2.fillStyle='#3a2430';g2.fillRect(x-w/2-2,y+12*U-2,w+4,h+4);g2.fillStyle='#5ad06a';g2.fillRect(x-w/2,y+12*U,w*clamp(s.hp/(s.mh||1)),h)}}
- {let hasTag=window.__cosC&&__cosC.root.userData.tag,[x,y]=proj(P.x,P.y+200,P.z);if(!hasTag&&LINK&&LINK.name&&!P.dead)label(LINK.name,x,y-6*U,21*U+1,'#fff6d8','#5a3a20',7)
-  if(window.__mySay&&now-__mySay.t<5500)label('💬 '+__mySay.x,x,y-(hasTag?40:28)*U,15*U+1,'#3a2a20','#fffaf0',6)}}
+ {let hasTag=window.__cosC&&__cosC.root.userData.tag,[x,y]=proj(P.x,P.y+200,P.z),[fx,fy]=proj(P.x,P.y,P.z+66);if(!hasTag&&LINK&&LINK.name&&!P.dead)label(LINK.name,fx,fy,21*U+1,'#fff6d8','#5a3a20',7)
+  if(window.__mySay&&now-__mySay.t<5500)label('💬 '+__mySay.x,x,y-12*U,15*U+1,'#3a2a20','#fffaf0',6)}}
 // 島的畫面按 Enter：叫主畫面打開聊天
 addEventListener('keydown',e=>{if(e.code!=='Enter'||e.repeat)return;let t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName||''))return;try{if(parent!==window&&parent.chatFocus){e.preventDefault();parent.chatFocus()}}catch{}},true)
 // 隊員：照主機的事件畫光圈、顯示寶箱兔／精英怪的提示
@@ -1283,7 +1283,7 @@ if(CF.mode==='town'&&!window.fieldUi)window.fieldUi=o=>{charHud(o.lv,(o.xp*100).
  const mk=()=>{let o=LINK&&LINK.opt&&LINK.opt.cos,k=JSON.stringify(o||{})+(LINK.opt&&LINK.opt.cosHat||'');if(k===K)return;K=k;if(C){Cos3D.dispose(C);C=null}if(o&&typeof Cos3D!=='undefined'){try{C=Cos3D.build(T,{...o,name:LINK.name||'',hat:!!LINK.opt.cosHat});window.__cosC=C;scene.add(C.root)}catch(e){console.warn(e)}}}
  try{mk()}catch(e){}
  const _hs=window.heroSet;window.heroSet=o=>{_hs(o);mk()}
- const _t=gTick;gTick=function(dt){_t(dt);if(C&&P){C.root.position.set(P.x,P.y,P.z);C.root.rotation.y=P.h;C.update(clock);{let tg=C.root.userData.tag;if(tg){let m=LINK&&LINK.opt&&LINK.opt.cos&&LINK.opt.cos.mount,R=m&&Cos3D.RIDE&&Cos3D.RIDE[m];tg.position.y=C.root.userData.tagY+(R&&typeof RIDE!=='undefined'&&RIDE.on&&!P.dash?R.h+10:0)}}C.root.visible=!P.dead}}}
+ const _t=gTick;gTick=function(dt){_t(dt);if(C&&P){C.root.position.set(P.x,P.y,P.z);C.root.rotation.y=P.h;C.update(clock);{let tg=C.root.userData.tag;if(tg)tg.position.set(-66*Math.sin(P.h),4,66*Math.cos(P.h))}C.root.visible=!P.dead}}}
 // ---------- 升級：貓咪小號角＋喵一聲＋肉球噴發＋光柱 ----------
 // 測試用：把音效錄到離線音軌（list：[[秒數,'hit'|'crit'|'swing'|'lvup'],...]）
 window.__sfxTest=(ctx,list)=>{let r=ac,m=mute,bs=window.__busSwap?__busSwap(null):null;mute=false;try{for(const [t,k] of list){ac=new Proxy(ctx,{get(o,p){if(p==='currentTime')return t;let v=o[p];return typeof v==='function'?v.bind(o):v}});if(k==='lvup')levelUpFx(2);else{sfx[k]=-9;sfx(k)}}}finally{ac=r;mute=m;window.__busSwap&&__busSwap(bs)}}
