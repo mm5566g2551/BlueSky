@@ -2,7 +2,9 @@
 // 世界與密語走大廳（每 2.5 秒拿一次新訊息），地區走主城／野圖連線，隊伍走隊伍連線
 let CH={seen:new Set,log:[],tab:'all',ch:'area',to:null,tn:'',open:false,after:0,unread:0,msg:'',mt:0,busy:false,inp:'',t:0}
 const CH_N={world:'世界',area:'地區',party:'隊伍',w:'密語',sys:'系統'}
-const chIn3D=()=>(typeof hubFrame!=='undefined'&&!!hubFrame)||(typeof fieldFrame!=='undefined'&&!!fieldFrame)
+// 主城 iframe 會保留在 DOM，但進野圖後已隱藏；必須選目前可操作的畫面。
+const chGameFrame=()=>[typeof fieldFrame!=='undefined'?fieldFrame:null,typeof hubFrame!=='undefined'?hubFrame:null].find(f=>f&&f.isConnected&&f.style.display!=='none')||null
+const chIn3D=()=>!!chGameFrame()
 const chCanParty=()=>typeof mpHas==='function'&&mpHas()
 function chatIn(m){m.ts=m.ts||Date.now();m.me=String(m.from||'')===String(BS.char);CH.log.push(m);if(CH.log.length>150)CH.log.splice(0,CH.log.length-150)
  if(!CH.open||(CH.tab!=='all'&&CH.tab!==m.c))CH.unread++
@@ -20,7 +22,7 @@ setInterval(()=>{if(frOK()&&!CH.busy&&Date.now()-CH.t>2400){CH.busy=true;chatPol
 function chatSend(){let el=document.getElementById('chIn'),x=(el?el.value:CH.inp).trim().slice(0,80);if(!x)return
  let c=CH.ch
  if(c==='area'){if(!chIn3D()){CH.msg='要在主城或野圖才能用地區頻道';CH.mt=Date.now();chatDraw();return}
-  try{(typeof hubFrame!=='undefined'&&hubFrame?hubNet:fieldNet).send({t:'say',x})}catch{}}
+  try{(typeof fieldFrame!=='undefined'&&chGameFrame()===fieldFrame?fieldNet:hubNet).send({t:'say',x})}catch{}}
  else if(c==='party'){if(!chCanParty()){CH.msg='還沒有隊伍';CH.mt=Date.now();chatDraw();return}mpSend({t:'say',x})}
  else if(c==='w'){if(!CH.to){CH.msg='先選要密語的對象';CH.mt=Date.now();chatDraw();return}chatPoll('say',{x,to:CH.to,tn:CH.tn})}
  else chatPoll('say',{x})
@@ -32,7 +34,7 @@ window.chatFocus=()=>{if(!chIn3D())return;CH.open=true;chatDraw();setTimeout(()=
 // 舊的密語視窗改用聊天視窗
 peerWsp=w=>{document.querySelectorAll('.pmenu').forEach(e=>e.remove());chatWhisper(w.id,w.nm)}
 wspLog=(nm,t,mine,from)=>{if(mine)return;chatIn({c:'w',nm,x:t,from:from||''})}
-function chatBlurToGame(){let a=document.activeElement;if(a&&a.id==='chIn')a.blur();try{let f=(typeof hubFrame!=='undefined'&&hubFrame)||(typeof fieldFrame!=='undefined'&&fieldFrame);f&&f.contentWindow.focus()}catch{}}
+function chatBlurToGame(){let a=document.activeElement;if(a&&a.closest&&a.closest('#chat'))a.blur();let f=chGameFrame();if(!f)return;try{f.focus({preventScroll:true});f.contentWindow.focus()}catch{}}
 function chatDraw(soft){let box=document.getElementById('chat')
  if(!chIn3D()||!frOK()){if(box)box.hidden=true;return}
  if(!box){box=document.createElement('div');box.id='chat';document.body.append(box);box.addEventListener('click',chatClick);box.insertAdjacentHTML('beforebegin','<style>'+CH_CSS+'</style>')}

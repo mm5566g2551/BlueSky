@@ -237,13 +237,14 @@ let ptLive=null,ptA=0,ptV=0,ptRaf=0
 // 預覽要不要顯示坐騎：角色面板預設不顯示、商城預設顯示，兩邊都有按鈕切換
 const PTM={bag:true,cash:false}
 const ptMK=()=>typeof panel!=='undefined'&&panel==='cash'?'cash':'bag'
-function ptScene(){const T=R3.T;let o=heroOpt(true);if(PTM[ptMK()]&&o.cos&&o.cos.mount)o={...o,cos:{...o.cos,mount:undefined}};const k=JSON.stringify(o);if(ptLive&&ptLive.k===k)return ptLive
+function ptScene(){const T=R3.T;let o=heroOpt(true);if(PTM[ptMK()]&&o.cos&&o.cos.mount)o={...o,cos:{...o.cos,mount:undefined}};const k=JSON.stringify([o,ptMK(),BS.charName]);if(ptLive&&ptLive.k===k)return ptLive
  if(!prR){prR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});prR.setPixelRatio(Math.min(2,devicePixelRatio||1));prR.setSize(440,560,false)}
  if(ptLive){Cat.dispose(ptLive.r.root);if(ptLive.cos)Cos3D.dispose(ptLive.cos)}
  const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;G.add(r.root);sc.add(G)
  {let B=pz({aR:-.5,zR:.42,aL:-.22,zL:.5,gw:AK(r.wk)==='staff'?-3.05:-2.5,gl:-2.3,tail:.35,tw:.12,hz:-.04});if(o.cos&&o.cos.mount&&typeof Cos3D!=='undefined'&&Cos3D.ride)B=Cos3D.ride(B,o.cos.mount,0,0,null);poseCat(r,B,1,0,0,1,0,true)}
  let mh=o.cos&&o.cos.mount&&typeof Cos3D!=='undefined'&&Cos3D.RIDE&&Cos3D.RIDE[o.cos.mount]?Cos3D.RIDE[o.cos.mount].h:0;G.position.y=-Math.min(60,mh)*.5
- let cos=null;if(o.cos&&typeof Cos3D!=='undefined'){cos=Cos3D.build(T,{...o.cos,name:BS.charName||''});G.add(cos.root);cos.root.children.forEach(c=>{if(c.isSprite)c.position.y=(150+(o.cosHat?8:0)-G.position.y)/G.scale.y;if(c.userData&&c.userData.cat){c.position.set(-46,0,-26);c.scale.setScalar(.44)}})}
+ let cos=null;if(o.cos&&typeof Cos3D!=='undefined'){cos=Cos3D.build(T,{...o.cos,name:BS.charName||''});G.add(cos.root);cos.root.children.forEach(c=>{if(c.isSprite){if(ptMK()==='bag'){// 裝備欄名牌固定在腳下，避開頂部等級、旋轉提示與底部套裝標籤。
+   c.position.set(0,-14-G.position.y,0);c.scale.set(132,33,1)}else c.position.y=(150+(o.cosHat?8:0)-G.position.y)/G.scale.y;}if(c.userData&&c.userData.cat){c.position.set(-46,0,-26);c.scale.setScalar(.44)}})}
  // 角色大小固定：不論有沒有寵物、名牌、特效，鏡頭都一樣，換裝試穿不會忽大忽小
  const cam=new T.OrthographicCamera(-98,98,208,-42,1,4000);cam.position.z=1500;return ptLive={k,sc,G,r,cam,cos}}
 function ptDraw(){if(!R3)return;let L=ptScene();L.G.rotation.y=ptA;if(L.cos){L.cos.update(performance.now()/1000);if(L.cos.mountDy&&L.r&&L.r.root){if(L.ry0==null)L.ry0=L.r.root.position.y;L.r.root.position.y=L.ry0+L.cos.mountDy()}}prR.render(L.sc,L.cam)}
