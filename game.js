@@ -296,7 +296,7 @@ const menu=document.querySelector('#menu'),bar=document.querySelector('#bar')
 function stats(skillId=active,skillLevel=gemLv[skillId]){
  let [name,info,col,power,delay]=skills[skillId],on=i=>links.includes(i)
  let multi=on(0)&&skillId<7?.55:1,on2=on
- let sd=skDef(skillId);return {col:on(7)?'#92faff':col,power:Math.round((power+level*3+flatAtk()*.8)*(sd?TIERK[sd.tier]:1)*csSkillMul(skillId)*(on(12)?1.35:1)*echoMul*multi*(on(4)?1.45:1)*(on(5)?.8:1)*(1+stat('spell')/100)*(1+.08*(skillLevel-1))),delay:delay*(on(4)?1.3:1)/(on(5)?1.8:1)/(1+stat('cast')/100),aoe:(on(4)?1.6:1)*(1+stat('aoe')/100)}
+ let sd=skDef(skillId);return {col:on(7)?'#92faff':col,power:Math.round((power+level*3+flatAtk()*.8)*(sd?TIERK[sd.tier]:1)*csSkillMul(skillId)*(on(12)?1.35:1)*echoMul*multi*(on(4)?1.45:1)*(on(5)?.8:1)*(1+stat('spell')/100)*skLvMul(skillId,skillLevel)),delay:delay*(on(4)?1.3:1)/(on(5)?1.8:1)/(1+stat('cast')/100),aoe:(on(4)?1.6:1)*(1+stat('aoe')/100)}
 }
 function display(){
  let q=stats()
@@ -676,10 +676,10 @@ init3D()
  if(v.story>=1)bosses[0]=1;if(v.story>=2)bosses[1]=1
  if(v.orbs&&ok(v.orbs.chaos)&&ok(v.orbs.exalt))orbs={chaos:v.orbs.chaos,exalt:v.orbs.exalt}
  if(v.tree&&['str','dex','int'].every(b=>ok(v.tree[b])&&v.tree[b]<=6))tree={str:v.tree.str,dex:v.tree.dex,int:v.tree.int};treeFix()
- psv={};if(v.psv&&typeof v.psv==='object')for(const k in v.psv){let n=v.psv[k]|0;if(/^[a-z]+_[1-9]$/.test(k)&&n>0)psv[k]=Math.min(PSV_MAX,n)}
+ psv={};if(v.psv&&typeof v.psv==='object')for(const k in v.psv){let n=v.psv[k]|0;if(/^[a-z]+_[1-9]$/.test(k)&&n>0&&Object.values(PASSIVES).some(L=>L.some(p=>p.id===k)))psv[k]=Math.min(psvMaxOf(k),n)}
  if(Array.isArray(v.gemLv)&&Array.isArray(v.gemXp))for(let i=0;i<gemLv.length;i++){if(ok(v.gemLv[i])&&v.gemLv[i]>=1&&v.gemLv[i]<=20)gemLv[i]=v.gemLv[i];if(Number.isFinite(v.gemXp[i])&&v.gemXp[i]>=0)gemXp[i]=v.gemXp[i]}
  // 初心者技能上限改成 5 級：超過的降回 5，多的點數自動退回（技能點數是用「已花多少」算的）
- {let back=0;for(const k of (JOBS.novice&&JOBS.novice.skills)||[])if(gemLv[k]>5){back+=gemLv[k]-5;gemLv[k]=5}if(back)setTimeout(()=>{let m='新手技能上限改成 5 級，退回 '+back+' 點技能點，可以重新分配';try{if(typeof hubFrame!=='undefined'&&hubFrame)hubFrame.contentWindow.townSay(m,6,'#ffd84a')}catch{}try{note=m}catch{}},6000)}
+ {let back=0;for(let k=0;k<gemLv.length;k++)if(skills[k]&&gemLv[k]>skillMax(k)){back+=gemLv[k]-skillMax(k);gemLv[k]=skillMax(k)}if(back)setTimeout(()=>{let m='技能等級上限調整（一轉 10、二轉 15 級），超過的退回 '+back+' 點技能點，可以重新分配';try{if(typeof hubFrame!=='undefined'&&hubFrame)hubFrame.contentWindow.townSay(m,6,'#ffd84a')}catch{}try{note=m}catch{}},6000)}
  initSkillCredit(v)
  if(tree.str+tree.dex+tree.int>level-1)tree={str:0,dex:0,int:0}
  if(JOBS[v.job])job=v.job

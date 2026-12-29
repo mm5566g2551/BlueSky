@@ -659,7 +659,7 @@ function bossRush(){run.lv=17;run.bl={dmg:4,cast:3,crit:3,hp:3,cd:2,leech:1,spd:
 // proj 投射物、nova 範圍衝擊、rain 從天而降、orbit 環繞、dash 突進、chain 連鎖、summon 召喚、field 地面區域、beam 光束
 let SL=null,SHOOT=LINK&&LINK.shoot||'';const BESPOKE={29:'V',43:'Q',140:'E'},SK0={V:{...SK.V},Q:{...SK.Q},E:{...SK.E}}
 // 技能可以在遊戲中途換（主城、野外換技能時主遊戲會呼叫 skSet）
-function skBuild(sk){SL=sk&&sk.length?{}:null;for(const k of 'VQE')SK[k]={...SK0[k]};if(SL)sk.forEach((s,n)=>{let k='VQE'[n],tk=[1,1,1,1.1,1.25][s.d.tier|0]||1;SL[k]={...s,b:BESPOKE[s.i]===k,mul:s.p/34*tk*(s.k||1)*(1+.08*min(19,s.lv-1)),cd:clamp(s.cd*1.8,.55,6)};if(!SL[k].b)SK[k]={n:s.n,cd:SL[k].cd}})}
+function skBuild(sk){SL=sk&&sk.length?{}:null;for(const k of 'VQE')SK[k]={...SK0[k]};if(SL)sk.forEach((s,n)=>{let k='VQE'[n],tk=[1,1,1,1.1,1.25][s.d.tier|0]||1;SL[k]={...s,b:BESPOKE[s.i]===k,mul:s.p/34*tk*(s.k||1)*(s.lvm||1+.08*min(19,s.lv-1)),cd:clamp(s.cd*1.8,.55,6)};if(!SL[k].b)SK[k]={n:s.n,cd:SL[k].cd}})}
 skBuild(LINK&&LINK.sk)
 function skBtns(){for(const k of 'VQE'){let b=document.getElementById('b'+k);if(!b)continue;if(b.dataset.o==null)b.dataset.o=b.innerHTML;let s=SL&&SL[k];if(SL&&!s){b.hidden=true;continue}b.hidden=false;b.innerHTML=b.dataset.o;if(!s||s.b)continue;b.querySelector('u').textContent=s.n;b.querySelector('svg').outerHTML='<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="'+s.col+'" stroke="#5a3a2a" stroke-width="2.4"/><text x="20" y="26.5" text-anchor="middle" font-size="18" font-weight="900" fill="#fff" stroke="#5a3a2a" stroke-width="3" paint-order="stroke">'+s.n[0]+'</text></svg>'}}
 window.skSet=sk=>{skBuild(sk);skBtns()};window.SK_=()=>({SK,SL})
