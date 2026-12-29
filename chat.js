@@ -38,22 +38,31 @@ function chatDraw(soft){let box=document.getElementById('chat')
  if(!box){box=document.createElement('div');box.id='chat';document.body.append(box);box.addEventListener('click',chatClick);box.insertAdjacentHTML('beforebegin','<style>'+CH_CSS+'</style>')}
  box.hidden=false;box.classList.toggle('t',!!touchUI);box.classList.toggle('open',CH.open);box.classList.toggle('modal',!!modal)
  let typing=document.activeElement&&document.activeElement.id==='chIn'
- if(soft&&typing)return
  if(soft&&box._k===CH.log.length+'|'+CH.open+'|'+CH.tab+'|'+CH.ch+'|'+CH.unread+'|'+(CH.msg&&Date.now()-CH.mt<6000)+'|'+touchUI)return
  box._k=CH.log.length+'|'+CH.open+'|'+CH.tab+'|'+CH.ch+'|'+CH.unread+'|'+(CH.msg&&Date.now()-CH.mt<6000)+'|'+touchUI
  let L=CH.log.filter(m=>CH.tab==='all'||m.c===CH.tab),hm=m=>'<p class="c-'+m.c+(m.me?' me':'')+'"><i>'+CH_N[m.c]+'</i>'+(m.c==='w'?(m.me?'<b>→ '+esc(m.tn||'')+'</b>':'<b data-chw="'+esc(m.from)+'" data-chn="'+esc(m.nm)+'">'+esc(m.nm)+' →我</b>'):'<b'+(m.me||!m.from?'':' data-chw="'+esc(m.from)+'" data-chn="'+esc(m.nm)+'"')+'>'+esc(m.nm)+'</b>')+'<span>'+esc(m.x)+'</span></p>'
- if(!CH.open){let last=L.slice(-3)
+ if(!CH.open){let last=L.slice(-3);box._mode=null
   box.innerHTML='<button class="ch-open" data-cho>💬'+(CH.unread?'<em>'+Math.min(99,CH.unread)+'</em>':'')+'</button><div class="ch-mini" data-cho>'+last.map(hm).join('')+'</div>';return}
  CH.unread=0
+ let note=CH.msg&&Date.now()-CH.mt<6000?'<div class="ch-note">'+esc(CH.msg)+'</div>':''
+ // 視窗已經開著：只更新訊息和分頁，不動輸入框
+ let lgE=box.querySelector('.ch-log'),inE=box.querySelector('#chIn')
+ if(lgE&&inE&&box._mode===String(touchUI)){
+  box.querySelectorAll('nav [data-cht]').forEach(b=>b.classList.toggle('on',b.dataset.cht===CH.tab))
+  let near=lgE.scrollHeight-lgE.scrollTop-lgE.clientHeight<40
+  lgE.innerHTML=L.length?L.map(hm).join(''):'<p class="ch-empty">還沒有訊息。按 Enter 開始聊天，點別人的名字可以密語。</p>';if(near||!soft)lgE.scrollTop=lgE.scrollHeight
+  let nE=box.querySelector('.ch-note');if(note&&!nE)lgE.insertAdjacentHTML('afterend',note);else if(nE&&!note)nE.remove();else if(nE)nE.textContent=CH.msg
+  let sel=box.querySelector('#chSel');if(sel&&document.activeElement!==sel){if(sel.value!==CH.ch)sel.value=CH.ch;let wo=sel.querySelector('option[value=w]');if(wo)wo.textContent='密語'+(CH.tn?'：'+CH.tn:'')}
+  return}
+ box._mode=String(touchUI)
  let tabs=['all','world','area','party','w'].map(k=>'<button data-cht="'+k+'" class="'+(CH.tab===k?'on':'')+'">'+(k==='all'?'全部':CH_N[k])+'</button>').join('')
  let chs=['world','area','party','w'].map(k=>'<option value="'+k+'"'+(CH.ch===k?' selected':'')+'>'+CH_N[k]+(k==='w'&&CH.tn?'：'+esc(CH.tn):'')+'</option>').join('')
- let note=CH.msg&&Date.now()-CH.mt<6000?'<div class="ch-note">'+esc(CH.msg)+'</div>':''
  box.innerHTML='<div class="ch-h"><nav>'+tabs+'</nav><button class="ch-x" data-chx aria-label="收起">—</button></div><div class="ch-log">'+(L.length?L.map(hm).join(''):'<p class="ch-empty">還沒有訊息。按 Enter 開始聊天，點別人的名字可以密語。</p>')+'</div>'+note
   +'<div class="ch-in"><select id="chSel">'+chs+'</select><input id="chIn" maxlength="80" placeholder="'+(touchUI?'說點什麼…':'說點什麼…（Enter 送出、Esc 離開）')+'" value="'+esc(CH.inp)+'"><button class="cta" data-chs>送出</button></div>'
  let lg=box.querySelector('.ch-log');lg.scrollTop=lg.scrollHeight
  let inp=box.querySelector('#chIn');inp.oninput=()=>CH.inp=inp.value
- inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();if(inp.value.trim())chatSend();else chatBlurToGame()}else if(e.key==='Escape'){e.preventDefault();chatBlurToGame();if(touchUI){CH.open=false;chatDraw()}}}
- inp.onkeyup=e=>e.stopPropagation()
+ inp.onkeydown=e=>{e.stopPropagation();if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'){e.preventDefault();if(inp.value.trim())chatSend();else chatBlurToGame()}else if(e.key==='Escape'){e.preventDefault();chatBlurToGame();if(touchUI){CH.open=false;chatDraw()}}}
+ inp.onkeyup=e=>e.stopPropagation();inp.onkeypress=e=>e.stopPropagation()
  box.querySelector('#chSel').onchange=e=>{CH.ch=e.target.value;if(CH.ch==='w'&&!CH.to&&CH.lastW){CH.to=CH.lastW.id;CH.tn=CH.lastW.nm}chatDraw();let i=document.getElementById('chIn');i&&i.focus()}}
 function chatClick(e){let b=e.target.closest('[data-cho],[data-chx],[data-cht],[data-chs],[data-chw]');if(!b)return
  let d=b.dataset
