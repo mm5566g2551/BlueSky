@@ -35,16 +35,35 @@ window.chatFocus=()=>{if(!chIn3D())return;CH.open=true;chatDraw();setTimeout(()=
 peerWsp=w=>{document.querySelectorAll('.pmenu').forEach(e=>e.remove());chatWhisper(w.id,w.nm)}
 wspLog=(nm,t,mine,from)=>{if(mine)return;chatIn({c:'w',nm,x:t,from:from||''})}
 function chatBlurToGame(){let a=document.activeElement;if(a&&a.closest&&a.closest('#chat'))a.blur();let f=chGameFrame();if(!f)return;try{f.focus({preventScroll:true});f.contentWindow.focus()}catch{}}
+// 手機直式：聊天縮成右側按鈕，跟隨遊戲選單；展開時保留隊伍完整區域。
+function chPortraitLayout(box){
+ if(!touchUI||!matchMedia('(orientation: portrait)').matches)return
+ let f=chGameFrame();if(!f)return
+ try{
+  let frame=f.getBoundingClientRect(),doc=f.contentDocument;if(!doc)return
+  const rect=id=>{let e=doc.getElementById(id);if(!e||e.hidden)return null;let r=e.getBoundingClientRect();return r.width>0&&r.height>0?r:null}
+  let menu=rect('mbtn'),party=rect('pty'),me=rect('me'),map=rect('fhud')
+  // 遊戲 iframe 與主頁都用 CSS 像素；換算為主頁固定定位。
+  let right=menu?Math.max(8,Math.round(innerWidth-frame.left-menu.right)):10
+  let top=menu?Math.ceil(frame.top+menu.bottom+10):null
+  let clear=Math.ceil(frame.top+Math.max(party?.bottom||0,me?.bottom||0,map?.bottom||0)+8)
+  if(party&&top!=null&&frame.left+party.right>innerWidth-right-46&&top<frame.top+party.bottom+6&&top+44>frame.top+party.top)top=Math.ceil(frame.top+party.bottom+8)
+  if(top!=null){box.style.setProperty('--ch-port-top',top+'px');box.style.setProperty('--ch-port-right',right+'px')}
+  else{box.style.removeProperty('--ch-port-top');box.style.removeProperty('--ch-port-right')}
+  box.style.setProperty('--ch-clear-top',Math.max(0,clear)+'px')
+ }catch{}
+}
+addEventListener('resize',()=>{let b=document.getElementById('chat');if(b&&!b.hidden)chPortraitLayout(b)})
 function chatDraw(soft){let box=document.getElementById('chat')
  if(!chIn3D()||!frOK()){if(box)box.hidden=true;return}
  if(!box){box=document.createElement('div');box.id='chat';document.body.append(box);box.addEventListener('click',chatClick);box.insertAdjacentHTML('beforebegin','<style>'+CH_CSS+'</style>')}
- box.hidden=false;box.classList.toggle('t',!!touchUI);box.classList.toggle('open',CH.open);box.classList.toggle('modal',!!modal)
+ box.hidden=false;box.classList.toggle('t',!!touchUI);box.classList.toggle('open',CH.open);box.classList.toggle('modal',!!modal);chPortraitLayout(box)
  let typing=document.activeElement&&document.activeElement.id==='chIn'
  if(soft&&box._k===CH.log.length+'|'+CH.open+'|'+CH.tab+'|'+CH.ch+'|'+CH.unread+'|'+(CH.msg&&Date.now()-CH.mt<6000)+'|'+touchUI)return
  box._k=CH.log.length+'|'+CH.open+'|'+CH.tab+'|'+CH.ch+'|'+CH.unread+'|'+(CH.msg&&Date.now()-CH.mt<6000)+'|'+touchUI
  let L=CH.log.filter(m=>CH.tab==='all'||m.c===CH.tab),hm=m=>'<p class="c-'+m.c+(m.me?' me':'')+'"><i>'+CH_N[m.c]+'</i>'+(m.c==='w'?(m.me?'<b>→ '+esc(m.tn||'')+'</b>':'<b data-chw="'+esc(m.from)+'" data-chn="'+esc(m.nm)+'">'+esc(m.nm)+' →我</b>'):'<b'+(m.me||!m.from?'':' data-chw="'+esc(m.from)+'" data-chn="'+esc(m.nm)+'"')+'>'+esc(m.nm)+'</b>')+'<span>'+esc(m.x)+'</span></p>'
  if(!CH.open){let last=L.slice(-3);box._mode=null
-  box.innerHTML='<button class="ch-open" data-cho>💬'+(CH.unread?'<em>'+Math.min(99,CH.unread)+'</em>':'')+'</button><div class="ch-mini" data-cho>'+last.map(hm).join('')+'</div>';return}
+  box.innerHTML='<button class="ch-open" data-cho aria-label="開啟聊天">💬'+(CH.unread?'<em>'+Math.min(99,CH.unread)+'</em>':'')+'</button><div class="ch-mini" data-cho>'+last.map(hm).join('')+'</div>';return}
  CH.unread=0
  let note=CH.msg&&Date.now()-CH.mt<6000?'<div class="ch-note">'+esc(CH.msg)+'</div>':''
  // 視窗已經開著：只更新訊息和分頁，不動輸入框
@@ -87,3 +106,5 @@ const CH_CSS='#chat{position:fixed;z-index:9100;left:calc(12px + env(safe-area-i
 +'#chat.t:not(.open){left:calc(10px + env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + var(--chtop,140px));bottom:auto;align-items:flex-start}#chat.t .ch-open{width:38px;height:38px;font-size:18px}#chat.t .ch-mini{max-width:58vw}#chat.t .ch-mini p{font-size:11.5px}'
 +'#chat.t.open{left:0;right:0;bottom:0;width:auto;border-radius:20px 20px 0 0;border-bottom:0;padding-bottom:env(safe-area-inset-bottom);z-index:9200}#chat.t .ch-log{height:34vh}#chat.t input{font-size:16px}'
 +'@media (orientation:landscape) and (max-height:500px){#chat.t:not(.open){--chtop:120px}#chat.t .ch-mini{max-width:40vw}#chat.t .ch-mini p:not(:last-child){display:none}#chat.t.open{left:auto;right:auto;left:calc(10px + env(safe-area-inset-left));width:min(440px,60vw);top:10px;bottom:10px;border-radius:18px;border-bottom:3px solid #7a5a40;display:flex}#chat.t.open .ch-log{height:auto;flex:1}}'
+
++'@media (orientation:portrait){#chat.t:not(.open){left:auto;right:var(--ch-port-right,calc(10px + env(safe-area-inset-right)));top:var(--ch-port-top,calc(min(120px,30vw)*.882 + 76px + env(safe-area-inset-top)));bottom:auto}#chat.t:not(.open) .ch-mini{display:none}#chat.t.open{box-sizing:border-box;max-height:calc(100% - var(--ch-clear-top,0px))}#chat.t.open .ch-log{flex:0 1 34vh;min-height:0;height:34vh}#chat.t.open .ch-h,#chat.t.open .ch-in,#chat.t.open .ch-note{flex:none}}'
