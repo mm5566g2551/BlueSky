@@ -1165,7 +1165,7 @@ if(TOWN&&WORLD.town.train){const TR=WORLD.town.train,DUM=[]
  {const _hm=hurtMob;hurtMob=function(m,n,o){if(!m||!m.dummy)return _hm(m,n,o);let h0=m.hp,r=_hm(m,n,o),d=max(0,h0-m.hp);m.hp=m.max;if(d>0)m.log.push([clock,d]);m.log=m.log.filter(q=>clock-q[0]<10);return r}}
  // 進到訓練場：顯示技能鈕，可以練習技能
  setInterval(()=>{let on=hypot(P.x-TR.x,P.z-TR.z)<470;document.body.classList.toggle('train',on)},300)
- {let st=document.createElement('style');st.textContent='body.town.train #bV:not([hidden]),body.town.train #bQ:not([hidden]),body.town.train #bE:not([hidden]){display:flex!important}';document.head.append(st)}
+ {let st=document.createElement('style');st.textContent='body.town.train #bV:not([hidden]),body.town.train #bQ:not([hidden]),body.town.train #bE:not([hidden]){display:grid!important;place-items:center!important}body.town.train #acts :is(#bV,#bQ,#bE)>svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block;width:62%;height:62%}body.town.train #acts :is(#bV,#bQ,#bE)>em{inset:0;display:grid;place-items:center;pointer-events:none}';document.head.append(st)}
  {const _tl=townLabels;townLabels=function(U){_tl(U);for(const m of DUM){if(hypot(P.x-m.x,P.z-m.z)>1200)continue;let L=m.log.filter(q=>clock-q[0]<5),sum=L.reduce((a,q)=>a+q[1],0),span=L.length?max(1,min(5,clock-L[0][0])):5,dps=round(sum/span);let [x,y]=proj(m.x,250,m.z);label(L.length?'DPS '+dps.toLocaleString():'稻草人',x,y,(L.length?18:15)*U+1,L.length?'#ffe27a':'#fff','#3a2a10',5)}
   let [x,y]=proj(TR.x,260,TR.z-300);if(hypot(P.x-TR.x,P.z-TR.z)<1500)label('稻草人訓練場　測試 DPS',x,y,18*U+1,'#ffb04a','#2a1a08',6)
   let J=WORLD.town.jp;if(J&&hypot(P.x-J.x,P.z-J.z)<1600){let [a,b]=proj(J.x,300,J.z);label('轉職教官區',a,b,20*U+1,'#ffd84a','#2a1040',6)}}}}
