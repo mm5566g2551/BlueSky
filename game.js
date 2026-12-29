@@ -310,7 +310,7 @@ function display(){
  let mn=document.querySelector('main');mn.scrollLeft=mn.scrollTop=0
 }
 function manage(){openPanel(modal&&panel==='skills'?'':'skills')}
-menu.addEventListener('input',e=>{if(e.target.id==='game-volume'){setGameVolume(e.target.value);let label=menu.querySelector('#volume-value');if(label)label.textContent=gameVolume+'%'}})
+menu.addEventListener('input',e=>{if(e.target.id==='game-volume'){setGameVolume(e.target.value);let label=menu.querySelector('#volume-value');if(label)label.textContent=gameVolume+'%'}else if(e.target.id==='sfx-own'||e.target.id==='sfx-other'){let k=e.target.id.slice(4),v=skillFxSave({[k]:Math.max(0,Math.min(100,Number(e.target.value)||0))});let label=menu.querySelector('#'+e.target.id+'-value');if(label)label.textContent=v[k]+'%'}})
 bar.onclick=manage;menu.onclick=e=>{
  let b=e.target.closest('button');if(!b||b.disabled)return
  audio()
@@ -478,7 +478,7 @@ function press(k){
 }
 onkeydown=e=>{audio();if(touchUI)setTouch(false)
  if(panel==='talk'){if(!e.repeat&&/Enter|Space|KeyZ|Escape/.test(e.code)){e.preventDefault();rpgClick({id:'next',dataset:{}})}return}
- if(e.target&&(e.target.id==='game-volume'||e.target.id==='bgm-volume')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.code))return
+ if(e.target&&(['game-volume','bgm-volume','sfx-own','sfx-other'].includes(e.target.id))&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.code))return
  if(e.code==='Escape'){e.preventDefault();if(!e.repeat){if(modal)openPanel('');else press('O')}return}
  if(e.code==='KeyB'&&!e.repeat){press('SHOP');return}
  if(e.code==='KeyK'){if(!e.repeat)manage();return}
