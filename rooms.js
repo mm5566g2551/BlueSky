@@ -18,7 +18,6 @@ const RD_BLESS=[
  {k:'dash',n:'翻滾爆破',d:'翻滾結束時在腳下爆炸'},{k:'kill',n:'飽餐一頓',d:'擊殺回復 4% 生命'},{k:'cd',n:'時間貓',d:'刺客欄位 2、3 冷卻 −30%'},
  {k:'shield',n:'肉球護盾',d:'每 12 秒擋下一次傷害'},{k:'spd',n:'貓步',d:'移動速度 +20%'},{k:'gold',n:'招財',d:'金幣掉落 +50%'}]
 const RD_SHOP=[
- {k:'sp',n:'技能點數 +1',cost:30,d:'用在技能面板升級技能（最多換 60 點）'},
  {k:'chaos',n:'混沌毛線球',cost:10,d:'重洗裝備詞綴'},{k:'exalt',n:'金色鈴鐺',cost:25,d:'替裝備加一條詞綴'},
  {k:'uniq',n:'隨機暗金裝',cost:50,d:'依目前等級產生一件暗金裝備'},{k:'cash',n:'貓掌點 +40',cost:20,d:'商城用的點數'}]
 let rd=null,rdSave={badges:0,best:{},open:{},sp:0,runs:0},rdTheme=0,rdDiff=0,rdShieldT=0,rdDashWas=0
@@ -115,7 +114,7 @@ function rdHud(){if(!rd||mapId!==RD_ID||portrait||modal)return
 function rdHTML(){let tab=rdTab
  let tabs='<div class="rdtabs"><button class="'+(tab==='go'?'cta':'ghost')+'" data-rdtab="go">挑戰副本</button><button class="'+(tab==='shop'?'cta':'ghost')+'" data-rdtab="shop">徽章兌換（'+rdSave.badges+'）</button></div>'
  let body
- if(tab==='shop')body='<p class=note>副本徽章：'+rdSave.badges+' 枚。已用徽章換到的技能點數：'+rdSave.sp+' / 60。</p><div class="grid g3">'+RD_SHOP.map(s=>'<div class="card"><b>'+s.n+'</b><small>'+s.d+'</small><div class=acts><button class="pri" data-rdbuy="'+s.k+'" '+(rdSave.badges<s.cost||(s.k==='sp'&&rdSave.sp>=60)?'disabled':'')+'>🏅 '+s.cost+'</button></div></div>').join('')+'</div>'
+ if(tab==='shop')body='<p class=note>副本徽章：'+rdSave.badges+' 枚。</p><div class="grid g3">'+RD_SHOP.map(s=>'<div class="card"><b>'+s.n+'</b><small>'+s.d+'</small><div class=acts><button class="pri" data-rdbuy="'+s.k+'" '+(rdSave.badges<s.cost||(s.k==='sp'&&rdSave.sp>=60)?'disabled':'')+'>🏅 '+s.cost+'</button></div></div>').join('')+'</div>'
  else body='<p class=note>一場 7 間房，打完一間選下一扇門（門上寫著房型和獎勵）。中途選的「祝福」只在這一場有效。倒下就結束，只拿得到一半的徽章。通關才會開下一個難度。</p><div class="rdlist">'+RD_THEMES.map((T,i)=>{let op=rdSave.open[T.k]||0,ok=level>=T.lv[0]
   return '<div class="rdcard'+(ok?'':' lock')+'"><b>'+T.name+'副本</b><small>建議 Lv.'+T.lv[0]+'～'+T.lv[1]+'・首領：'+T.boss[1]+'</small><div class="rdd">'+RD_DIFF.map((D0,d)=>{let best=rdSave.best[T.k+d],can=ok&&d<=op
    return '<button class="'+(can?'cta':'ghost')+'" data-rdgo="'+i+'" data-rdd="'+d+'" '+(can?'':'disabled')+'>'+D0.n+(best?'<small>最快 '+Math.floor(best/60)+':'+String(best%60).padStart(2,'0')+'</small>':can?'':'<small>'+(ok?'先通關上一級':'Lv.'+T.lv[0]+' 開放')+'</small>')+'</button>'}).join('')+'</div></div>'}).join('')+'</div>'

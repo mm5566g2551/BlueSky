@@ -200,7 +200,7 @@ function treeHTML(){
 // 舊技能等級全部保留；legacyCredit 防止已練技能超過等級點數時，之後升級拿不到點。
 let skillLegacyCredit=0,skillGMPoints=0,skillInspect=null
 const skillSpent=()=>gemLv.reduce((sum,n)=>sum+Math.max(0,(Number.isInteger(n)?n:1)-1),0)+(typeof psv!=='undefined'?Object.values(psv).reduce((a,b)=>a+(b|0),0):0)
-const skillPoints=()=>Math.max(0,level-1+skillLegacyCredit+skillGMPoints+(typeof rdSave!=='undefined'?rdSave.sp:0)-skillSpent())
+const skillPoints=()=>Math.max(0,level-1+skillLegacyCredit+skillGMPoints-skillSpent())
 function initSkillCredit(v){skillGMPoints=Number.isInteger(v.skillGMPoints)&&v.skillGMPoints>=0&&v.skillGMPoints<=1000000?v.skillGMPoints:0;skillLegacyCredit=Number.isInteger(v.skillLegacyCredit)&&v.skillLegacyCredit>=0?v.skillLegacyCredit:Math.max(0,skillSpent()-(level-1))}
 const gemMul=i=>1+.08*(gemLv[i]-1)
 
