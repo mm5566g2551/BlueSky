@@ -19,12 +19,15 @@ const merLeft=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
 
 // 今日裝備：用日期當種子，同一天同等級看到的一樣；買過的記在存檔
 function merDay(){let d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
-function merStock(){let day=merDay(),lv=Math.max(1,level),key=day+':'+Math.floor(lv/5)
+// 每天只換一次貨：等級用「今天第一次看到時」的等級；傳說裝只有約 20% 的日子會出現
+function merStock(){let day=merDay(),key=String(day)
  if(window.__merStock&&window.__merStock.key===key)return window.__merStock
- let seed=day*131+Math.floor(lv/5)*7+String(BS.char||'').length,r=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648},R=Math.random
- let items=[];Math.random=r;try{for(let i=0;i<6;i++){let it=makeItem(Math.max(1,lv+[-2,0,0,1,2,3][i]),i<2?1:i<5?2:3,.0);it.id='st'+day+'_'+i;items.push(it)}}finally{Math.random=R}
+ let lk='blue-stocklv-'+BS.char,lv=Math.max(1,level);try{let o=JSON.parse(localStorage.getItem(lk)||'null');if(o&&o.day===day)lv=o.lv;else localStorage.setItem(lk,JSON.stringify({day,lv}))}catch{}
+ let seed=day*131+String(BS.char||'').length*7919+1,r=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648},R=Math.random
+ for(let k=0;k<3;k++)r();let leg=r()<.2
+ let items=[];Math.random=r;try{for(let i=0;i<6;i++){let it=makeItem(Math.max(1,lv+[-2,0,0,1,2,3][i]),i<2?1:i<5||!leg?2:3,.0);it.id='st'+day+'_'+i;items.push(it)}}finally{Math.random=R}
  return window.__merStock={key,day,items}}
-const merPrice=it=>Math.max(200,Math.round(sellPrice(it)*[4,5,6,8,8][it.r]||5))
+const merPrice=it=>Math.max(200,Math.round(sellPrice(it)*([4,5,6,60,8][it.r]||5)))
 function merBought(){try{return JSON.parse(localStorage.getItem('blue-stock-'+BS.char)||'{}')}catch{return {}}}
 
 // 各分頁
