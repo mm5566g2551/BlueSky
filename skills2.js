@@ -211,7 +211,7 @@ function gmIcon(i,r){const c=GEMS2[i-10][2],k=OLC
 let novaQ=[],skRain=[],skOrb=[],pets=[],zones=[],beams=[],echoQ=[],echoMul=1
 const more=()=>links.includes(13)||(typeof rdHas==='function'&&rdHas('multi'))?1:0
 function cast2(i,q){
- const d=skDef(i),P=q.power,col=q.col,el=d.el,g=links.slice()
+ const d=skDef(i),P=q.power*(d.t==='summon'?1+tstat('summonDmg')/100:1),col=q.col,el=d.el,g=links.slice()
  if(d.heal){let h=Math.round(maxHP()*d.heal);hp=Math.min(maxHP(),hp+h);damage.push({x,y:y-150,n:'+'+h,t:clock,c:'#7aff9a'})}
  if(d.t==='nova'){for(let w=0;w<(d.w||1)+(uHas('iceHeart')?1:0);w++)novaQ.push({t:clock+w*.2,i,p:P*(w?.75:1),r:d.r*q.aoe*(1+w*.22)*(asp(1)?1.4:1),el,col,g,kb:d.kb,gl:d.g});sfx(el==='fire'?'boom':'vortex')}
  else if(d.t==='proj'){let tg=nearest(x,y-52,new Set,880,dir),a0=tg?Math.atan2(tg.y-tg.mid*tg.r-y+52,tg.x-x):dir>0?0:pi,n=(d.n||1)+more()*(d.ring?4:d.n>1?2:1)

@@ -54,7 +54,7 @@ const uHas=k=>SLOTS.some(([s])=>gear[s]?.u===k)
 let upArm=null
 const UP_MAX=15,UP_SAFE=10,UPCHANCE=[100,100,100,100,70,60,50,40,30,25,20,15,12,10,8]
 let BAG_MAX=24
-let gear={weapon:null,hat:null,armor:null,boots:null,ring:null,amulet:null},orbs={chaos:0,exalt:0},tree={str:0,dex:0,int:0},gemLv=Array(200).fill(1),gemXp=Array(200).fill(0),dashBuff=0,bag=[],potions=3,story=0,muted=false,potCd=0
+let gear={weapon:null,hat:null,armor:null,boots:null,ring:null,amulet:null},orbs={chaos:0,exalt:0},tree={v:2,n:[],guardUntil:0},gemLv=Array(200).fill(1),gemXp=Array(200).fill(0),dashBuff=0,bag=[],potions=3,story=0,muted=false,potCd=0
 let panel='',note='',talk=null,shake=0,stop=0,drops=[],chests=[]
 
 function rollMods(it){
@@ -77,7 +77,7 @@ function validItem(it){
   &&Object.entries(it.mods).every(([k,v])=>AFFIX.some(a=>a[0]===k)&&Number.isFinite(v))
 }
 // 頭盔、衣服精煉到 +11 以上：每級減傷 4%（兩件最多 40%）
-const upDRof=it=>it&&(it.slot==='hat'||it.slot==='armor')?Math.max(0,(it.up|0)-10)*.04:0,upDR=()=>Math.min(.6,Math.min(.4,upDRof(gear.hat)+upDRof(gear.armor))+(typeof psvStat==='function'?psvStat('dr')/100:0))
+const upDRof=it=>it&&(it.slot==='hat'||it.slot==='armor')?Math.max(0,(it.up|0)-10)*.04:0,upDR=()=>Math.min(.6,Math.min(.4,upDRof(gear.hat)+upDRof(gear.armor))+(typeof psvStat==='function'?psvStat('dr')/100:0)+tstat('dr')/100)
 const upMul=u=>u<=10?1+u*.1:2+(u-10)*.25,baseOf=it=>Math.round(it.base*upMul(it.up))
 function gearStat(k){
  let s=0
@@ -86,9 +86,9 @@ function gearStat(k){
 // 裝備 + 天賦 + 天賦核心
 const CAP={spd:60,crit:75,leech:12,aoe:90,cast:100}
 function stat(k){let v=statRaw(k)+unionStat(k)+paraStat(k)+aspStat(k)+(typeof psvStat==='function'?psvStat(k):0);return CAP[k]?Math.min(CAP[k],v):v}
-function statRaw(k){return gearStat(k)+setStat(k)+tstat(k)+jstat(k)+(k==='atk'&&tstat('keyStr')?40:0)+(k==='spell'&&tstat('keyInt')?40:0)+(k==='aoe'&&tstat('keyInt')?30:0)}
+function statRaw(k){return gearStat(k)+setStat(k)+tstat(k)+jstat(k)}
 function flatAtk(){return gear.weapon?baseOf(gear.weapon):0}
-function maxHP(){return Math.round((300+level*20+unionStat('hp')+paraStat('hp')+gearStat('hp')+tstat('hp')+jstat('hp')+setStat('hp')+(gear.hat?baseOf(gear.hat):0)+(gear.armor?baseOf(gear.armor):0))*(1+(typeof psvStat==='function'?psvStat('hpPct'):0)/100))}
+function maxHP(){return Math.round((300+level*20+unionStat('hp')+paraStat('hp')+gearStat('hp')+tstat('hp')+jstat('hp')+setStat('hp')+(gear.hat?baseOf(gear.hat):0)+(gear.armor?baseOf(gear.armor):0))*(1+((typeof psvStat==='function'?psvStat('hpPct'):0)+tstat('hpPct'))/100))}
 const needXp=()=>needAt(level)
 const sellPrice=it=>Math.round([5,20,60,200,400,300][it.r]*(1+it.ilvl*.15)*(1+it.up*.3))
 const upCost=it=>Math.round(80*(it.up+1)**1.5*(1+it.ilvl*.12)*(it.up>=10?1+(it.up-9)*.6:1))
@@ -103,9 +103,9 @@ function dropLoot(m){
  let ch=m.boss?.6:m.elite?.1:m.mini?.004:.01,ex=m.boss?.2:m.elite?.025:m.mini?.001:.003
  if(Math.random()<ch)drops.push({x:m.x-30,y:m.y,t:clock,cur:'chaos'})
  if(Math.random()<ex)drops.push({x:m.x+30,y:m.y,t:clock,cur:'exalt'})
- let n=m.boss?(Math.random()<.15*D().drop?2:1):m.elite?(Math.random()<.1?1:0):Math.random()<(m.mini?.002:.006)?1:0
+ let tm=1+tstat('loot')/100,rm=1+tstat('rarity')/100,n=m.boss?(Math.random()<Math.min(1,.15*D().drop*tm)?2:1):m.elite?(Math.random()<Math.min(1,.1*tm)?1:0):Math.random()<(m.mini?.002:.006)*tm?1:0
  for(let i=0;i<n;i++){
-  let it=Math.random()<(m.boss?.1:m.elite?.01:.0008)?makeUnique(ilvl+1):makeItem(ilvl+(m.elite?1:0),m.boss?2:m.elite?1:0,m.boss?.15:m.elite?.04:.01)
+  let it=Math.random()<Math.min(1,(m.boss?.1:m.elite?.01:.0008)*rm)?makeUnique(ilvl+1):makeItem(ilvl+(m.elite?1:0),m.boss?2:m.elite?1:0,m.boss?.15:m.elite?.04:.01)
   drops.push({x:m.x+(n>1?(i?45:-45):0),y:m.y,t:clock,it});sfx('drop',it.r)
  }
  dropExtra(m);dropBuild(m)
@@ -174,28 +174,9 @@ function sfx(k,a){
  try{if(ac.state==='suspended')ac.resume();SFX[k](a)}catch{}
 }
 
-// ---------- 天賦樹（每升 1 級得 1 點，依分支順序點亮） ----------
-const TREE={
- str:{n:'利爪',c:'#e8584a',nodes:[['生命 +30','hp',30],['近戰傷害 +10%','atk',10],['生命 +40','hp',40],['吸血 +1%','leech',1],['近戰傷害 +15%','atk',15],['【野性大貓】近戰傷害 +40%，每次擊殺回復 3% 生命','keyStr',1]]},
- dex:{n:'貓步',c:'#3fa85a',nodes:[['移動速度 +5%','spd',5],['暴擊率 +3%','crit',3],['翻滾冷卻 −15%','roll',15],['暴擊率 +4%','crit',4],['移動速度 +6%','spd',6],['【夜行貓】暴擊傷害 ×2.4，翻滾後 2 秒傷害 +30%','keyDex',1]]},
- int:{n:'靈性',c:'#3f88d8',nodes:[['技能傷害 +10%','spell',10],['施法速度 +10%','cast',10],['技能傷害 +12%','spell',12],['技能範圍 +15%','aoe',15],['技能傷害 +15%','spell',15],['【貓薄荷上頭】技能傷害 +40%，範圍 +30%','keyInt',1]]}}
-const freePts=()=>Math.max(0,level-1-tree.str-tree.dex-tree.int)
-function tstat(k){let s=0;for(let b in TREE)TREE[b].nodes.slice(0,tree[b]).forEach(([,kk,v])=>{if(kk===k)s+=v});return s}
-const respecCost=()=>level*60
+// 天賦樹由 talents.js 提供。
 let skResetArm=false
 const skResetCost=()=>level*80
-// 大招三選一：同時只能有一條分支點到第 6 格；舊存檔有多個大招時只留一個，其餘退回 1 點
-const keyOf=()=>['str','dex','int'].find(b=>tree[b]>=6)||''
-function treeFix(){let k=0;for(const b of ['str','dex','int'])if(tree[b]>=6){if(k)tree[b]=5;k=1}}
-function treeKey(b){if(tree[b]<5)return;let o=keyOf();if(o===b)return;if(o)tree[o]=5;else if(freePts()<=0)return;tree[b]=6;hp=Math.min(hp,maxHP());sfx('ok');save()}
-function treeHTML(){
- let body='<div class="tgrid">'+Object.entries(TREE).map(([b,T])=>'<div class="branch" style="--c:'+T.c+'"><div class="bn"><i class="dia"></i>'+T.n+'<small>'+tree[b]+' / 6</small></div>'
-  +T.nodes.map(([t],i)=>{let on=i<tree[b],key=i===5,ko=keyOf(),sw=key&&!on&&tree[b]===5&&ko&&ko!==b,nx=sw||(i===tree[b]&&freePts()>0&&!(key&&ko))
-   if(sw)t+='<small class="ksw">（點一下改用這個大招）</small>'
-   return (i?'<i class="link'+(on?' on':'')+'"></i>':'')+'<button class="node'+(on?' on':'')+(nx?' next':'')+(key?' key':'')+'" data-node="'+b+'" '+(nx?'':'disabled')+'>'+t+'</button>'}).join('')+'</div>').join('')+'</div>'
- body+=paraHTML()
- return win('角色','天賦樹　可用點數 <b class="pts">'+freePts()+'</b>'+(level>=120?'　巔峰點 <b class="pts">'+pFree()+'</b>':'')+(note?'　<em>'+note+'</em>':''),body,'<span class="keys">每升 1 級得 1 點，依分支順序點亮；頂端大招三選一，可免費切換</span><button class="ghost" data-respec>重置天賦　'+respecCost()+' 金</button>',CHAR_TABS)
-}
 // 技能寶石等級：用哪個技能擊殺，哪個技能就升級（最高 20）
 // 舊技能等級全部保留；legacyCredit 防止已練技能超過等級點數時，之後升級拿不到點。
 let skillLegacyCredit=0,skillGMPoints=0,skillInspect=null
@@ -212,6 +193,7 @@ function openPanel(name){
  if(portrait)return
  let was=panel
  if(was==='bag'&&name!=='bag')resetBatchSell()
+ if(was==='tree'&&name!=='tree')talClose()
  if(name)Ink.cancel()
  modal=!!name;panel=name;
  if(was==='riftEnd'&&name!=='riftEnd'&&rift&&rift.state==='end'){panel=name;leaveRift()}
@@ -261,17 +243,21 @@ function setDetail(i){let S=SETS[i],n=setCount()[i]
 // 裝備欄裡的商城時裝：直接點就能脫下
 function cosRow(){if(typeof cash==='undefined'||!cash.on||typeof cashItem!=='function')return ''
  let on=Object.entries(cash.on).filter(([s,id])=>id&&cashItem(id))
- return '<div class="cosrow"><span class=cl>時裝</span>'+(on.length?on.map(([s,id])=>{let p=cashItem(id);return '<button class="cosoff" data-cosoff="'+s+'" title="脫下'+esc(p.name)+'"><i>'+p.icon+'</i><b>'+(typeof CASH_SLOTS!=='undefined'?CASH_SLOTS[s]:'')+'</b><em>'+esc(p.name)+'</em><u>脫下</u></button>'}).join('')+(on.length>1?'<button class="cosoff all" data-cosoff="*">全部脫下</button>':''):'<small>目前沒有穿商城時裝</small>')+'</div>'}
+ return '<div class="cosrow"><span class=cl>時裝</span>'+(on.length?on.map(([s,id])=>{let p=cashItem(id);return '<button class="cosoff" data-cosoff="'+s+'" title="脫下'+esc(p.name)+'">'+fashionIcon(p)+'<b>'+(typeof CASH_SLOTS!=='undefined'?CASH_SLOTS[s]:'')+'</b><em>'+esc(p.name)+'</em><u>脫下</u></button>'}).join('')+(on.length>1?'<button class="cosoff all" data-cosoff="*">全部脫下</button>':''):'<small>目前沒有穿商城時裝</small>')+'</div>'}
 // 裝備欄 ID 用獨立 UI，不跟模型旋轉，也不與等級或套裝徽章疊在一起。
 let bagNameCache={key:'',src:''}
 function bagNameHTML(){let name=BS.charName||'',tag=typeof cash!=='undefined'&&cash.on.tag;if(!name)return '';
  if(tag&&typeof Cos3D!=='undefined'){let key=tag+'|'+name;if(bagNameCache.key!==key){let c=Cos3D.tagCanvas(tag,name);bagNameCache={key,src:c?c.toDataURL():''}}if(bagNameCache.src)return '<div class="bag-id" title="'+esc(name)+'"><img src="'+bagNameCache.src+'" alt="'+esc(name)+'"></div>'}
  return '<div class="bag-id"><b>'+esc(name)+'</b></div>'}
 // 自己已持有的商城外觀獨立查詢，沿用既有穿戴與存檔資料。
+function fashionIcon(p){let u=typeof cashThumb==='function'?cashThumb(p):'',fallback=typeof ctSlotArt==='function'?ctSlotArt(p):'';return '<span class="fashion-icon"><img data-th="'+esc(p.id)+'" src="'+(u&&u!=='x'?u:fallback)+'" alt=""></span>'}
+const fashionWK=()=>{let p=jobPath();return {brawler:'glove',dragoon:'spear',chrono:'hourglass',engineer:'xbow',blademaster:'blades'}[p[2]]||{warrior:'sword',mage:'staff',archer:'bow',thief:'claw',pirate:'gun',priest:'holy',ninja:'kunai',summoner:'orb',necro:'scythe'}[p[1]]||'wood'}
+const fashionFits=p=>p.slot!=='wskin'||!!(Cat.wskinFits&&Cat.wskinFits(p.id,fashionWK()))
+function fashionWeapon(p){if(p.slot!=='wskin')return '';let g=Cat.WSK_GRP?.[p.id],n={melee:'近戰武器（劍、刀、爪、長槍）',magic:'法杖類（法杖、聖杖、法球、沙漏）',bow:'弓',gun:'槍',glove:'拳套'}[g]||'未知武器類型';return '<small class="fashion-wtype '+(fashionFits(p)?'yes':'no')+'">'+esc(n)+' · '+(fashionFits(p)?'可穿戴':'不適用目前武器')+'</small>'}
 function fashionOwned(){if(typeof cash==='undefined'||!Array.isArray(cash.owned))return [];return [...new Set(cash.owned)].map(cashItem).filter(p=>p&&p.slot&&CASH_SLOTS[p.slot])}
 function fashionHTML(){let all=fashionOwned();if(!all.length)return '<div class="fashion-empty">目前還沒有時裝，可前往商城取得。</div>';
- return Object.entries(CASH_SLOTS).map(([slot,name])=>{let L=all.filter(p=>p.slot===slot);if(!L.length)return '';return '<section class="fashion-group"><h4>'+esc(name)+'</h4><div class="fashion-grid">'+L.map(p=>{let on=cash.on[slot]===p.id;return '<div class="fashion-card'+(on?' on':'')+'"><span class="fashion-icon">'+p.icon+'</span><div class="fashion-info"><b>'+esc(p.name)+'</b><small>'+(on?'穿戴中':'已擁有')+'</small></div><button class="'+(on?'ghost':'cta')+'" data-fashion="'+esc(p.id)+'" aria-pressed="'+on+'">'+(on?'脫下':'穿戴')+'</button></div>'}).join('')+'</div></section>'}).join('')}
-function fashionToggle(id){let p=fashionOwned().find(p=>p.id===id);if(!p)return false;if(cash.on[p.slot]===p.id)delete cash.on[p.slot];else cash.on[p.slot]=p.id;save();return true}
+ return Object.entries(CASH_SLOTS).map(([slot,name])=>{let L=all.filter(p=>p.slot===slot);if(!L.length)return '';return '<section class="fashion-group"><h4>'+esc(name)+'</h4><div class="fashion-grid">'+L.map(p=>{let on=cash.on[slot]===p.id;return '<div class="fashion-card'+(on?' on':'')+'">'+fashionIcon(p)+'<div class="fashion-info"><b>'+esc(p.name)+'</b><small>'+(on?(fashionFits(p)?'穿戴中':'已穿戴・未顯示'):'已擁有')+'</small>'+fashionWeapon(p)+'</div><button class="'+(on?'ghost':'cta')+'" data-fashion="'+esc(p.id)+'" aria-pressed="'+on+'" '+(!on&&!fashionFits(p)?'disabled title="不適用目前武器"':'')+'>'+(on?'脫下':fashionFits(p)?'穿戴':'不適用')+'</button></div>'}).join('')+'</div></section>'}).join('')}
+function fashionToggle(id){let p=fashionOwned().find(p=>p.id===id);if(!p)return false;if(cash.on[p.slot]===p.id)delete cash.on[p.slot];else{if(!fashionFits(p))return false;cash.on[p.slot]=p.id}save();return true}
 function bagHTML(){
  let sel=sellMode?null:invSel,det=''
  if(sel){let k=sel[0],v=sel.slice(1)
@@ -427,8 +413,7 @@ function rpgClick(b){
  if(d.take!=null){stashTake(+d.take);display();return true}
  if(d.usepot!=null){openPanel('');press('H');return true}
  if(b.id==='next'){talk.i++;if(talk.i>=talk.lines.length){talk=null;openPanel('')}else display();return true}
- if(d.node){let b=d.node;if(tree[b]>=5){treeKey(b)}else if(freePts()>0&&tree[b]<6){tree[b]++;hp=Math.min(hp,maxHP());sfx('ok');save()}display();return true}
- if(d.respec!=null){let c=respecCost();if(coins<c){note='金幣不夠';sfx('fail')}else{coins-=c;tree={str:0,dex:0,int:0};hp=Math.min(hp,maxHP());note='天賦已重置';sfx('ok');save()}display();return true}
+ if(talClick(b))return true
  if(d.chaos){let it=byRef(d.chaos);if(it&&orbs.chaos>0&&it.r>=1&&it.r!==4){orbs.chaos--;rollMods(it);hp=Math.min(hp,maxHP());note='混沌毛線球：'+esc(it.name)+' 詞綴已重洗';sfx('drop',it.r);save()}display();return true}
  if(d.exalt){let it=byRef(d.exalt);if(it&&orbs.exalt>0&&it.r>=1&&it.r!==4){let have=Object.keys(it.mods),pool=AFFIX.filter(a=>!have.includes(a[0]))
    if(have.length<5&&pool.length){orbs.exalt--;if(it.r===1)it.r=2;let [k,,lo,hi]=pool[Math.floor(Math.random()*pool.length)];it.mods[k]=Math.round((lo+Math.random()*(hi-lo))*(1+it.ilvl*(k==='hp'?.07:.022))*(it.r===3?1.5:1)*(it.anc?ANC:1));note='金色鈴鐺：'+esc(it.name)+' 多了一條詞綴';sfx('drop',3);save()}}

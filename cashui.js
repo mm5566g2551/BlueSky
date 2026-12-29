@@ -127,7 +127,7 @@ function ctRender3D(p){const T=R3.T;if(!ctR){ctR=new T.WebGLRenderer({alpha:true
   rig=Cat.build(o);rig.ph=0;rig.noSmooth=1;sc.add(rig.root);poseCat(rig,pz({}),1,0,0,1,0,true);rig.root.updateMatrixWorld(true)
   obj=p.slot==='hat'?rig.cosHat:p.slot==='cape'?rig.cape:(rig.w[0]||rig.w[1])
   if(p.slot==='hat'){ry=.45;rx=.22}else if(p.slot==="cape"){ry=Math.PI+.3;rx=.08;obj.traverse(m=>{if(m.isMesh&&m.material&&(m.material.isMeshBasicMaterial||m.material.side===T.BackSide))m.visible=false})}else{rz=-.75;ry=.25}}
- if(!obj){if(rig)Cat.dispose(rig.root);if(cos)Cos3D.dispose(cos);return ctDraw2D(p.id)}
+ if(!obj){if(rig)Cat.dispose(rig.root);if(cos)Cos3D.dispose(cos);return ctSlotArt(p)}
  if(rig){obj.updateMatrixWorld(true)}
  const piv=new T.Group;sc.add(piv);piv.attach(obj);if(rig){rig.root.visible=false;obj.quaternion.identity();obj.updateMatrixWorld(true)}
  let b0=new T.Box3().setFromObject(obj),c0=b0.getCenter(new T.Vector3());obj.position.sub(c0)
@@ -162,8 +162,18 @@ function ctDye(p){let c=document.createElement('canvas');c.width=c.height=256;le
  g.beginPath();g.moveTo(14,-36);g.lineTo(28,20);g.lineTo(10,16);g.lineTo(4,-30);g.closePath();g.fill();g.stroke()
  for(const [x,y,r] of [[60,48,13],[76,22,8]]){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=b;g.fill();g.lineWidth=5;g.stroke()}
  return c.toDataURL()}
+// 3D 縮圖尚未生成時的插畫備援，不使用 Emoji。
+const CTSLOT={}
+function ctSlotArt(p){if(CTSLOT[p.id])return CTSLOT[p.id];if(p.slot==='dye')return CTSLOT[p.id]=ctDye(p);if(p.slot==='aura')return CTSLOT[p.id]=ctAura(p);if(p.slot==='tag')return CTSLOT[p.id]=ctDraw2D(p.id);
+ let c=document.createElement('canvas');c.width=c.height=128;let g=c.getContext('2d');g.translate(64,64);g.lineJoin='round';g.lineCap='round';g.lineWidth=4;g.strokeStyle='#76513c';let pal={hat:'#df796e',cape:'#aa83c8',wskin:'#eab861',pet:'#eed1ab',mount:'#8bc7bd'};g.fillStyle=pal[p.slot]||'#e5b36e';let path=pts=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();g.stroke()},ellipse=(x,y,rx,ry)=>{g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill();g.stroke()};
+ if(p.slot==='hat'){if(p.id==='halo'){g.strokeStyle='#c18b31';g.lineWidth=9;g.beginPath();g.ellipse(0,-2,36,19,0,0,Math.PI*2);g.stroke();g.strokeStyle='#ffe29a';g.lineWidth=4;g.stroke()}else{path([[-39,16],[-18,-24],[0,-43],[18,-24],[39,16]]);g.fillStyle='#ffeddb';ellipse(0,19,43,10)}}
+ else if(p.slot==='cape'){path([[-19,-35],[19,-35],[42,35],[0,45],[-42,35]]);g.fillStyle='#f5cf86';ellipse(0,-28,16,8)}
+ else if(p.slot==='wskin'){g.save();g.rotate(.65);path([[-7,-36],[7,-36],[7,45],[-7,45]]);g.fillStyle='#ffda88';ellipse(0,-37,17,17);g.restore()}
+ else if(p.slot==='pet'){path([[-34,-18],[-31,-43],[-12,-31],[12,-31],[31,-43],[34,-18]]);ellipse(0,2,38,28);g.fillStyle='#76513c';ellipse(-12,0,2,3);ellipse(12,0,2,3)}
+ else{ellipse(0,13,45,23);g.fillStyle='#faf0db';ellipse(-19,-3,19,20);ellipse(12,-8,26,25)}
+ return CTSLOT[p.id]=c.toDataURL()}
 function cashThumb(p){if(CTH[p.id])return CTH[p.id];if(!CTQ.includes(p.id))CTQ.push(p.id);ctPump();return ''}
-function ctPump(){if(ctBusy||!CTQ.length||typeof R3==='undefined'||!R3)return;ctBusy=true;setTimeout(()=>{let id=CTQ.shift(),p=cashItem(id);try{if(p)CTH[id]=p.slot&&!/^tag/.test(p.slot)?ctRender3D(p):ctDraw2D(id)}catch(e){CTH[id]='x'}ctBusy=false
+function ctPump(){if(ctBusy||!CTQ.length||typeof R3==='undefined'||!R3)return;ctBusy=true;setTimeout(()=>{let id=CTQ.shift(),p=cashItem(id);try{if(p)CTH[id]=p.slot&&!/^tag/.test(p.slot)?ctRender3D(p):ctDraw2D(id)}catch(e){CTH[id]=p?ctSlotArt(p):'x'}ctBusy=false
  for(const im of document.querySelectorAll('img[data-th="'+id+'"]'))if(CTH[id]&&CTH[id]!=='x'){im.src=CTH[id];im.parentNode.classList.add('th')}
  ctPump()},16)}
 const ctArt=(p,big)=>{let u=cashThumb(p);return '<span class="c2art'+(big?' big':'')+(u&&u!=='x'?' th':'')+'"><img data-th="'+p.id+'" src="'+(u&&u!=='x'?u:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==')+'" alt=""><i>'+p.icon+'</i></span>'}
@@ -264,5 +274,5 @@ body.vport .gcstage{transform:scale(.8);transform-origin:top center;height:310px
 
 // 武器外觀：標出適用的武器，職業用不到時提醒
 const WSK_NAME={melee:'近戰武器（劍、刀、爪、長槍）',magic:'法杖類（法杖、聖杖、法球、沙漏）',bow:'弓',gun:'槍',glove:'拳套'}
-function wskinFitTxt(p){let g=Cat.WSK_GRP&&Cat.WSK_GRP[p.id],wk=typeof heroWK==='function'?heroWK():'',ok=Cat.wskinFits&&Cat.wskinFits(p.id,wk);return '　・適用：'+(WSK_NAME[g]||'—')+(ok?'':'<br><b style="color:#d0502a">你現在的職業用不到這個外觀，穿上也會顯示原本的武器。</b>')}
-{const _card=cashCard;cashCard=function(p,sel){let r=_card(p,sel);if(p.slot==='wskin'&&Cat.WSK_GRP){let g=Cat.WSK_GRP[p.id],sh={melee:'近戰',magic:'法杖',bow:'弓',gun:'槍',glove:'拳套'}[g]||'',ok=Cat.wskinFits(p.id,typeof heroWK==='function'?heroWK():'');r=r.replace('<small>'+CASH_SLOTS.wskin+'</small>','<small>武器外觀・'+sh+(ok?'':'（職業不符）')+'</small>')}return r}}
+function wskinFitTxt(p){let g=Cat.WSK_GRP&&Cat.WSK_GRP[p.id],wk=typeof fashionWK==='function'?fashionWK():typeof heroWK==='function'?heroWK():'',ok=Cat.wskinFits&&Cat.wskinFits(p.id,wk);return '　・適用：'+(WSK_NAME[g]||'—')+(ok?'':'<br><b style="color:#d0502a">你現在的職業用不到這個外觀，穿上也會顯示原本的武器。</b>')}
+{const _card=cashCard;cashCard=function(p,sel){let r=_card(p,sel);if(p.slot==='wskin'&&Cat.WSK_GRP){let g=Cat.WSK_GRP[p.id],sh={melee:'近戰',magic:'法杖',bow:'弓',gun:'槍',glove:'拳套'}[g]||'',ok=Cat.wskinFits(p.id,typeof fashionWK==='function'?fashionWK():typeof heroWK==='function'?heroWK():'');r=r.replace('<small>'+CASH_SLOTS.wskin+'</small>','<small>武器外觀・'+sh+(ok?'':'（職業不符）')+'</small>')}return r}}

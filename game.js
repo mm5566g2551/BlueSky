@@ -221,6 +221,7 @@ function hurt(n){if(gmGod)return;
  if(inv>0)return
  hp-=n;inv=.65;hits=0;hitEnd=0;shake=Math.max(shake,8);sfx('hurt')
  damage.push({x,y:y-110,n:'-'+n,t:clock,c:'#ff7a7a'})
+ if(hp<=0&&talTrySurvive()){hp=Math.max(1,Math.round(maxHP()*.25));inv=2;damage.push({x,y:y-160,n:'不死之貓！',t:clock,c:'#ffd84a'});return}
  if(hp<=0)Ink.reset()
  if(hp<=0&&rift&&rift.state==='run'){hp=maxHP();inv=2;endRift(false);return}
  if(hp<=0&&cashRevive())return
@@ -332,7 +333,7 @@ function nearest(a,b,seen,range,front=0){
  let d=Math.hypot(m.x-a,m.y-m.mid*m.r-b);if(d<range){best=m;range=d}}
  return best
 }
-function fire(){csOnCast(active);asnOnCast(active);fire0();if(links.includes(10))echoQ.push({t:clock+.35,sk:active,l:links.slice()});else if(uHas('catnipCrown')&&Math.random()<.2)echoQ.push({t:clock+.3,sk:active,l:links.slice()})}
+function fire(){csOnCast(active);asnOnCast(active);fire0();if(links.includes(10))echoQ.push({t:clock+.35,sk:active,l:links.slice()});else if(uHas('catnipCrown')&&Math.random()<.2)echoQ.push({t:clock+.3,sk:active,l:links.slice()});else{let d=skDef(active);if(tstat('echoChance')&&(!d||!d.heal&&!['dash','summon'].includes(d.t))&&Math.random()<tstat('echoChance')/100)echoQ.push({t:clock+.35,sk:active,l:links.slice()})}}
 function fire0(){
  let q=stats();casts++
  if(active>=14){cast2(active,q);return}
@@ -355,12 +356,16 @@ function hit(m,s,scale){
  if(m.h<=0)return
  const crit=s.k===-1&&(m.ice>clock||focus>clock||motion?.kind===3)
  if(crit){
- scale*=tstat('keyDex')?2.4:1.8;focus=0
+ scale*=(1.8+tstat('critDmg')/100);focus=0
  m.ice=0
  rings.push({x:m.x,y:m.y-56,t:clock,r:97,c:'#ffd772'})
  }
- if(!crit&&s.k!==-2&&(s.g.includes(9)&&Math.random()<.25||Math.random()*100<stat('crit')+(clock<asnCritT&&asnLine()?40:0))){scale*=tstat('keyDex')?2.4:2;if(uHas('thunderRing')&&!s.nc)chainFrom(m.x,m.y-m.mid*m.r,3,s.p*.5,'#ffe04a');rings.push({x:m.x,y:m.y-m.mid*m.r,t:clock,r:80,c:'#fff27a'})}
- if(tstat('keyDex')&&clock<dashBuff)scale*=1.3
+ if(!crit&&s.k!==-2&&(s.g.includes(9)&&Math.random()<.25||Math.random()*100<stat('crit')+(clock<asnCritT&&asnLine()?40:0))){scale*=(2+tstat('critDmg')/100);if(uHas('thunderRing')&&!s.nc)chainFrom(m.x,m.y-m.mid*m.r,3,s.p*.5,'#ffe04a');rings.push({x:m.x,y:m.y-m.mid*m.r,t:clock,r:80,c:'#fff27a'})}
+ if(clock<dashBuff)scale*=1+tstat('postRollDmg')/100
+ if(hp<maxHP()*.3)scale*=1+tstat('lowHpDmg')/100
+ if(m.boss)scale*=1+tstat('bossDmg')/100
+ if(s.el)scale*=1+tstat('elemDmg')/100
+ if(m.dot&&m.dot.until>clock||m.ice>clock)scale*=1+tstat('afflictedDmg')/100
  if(m.boss&&uHas('crabClaw'))scale*=1.4
  if(uHas('snowPaw'))scale*=1+stat('spd')/100
  if(uHas('nightmareCrown'))scale*=1.3
@@ -390,7 +395,7 @@ function hit(m,s,scale){
  if(m.boss&&!m.rift&&!m.dg)bossKill()
  if(m.dg)dgKill(m)
  if(m.rift)onRiftKill(m)
- m.xp=m.rift?m.xp:Math.max(1,Math.round(m.xp*xpK()*D().xp));onKill(m);if(tstat('keyStr'))hp=Math.min(maxHP(),hp+maxHP()*.03)
+ m.xp=m.rift?m.xp:Math.max(1,Math.round(m.xp*xpK()*D().xp));onKill(m);if(tstat('recoverKill'))hp=Math.min(maxHP(),hp+maxHP()*tstat('recoverKill')/100)
  xp+=m.xp;if(level>=120){paraGain(m.xp);xp=0}while(level<120&&xp>=needXp()){xp-=needXp();level++;hp=maxHP();display();sfx('level');flash('#fff3b0',.3);burst(x,y-60,40,'#ffe27a',420,.9,6,200);damage.push({x,y:y-150,n:'升級！天賦點 +1（P）',t:clock,c:'#ffe27a'});if(canAdvance())damage.push({x,y:y-195,n:'可以轉職了！按 J',t:clock,c:'#7fd4ff'})}
  save()
 }
@@ -675,13 +680,13 @@ init3D()
  if([1,2].includes(v.diff))diff=v.diff
  if(v.story>=1)bosses[0]=1;if(v.story>=2)bosses[1]=1
  if(v.orbs&&ok(v.orbs.chaos)&&ok(v.orbs.exalt))orbs={chaos:v.orbs.chaos,exalt:v.orbs.exalt}
- if(v.tree&&['str','dex','int'].every(b=>ok(v.tree[b])&&v.tree[b]<=6))tree={str:v.tree.str,dex:v.tree.dex,int:v.tree.int};treeFix()
+ if(v.tree&&typeof v.tree==='object')tree=v.tree;treeFix()
  psv={};if(v.psv&&typeof v.psv==='object')for(const k in v.psv){let n=v.psv[k]|0;if(/^[a-z]+_[1-9]$/.test(k)&&n>0&&Object.values(PASSIVES).some(L=>L.some(p=>p.id===k)))psv[k]=Math.min(psvMaxOf(k),n)}
  if(Array.isArray(v.gemLv)&&Array.isArray(v.gemXp))for(let i=0;i<gemLv.length;i++){if(ok(v.gemLv[i])&&v.gemLv[i]>=1&&v.gemLv[i]<=20)gemLv[i]=v.gemLv[i];if(Number.isFinite(v.gemXp[i])&&v.gemXp[i]>=0)gemXp[i]=v.gemXp[i]}
  // 初心者技能上限改成 5 級：超過的降回 5，多的點數自動退回（技能點數是用「已花多少」算的）
  {let back=0;for(let k=0;k<gemLv.length;k++)if(skills[k]&&gemLv[k]>skillMax(k)){back+=gemLv[k]-skillMax(k);gemLv[k]=skillMax(k)}if(back)setTimeout(()=>{let m='技能等級上限調整（一轉 10、二轉 15 級），超過的退回 '+back+' 點技能點，可以重新分配';try{if(typeof hubFrame!=='undefined'&&hubFrame)hubFrame.contentWindow.townSay(m,6,'#ffd84a')}catch{}try{note=m}catch{}},6000)}
  initSkillCredit(v)
- if(tree.str+tree.dex+tree.int>level-1)tree={str:0,dex:0,int:0}
+ // 天賦版本及配點上限由 treeFix 驗證
  if(JOBS[v.job])job=v.job
  if(ok(v.riftBest))riftBest=v.riftBest;if(ok(v.bestStreak))bestStreak=v.bestStreak
  if(v.riftRank&&typeof v.riftRank==='object')for(let k in v.riftRank)if(/^\d+$/.test(k)&&['S','A','B'].includes(v.riftRank[k]))riftRank[k]=v.riftRank[k]

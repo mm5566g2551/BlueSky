@@ -8,22 +8,22 @@ window.fieldNet={send:o=>{if(FN.ws&&FN.ws.readyState===1)FN.ws.send(JSON.stringi
 const fieldIn=()=>!!fieldFrame
 // 玩家在野外的戰鬥數值：照 2D 的攻擊、血量、暴擊、防禦
 // 低等級時傷害打折：Lv.1 打同等怪大約 4 下，Lv.25 以後照原本公式（不然新手一刀秒殺）
-function fieldPowNow(){let B=(68+level*4+flatAtk())*(1+stat('atk')/100)*Math.min(1,.3+(level-1)*.03);return {atk:B/62,hp:maxHP()/1000,crit:Math.min(.75,stat('crit')/100),spd:1+Math.min(.5,stat('spd')/100),as:1+Math.min(.6,stat('cast')/100),dr:upDR()}}
+function fieldPowNow(){return hubPowNow()}
 // 等級差用的等級：120 以後角色等級不再升，改用「120＋巔峰等級」（最多算到 200）
 // 等級懲罰只在練等階段（120 以前）有效；120 畢業後，能打哪張圖由裝備決定（暗黑破壞神式）
 function fieldGapLv(){return level<120?level:200}
-function fieldUiNow(){let o={lv:level,gl:fieldGapLv(),xp:level>=120?0:xp/needXp()};for(const f of [fieldFrame,typeof hubFrame!=='undefined'?hubFrame:null])try{f&&f.contentWindow.fieldUi&&f.contentWindow.fieldUi(o)}catch{}}
+function fieldUiNow(){let o={lv:level,gl:fieldGapLv(),xp:level>=120?0:xp/needXp(),job:JOBS[job].n,name:BS.charName||'貓咪'};for(const f of [fieldFrame,typeof hubFrame!=='undefined'?hubFrame:null])try{f&&f.contentWindow.fieldUi&&f.contentWindow.fieldUi(o)}catch{}}
 setInterval(fieldUiNow,2000)
 function fieldGo(id){if(!maps[id]||!FIELD_ORDER.includes(id)||exFrame)return
  if(fieldFrame)fieldClose(true)
  save();hubHide();openPanel('')
  let p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(p);let S=getComputedStyle(p),safe=[S.paddingTop,S.paddingRight,S.paddingBottom,S.paddingLeft];p.remove()
  let sk=isleSk()
- window.EXL={pfx:(typeof dgSave!=='undefined'&&dgSave.fx)||'full',name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,gl:fieldGapLv(),pow:fieldPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'field',field:id,isl:'',mods:'',party:null,me:String(BS.char),dr:Math.max(.3,1-Math.min(70,stat('def')||0)/100)}
+ window.EXL={pfx:(typeof dgSave!=='undefined'&&dgSave.fx)||'full',name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,gl:fieldGapLv(),health:Math.max(1,Math.min(hp,maxHP())),pow:fieldPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'field',field:id,isl:'',mods:'',party:null,me:String(BS.char),dr:Math.max(.3,1-Math.min(70,stat('def')||0)/100)}
  fieldId=id;mapId=id
- let f=document.createElement('iframe');f.src='isle.html?run';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
+ let f=document.createElement('iframe');f.src='isle.html?run&v=20261229-3';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
  fieldConnect()}
-function fieldClose(keep){let f=fieldFrame;if(!f)return;try{f.contentWindow.exBye&&f.contentWindow.exBye()}catch{}f.remove();fieldFrame=null;fieldDisconnect();save();if(!keep){window.focus();loadMap(TOWNS.includes(lastTown)?lastTown:7)}}
+function fieldClose(keep){let f=fieldFrame;if(!f)return;try{let h=f.contentWindow.fieldHealth?.();if(h&&!h.dead&&h.hp>0)hp=Math.min(maxHP(),h.hp)}catch{};try{f.contentWindow.exBye&&f.contentWindow.exBye()}catch{}f.remove();fieldFrame=null;fieldDisconnect();save();if(!keep){window.focus();loadMap(TOWNS.includes(lastTown)?lastTown:7)}}
 function fieldConnect(){FN.want=true;if(FN.ws||BS.offline||!BS.token||FN.timer)return
  let id=fieldId,ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/mp/field/'+id)}catch{return}FN.ws=ws
  ws.onopen=()=>{FN.tries=0;ws.send(JSON.stringify({t:'hello',tok:BS.token,cid:String(BS.char),name:BS.charName||BS.user||'貓咪',lv:level}))}
@@ -34,7 +34,7 @@ function fieldDisconnect(){FN.want=false;clearTimeout(FN.timer);FN.timer=null;le
 window.fieldKill=d=>{if(!fieldFrame||!kinds[d.t])return;let lv=Math.max(1,Math.min(130,d.lv|0)),S=mobStat(d.t,lv,!!d.boss),lv0=level
  // 野外經驗：同等級的怪大約 40～250 隻升一級（等級越高越多）；怪比你低很多經驗會變少，王給 25 倍
  let k=d.lv>=level?Math.min(1.3,1+(d.lv-level)*.06):Math.max(.08,1-(level-d.lv)*.09),per=level<120?needXp()/(40+level*1.8):0,n=Math.max(1,Math.round(Math.max(S.xp*xpK(),per*k)*(d.boss?25:1)*D().xp));if(level>=120)paraGain(Math.round(S.xp*xpK()*D().xp*10*(d.boss?25:1)));else exGain(n)
- if(typeof tstat==='function'&&tstat('keyStr'))try{fieldFrame.contentWindow.healPct&&fieldFrame.contentWindow.healPct(.03)}catch{}
+ if(!d.share&&tstat('recoverKill'))try{fieldFrame.contentWindow.healPct&&fieldFrame.contentWindow.healPct(tstat('recoverKill')/100)}catch{}
  if(d.share){if(level>lv0){hp=maxHP();try{fieldFrame.contentWindow.townSay('升級！Lv.'+level+'　天賦點 +1',3,'#ffe27a');fieldFrame.contentWindow.fieldPow(fieldPowNow())}catch{}}fieldUiNow();return}
  let cg=Math.round(S.coin*D().coin*(1+stat('gold')/100));coins+=cg
  let b0=bag.length,o0=JSON.stringify(orbs),m={x,y,lv,boss:!!d.boss,elite:0,mini:0,type:d.t};drops=[];dropLoot(m);for(const o of drops){o.x=x;o.y=y}pickDrops()
@@ -62,7 +62,7 @@ document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('
 // 面板蓋在野外上面（和主城一樣）
 {const _d=display;display=function(){let r=_d();let m=document.querySelector('main'),on=fieldFrame&&modal;if(fieldFrame){m.classList.toggle('hubm',!!on);m.style.zIndex=on?9500:''}return r}}
 // 野外裡面的等級、能力有變（轉職、換裝備）就更新
-setInterval(()=>{if(fieldFrame&&!modal)try{fieldFrame.contentWindow.fieldPow(fieldPowNow())}catch{}},3000)
+setInterval(()=>{let f=fieldFrame||(hubOn()?hubFrame:null);if(!f)return;try{let h=f.contentWindow.fieldHealth?.();if(h&&!h.dead&&h.hp>0)hp=Math.min(maxHP(),h.hp);f.contentWindow.fieldPow?.(fieldPowNow())}catch{}},1500)
 
 // 島上的技能跟著角色面板走：V＝目前裝備的技能，刺客的 Q／E＝欄位 2、3，其餘用遠征選的補滿
 {const _es=exSel;exSel=function(){let A=exAll(),r=[];const add=i=>{if(Number.isInteger(i)&&A.includes(i)&&!r.includes(i)&&r.length<3)r.push(i)};add(active);if(typeof asnLine==='function'&&asnLine())aslots.forEach(add);_es().forEach(add);return r}}
@@ -152,5 +152,5 @@ function isleGems(o){try{let G=new Set((typeof links!=='undefined'?links:[]).fil
  if(G.has(12))k*=1.35
  if(G.has(13)&&many)d.n=(d.n||1)+1
  let aoe=Math.min(.8,(stat('aoe')||0)/100);if(aoe>0)for(const q of ['r','rad','spread'])if(d[q])d[q]=Math.round(d[q]*(1+aoe))
- k*=1+Math.min(3,(stat('spell')||0)/100)
+ k*=1+Math.min(3,(stat('spell')||0)/100);if(t==='summon')k*=1+tstat('summonDmg')/100
  return {...o,d,k:+(o.k*k).toFixed(4),cd:+(o.cd*cd).toFixed(3),hc:typeof cs4==='function'&&cs4('heal',o.i)?1:0,crs:typeof cs4==='function'&&cs4('cd',o.i)?1:0,bm:typeof cs4==='function'&&cs4('boom',o.i)?1:0,gx:[...G].filter(g=>[2,6,9,10,11].includes(g)),lch:Math.min(.3,(stat('leech')||0)/100)}}catch(e){return o}}

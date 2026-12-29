@@ -4,7 +4,7 @@ const KIND_N={human:'人類',...BREED}
 function gmSetLevel(L){
  L=Math.max(1,Math.min(120,Math.round(L)))
  level=L;xp=0
- if(tree.str+tree.dex+tree.int>level-1)tree={str:0,dex:0,int:0}
+ treeFix()
  hp=maxHP();note='等級改成 Lv.'+L;save()
 }
 function gmSetJob(k){
