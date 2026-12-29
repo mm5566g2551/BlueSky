@@ -1176,7 +1176,7 @@ if(CF.mode==='town'||CF.mode==='field')pause=function(){}
 {const old=sfx;let NB=null,BUS=null
  const nz=()=>{if(!NB){NB=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);let d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB}
  window.__busSwap=v=>{let o=BUS;BUS=v;return o}
- const bus=()=>{if(!BUS){BUS=ac.createDynamicsCompressor();BUS.threshold.value=-14;BUS.ratio.value=4;BUS.attack.value=.002;BUS.release.value=.12;BUS.connect(ac.destination)}return BUS}
+ const bus=()=>{if(!BUS){BUS=ac.createDynamicsCompressor();BUS.threshold.value=-14;BUS.ratio.value=4;BUS.attack.value=.002;BUS.release.value=.12;BUS.connect(isleSoundOut())}return BUS}
  const env=(g,t,a,v,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
  const noise=(t,{f=2000,q=1,type='bandpass',v=.3,a=.002,d=.05,f2})=>{let s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nz();s.playbackRate.value=.8+Math.random()*.4;b.type=type;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+a+d);b.Q.value=q;env(g,t,a,v,d);s.connect(b).connect(g).connect(bus());s.start(t,Math.random()*.3);s.stop(t+a+d+.02)}
  const tone=(t,{f=200,f2,w='sine',v=.3,a=.002,d=.1,fq,mid})=>{let o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.setValueAtTime(f,t);if(mid)o.frequency.exponentialRampToValueAtTime(mid,t+(a+d)*.35);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+a+d);env(g,t,a,v,d);let n=o.connect(g);if(fq){let b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=fq;b.Q.value=4;n=g.connect(b);b.connect(bus())}else g.connect(bus());o.start(t);o.stop(t+a+d+.02)}
@@ -1237,8 +1237,8 @@ if(CF.mode==='town'||CF.mode==='field')pause=function(){}
   dark:t=>{tone(t,{f:110,f2:55,w:'sawtooth',v:.12,d:.45});noise(t,{f:500,f2:150,q:1,v:.2,a:.05,d:.45,type:'lowpass'})},
   poison:t=>{for(let i=0;i<5;i++)tone(t+i*.06,{f:300+Math.random()*250,f2:600,w:'sine',v:.07,d:.08})},
   '':t=>{noise(t,{f:1800,f2:600,q:.9,v:.3,a:.01,d:.18});tone(t,{f:220,f2:120,w:'triangle',v:.12,d:.15})}}
- window.roSkill=(d)=>{if(mute||!ac||!d)return;(SKS[d.el||'']||SKS[''])(ac.currentTime)}
- sfx=function(k){if(mute||!ac)return;let f=S[k];if(!f)return old(k);let t=ac.currentTime;if(sfx[k]&&t-sfx[k]<(k==='hit'?.05:.04))return;sfx[k]=t
+ window.roSkill=(d)=>{if(mute||sfxVolume===0||!ac||!d)return;(SKS[d.el||'']||SKS[''])(ac.currentTime)}
+ sfx=function(k){if(mute||sfxVolume===0||!ac)return;let f=S[k];if(!f)return old(k);let t=ac.currentTime;if(sfx[k]&&t-sfx[k]<(k==='hit'?.05:.04))return;sfx[k]=t
   if(USE_RO_SFX){
    if(k==='hit'&&roPlay(roHitName(),t,.7,0,1,1)){tick(t);return}
    if(k==='crit'){let ok=roPlay(roHitName(),t,.6,0,1,1);tick(t);canSfx(t+.03);if(ok)return}
@@ -1286,9 +1286,9 @@ if(CF.mode==='town'&&!window.fieldUi)window.fieldUi=o=>{charHud(o.lv,(o.xp*100).
  const _t=gTick;gTick=function(dt){_t(dt);if(C&&P){C.root.position.set(P.x,P.y,P.z);C.root.rotation.y=P.h;C.update(clock);{let tg=C.root.userData.tag;if(tg)tg.position.set(-66*Math.sin(P.h),4,66*Math.cos(P.h))}C.root.visible=!P.dead}}}
 // ---------- 升級：貓咪小號角＋喵一聲＋肉球噴發＋光柱 ----------
 // 測試用：把音效錄到離線音軌（list：[[秒數,'hit'|'crit'|'swing'|'lvup'],...]）
-window.__sfxTest=(ctx,list)=>{let r=ac,m=mute,bs=window.__busSwap?__busSwap(null):null;mute=false;try{for(const [t,k] of list){ac=new Proxy(ctx,{get(o,p){if(p==='currentTime')return t;let v=o[p];return typeof v==='function'?v.bind(o):v}});if(k==='lvup')levelUpFx(2);else{sfx[k]=-9;sfx(k)}}}finally{ac=r;mute=m;window.__busSwap&&__busSwap(bs)}}
+window.__sfxTest=(ctx,list)=>{let r=ac,m=mute,v=sfxVolume,g=sfxGain,gc=sfxGainCtx,bs=window.__busSwap?__busSwap(null):null;mute=false;sfxVolume=1;try{for(const [t,k] of list){ac=new Proxy(ctx,{get(o,p){if(p==='currentTime')return t;let v=o[p];return typeof v==='function'?v.bind(o):v}});if(k==='lvup')levelUpFx(2);else{sfx[k]=-9;sfx(k)}}}finally{ac=r;mute=m;sfxVolume=v;sfxGain=g;sfxGainCtx=gc;window.__busSwap&&__busSwap(bs)}}
 window.levelUpFx=lv=>{try{
- if(ac&&!mute){let t=ac.currentTime,out=ac.createDynamicsCompressor();out.connect(ac.destination)
+ if(ac&&!mute&&sfxVolume>0){let t=ac.currentTime,out=ac.createDynamicsCompressor();out.connect(isleSoundOut())
   const tone=(f,st,d,w='triangle',v=.16)=>{let o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.setValueAtTime(f,t+st);g.gain.setValueAtTime(.0001,t+st);g.gain.exponentialRampToValueAtTime(v,t+st+.015);g.gain.exponentialRampToValueAtTime(.0001,t+st+d);o.connect(g).connect(out);o.start(t+st);o.stop(t+st+d+.05)}
   // 上行琶音（Do Mi Sol Do Mi）＋鈴聲泛音
   [[523,0],[659,.09],[784,.18],[1047,.27],[1319,.36]].forEach(([f,s])=>{tone(f,s,.32);tone(f*2,s,.5,'sine',.05)})
@@ -1608,12 +1608,19 @@ function minimap(t){if(t-mT<.1&&t>mT)return;mT=t;const big=mini.classList.contai
   for(const c of WORLD.chestM)if(c.g.visible){let [a,b]=mp(c.x,c.z);mg.fillStyle='#b8741a';if(!big&&hypot(c.x-P.x,c.z-P.z)>1400)continue;mg.fillRect(a-9,b-8,18,16);mg.fillStyle='#ffd84a';mg.fillRect(a-6,b-5,12,10)}if(run.ev)dot(run.ev.x,run.ev.z,run.ev.c,12+sin(t*6)*3)}
  dot(...BOSSC,'#a04ad8',13);let [a,b]=mp(P.x,P.z);mg.save();mg.translate(a,b);mg.rotate(PI-P.h);mg.fillStyle='#ff7a2a';mg.strokeStyle='#fff';mg.lineWidth=4;mg.beginPath();mg.moveTo(0,-23);mg.lineTo(17,17);mg.lineTo(0,8);mg.lineTo(-17,17);mg.closePath();mg.stroke();mg.fill();mg.restore()}
 // ---------- 音效（簡單合成） ----------
-let ac=null,mute=false,noise=null
+let ac=null,mute=false,noise=null,sfxVolume=1,sfxGain=null,sfxGainCtx=null
+// 每個島有自己的 AudioContext，但所有音效（含音檔、合成、升級）都必須經過同一主音量。
+function isleSoundOut(){if(!sfxGain||sfxGainCtx!==ac){sfxGainCtx=ac;sfxGain=ac.createGain();sfxGain.gain.value=mute?0:sfxVolume;sfxGain.connect(ac.destination)}return sfxGain}
+window.gameSoundSet=state=>{
+ if(!state)return;let vol=Number(state.volume);if(Number.isFinite(vol))sfxVolume=Math.max(0,Math.min(1,vol));mute=!!state.muted
+ if(ac&&sfxGain&&sfxGainCtx===ac){let g=sfxGain.gain,t=ac.currentTime;g.cancelScheduledValues(t);if(mute||sfxVolume===0)g.setValueAtTime(0,t);else g.setTargetAtTime(sfxVolume,t,.035)}
+ $('snd').textContent=mute?'音效 關':sfxVolume===0?'音效 0%':'音效 開'
+}
 function thump(big){let t=ac.currentTime;if(!noise){noise=ac.createBuffer(1,ac.sampleRate*.25,ac.sampleRate);let d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(rnd()*2-1)*(1-i/d.length)**2}
- let s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;f.type='bandpass';f.frequency.value=big?900:1900;f.Q.value=.7;g.gain.value=big?.32:.17;s.connect(f).connect(g).connect(ac.destination);s.start(t)
- let o=ac.createOscillator(),h=ac.createGain();o.frequency.setValueAtTime(big?170:140,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);h.gain.setValueAtTime(big?.34:.2,t);h.gain.exponentialRampToValueAtTime(.001,t+(big?.2:.12));o.connect(h).connect(ac.destination);o.start(t);o.stop(t+.22)}
-function sfx(k){if(mute||!ac)return;let t=ac.currentTime,D={hit:[220,90,.07,'square',.05],crit:[520,140,.12,'square',.07],swing:[700,260,.07,'triangle',.03],dash:[300,900,.12,'sine',.05],hurt:[180,60,.2,'sawtooth',.08],pop:[420,880,.1,'sine',.06],boom:[110,34,.32,'sawtooth',.1],thud:[150,60,.13,'triangle',.06],heal:[520,1040,.18,'sine',.06],clear:[520,1040,.35,'triangle',.08],door:[260,780,.3,'sine',.07],win:[523,1568,.7,'triangle',.1]}[k];if(!D)return
- if(sfx[k]&&t-sfx[k]<.045)return;sfx[k]=t;if(k==='hit'||k==='crit'||k==='boom')thump(k!=='hit');let o=ac.createOscillator(),g=ac.createGain();o.type=D[3];o.frequency.setValueAtTime(D[0],t);o.frequency.exponentialRampToValueAtTime(D[1],t+D[2]);g.gain.setValueAtTime(D[4],t);g.gain.exponentialRampToValueAtTime(.001,t+D[2]);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+D[2])}
+ let s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;f.type='bandpass';f.frequency.value=big?900:1900;f.Q.value=.7;g.gain.value=big?.32:.17;s.connect(f).connect(g).connect(isleSoundOut());s.start(t)
+ let o=ac.createOscillator(),h=ac.createGain();o.frequency.setValueAtTime(big?170:140,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);h.gain.setValueAtTime(big?.34:.2,t);h.gain.exponentialRampToValueAtTime(.001,t+(big?.2:.12));o.connect(h).connect(isleSoundOut());o.start(t);o.stop(t+.22)}
+function sfx(k){if(mute||sfxVolume===0||!ac)return;let t=ac.currentTime,D={hit:[220,90,.07,'square',.05],crit:[520,140,.12,'square',.07],swing:[700,260,.07,'triangle',.03],dash:[300,900,.12,'sine',.05],hurt:[180,60,.2,'sawtooth',.08],pop:[420,880,.1,'sine',.06],boom:[110,34,.32,'sawtooth',.1],thud:[150,60,.13,'triangle',.06],heal:[520,1040,.18,'sine',.06],clear:[520,1040,.35,'triangle',.08],door:[260,780,.3,'sine',.07],win:[523,1568,.7,'triangle',.1]}[k];if(!D)return
+ if(sfx[k]&&t-sfx[k]<.045)return;sfx[k]=t;if(k==='hit'||k==='crit'||k==='boom')thump(k!=='hit');let o=ac.createOscillator(),g=ac.createGain();o.type=D[3];o.frequency.setValueAtTime(D[0],t);o.frequency.exponentialRampToValueAtTime(D[1],t+D[2]);g.gain.setValueAtTime(D[4],t);g.gain.exponentialRampToValueAtTime(.001,t+D[2]);o.connect(g).connect(isleSoundOut());o.start(t);o.stop(t+D[2])}
 // ---------- 輸入 ----------
 const MV={KeyW:'U',ArrowUp:'U',KeyS:'D',ArrowDown:'D',KeyA:'L',ArrowLeft:'L',KeyD:'R',ArrowRight:'R'},AC={KeyZ:'Z',KeyV:'V',KeyQ:'Q',KeyE:'E',KeyX:'X',Space:'X',ShiftLeft:'X',KeyH:'H',KeyF:'U'}
 addEventListener('keydown',e=>{if(MV[e.code]){keys[MV[e.code]]=1;e.preventDefault();return}
@@ -1631,7 +1638,7 @@ function stickTo(e){let R=min(W,H)*.13,dx=e.clientX-stick.cx,dz=e.clientY-stick.
 function nub(){let p=$('pad'),R=min(W,H)*.13;if(!TOUCH)return;p.style.left=(stick?stick.cx:R*1.7)+'px';p.style.top=(stick?stick.cy:H-R*1.75)+'px';p.firstElementChild.style.transform=stick?'translate('+stick.x*R*.8+'px,'+stick.z*R*.8+'px)':''}
 for(const k of ['Z','V','Q','E','X','H','U']){let b=$('b'+k);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(k==='Z'||k==='V')hold[k]='b';act(k)});for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>delete hold[k])}
 function pause(){if(!running)return;running=false;keys={};hold={};$('title').textContent='暫停';$('quit').textContent='放棄，回主城';$('go').textContent='繼續';$('info').innerHTML=HELP;show('sheet')}
-$('pause').onclick=pause;mini.onclick=()=>{mini.classList.toggle('big');mT=0};$('snd').onclick=()=>{mute=!mute;$('snd').textContent=mute?'音效 關':'音效 開'}
+$('pause').onclick=pause;mini.onclick=()=>{mini.classList.toggle('big');mT=0};$('snd').onclick=()=>{if(LINK)try{if(typeof parent.gameSoundToggle==='function'){window.gameSoundSet(parent.gameSoundToggle());return}}catch{}window.gameSoundSet({volume:sfxVolume,muted:!mute})}
 const RULE=(CF.mode==='boss'?'首領挑戰：直接帶著一組祝福打<b>'+CF.C.boss.n+'</b>，看你能多快打倒牠！<br>':'')+(CF.mods.length?'今日詞綴：'+CF.mods.map(k=>'<b>'+MODS[k].n+'</b>（'+MODS[k].d+'）').join('、')+'<br>':'')+(CF.mode==='boss'?'':CF.mode==='quick'?'5 分鐘快速探險：打倒<b>'+ZONE[CF.isl].n+'</b>的<b>島主</b>就完成！<br>':Math.round(CF.time/60)+' 分鐘內在'+(CF.n>1?CF.n+' 座島':ZONE.g.n)+'練到最強，時間到就要打<b>'+CF.C.boss.n+'</b>！<br>')+'打怪升級選<b>祝福</b>，打贏<b>光圈、寶箱兔、精英怪</b>拿<b>遺物</b>。<br>'+(CF.mode==='quick'?'':'每座島的<b>島主</b>會掉<b>星印</b>，拿越多最後首領越弱。<br>'),HELP=RULE
 $('go').onclick=()=>{if(LINK&&ended){let b=result();return parent.exDone(b)}try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}if(ended||!run)newRun();show(null);running=true;window.focus()}
 // 跑不順時自動降低畫質
@@ -1642,7 +1649,7 @@ function tune(ms){if(!running||document.hidden||ms>200)return;try{if(parent!==wi
 function size(){W=innerWidth;H=innerHeight;let D0=min(GFXQ().dpr[TOUCH?0:1],devicePixelRatio||1),d=max(min(1,D0),D0*qual);ren.setPixelRatio(d);ren.setSize(W,H,false);BL.size(round(W*d),round(H*d));let e=min(2,devicePixelRatio||1);hud.width=W*e;hud.height=H*e;g2.setTransform(e,0,0,e,0,0);cam.aspect=W/H;cam.updateProjectionMatrix();nub()}
 addEventListener('resize',size)
 hero=Cat.build(LINK?LINK.opt:{kind:kindOf(CLS.job),job:CLS.job,tier:CLS.tier,girl:false,eq:{}});hero.ph=0;solid(hero.root);scene.add(hero.root)
-if(LINK){$('who').textContent=LINK.name;$('job').textContent=LINK.job+(DF.n!=='普通'?'・'+DF.n:'');$('quit').hidden=false;['t','r','b','l'].forEach((k,i)=>document.documentElement.style.setProperty('--s'+k,LINK.safe[i]));mute=!LINK.vol;skBtns();$('snd').textContent=mute?'音效 關':'音效 開'}
+if(LINK){$('who').textContent=LINK.name;$('job').textContent=LINK.job+(DF.n!=='普通'?'・'+DF.n:'');$('quit').hidden=false;['t','r','b','l'].forEach((k,i)=>document.documentElement.style.setProperty('--s'+k,LINK.safe[i]));window.gameSoundSet({volume:LINK.vol??1,muted:LINK.vol===0});try{if(typeof parent.gameSoundState==='function')window.gameSoundSet(parent.gameSoundState())}catch{}skBtns()}
 let quitT=-1e9;$('quit').onclick=()=>{if(!run||clock-run.t0<1||ended){return ended?parent.exDone(result()):parent.exQuit()}if(performance.now()-quitT>4000){quitT=performance.now();$('quit').textContent='確定放棄？再按一次';return}ended=true;run.win=false;parent.exDone(result())}
 function result(){return {win:run.win,lv:run.lv,kills:run.kills,elites:run.elites,events:run.events,seal:run.seal.length,chests:run.open.length,time:(run.endT||clock)-run.t0,boss:run.win?run.endT-run.bossT:0}}
 window.exBye=()=>{running=false;bye=true;try{ac&&ac.close();ren.dispose();ren.forceContextLoss()}catch{}}

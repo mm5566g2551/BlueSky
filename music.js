@@ -69,7 +69,7 @@ const mChord=(T,c)=>[c,c+2,c+4].map(d=>mNote(T,d))
 function mOut(){if(BGM.bus)return BGM.bus
  let g=ac.createGain();g.gain.value=0
  let d=ac.createDelay(1),fb=ac.createGain(),wet=ac.createGain(),lp=ac.createBiquadFilter();d.delayTime.value=.29;fb.gain.value=.3;wet.gain.value=.24;lp.type='lowpass';lp.frequency.value=2600
- const out=gameGain||ac.destination;g.connect(out);g.connect(d);d.connect(lp).connect(fb).connect(d);lp.connect(wet).connect(out)
+ const out=ac.destination;g.connect(out);g.connect(d);d.connect(lp).connect(fb).connect(d);lp.connect(wet).connect(out)
  return BGM.bus=g}
 function mEnv(g,t,a,v,len,rel=.08,hold=false){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);if(hold){g.gain.setValueAtTime(v,t+Math.max(a,len-rel));g.gain.linearRampToValueAtTime(0,t+len)}else g.gain.exponentialRampToValueAtTime(.0008,t+len)}
 function mOsc(type,f,t,len,v,a=.005,hold=false,filt=0,det=0){let o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;o.detune.value=det
@@ -140,7 +140,7 @@ function bgmWant(){
  let M=maps[mapId];return STYLE_BGM[M.style]||(M.town?'town':'field')}
 function bgmTick(){
  if(!ac||typeof clock==='undefined')return
- let off=muted||!BGM.on||document.hidden,now=ac.currentTime
+ let off=!BGM.on||document.hidden,now=ac.currentTime
  if(off){if(BGM.bus&&BGM.theme){BGM.bus.gain.cancelScheduledValues(now);BGM.bus.gain.setTargetAtTime(0,now,.15);BGM.theme=null}return}
  let w=bgmWant();if(!w)return
  // 想換的曲子要穩定 1 秒才換，避免王忽遠忽近一直切
@@ -155,11 +155,11 @@ setInterval(bgmTick,60)
 // iPhone／Safari：要「手指放開」的那一下才准出聲音，而且靜音開關會擋掉網頁聲音。
 // 每次點擊、放開手指、按鍵都喚醒一次音訊；並告訴 Safari 這是音樂播放，靜音開關打開也照樣播。
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-function audioUnlock(){if(muted)return;audio();if(!ac)return
+function audioUnlock(){audio();if(!ac)return
  if(ac.state!=='running')ac.resume().catch(()=>{})
  try{let b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}catch{}}
 for(const ev of ['touchend','pointerup','click','keydown'])document.addEventListener(ev,audioUnlock,{capture:true,passive:true})
-document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(()=>{});else if(!muted)ac.resume().catch(()=>{})})
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(()=>{});else ac.resume().catch(()=>{})})
 // 設定面板：背景音樂開關與音量（遊戲總音量、靜音在 Jack 做的同一個面板裡）
 function bgmSave(){try{localStorage.setItem('blue-bgm',BGM.on?'on':'off');localStorage.setItem('blue-bgm-vol',BGM.level)}catch{}}
 function bgmToggle(){BGM.on=!BGM.on;if(BGM.on)audio();bgmSave()}

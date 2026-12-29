@@ -129,14 +129,20 @@ function drink(){
 let ac=null,noiseBuf=null,lastSfx={},gameGain=null
 const storedVolume=LS.get('blue-volume')
 let gameVolume=storedVolume!=null&&Number.isFinite(+storedVolume)?Math.max(0,Math.min(100,+storedVolume)):100
+// 主遊戲與所有島嶼共用音效設定；背景音樂走獨立音量。
+window.gameSoundState=()=>({volume:gameVolume/100,muted})
 function syncGameVolume(){
- if(ac&&gameGain)gameGain.gain.setTargetAtTime(muted?0:gameVolume/100,ac.currentTime,.035)
+ if(ac&&gameGain){let g=gameGain.gain,t=ac.currentTime;g.cancelScheduledValues(t);if(muted||gameVolume===0)g.setValueAtTime(0,t);else g.setTargetAtTime(gameVolume/100,t,.035)}
+ // 包含仍留在背景的主城，回城時也不會恢復舊音量。
+ for(const f of document.querySelectorAll('iframe[src^="isle.html"]'))try{f.contentWindow.gameSoundSet?.(window.gameSoundState())}catch{}
 }
+function setGameMuted(v){muted=!!v;syncGameVolume();save()}
+window.gameSoundToggle=()=>{setGameMuted(!muted);if(typeof modal!=='undefined'&&modal&&panel==='settings')display();return window.gameSoundState()}
 function setGameVolume(v){gameVolume=Math.max(0,Math.min(100,Number(v)||0));LS.set('blue-volume',gameVolume);syncGameVolume()}
 function settingsHTML(){
- return win('遊戲設定','', '<div class="settings-card"><div class="settings-line"><b>遊戲音量</b><output id="volume-value">'+gameVolume+'%</output></div><input id="game-volume" aria-label="遊戲音量" type="range" min="0" max="100" step="5" value="'+gameVolume+'"><div class="settings-line"><small>控制目前的遊戲音效</small><button class="ghost" data-volume-mute>'+ (muted?'解除靜音':'靜音')+'</button></div></div>'+bgmHTML()+Ink.guide()+(typeof gfxQHTML==='function'?gfxQHTML()+(typeof stuckHTML==='function'?stuckHTML():''):'')+dgFxHTML()+'<div class="settings-card"><b>切換角色</b><small>'+(BS.offline?'離線模式需登入帳號才能切換角色。':'儲存目前進度，返回角色選擇畫面。')+'</small><button class="cta" data-switch '+(BS.offline?'disabled':'')+'>切換角色</button><p id="switch-status" role="status"></p></div>'+'<div class="settings-card"><div class="settings-line"><b>野外也能組隊</b><button class="'+(localStorage.getItem('blue-fparty')!=='0'?'cta':'ghost')+'" data-fparty>'+(localStorage.getItem('blue-fparty')!=='0'?'開啟中':'已關閉')+'</button></div><small>開啟後，在野外島點其他玩家也能邀請組隊、加入隊伍。</small></div>'+(typeof keysHTML==='function'?keysHTML():'')+'<div class="settings-card"><b>帳號</b><small>'+(BS.offline?'離線模式':'目前登入：'+esc(BS.user))+'</small><div class="settings-line">'+(BS.offline?'':'<button class="ghost" data-logout>登出</button>')+''+(BS.gm?'<button class="ghost danger" id="reset">清除存檔</button>':'')+'</div></div>')
+ return win('遊戲設定','', '<div class="settings-card"><div class="settings-line"><b>遊戲音量</b><output id="volume-value">'+gameVolume+'%</output></div><input id="game-volume" aria-label="遊戲音量" type="range" min="0" max="100" step="5" value="'+gameVolume+'"><div class="settings-line"><small>控制所有地圖的打擊、技能、升級等音效</small><button class="ghost" data-volume-mute>'+ (muted?'開啟音效':'關閉音效')+'</button></div></div>'+bgmHTML()+Ink.guide()+(typeof gfxQHTML==='function'?gfxQHTML()+(typeof stuckHTML==='function'?stuckHTML():''):'')+dgFxHTML()+'<div class="settings-card"><b>切換角色</b><small>'+(BS.offline?'離線模式需登入帳號才能切換角色。':'儲存目前進度，返回角色選擇畫面。')+'</small><button class="cta" data-switch '+(BS.offline?'disabled':'')+'>切換角色</button><p id="switch-status" role="status"></p></div>'+'<div class="settings-card"><div class="settings-line"><b>野外也能組隊</b><button class="'+(localStorage.getItem('blue-fparty')!=='0'?'cta':'ghost')+'" data-fparty>'+(localStorage.getItem('blue-fparty')!=='0'?'開啟中':'已關閉')+'</button></div><small>開啟後，在野外島點其他玩家也能邀請組隊、加入隊伍。</small></div>'+(typeof keysHTML==='function'?keysHTML():'')+'<div class="settings-card"><b>帳號</b><small>'+(BS.offline?'離線模式':'目前登入：'+esc(BS.user))+'</small><div class="settings-line">'+(BS.offline?'':'<button class="ghost" data-logout>登出</button>')+''+(BS.gm?'<button class="ghost danger" id="reset">清除存檔</button>':'')+'</div></div>')
 }
-function audio(){if(ac||muted)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();gameGain=ac.createGain();gameGain.gain.value=gameVolume/100;gameGain.connect(ac.destination);syncGameVolume()}catch{}}
+function audio(){if(ac)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();gameGain=ac.createGain();gameGain.gain.value=gameVolume/100;gameGain.connect(ac.destination);syncGameVolume()}catch{}}
 function tone(f,f2,len,type='sine',vol=.12,delay=0){
  let t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain()
  o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+len)
@@ -169,7 +175,7 @@ const SFX={
  vortex:()=>{noise(.3,800,3200,.08);tone(400,900,.25,'triangle',.05)}
 }
 function sfx(k,a){
- if(!ac||muted||!SFX[k])return
+ if(!ac||muted||gameVolume===0||!SFX[k])return
  let now=performance.now();if(now-(lastSfx[k]||0)<45)return;lastSfx[k]=now
  try{if(ac.state==='suspended')ac.resume();SFX[k](a)}catch{}
 }
@@ -374,7 +380,7 @@ function rpgClick(b){
  if(d.skslot!=null){skSlotSet(+d.sk,+d.skslot);display();return true}
  if(d.skillEquip!=null){let i=+d.skillEquip;if(Number.isInteger(i)&&skills[i]&&skillOK(i)){active=i;skillInspect=i;note='';try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{};save()}display();return true}
  if(d.bgmToggle!=null){bgmToggle();display();return true}
- if(d.volumeMute!=null){muted=!muted;if(!muted)audio();syncGameVolume();save();display();return true}
+ if(d.volumeMute!=null){window.gameSoundToggle();return true}
  if(d.sellMode!=null){
   if(sellMode){resetBatchSell();invTab=sellReturnTab}
   else{sellReturnTab=invTab;resetBatchSell();sellMode=true;invTab='gear'}
