@@ -823,6 +823,13 @@ const GDEC={}
 function decalTex(g,c){let k=g+c;if(GDEC[k])return GDEC[k];let cv=document.createElement('canvas');cv.width=cv.height=256;let x=cv.getContext('2d');x.translate(128,128);x.strokeStyle=c;x.fillStyle=c;x.lineCap='round';x.lineJoin='round'
  const ring=(r,w)=>{x.lineWidth=w;x.beginPath();x.arc(0,0,r,0,TAU);x.stroke()}
  if(g==='paw'||g==='fist'||g==='cat'||g==='shield'||g==='lion'){x.globalAlpha=.9;x.beginPath();x.ellipse(0,22,52,44,0,0,TAU);x.fill();for(const [a,b] of [[-56,-30],[-20,-62],[20,-62],[56,-30]]){x.beginPath();x.ellipse(a,b,20,25,0,0,TAU);x.fill()}x.globalAlpha=.5;ring(118,6)}
+ else if(g==='priestSeal'||g==='priestInner'){
+  const inner=g==='priestInner',gold='#e8ba57';x.strokeStyle=c;x.fillStyle=c;ring(118,3);ring(110,1.6);ring(88,2.5);ring(55,1.8);
+  for(let i=0;i<12;i++){x.save();x.rotate(i*TAU/12);x.lineWidth=2;x.beginPath();x.moveTo(0,-117);x.lineTo(6,-107);x.lineTo(0,-97);x.lineTo(-6,-107);x.closePath();x.stroke();if(i%3===0){x.lineWidth=2.5;x.beginPath();x.moveTo(-11,-83);x.quadraticCurveTo(0,-67,11,-83);x.stroke()}x.restore()}
+  for(let i=0;i<6;i++){x.save();x.rotate(i*TAU/6);x.beginPath();x.moveTo(0,-85);x.quadraticCurveTo(39,-55,0,-28);x.quadraticCurveTo(-39,-55,0,-85);x.stroke();x.restore()}
+  if(inner){x.globalAlpha=.88;x.beginPath();x.moveTo(0,-44);x.lineTo(9,-10);x.lineTo(35,0);x.lineTo(9,10);x.lineTo(0,44);x.lineTo(-9,10);x.lineTo(-35,0);x.lineTo(-9,-10);x.closePath();x.fill()}
+  else{x.globalAlpha=.9;x.beginPath();x.ellipse(0,12,18,14,0,0,TAU);x.fill();for(const [a,b] of [[-20,-8],[-7,-21],[7,-21],[20,-8]]){x.beginPath();x.ellipse(a,b,6,8,0,0,TAU);x.fill()}}
+ }
  else if(g==='cross'||g==='bell'||g==='star'||g==='halo'){ring(118,8);ring(96,3);x.lineWidth=16;x.beginPath();x.moveTo(0,-80);x.lineTo(0,80);x.moveTo(-60,-22);x.lineTo(60,-22);x.stroke();for(let i=0;i<8;i++){x.save();x.rotate(i/8*TAU);x.beginPath();x.arc(0,-107,6,0,TAU);x.fill();x.restore()}}
  else if(g==='clock'){ring(116,8);ring(70,3);for(let i=0;i<12;i++){x.save();x.rotate(i/12*TAU);x.fillRect(-4,-112,8,i%3?14:26);x.restore()}x.lineWidth=10;x.beginPath();x.moveTo(0,0);x.lineTo(0,-80);x.moveTo(0,0);x.lineTo(52,20);x.stroke()}
  else if(g==='yarn'||g==='fish'||g==='spirit'||g==='void'||g==='element'){x.lineWidth=7;x.beginPath();for(let i=0;i<220;i++){let a=i*.16,r=6+i*.5;x.lineTo(cos(a)*r,sin(a)*r)}x.stroke();ring(118,5)}
@@ -861,7 +868,7 @@ const h0=(x,z)=>gy(x,z)
    else if(k==='angel'){let C=glyph('cat','#fff6e0');C.scale.setScalar(24);scene.remove(C);G.add(C);gPart(G,new T.TorusGeometry(9,1.6,6,18),'#ffe27a',0,18,0,{r:[PI/2,0,0],glow:1.6,op:1});for(const q of [-1,1])gPart(G,new T.SphereGeometry(10,8,6),'#ffffff',q*18,2,-6,{s:[1.2,.6,.25],r:[0,q*.5,q*.4],e:.5})}
    else{let C=glyph(k==='skull'?'skull':k==='spirit'?'spirit':'cat',d.dark?'#6a4a9a':c);C.scale.setScalar(26);scene.remove(C);G.add(C)}
    G.userData.own=false;p.g=G;p.ms[0]=G;p.kind=k}
- else if(d.t==='nova')for(let w=0;w<(d.w||1);w++)setT(w*.2,()=>{let r=d.r*(1+w*.22),D=decal(g,c,P.x,P.z,r*.95,.85);fx.push({m:D,t:clock,life:.55,o:.85,raw:1,upd(u){D.scale.setScalar(r*1.9*(.6+.4*u));D.rotation.z=u*.8;D.material.opacity=.85*(1-u)}});elBurst(el,P.x,30,P.z,16,r*1.2)
+ else if(d.t==='nova'&&!priestSchool(s))for(let w=0;w<(d.w||1);w++)setT(w*.2,()=>{let r=d.r*(1+w*.22),D=decal(g,c,P.x,P.z,r*.95,.85);fx.push({m:D,t:clock,life:.55,o:.85,raw:1,upd(u){D.scale.setScalar(r*1.9*(.6+.4*u));D.rotation.z=u*.8;D.material.opacity=.85*(1-u)}});elBurst(el,P.x,30,P.z,16,r*1.2)
    if(g==='paw'||g==='fist'||g==='cat'||g==='bell'){let G=glyph(g,c);G.scale.setScalar(34);G.position.set(P.x,P.y+260,P.z);if(g==='paw')G.rotation.x=PI/2;fx.push({m:G,t:clock,life:.34,o:1,raw:1,upd(u){G.position.y=P.y+260*(1-u*u)+20;G.scale.setScalar(34*(1+u*.5))}})}
    if(g==='flame'||el==='fire')for(let i=0;i<8;i++){let a=i/8*TAU,F=glyph('flame',c);F.scale.setScalar(26);let x=P.x+sin(a)*r*.7,z=P.z+cos(a)*r*.7;F.position.set(x,gy(x,z)+20,z);fx.push({m:F,t:clock,life:.45,o:1,raw:1,upd(u){F.scale.setScalar(26*(1-u)+4);F.position.y=gy(x,z)+20+u*60}})}
    if(el==='ice'||g==='star'||g==='gem')for(let i=0;i<10;i++){let a=i/10*TAU,F=glyph('gem','#a8e8ff');let x=P.x+sin(a)*r*.75,z=P.z+cos(a)*r*.75;F.position.set(x,gy(x,z),z);fx.push({m:F,t:clock,life:.6,o:1,raw:1,upd(u){F.scale.set(14,50*sin(min(1,u*3)*PI/2)*(1-u*.5),14)}})}})
@@ -870,6 +877,51 @@ const h0=(x,z)=>gy(x,z)
  else if(d.t==='chain'){let G=glyph(g,c);G.scale.setScalar(24);G.position.set(P.x,P.y+90,P.z);fx.push({m:G,t:clock,life:.4,o:1,raw:1,upd(u){G.position.y=P.y+90+u*40;G.rotation.y=u*8}})}}}
 // ---- 打中時噴出屬性粒子 ----
 {const _hit=gHit;gHit=function(m,mul,s,o={}){let r=_hit(m,mul,s,o);if(s&&s.d&&s.d.el&&m&&rnd()<.6)elBurst(s.d.el,m.x,50,m.z,5,140);return r}}
+
+
+// ---------- BlueSky 牧師系：專屬聖光視覺（68–80），不改技能/傷害/範圍/召喚數 ----------
+function priestSchool(s){return Number.isInteger(s?.i)&&s.i>=68&&s.i<=80}
+const priestGold='#ffd984',priestIvory='#fff5dc',priestMint='#b9f6d9'
+const priestLow=()=>GFXQ().fps<=30
+let priestRayTex=null
+function priestRay(x,z,h,w,opacity=.5){
+ if(!priestRayTex){let cv=document.createElement('canvas');cv.width=64;cv.height=128;let ctx=cv.getContext('2d'),a=ctx.createLinearGradient(0,0,64,0);a.addColorStop(0,'rgba(255,255,255,0)');a.addColorStop(.28,'rgba(255,255,255,.18)');a.addColorStop(.5,'rgba(255,255,255,1)');a.addColorStop(.72,'rgba(255,255,255,.18)');a.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=a;ctx.fillRect(0,0,64,128);ctx.globalCompositeOperation='destination-in';let b=ctx.createLinearGradient(0,0,0,128);b.addColorStop(0,'rgba(255,255,255,0)');b.addColorStop(.16,'rgba(255,255,255,.42)');b.addColorStop(.72,'rgba(255,255,255,1)');b.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=b;ctx.fillRect(0,0,64,128);priestRayTex=new T.CanvasTexture(cv)}
+ let m=new T.Mesh(gGeo.p,new T.MeshBasicMaterial({map:priestRayTex,color:HDR(priestGold,1.2),transparent:true,opacity,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,fog:false}));m.userData.own=false;m.position.set(x,gy(x,z)+h/2,z);m.scale.set(w,h,1);m.rotation.y=atan2(cam.position.x-x,cam.position.z-z);m.renderOrder=4;scene.add(m);return m
+}
+// 雕刻光十字、鑲金聖劍、白金天使貓。模型範本共用，沿用現有 glyph 清理機制。
+GB.priestCross=(G,c)=>{
+ const gold='#dba94c',ivory='#fff6dc';gPart(G,new T.BoxGeometry(.28,1.6,.2),gold,0,0,0,{e:.45});gPart(G,new T.BoxGeometry(1.08,.26,.23),gold,0,.25,0,{e:.45});gPart(G,new T.BoxGeometry(.15,1.48,.25),ivory,0,0,0,{glow:1.35,op:.9});gPart(G,new T.BoxGeometry(.98,.13,.25),ivory,0,.25,0,{glow:1.35,op:.9});
+ gPart(G,new T.OctahedronGeometry(.18),priestMint,0,.25,.17,{glow:1.45,op:1});gPart(G,new T.TorusGeometry(.67,.035,5,24),c,0,.16,0,{glow:1.35,op:.75});for(let k=0;k<4;k++){let a=k*PI/2;gPart(G,new T.OctahedronGeometry(.09),ivory,cos(a)*.78,.16+sin(a)*.78,0,{glow:1.6,op:.85})}
+}
+GB.priestBlade=(G,c)=>{
+ let sh=new T.Shape();sh.moveTo(-.18,.56);sh.lineTo(.18,.56);sh.lineTo(.12,-.72);sh.lineTo(0,-1.05);sh.lineTo(-.12,-.72);sh.closePath();gPart(G,new T.ExtrudeGeometry(sh,{depth:.08,bevelEnabled:true,bevelThickness:.035,bevelSize:.025,bevelSegments:1,steps:1}),'#fff4c8',0,0,-.04,{e:.65});
+ gPart(G,new T.BoxGeometry(.07,1.16,.12),c,0,-.08,0,{glow:1.55,op:.85});gPart(G,new T.BoxGeometry(.91,.12,.24),'#dca745',0,.58,0,{e:.35});gPart(G,new T.CylinderGeometry(.09,.10,.32,8),'#b89450',0,.78,0,{e:.25});gPart(G,new T.OctahedronGeometry(.16),priestMint,0,.58,.14,{glow:1.5,op:1});gPart(G,new T.TorusGeometry(.44,.036,5,24),priestGold,0,.58,0,{glow:1.35,op:.5})
+}
+GB.priestAngel=(G,c)=>{
+ const fur='#fff5e3',cream='#f4dfba',pink='#e9b6ad',gold='#d4a54d',blue='#42676b';const ell=(col,x,y,z,a,b,d,o={})=>gPart(G,new T.SphereGeometry(1,12,9),col,x,y,z,{s:[a,b,d],...o});
+ ell(fur,0,.05,0,.38,.46,.30);ell(fur,0,.57,.04,.53,.47,.41);ell(cream,0,-.23,.04,.31,.12,.24);for(const q of [-1,1]){gPart(G,new T.ConeGeometry(.18,.39,8),fur,q*.35,.94,.04,{r:[0,0,-q*.20],e:.15});gPart(G,new T.ConeGeometry(.105,.24,6),pink,q*.35,.94,.17,{r:[0,0,-q*.20],e:.08});ell(blue,q*.19,.58,.40,.083,.105,.045,{e:.06});ell('#ffffff',q*.19-.018,.615,.435,.026,.032,.018,{e:.45});ell(pink,q*.29,.45,.35,.07,.035,.024,{e:.1});ell(fur,q*.30,.04,.23,.11,.14,.12);ell(cream,q*.15,-.30,.14,.12,.10,.14)}
+ ell('#d69a91',0,.47,.45,.054,.035,.028,{e:.15});gPart(G,new T.TorusGeometry(.30,.045,6,24),gold,0,.23,0,{r:[PI/2,0,0],e:.35});gPart(G,new T.OctahedronGeometry(.095),priestMint,0,.20,.30,{glow:1.35,op:1});gPart(G,new T.TorusGeometry(.29,.035,6,28),priestGold,0,1.24,0,{r:[PI/2,0,0],glow:1.6,op:1});
+ for(const q of [-1,1]){let wing=new T.Group;wing.name=q<0?'wingL':'wingR';wing.position.set(q*.26,.15,-.2);G.add(wing);for(let i=0;i<4;i++){let len=.43-i*.055;gPart(wing,new T.SphereGeometry(1,10,7),i%2?'#f5e8c8':'#fff8e8',q*(.19+i*.07),.17-i*.105,-.035-i*.012,{s:[len,.085,.07],r:[0,q*.10,q*(.54-i*.12)],e:.23})}gPart(wing,new T.SphereGeometry(1,10,7),fur,q*.18,.14,.015,{s:[.24,.17,.08],r:[0,0,q*.45],e:.15})}
+}
+function priestSwapGlyph(o,kind,scale){if(!o?.gl)return;let idx=o.ms.indexOf(o.gl);if(idx<0)return;let old=o.gl,G=glyph(kind,priestGold);G.scale.setScalar(scale);G.position.copy(old.position);G.rotation.copy(old.rotation);kill(old);o.ms[idx]=G;o.gl=G;o.g=kind;o.spin=0}
+function priestSeal(x,z,r,life,col=priestGold,inner=false){let D=decal(inner?'priestInner':'priestSeal',col,x,z,r,.82);D.position.y+=inner?2:1;fx.push({m:D,t:clock,life,o:.82,raw:1,upd(u){D.rotation.z=(inner?-1:1)*u*.45;D.scale.setScalar(r*2*(.84+.16*ease(u)));D.material.opacity=.78*min(1,u*12,(1-u)*3)}});return D}
+function priestBurst(x,z,r,tier=1,heal=false){if(fx.length>160)return;const life=.58+tier*.075;priestSeal(x,z,r,life,priestGold);if(!priestLow())priestSeal(x,z,r*.66,life,heal?priestMint:priestIvory,true);
+ const n=priestLow()?2:tier>=3?5:3;for(let i=0;i<n;i++){let a=i*TAU/n,px=x+sin(a)*r*.72,pz=z+cos(a)*r*.72,M=priestRay(px,pz,110+tier*30,30+tier*9,.4);fx.push({m:M,t:clock,life,o:.42,raw:1,upd(u){M.rotation.y=atan2(cam.position.x-px,cam.position.z-pz);M.material.opacity=.48*sin(PI*u);M.scale.y=(110+tier*30)*(.7+.35*u)}})}
+ if(parts.length<PN*.8)for(let i=0;i<(priestLow()?6:12);i++){let a=i*TAU/12,rr=r*(.25+rnd()*.5);parts.push({x:x+sin(a)*rr,y:12,z:z+cos(a)*rr,vx:sin(a)*27,vz:cos(a)*27,vy:120+tier*24,t:clock,life:.55+rnd()*.35,s:2.5+rnd()*3,c:heal&&i%3===0?priestMint:priestIvory,g:1.35,air:1})}
+}
+{const shoot=gShot;gShot=function(o){shoot(o);if(!priestSchool(o.s)||![69,76].includes(o.s.i)||o.nog)return;let O=gObj[gObj.length-1];priestSwapGlyph(O,'priestCross',(o.s.i===76?26:34)*(o.sz||1));if(O?.ms[0]?.material)O.ms[0].material.opacity=.14}}
+{const drop=gDrop;gDrop=function(x,z,r,c,mul,s,dur,big,cast){drop(x,z,r,c,mul,s,dur,big,cast);if(!priestSchool(s))return;let O=gObj[gObj.length-1];if(!O?.drop)return;priestSwapGlyph(O,s.i===80?'priestBlade':'priestCross',s.i===80?94:42);if(O.dec){let j=O.ms.indexOf(O.dec);if(j>=0){kill(O.dec);O.dec=decal('priestSeal',priestGold,x,z,r,.0);O.ms[j]=O.dec}}if(O.pill){let j=O.ms.indexOf(O.pill);if(j>=0){kill(O.pill);O.pill=priestRay(x,z,s.i===80?620:350,s.i===80?105:80,0);O.ms[j]=O.pill}}O.priestDrop=true}}
+{const cast=castG;castG=function(s){let z0=gZone.length,p0=gPet.length,o0=gOrb.length;const result=cast(s);if(!priestSchool(s))return result;let d=s.d,tier=d.tier||1;
+ if(d.t==='field')for(const z of gZone.slice(z0)){if(z.dec){let j=z.ms.indexOf(z.dec);if(j>=0){kill(z.dec);z.dec=decal('priestSeal',priestGold,z.x,z.z,z.r,0);z.ms[j]=z.dec}}z.priest=true;z.prInner=null;z.prRays=[];if(!priestLow()){z.prInner=decal('priestInner',priestIvory,z.x,z.z,z.r*.68,0);z.prInner.position.y+=2;z.ms.push(z.prInner)}let n=priestLow()?2:s.i===75?4:2;for(let i=0;i<n;i++){let a=i*TAU/n,M=priestRay(z.x+sin(a)*z.r*.75,z.z+cos(a)*z.r*.75,s.i===75?190:115,s.i===75?72:50,0);z.prRays.push(M);z.ms.push(M)}priestBurst(z.x,z.z,z.r,tier,false)}
+ else if(d.t==='summon'&&s.i===76){for(const p of gPet.slice(p0)){let G=glyph('priestAngel',priestIvory);G.scale.setScalar(31);G.position.copy(p.g.position);G.rotation.copy(p.g.rotation);kill(p.g);p.g=G;p.ms[0]=G;p.kind='angel';p.prWings=[G.getObjectByName('wingL'),G.getObjectByName('wingR')];p.h.material.opacity=.16}priestBurst(P.x,P.z,115,3,true)}
+ else if(d.t==='orbit')for(const o of gOrb.slice(o0)){priestSwapGlyph(o,'priestCross',s.i===78?40:32);o.ms[0].material.opacity=.15}
+ else if(d.t==='nova'){for(let i=0;i<(d.w||1);i++)setT(i*.2,()=>priestBurst(P.x,P.z,d.r*(1+i*.22),tier,!!d.heal))}
+ else if(s.i===74&&fx.length<160){let G=glyph('priestBlade',priestGold),x=P.x,z=P.z,a=P.h,y=P.y+48,L=d.len*.9;G.rotation.order='YXZ';G.rotation.y=a;G.rotation.x=-PI/2;G.scale.setScalar(52);fx.push({m:G,t:clock,life:.34,o:1,raw:1,upd(u){G.position.set(x+sin(a)*L*u,y,z+cos(a)*L*u)}});priestBurst(x,z,82,2)}
+ return result}}
+{const hit=gHit;gHit=function(m,mul,s,o={}){let r=hit(m,mul,s,o);if(priestSchool(s)&&m&&[69,74,76,77].includes(s.i)&&clock-(m.priestFlash??-10)>.15&&fx.length<160){m.priestFlash=clock;let M=priestRay(m.x,m.z,95,33,.55);fx.push({m:M,t:clock,life:.22,o:.55,raw:1,upd(u){M.rotation.y=atan2(cam.position.x-M.position.x,cam.position.z-M.position.z);M.scale.x=33*(1-u*.65)}})}return r}}
+{const tick=gTick;gTick=function(dt){for(const o of gObj){if(o.priestDrop&&!o.priestLanded&&clock-o.t>=o.dur){o.priestLanded=true;priestBurst(o.x,o.z,o.r,o.s.d.tier||2)}}
+ tick(dt);for(const z of gZone)if(z.priest){let fade=min(1,max(0,(z.end-clock)*2),max(0,(clock-z.t0)*4));z.ms[1].material.opacity=.09*fade;z.ms[2].material.opacity=.25*fade;if(z.prInner){z.prInner.rotation.z-=dt*.57;z.prInner.material.opacity=.82*fade}for(let i=0;i<z.prRays.length;i++){let M=z.prRays[i];M.rotation.y=atan2(cam.position.x-M.position.x,cam.position.z-M.position.z);M.material.opacity=fade*(.20+.12*sin(clock*3+i*1.4))}}
+ for(const p of gPet)if(p.prWings){for(let i=0;i<2;i++){let W=p.prWings[i];if(W)W.rotation.y=(i?1:-1)*(.28+sin(clock*8+p.i*.8)*.40)}}}}
 
 // ---------- 組隊遠征：連線同步 ----------
 // 主機（隊長）算怪物、巢穴、首領；其他人收主機每秒 10 次的狀態，打怪的傷害送給主機結算。
