@@ -676,7 +676,7 @@ init3D()
  if(v.story>=1)bosses[0]=1;if(v.story>=2)bosses[1]=1
  if(v.orbs&&ok(v.orbs.chaos)&&ok(v.orbs.exalt))orbs={chaos:v.orbs.chaos,exalt:v.orbs.exalt}
  if(v.tree&&['str','dex','int'].every(b=>ok(v.tree[b])&&v.tree[b]<=6))tree={str:v.tree.str,dex:v.tree.dex,int:v.tree.int};treeFix()
- psv={};if(v.psv&&typeof v.psv==='object')for(const k in v.psv){let n=v.psv[k]|0;if(/^[a-z]_[a-z]+$/.test(k)&&n>0)psv[k]=Math.min(PSV_MAX,n)}
+ psv={};if(v.psv&&typeof v.psv==='object')for(const k in v.psv){let n=v.psv[k]|0;if(/^[a-z]+_[1-9]$/.test(k)&&n>0)psv[k]=Math.min(PSV_MAX,n)}
  if(Array.isArray(v.gemLv)&&Array.isArray(v.gemXp))for(let i=0;i<gemLv.length;i++){if(ok(v.gemLv[i])&&v.gemLv[i]>=1&&v.gemLv[i]<=20)gemLv[i]=v.gemLv[i];if(Number.isFinite(v.gemXp[i])&&v.gemXp[i]>=0)gemXp[i]=v.gemXp[i]}
  // 初心者技能上限改成 5 級：超過的降回 5，多的點數自動退回（技能點數是用「已花多少」算的）
  {let back=0;for(const k of (JOBS.novice&&JOBS.novice.skills)||[])if(gemLv[k]>5){back+=gemLv[k]-5;gemLv[k]=5}if(back)setTimeout(()=>{let m='新手技能上限改成 5 級，退回 '+back+' 點技能點，可以重新分配';try{if(typeof hubFrame!=='undefined'&&hubFrame)hubFrame.contentWindow.townSay(m,6,'#ffd84a')}catch{}try{note=m}catch{}},6000)}
