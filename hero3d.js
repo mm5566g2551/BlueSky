@@ -16,7 +16,7 @@ function rig3D(o){let r=Cat.build(o),s=new R3.T.Mesh(new R3.T.CircleGeometry(27,
 function drop3D(r){if(r){R3.scene.remove(r.root);Cat.dispose(r.root)}}
 const kindOf=j=>{let p=jobPath(j);return p[1]||'human'}
 function gearSets(){let e={};for(let [s] of SLOTS)if(gear[s])e[s]=setOf(gear[s]);return e}
-function heroOpt(){return {kind:kindOf(job),job,tier:JOBS[job].tier,girl:pick===1,eq:gearSets(),rar:gear.weapon?gear.weapon.r:0,...(typeof cashLook==='function'?cashLook():{})}}
+function heroOpt(previewBack=false){let look=typeof cashLook==='function'?cashLook():{};if(!previewBack){delete look.cosCape;let id=typeof cash!=='undefined'&&cash.on.cape;if(id&&cash.owned.includes(id))look.cosCape=id}return {kind:kindOf(job),job,tier:JOBS[job].tier,girl:pick===1,eq:gearSets(),rar:gear.weapon?gear.weapon.r:0,...look}}
 
 // ---------- 動作 ----------
 const A0={aR:-.4,zR:.3,aL:-.12,zL:.42,lR:0,lL:0,lean:0,y:0,hx:0,hz:0,tw:0,gw:-2.35,gl:-2.2,tail:0,cape:0,draw:0,back:0}
@@ -178,6 +178,7 @@ function poseCat(r,P,face,px,py,s,z,grounded=true){
  if(r.shield)r.shield.rotation.set(-P.aL*.9,.25,0)
  if(r.tail)r.tail.visible=!P.noTail
  if(r.cape)r.cape.visible=!P.noCape
+ if(r.capeTailRing)r.capeTailRing.visible=!P.noCape&&!P.noTail
  if(r.shield)r.shield.visible=!P.noShield
  if(r.tail)r.tail.rotation.set(-.12-P.tail*.32+Math.sin(t*2.1)*.05,Math.sin(t*2.3)*.16,Math.sin(t*1.8)*.1+P.tail*.12)
  if(r.cape)r.cape.rotation.x=P.cape*.75+Math.sin(t*5)*.05*(1+P.cape)
@@ -222,7 +223,7 @@ function npcRigs(){for(let r of R3.npcs)drop3D(r);R3.npcs=(maps[mapId].npcs||[])
 let prR=null,ptYaw=0,ptDrag=null;const prC={}
 function portraitURL(yaw=ptYaw,oo){
  if(!R3)return ''
- let o=oo||heroOpt(),k=JSON.stringify(o)+'|'+yaw;if(prC[k])return prC[k]
+ let o=oo||heroOpt(true),k=JSON.stringify(o)+'|'+yaw;if(prC[k])return prC[k]
  const T=R3.T
  if(!prR){prR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});prR.setPixelRatio(1);prR.setSize(440,560,false)}
  const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;r.noSmooth=1;G.add(r.root);sc.add(G)
@@ -236,7 +237,7 @@ let ptLive=null,ptA=0,ptV=0,ptRaf=0
 // 預覽要不要顯示坐騎：角色面板預設不顯示、商城預設顯示，兩邊都有按鈕切換
 const PTM={bag:true,cash:false}
 const ptMK=()=>typeof panel!=='undefined'&&panel==='cash'?'cash':'bag'
-function ptScene(){const T=R3.T;let o=heroOpt();if(PTM[ptMK()]&&o.cos&&o.cos.mount)o={...o,cos:{...o.cos,mount:undefined}};const k=JSON.stringify(o);if(ptLive&&ptLive.k===k)return ptLive
+function ptScene(){const T=R3.T;let o=heroOpt(true);if(PTM[ptMK()]&&o.cos&&o.cos.mount)o={...o,cos:{...o.cos,mount:undefined}};const k=JSON.stringify(o);if(ptLive&&ptLive.k===k)return ptLive
  if(!prR){prR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});prR.setPixelRatio(Math.min(2,devicePixelRatio||1));prR.setSize(440,560,false)}
  if(ptLive){Cat.dispose(ptLive.r.root);if(ptLive.cos)Cos3D.dispose(ptLive.cos)}
  const sc=new T.Scene;Cat.light(sc);const r=Cat.build(o),G=new T.Group;r.ph=0;G.add(r.root);sc.add(G)

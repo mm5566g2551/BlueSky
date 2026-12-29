@@ -1,8 +1,8 @@
 // 貓咪商城 v2：左邊試衣間（360 度轉、可以同時試穿好幾件），右邊精緻商品卡
 // 金流之後接在 cashPay()，現在只顯示「即將開放」
 let cashFit={}            // 試穿中的外觀：部位 → 商品 id
-const CASH_ICON={'推薦':'⭐','頭飾':'🎩','披風':'🧣','染色':'🎨','武器外觀':'🗡️','特效':'✨','寵物':'🐱','坐騎':'🦄','名牌':'🏷️','便利道具':'🎒','扭蛋':'🎰','我的物品':'📦','儲值':'💎'}
-const CASH_TINT={'頭飾':['#fff1d6','#ffd89a'],'披風':['#e8f0ff','#b8ccff'],'染色':['#ffe8f2','#ffb8d4'],'武器外觀':['#eef2f6','#c8d2de'],'特效':['#f3e8ff','#d4b8ff'],'寵物':['#fff0e0','#ffcfa0'],'坐騎':['#e6fbf4','#a8ead4'],'名牌':['#fffbe0','#ffe680'],'便利道具':['#eaf7ff','#b0dcff'],'扭蛋':['#ffe8f6','#ffb0e0']}
+const CASH_ICON={'推薦':'⭐','頭飾':'🎩','背飾':'🧣','染色':'🎨','武器外觀':'🗡️','特效':'✨','寵物':'🐱','坐騎':'🦄','名牌':'🏷️','便利道具':'🎒','扭蛋':'🎰','我的物品':'📦','儲值':'💎'}
+const CASH_TINT={'頭飾':['#fff1d6','#ffd89a'],'背飾':['#e8f0ff','#b8ccff'],'染色':['#ffe8f2','#ffb8d4'],'武器外觀':['#eef2f6','#c8d2de'],'特效':['#f3e8ff','#d4b8ff'],'寵物':['#fff0e0','#ffcfa0'],'坐騎':['#e6fbf4','#a8ead4'],'名牌':['#fffbe0','#ffe680'],'便利道具':['#eaf7ff','#b0dcff'],'扭蛋':['#ffe8f6','#ffb0e0']}
 // 儲值方案（之後接金流；價格可以再改）
 const CASH_PACKS=[{id:'p100',pts:100,price:30,tag:''},{id:'p350',pts:350,price:90,tag:'多送 10%'},{id:'p800',pts:800,price:190,tag:'人氣'},{id:'p2000',pts:2000,price:450,tag:'最划算'}]
 function cashPay(id){/* 之後在這裡接金流：成功後 cash.pts+=pack.pts;save() */return '儲值即將開放，敬請期待！'}
@@ -38,7 +38,7 @@ cashHTML=function(){
  return win('貓咪商城','',body,'')}
 {const _ck=cashClick;cashClick=function(b){const d=b.dataset
  if(d.cashCat){cashCat=d.cashCat;cashConfirm=false;cashMessage='';if(cashCat!=='儲值'&&cashCat!=='扭蛋'){let L=cashCat==='推薦'?null:CASH_ITEMS.filter(p=>cashCat==='我的物品'?cashOwns(p):p.cat===cashCat&&!p.gacha&&!p.ex);if(L&&L.length&&!L.some(p=>p.id===cashSelected))cashSelected=L[0].id}display();return true}
- if(d.cashSelect){let p=cashItem(d.cashSelect);if(p){cashSelected=p.id;if(p.slot&&CASH_FIT_SLOTS.includes(p.slot)&&cash.on[p.slot]!==p.id)cashFit[p.slot]=p.id}cashConfirm=false;cashMessage='';display();return true}
+ if(d.cashSelect){let p=cashItem(d.cashSelect);if(p){cashSelected=p.id;if(p.slot&&CASH_FIT_SLOTS.includes(p.slot)&&cash.on[p.slot]!==p.id)cashFit[p.slot]=p.id;else if(p.slot==='cape')delete cashFit.cape}cashConfirm=false;cashMessage='';display();return true}
  if(d.cashFit!=null){let p=cashItem(cashSelected);if(p&&p.slot){if(cashFit[p.slot]===p.id)delete cashFit[p.slot];else cashFit[p.slot]=p.id}display();return true}
  if(d.cashUnfit){delete cashFit[d.cashUnfit];display();return true}
  if(d.cashClearfit!=null){cashFit={};cashConfirm=false;display();return true}
@@ -50,6 +50,7 @@ cashHTML=function(){
  if(d.cashBuy!=null&&cashConfirm==='all')cashConfirm=false
  if(d.cashBuy!=null){let p=cashItem(cashSelected);if(p&&p.slot&&cashConfirm===true){let r=_ck(b);if(cash.owned.includes(p.id))delete cashFit[p.slot];return r}}
  if(d.cashOn!=null){let p=cashItem(cashSelected);if(p&&p.slot)delete cashFit[p.slot]}
+ if(d.cashOff!=null&&cashItem(cashSelected)?.slot==='cape')delete cashFit.cape
  return _ck(b)}}
 // 關掉商城時，試穿的外觀自動脫掉（不會影響身上的）
 {const _op=openPanel;openPanel=function(n){if(n!=='cash'&&panel==='cash')cashFit={};return _op(n)}}

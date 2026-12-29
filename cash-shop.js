@@ -15,11 +15,13 @@ const CASH_ITEMS=[
  {id:'santa',cat:'頭飾',slot:'hat',name:'聖誕貓帽',icon:'🎅',price:350,desc:'毛茸茸的紅色聖誕帽。'},
  {id:'gcrown',cat:'頭飾',slot:'hat',name:'黃金大皇冠',icon:'💛',price:0,gacha:1,desc:'扭蛋限定。比小皇冠更大更閃。'},
  {id:'unicorn',cat:'頭飾',slot:'hat',name:'獨角獸髮箍',icon:'🦄',price:0,gacha:1,desc:'扭蛋限定。彩色螺旋角。'},
- // 披風
- {id:'cloudcape',cat:'披風',slot:'cape',name:'雲朵披風',icon:'☁️',price:500,desc:'領口有一圈雲朵的白披風。'},
- {id:'starcape',cat:'披風',slot:'cape',name:'星空披風',icon:'🌌',price:550,desc:'深藍底、點綴金色星星。'},
- {id:'sakura',cat:'披風',slot:'cape',name:'櫻花披風',icon:'🌷',price:500,desc:'飄著小花瓣的粉紅披風。'},
- {id:'batcape',cat:'披風',slot:'cape',name:'小蝙蝠斗篷',icon:'🦇',price:550,desc:'下襬是蝙蝠翅膀的形狀。'},
+ // 背飾共用 cape 槽位（保留舊存檔和多人同步相容性）。
+ {id:'cloudcape',cat:'背飾',slot:'cape',name:'雲朵披風',icon:'☁️',price:500,desc:'領口有一圈雲朵的白披風。'},
+ {id:'starcape',cat:'背飾',slot:'cape',name:'星空披風',icon:'🌌',price:550,desc:'深藍底、點綴金色星星。'},
+ {id:'sakura',cat:'背飾',slot:'cape',name:'櫻花披風',icon:'🌷',price:500,desc:'飄著小花瓣的粉紅披風。'},
+ {id:'batcape',cat:'背飾',slot:'cape',name:'小蝙蝠斗篷',icon:'🦇',price:550,desc:'下襬是蝙蝠翅膀的形狀。'},
+ {id:'guardcape',cat:'背飾',slot:'cape',name:'經典戰士披風',icon:'🧣',price:450,desc:'原本戰士的紅色披風，所有職業均可穿戴，純外觀。'},
+ {id:'heritagecape',cat:'背飾',slot:'cape',name:'金邊徽章披風',icon:'✨',price:600,desc:'沿用原四轉金邊披風與獸王徽章造型，所有職業均可穿戴，純外觀。'},
  // 染色
  {id:'dye_pink',cat:'染色',slot:'dye',name:'櫻花粉染色',icon:'🩷',price:250,dye:['#ffb0cc','#fff4f8'],desc:'把衣服和圍巾染成櫻花粉。'},
  {id:'dye_mint',cat:'染色',slot:'dye',name:'薄荷綠染色',icon:'💚',price:250,dye:['#8ad8b8','#f4fff8'],desc:'清爽的薄荷綠。'},
@@ -62,8 +64,8 @@ const CASH_ITEMS=[
  {id:'cans',cat:'便利道具',instant:1,name:'貓罐頭禮盒',icon:'🥫',price:150,desc:'馬上拿到 15 個貓罐頭。'},
 ]
 const CASH_GACHA={price:120,refund:60,pool:[['gcrown',3],['unicorn',3],['rainbow',4],['tag_gold',5],['xp2',15],['drop2',15],['charm',20],['pts',35]]}
-const CASH_CATS=['推薦','頭飾','披風','染色','武器外觀','特效','寵物','坐騎','名牌','便利道具','扭蛋','我的物品']
-const CASH_SLOTS={hat:'頭飾',cape:'披風',dye:'染色',wskin:'武器外觀',aura:'特效',pet:'寵物',mount:'坐騎',tag:'名牌'}
+const CASH_CATS=['推薦','頭飾','背飾','染色','武器外觀','特效','寵物','坐騎','名牌','便利道具','扭蛋','我的物品']
+const CASH_SLOTS={hat:'頭飾',cape:'背飾',dye:'染色',wskin:'武器外觀',aura:'特效',pet:'寵物',mount:'坐騎',tag:'名牌'}
 const CASH_EARN={gift:1000,login:100,level:10,boss:8,rift:15,play:15,playEvery:600,dayCap:500}
 const cashItem=id=>CASH_ITEMS.find(p=>p.id===id)
 let cash=cashNew(),cashCat='推薦',cashSelected='starhood',cashConfirm=false,cashMessage='',cashTry=null,cashFx=[],cashPet=null,cashInited=false,cashT=0,cashHudH=0

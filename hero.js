@@ -67,10 +67,11 @@ function headArt(o,blink){
 function drawChibi(o){
  let P=o.P,J=fk(P),L=o.look,skin='#ffe0c8',top=L.top,topD=shade(top,-.28),pants=L.pants,boot=shade(L.pants,-.45),glove=shade(L.trim,-.15)
  ctx.save();ctx.lineJoin='round'
- // 披風（掛在脖子，隨速度飄）
- let cp=P.cape??.3
+ // 2D 備援畫面也只顯示已穿戴的商城披風；NPC 保留原造型。
+ let cc=o.npc?L.cape:({cloudcape:'#f4fbff',starcape:'#2c3a72',sakura:'#ffc8dc',batcape:'#3a2a4a',guardcape:'#c23a34',heritagecape:'#a83a14'})[o.cosCape];
+ if(cc){let cp=P.cape??.3
  ctx.save();ctx.translate(J.neck[0]-3,J.neck[1]+4);ctx.rotate(P.tr+cp)
- ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(7,0);ctx.quadraticCurveTo(6,24,-2,36);ctx.quadraticCurveTo(-16,34,-14,6);ctx.closePath();fill(L.cape,OL,2.2);ctx.restore()
+ ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(7,0);ctx.quadraticCurveTo(6,24,-2,36);ctx.quadraticCurveTo(-16,34,-14,6);ctx.closePath();fill(cc,OL,2.2);ctx.restore()}
  // 後手、後腳
  seg(J.shB,J.elB,8,topD);seg(J.elB,J.handB,7,skin);ov(J.handB[0],J.handB[1],4.6,4.6,glove,0,OL,1.8)
  seg(J.hpB,J.knB,10,shade(pants,-.25));seg(J.knB,J.ftB,9,shade(boot,-.2))
@@ -148,7 +149,7 @@ function drawHero(t){
  if(dash>0){let ph=1-dash/.27;ctx.translate(0,-36);ctx.rotate(dir*2*pi*ease(ph));ctx.translate(0,36)}
  ctx.scale(dir,1)
  if(inv>0&&inv<.65&&Math.floor(t*20)%2)ctx.globalAlpha=.5
- let J=drawChibi({girl:pick===1,look:JOBS[job].style,trim:JOBS[job].style.trim,hat:gear.hat,wcol:wc,P,cast:motion&&motion.kind>=5&&(clock-motion.start)/motion.len<.7,blink:t%4.2>4.05})
+ let J=drawChibi({girl:pick===1,cosCape:typeof cash!=='undefined'&&cash.owned.includes(cash.on.cape)?cash.on.cape:null,look:JOBS[job].style,trim:JOBS[job].style.trim,hat:gear.hat,wcol:wc,P,cast:motion&&motion.kind>=5&&(clock-motion.start)/motion.len<.7,blink:t%4.2>4.05})
  ctx.restore()
  // 刀光拖尾：用武器尖端的世界座標
  let m=motion,u=m?(clock-m.start)/m.len:1
@@ -162,7 +163,7 @@ function drawNPCBody(n0,X,t){
  let l=n0.look||{},n={...n0,girl:!!l.girl,hair:l.hair,top:l.cloth||'#c87a4a',weapon:'none'}
  ctx.save();ctx.translate(X,688);ctx.scale(x<X?-1:1,1)
  let P=P_({hy:-44+Math.sin(t*2.2+X)*.8,aF:[-.5,-.9],aB:[.25,-.3]})
- drawChibi({girl:n.girl??true,hair:n.hair,robe:n.robe!==undefined,trim:'#f6e7c4',look:{top:n.top||n.robe,trim:n.trim||'#f6e7c4',pants:shade(n.top||n.robe,-.3),cape:shade(n.top||n.robe,-.35),weapon:n.weapon||'staff'},wcol:n.wcol||'#9ef0ff',P,blink:(t+X)%4.6>4.45})
+ drawChibi({npc:true,girl:n.girl??true,hair:n.hair,robe:n.robe!==undefined,trim:'#f6e7c4',look:{top:n.top||n.robe,trim:n.trim||'#f6e7c4',pants:shade(n.top||n.robe,-.3),cape:shade(n.top||n.robe,-.35),weapon:n.weapon||'staff'},wcol:n.wcol||'#9ef0ff',P,blink:(t+X)%4.6>4.45})
  ctx.restore()
 }
 
