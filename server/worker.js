@@ -85,8 +85,8 @@ export class Field{
      let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:me.x,z:me.z,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:me.dead,da:d.da?1:0,lv:me.lv,nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0,rd:String(d.rd||'').slice(0,16),pc:String(d.pc||'').slice(0,16)}
      if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
      me.pt=d.pt?1:0;me.pc=String(d.pc||'').slice(0,16);me.st={...o,o:me.o};let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
-    else if(d.t==='dmg'){let M=this.mobs.find(q=>q.i===d.i);if(!M||M.hp<=0||me.dead)return;if(Math.hypot(M.x-me.x,M.z-me.z)>1100)return
-     let n=Math.max(0,Math.min(+d.n||0,hitCap(me.gl||me.lv)*gapP(me.gl||me.lv,M.lv)));if(!n)return;M.hp-=n;M.by[me.id]=(M.by[me.id]||0)+n;{let out=JSON.stringify({t:'hd',i:M.i,n:Math.round(n),from:me.id});for(const q of this.m.values())if(q!==me&&Math.hypot(q.x-M.x,q.z-M.z)<1800)try{q.ws.send(out)}catch{}}if(M.st!=='chase'){M.st='chase';M.tg=me.id}if(M.hp<=0)this.kill(M)}
+    else if(d.t==='dmg'){let M=this.mobs.find(q=>q.i===d.i);if(!M||M.hp<=0)return;const ha=()=>{if(d.k&&M.hp>0)send(s,{t:'ha',i:M.i,hp:Math.ceil(M.hp)})};if(me.dead||Math.hypot(M.x-me.x,M.z-me.z)>1600)return ha()
+     let n=Math.max(0,Math.min(+d.n||0,hitCap(me.gl||me.lv)*gapP(me.gl||me.lv,M.lv)));if(!n)return ha();M.hp-=n;M.by[me.id]=(M.by[me.id]||0)+n;{let out=JSON.stringify({t:'hd',i:M.i,n:Math.round(n),from:me.id});for(const q of this.m.values())if(q!==me&&Math.hypot(q.x-M.x,q.z-M.z)<1800)try{q.ws.send(out)}catch{}}if(M.st!=='chase'){M.st='chase';M.tg=me.id}if(M.hp<=0)this.kill(M);else ha()}
     else if(d.t==='pm')relayPm(this.m,me,d)
     else if(d.t==='fx'){let out=JSON.stringify({...d,from:me.id});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}}
    catch(err){send(s,{t:'err',msg:String(err.message||err)})}})

@@ -561,6 +561,7 @@ function hurtMob(m,n,o={}){if(m.hp<=0||clock-m.born<.25)return false
  m.awake=1;run.combatT=clock;if(!m.elite&&!m.boss)for(const q of mobs)if(!q.awake&&hypot(q.x-m.x,q.z-m.z)<260)q.awake=1
  let c=0,sum=0,base=n*(1+.15*BL0('dmg'))*(clock<P.buff?1.2:1)*(m.daze>clock?1.3:1)*(R1('hourglass')&&P.hp<DEF.hp*.5?1.35:1)*(R1('first')&&m.hp>=m.max?1.6:1)*(m.boss&&R1('boss')?1.3:1)/2;if(clock-(m.stT||-9)>.55)m.st=0;m.stT=clock
  let N=o.one?1:2;if(N===1)base*=2;for(let i=0;i<N;i++){let k=rnd()<DEF.crit+.08*BL0('crit')+(o.crit||0),v=max(1,round(base*(.88+rnd()*.24)*(k?1.8:1)));if(k)c=1;sum+=v;m.st=(m.st||0)%(mobs.length>9?3:5)+1;for(let j=nums.length-1;j>=0;j--)if(nums[j].m===m&&nums[j].st===m.st)nums.splice(j,1);nums.push({m,x:m.x,y:m.boss?290:m.elite?200:105,z:m.z,n:v,t:clock+i*.05,c:k,st:m.st})}if(nums.length>70)nums.splice(0,nums.length-70)
+ if(o.cap!=null&&sum>o.cap){let f=o.cap/sum;for(const q of nums)if(q.m===m&&clock-q.t<.2&&!q.pr)q.n=max(1,round(q.n*f));sum=o.cap}
  n=sum;m.hp-=n;m.hit=clock;if(o.el&&m.hp>0)elHit(m,o.el,n)
  let dx=m.x-(o.x??P.x),dz=m.z-(o.z??P.z),d=hypot(dx,dz)||1,k=(CF.mode==='field'?0:(o.k??240))*(m.boss?0:m.elite?.15:1);m.kx+=dx/d*k;m.kz+=dz/d*k
  impact(m.x-dx/d*m.r*.5,m.boss?100:52,m.z-dz/d*m.r*.5,c?'#ffb02a':'#ff4aa8',c?110:78);for(let i=0;i<(c?10:6);i++)spark(m.x,50,m.z,c?'#ffb02a':'#ff6ac0',dx/d*300,dz/d*300);;if(has('leech'))P.hp=min(DEF.hp,P.hp+n*.015*BL0('leech'));sfx(c?'crit':'hit')
@@ -891,7 +892,7 @@ if(NET){
  {const _w=warn;warn=function(o){let r=_w(o);if(NET.isHost&&!o.net){let s={};for(const k in o){let v=o[k];if(typeof v==='number'||typeof v==='string'||typeof v==='boolean')s[k]=v}s.hit=(o.hit??clock)-clock;delete s.t0;if(o.own&&o.own.nid)s.own=o.own.nid;NET.wq.push(s)}return r}}
  {const _sh=shoot;shoot=function(x,z,h,v,dmg){_sh(x,z,h,v,dmg);if(NET.isHost)netSend({t:'ev',k:'shot',x:round(x),z:round(z),h:+h.toFixed(3),v:round(v),d:round(dmg)})};NET.shoot=_sh}
  // 隊員打怪：自己先扣（畫面馬上有反應），把傷害送給主機；倒下由主機決定
- {const _hm=hurtMob;hurtMob=function(m,n,o={}){if(NET.isHost||m.nid==null)return _hm(m,n,o);if(NET.field&&m.lv){let G=LINK.gl||LINK.level;n*=gapP(G,m.lv);n=Math.min(n,(200+(G|0)*16)*30*gapP(G,m.lv))}let h0=m.hp;if(h0<=0)return false;let r=_hm(m,n,o),dd=round(h0-m.hp);if(dd>0)netSend({t:'dmg',i:m.nid,n:dd});return r}}
+ {const _hm=hurtMob;hurtMob=function(m,n,o={}){if(NET.isHost||m.nid==null)return _hm(m,n,o);if(NET.field&&m.lv){let G=LINK.gl||LINK.level;n*=gapP(G,m.lv);o={...o,cap:Math.floor((200+(G|0)*16)*30*gapP(G,m.lv))}}let h0=m.hp;if(h0<=0)return false;let r=_hm(m,n,o),dd=round(h0-m.hp);if(dd>0)netSend(m.hp<=0?{t:'dmg',i:m.nid,n:dd,k:1}:{t:'dmg',i:m.nid,n:dd});return r}}
  {const _d=died;died=function(m,o){if(!NET.isHost&&m.nid!=null){burst(m);NET.gone[m.nid]=netNow();m.hp=0;return}
   let xp=(m.guard?16:m.elite?9:m.thief?12:1)*(m.xpk||1),r=_d(m,o);if(NET.isHost&&!m.boss)netSend({t:'ev',k:'kill',x:round(m.x),z:round(m.z),xp,g:m.guard||0,e:m.elite?1:0,nm:m.name||''});return r}}
  {const _bd=bossDown;bossDown=function(m){if(NET.isHost&&!NET.over){NET.over=1;netSend({t:'ev',k:'win',time:round(clock-run.t0)})}return _bd(m)}}
@@ -908,6 +909,7 @@ window.netOn=d=>{if(!NET)return
  else if(d.t==='fx'){try{window.__allyHeal&&__allyHeal(d)}catch(e){}let q=NET.peers[d.from],t=d.s&&d.s.d&&d.s.d.t;if(!q||!t||['dash','spirit','angel'].includes(t)||hypot(d.x-P.x,d.z-P.z)>1800||NET_FX()==='off')return;if(NET_FX()==='simple'){if(t==='orbit'||t==='summon')return;try{fxRing(d.x,d.z,90,(d.s&&d.s.col)||'#fff',.22)}catch(e){}return}window.__fxSeen=(window.__fxSeen||0)+1;let g={...q.g,x:d.x,z:d.z,y:d.y,h:d.h,ghost:1}
   if(t==='orbit'||t==='summon'){let L=t==='orbit'?gOrb:gPet;for(const o of L)if(o.own===d.from&&o.s&&o.s.i===d.s.i)o.end=0;let n0=L.length;asGhost(g,()=>castG({...d.s,fake:1}),NET_FX()==='fade');L=t==='orbit'?gOrb:gPet;for(const o of L.slice(n0))o.own=d.from;return}
   asGhost(g,()=>castG({...d.s,fake:1}),NET_FX()==='fade')}
+ else if(d.t==='ha'){/* 伺服器說：這隻其實還活著 → 立刻讓牠回來 */delete NET.gone[d.i];let k=mobs.findIndex(o=>o.nid===d.i&&o.hp<=0);if(k>=0)mobs.splice(k,1);window.__haSeen=(window.__haSeen||0)+1}
  else if(d.t==='hd'){if(NET_FX()==='off')return;let m=mobs.find(o=>o.nid===d.i);if(m&&hypot(m.x-P.x,m.z-P.z)<1600){nums.push({m,x:m.x,y:m.boss?290:m.elite?200:105,z:m.z,n:d.n,t:clock,pr:1});window.__numsSeen=(window.__numsSeen||0)+1}}
  else if(d.t==='welcome'){NET.me=d.me;for(const q of Object.values(NET.peers))netDrop(q.id);for(const o of d.peers||[])netOn(o)}
  else if(d.t==='gone'){netDrop(d.id)}
@@ -936,8 +938,8 @@ function netApply(d){let seen=new Set
  for(const m of mobs)if(m.nid!=null&&m.hp>0&&!seen.has(m.nid)){burst(m);m.hp=0}
  for(const w of d.w||[]){let own=w.own?mobs.find(o=>o.nid===w.own):null;warn({...w,hit:clock+w.hit,own,net:1})}
  netEvent(d.e)
- // 本機先算打死、但伺服器沒有確認的怪：1.5 秒後重新顯示（不然會變成看不到卻一直打你的怪）
- {let now=netNow();for(const k in NET.gone)if(now-NET.gone[k]>(NET.field?1500:5000))delete NET.gone[k]}
+ // 保險：伺服器的確認訊息萬一沒收到，最多 0.6 秒也會恢復
+ {let now=netNow();for(const k in NET.gone)if(now-NET.gone[k]>(NET.field?600:5000))delete NET.gone[k]}
  if(NET.field)return
  if(room.type==='field'){if(d.rt==='boss')toBoss(false);else if(d.tl!=null)run.end=clock+d.tl}
  let now=netNow();for(const k in NET.gone)if(now-NET.gone[k]>5000)delete NET.gone[k]}
