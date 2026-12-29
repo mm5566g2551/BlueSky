@@ -77,7 +77,7 @@ function validItem(it){
   &&Object.entries(it.mods).every(([k,v])=>AFFIX.some(a=>a[0]===k)&&Number.isFinite(v))
 }
 // 頭盔、衣服精煉到 +11 以上：每級減傷 4%（兩件最多 40%）
-const upDRof=it=>it&&(it.slot==='hat'||it.slot==='armor')?Math.max(0,(it.up|0)-10)*.04:0,upDR=()=>Math.min(.4,upDRof(gear.hat)+upDRof(gear.armor))
+const upDRof=it=>it&&(it.slot==='hat'||it.slot==='armor')?Math.max(0,(it.up|0)-10)*.04:0,upDR=()=>Math.min(.6,Math.min(.4,upDRof(gear.hat)+upDRof(gear.armor))+(typeof psvStat==='function'?psvStat('dr')/100:0))
 const upMul=u=>u<=10?1+u*.1:2+(u-10)*.25,baseOf=it=>Math.round(it.base*upMul(it.up))
 function gearStat(k){
  let s=0
@@ -85,10 +85,10 @@ function gearStat(k){
  return s}
 // 裝備 + 天賦 + 天賦核心
 const CAP={spd:60,crit:75,leech:12,aoe:90,cast:100}
-function stat(k){let v=statRaw(k)+unionStat(k)+paraStat(k)+aspStat(k);return CAP[k]?Math.min(CAP[k],v):v}
+function stat(k){let v=statRaw(k)+unionStat(k)+paraStat(k)+aspStat(k)+(typeof psvStat==='function'?psvStat(k):0);return CAP[k]?Math.min(CAP[k],v):v}
 function statRaw(k){return gearStat(k)+setStat(k)+tstat(k)+jstat(k)+(k==='atk'&&tstat('keyStr')?40:0)+(k==='spell'&&tstat('keyInt')?40:0)+(k==='aoe'&&tstat('keyInt')?30:0)}
 function flatAtk(){return gear.weapon?baseOf(gear.weapon):0}
-function maxHP(){return 300+level*20+unionStat('hp')+paraStat('hp')+gearStat('hp')+tstat('hp')+jstat('hp')+setStat('hp')+(gear.hat?baseOf(gear.hat):0)+(gear.armor?baseOf(gear.armor):0)}
+function maxHP(){return Math.round((300+level*20+unionStat('hp')+paraStat('hp')+gearStat('hp')+tstat('hp')+jstat('hp')+setStat('hp')+(gear.hat?baseOf(gear.hat):0)+(gear.armor?baseOf(gear.armor):0))*(1+(typeof psvStat==='function'?psvStat('hpPct'):0)/100))}
 const needXp=()=>needAt(level)
 const sellPrice=it=>Math.round([5,20,60,200,400,300][it.r]*(1+it.ilvl*.15)*(1+it.up*.3))
 const upCost=it=>Math.round(80*(it.up+1)**1.5*(1+it.ilvl*.12)*(it.up>=10?1+(it.up-9)*.6:1))
@@ -199,7 +199,7 @@ function treeHTML(){
 // 技能寶石等級：用哪個技能擊殺，哪個技能就升級（最高 20）
 // 舊技能等級全部保留；legacyCredit 防止已練技能超過等級點數時，之後升級拿不到點。
 let skillLegacyCredit=0,skillGMPoints=0,skillInspect=null
-const skillSpent=()=>gemLv.reduce((sum,n)=>sum+Math.max(0,(Number.isInteger(n)?n:1)-1),0)
+const skillSpent=()=>gemLv.reduce((sum,n)=>sum+Math.max(0,(Number.isInteger(n)?n:1)-1),0)+(typeof psv!=='undefined'?Object.values(psv).reduce((a,b)=>a+(b|0),0):0)
 const skillPoints=()=>Math.max(0,level-1+skillLegacyCredit+skillGMPoints+(typeof rdSave!=='undefined'?rdSave.sp:0)-skillSpent())
 function initSkillCredit(v){skillGMPoints=Number.isInteger(v.skillGMPoints)&&v.skillGMPoints>=0&&v.skillGMPoints<=1000000?v.skillGMPoints:0;skillLegacyCredit=Number.isInteger(v.skillLegacyCredit)&&v.skillLegacyCredit>=0?v.skillLegacyCredit:Math.max(0,skillSpent()-(level-1))}
 const gemMul=i=>1+.08*(gemLv[i]-1)
@@ -296,6 +296,17 @@ function skSlotBtns(i){if(typeof exSel!=='function')return '<button class="ghost
 function skSlotSet(i,k){if(typeof exSel!=='function'||!skillOK(i)||!exAll().includes(i))return;let s=exSel().slice(),o=s.indexOf(i);if(o===k)return;if(o>=0){s[o]=s[k]}else if(k>=s.length){s.push(i);k=s.length-1}s[k]=i;s=s.filter(v=>v!=null);exSave.sk[job]=s.slice(0,3);if(skillOK(s[0]))active=s[0];if(typeof asnLine==='function'&&asnLine())aslots=[s[1]??null,s[2]??null];skillInspect=i;try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{};save()}
 // 技能分轉職階段：初心者技能要先點滿，才能升級一轉以後的技能（一轉以後可以自由搭配）
 const SK_TIER=['初心者','一轉','二轉','三轉','四轉']
+// 被動技能：學了就一直有效，不佔技能欄（先做牧師線）。每級效果 e：atk／spell 傷害%、crit 暴擊%、cast 施法速度%、hpPct 生命%、dr 減傷%
+const PASSIVES={
+ priest:[{id:'p_holy',n:'聖光精通',ic:'✨',d:'技能與普攻傷害 +4%',e:{atk:4,spell:4}},{id:'p_faith',n:'虔誠之心',ic:'💗',d:'最大生命 +3%',e:{hpPct:3}}],
+ cleric:[{id:'c_bless',n:'祝福之光',ic:'🔔',d:'施法速度 +3%',e:{cast:3}},{id:'c_wall',n:'神聖護壁',ic:'🛡️',d:'受到的傷害 −2%',e:{dr:2}}],
+ bishop:[{id:'b_wrath',n:'天堂之怒',ic:'⚡',d:'暴擊率 +2%',e:{crit:2}},{id:'b_judge',n:'審判之光',ic:'☀️',d:'技能與普攻傷害 +5%',e:{atk:5,spell:5}}],
+ holygod:[{id:'g_avatar',n:'神聖化身',ic:'👼',d:'最大生命 +4%、受到的傷害 −1%',e:{hpPct:4,dr:1}},{id:'g_verdict',n:'光之裁決',ic:'🌟',d:'暴擊率 +2%、傷害 +4%',e:{crit:2,atk:4,spell:4}}]}
+const PSV_MAX=10
+let psv={}
+function psvList(){let L=[];jobPath().forEach((j,k)=>(PASSIVES[j]||[]).forEach(p=>L.push({...p,k})));return L}
+function psvStat(key){let v=0;for(const p of psvList()){let lv=psv[p.id]|0;if(lv&&p.e[key])v+=p.e[key]*lv}return v}
+const psvSpent=()=>Object.values(psv).reduce((a,b)=>a+(b|0),0)
 function skTierOf(i){let p=jobPath();for(let k=0;k<p.length;k++)if((JOBS[p[k]].skills||[]).includes(i))return k;return 0}
 function skNoviceDone(){return ((JOBS.novice&&JOBS.novice.skills)||[]).filter(i=>skills[i]&&skillOK(i)).every(i=>gemLv[i]>=skillMax(i))}
 // 先在畫面上 +／− 試著分配，按「確認分配」才真的扣點（避免誤點）
@@ -303,6 +314,9 @@ let skPend={}
 const skPendN=()=>Object.values(skPend).reduce((a,b)=>a+(b|0),0),skLvP=i=>gemLv[i]+(skPend[i]|0),skFree=()=>skillPoints()-skPendN()
 const skNovDoneP=()=>((JOBS.novice&&JOBS.novice.skills)||[]).filter(i=>skills[i]&&skillOK(i)).every(i=>skLvP(i)>=skillMax(i))
 const skLocked=i=>skTierOf(i)>0&&!skNovDoneP()
+function psvRow(k,lock){let L=psvList().filter(p=>p.k===k);if(!L.length)return ''
+ return '<div class="psv-h">被動技能 <small>學了就一直有效，不用放技能欄</small></div><div class="grid g4 psv-grid">'+L.map(p=>{let lv=psv[p.id]|0,pn=skPend['ps_'+p.id]|0,t=lv+pn,max=t>=PSV_MAX,eff=Object.entries(p.e).map(([kk,v])=>({atk:'普攻',spell:'技能',crit:'暴擊',cast:'施法',hpPct:'生命',dr:'減傷'}[kk]+' +'+v*t+'%')).join('、')
+  return '<div class="skill-card psv'+(pn?' pend':'')+'"><div class="skill-pick"><span class="psv-ic">'+p.ic+'</span><span><b>'+esc(p.n)+'<u>被動</u></b><small>每級：'+esc(p.d)+'</small><em>Lv.'+t+(pn?'<ins>（+'+pn+'）</ins>':'')+' / '+PSV_MAX+(t?' · 目前 '+eff:'')+'</em></span></div>'+(pn?'<button class="skill-plus minus" data-psv-down="'+p.id+'">－</button>':'')+'<button class="skill-plus" data-psv-up="'+p.id+'" '+(max||skFree()<=0||lock?'disabled':'')+'>'+(lock&&!max?'<span class="sk-lock">🔒</span>':'＋')+'</button></div>'}).join('')+'</div>'}
 function skillsHTML(){
  let q=stats(),EL=asnEditLinks(),on=i=>EL.includes(i),points=skillPoints()
  if(skillInspect==null||!skillOK(skillInspect))skillInspect=active
@@ -311,8 +325,8 @@ function skillsHTML(){
   return '<div class="skill-card'+(sel?' inspect':'')+(using?' equipped':'')+(pn?' pend':'')+'"><button class="skill-pick" data-skill-inspect="'+i+'" aria-pressed="'+sel+'"><img src="'+artURL('s',i)+'" alt=""><span><b>'+esc(v[0])+'</b><small>'+esc(v[1])+'</small><em>Lv.'+skLvP(i)+(pn?'<ins>（+'+pn+'）</ins>':'')+' / '+skillMax(i)+(skSlotOf(i)>=0?' · 技能欄 '+skKey(skSlotOf(i)):using?' · 使用中':'')+'</em></span></button>'+(pn?'<button class="skill-plus minus" data-skill-down="'+i+'" aria-label="減少 '+esc(v[0])+'">－</button>':'')+'<button class="skill-plus" data-skill-up="'+i+'" aria-label="升級 '+esc(v[0])+'" '+(max||skFree()<=0||skLocked(i)?'disabled':'')+'>'+(skLocked(i)&&!max?'<span class="sk-lock">🔒</span>':'＋')+'</button></div>'}
  let nDone=skNovDoneP(),tiers=[]
  skills.forEach((v,i)=>{if(!skillOK(i))return;let k=skTierOf(i);(tiers[k]=tiers[k]||[]).push({v,i})})
- let sk=tiers.map((L,k)=>{if(!L||!L.length)return '';let p=jobPath(),used=L.reduce((a,o)=>a+Math.max(0,skLvP(o.i)-1),0),cap=L.reduce((a,o)=>a+skillMax(o.i)-1,0),lock=k>0&&!nDone
-  return '<section class="sk-tier t'+k+(lock?' locked':'')+'"><div class="sk-th"><b>'+SK_TIER[k]+'</b><span>'+esc(JOBS[p[k]].n)+'</span><em>'+(k===0?'已點 '+used+' / '+cap:'已投入 '+used+' 點')+'</em>'+(k===0&&!nDone?'<i class="need">先把初心者技能點滿，才能升級後面的技能</i>':'')+(lock?'<i>🔒 初心者點滿後解鎖</i>':'')+'</div><div class="grid g4">'+L.map(skCard).join('')+'</div></section>'}).join('')
+ let sk=tiers.map((L,k)=>{if(!L||!L.length)return '';let p=jobPath(),used=L.reduce((a,o)=>a+Math.max(0,skLvP(o.i)-1),0)+psvList().filter(o=>o.k===k).reduce((a,o)=>a+(psv[o.id]|0)+(skPend['ps_'+o.id]|0),0),cap=L.reduce((a,o)=>a+skillMax(o.i)-1,0),lock=k>0&&!nDone
+  return '<section class="sk-tier t'+k+(lock?' locked':'')+'"><div class="sk-th"><b>'+SK_TIER[k]+'</b><span>'+esc(JOBS[p[k]].n)+'</span><em>'+(k===0?'已點 '+used+' / '+cap:'已投入 '+used+' 點')+'</em>'+(k===0&&!nDone?'<i class="need">先把初心者技能點滿，才能升級後面的技能</i>':'')+(lock?'<i>🔒 初心者點滿後解鎖</i>':'')+'</div><div class="grid g4">'+L.map(skCard).join('')+'</div>'+psvRow(k,lock)+'</section>'}).join('')
  let cur=skills[skillInspect],max=gemLv[skillInspect]>=skillMax(skillInspect)
  let lv=gemLv[skillInspect],now=stats(skillInspect,lv),next=max?null:stats(skillInspect,lv+1)
  let mult=n=>Math.round((1+.08*(n-1))*100)
@@ -350,12 +364,14 @@ function rpgClick(b){
  let d=b.dataset
  if(d.skbar!=null){let k=+d.skbar;skPickSlot=skPickSlot===k?null:k;display();return true}
  if(d.skillInspect!=null){let i=+d.skillInspect;if(Number.isInteger(i)&&skills[i]&&skillOK(i)){skillInspect=i;note='';if(skPickSlot!=null){skSlotSet(i,skPickSlot);note=skills[i][0]+' 放進 '+skKey(skPickSlot)+' 了';skPickSlot=null}}display();return true}
- if(d.skillReset!=null){skPend={};let c=skResetCost();if(!skillSpent()){display();return true}if(!skResetArm){skResetArm=true;note='重置後所有技能回到 Lv.1，點數全部退回，要花 '+c.toLocaleString()+' 金。';display();return true}skResetArm=false;if(coins<c){note='金幣不夠';sfx('fail')}else{coins-=c;let back=skillSpent();for(let i=0;i<gemLv.length;i++)gemLv[i]=1;note='技能已重置，退回 '+back+' 點';sfx('ok');save()}display();return true}
+ if(d.skillReset!=null){skPend={};let c=skResetCost();if(!skillSpent()){display();return true}if(!skResetArm){skResetArm=true;note='重置後所有技能回到 Lv.1，點數全部退回，要花 '+c.toLocaleString()+' 金。';display();return true}skResetArm=false;if(coins<c){note='金幣不夠';sfx('fail')}else{coins-=c;let back=skillSpent();for(let i=0;i<gemLv.length;i++)gemLv[i]=1;psv={};note='技能已重置，退回 '+back+' 點';sfx('ok');save()}display();return true}
  if(d.skillUp!=null){let i=+d.skillUp;if(Number.isInteger(i)&&skills[i]&&skillOK(i)&&skLocked(i)){note='先把初心者技能點滿，才能升級'+SK_TIER[skTierOf(i)]+'技能';sfx('fail');display();return true}if(Number.isInteger(i)&&skills[i]&&skillOK(i)&&skFree()>0&&skLvP(i)<skillMax(i)){skPend[i]=(skPend[i]|0)+1;skillInspect=i;note='';sfx('pop')}display();return true}
- if(d.skillDown!=null){let i=+d.skillDown;if(skPend[i]>0){let k=skTierOf(i),later=Object.keys(skPend).some(j=>skPend[j]>0&&skTierOf(+j)>0)
+ if(d.skillDown!=null){let i=+d.skillDown;if(skPend[i]>0){let k=skTierOf(i),later=Object.keys(skPend).some(j=>skPend[j]>0&&(j.startsWith('ps_')||skTierOf(+j)>0))
    if(k===0&&later&&skLvP(i)-1<skillMax(i)){note='後面的技能還有待確認的點數，要先把它們減回去';sfx('fail')}else{skPend[i]--;if(!skPend[i])delete skPend[i];skillInspect=i;note=''}}display();return true}
+ if(d.psvUp!=null){let p=psvList().find(o=>o.id===d.psvUp);if(!p){display();return true}if(!skNovDoneP()){note='先把初心者技能點滿，才能點被動技能';sfx('fail');display();return true}let key='ps_'+p.id;if(skFree()>0&&(psv[p.id]|0)+(skPend[key]|0)<PSV_MAX){skPend[key]=(skPend[key]|0)+1;note='';sfx('pop')}display();return true}
+ if(d.psvDown!=null){let key='ps_'+d.psvDown;if(skPend[key]>0){skPend[key]--;if(!skPend[key])delete skPend[key]}display();return true}
  if(d.skillCancel!=null){skPend={};note='已取消這次的分配';display();return true}
- if(d.skillOk!=null){let n=0;for(const j in skPend){let i=+j,add=Math.min(skPend[j]|0,skillMax(i)-gemLv[i],skillPoints());if(add>0){gemLv[i]+=add;n+=add}}skPend={};note=n?'已確認，分配了 '+n+' 點':'';if(n){sfx('ok');save()}display();return true}
+ if(d.skillOk!=null){let n=0;for(const j in skPend){if(j.startsWith('ps_')){let id=j.slice(3),add=Math.min(skPend[j]|0,PSV_MAX-(psv[id]|0),skillPoints());if(add>0){psv[id]=(psv[id]|0)+add;n+=add}continue}let i=+j,add=Math.min(skPend[j]|0,skillMax(i)-gemLv[i],skillPoints());if(add>0){gemLv[i]+=add;n+=add}}skPend={};note=n?'已確認，分配了 '+n+' 點':'';if(n){sfx('ok');save()}display();return true}
  if(d.skslot!=null){skSlotSet(+d.sk,+d.skslot);display();return true}
  if(d.skillEquip!=null){let i=+d.skillEquip;if(Number.isInteger(i)&&skills[i]&&skillOK(i)){active=i;skillInspect=i;note='';try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{};save()}display();return true}
  if(d.bgmToggle!=null){bgmToggle();display();return true}
