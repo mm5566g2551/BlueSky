@@ -8,9 +8,10 @@ window.fieldNet={send:o=>{if(FN.ws&&FN.ws.readyState===1)FN.ws.send(JSON.stringi
 const fieldIn=()=>!!fieldFrame
 // 玩家在野外的戰鬥數值：照 2D 的攻擊、血量、暴擊、防禦
 // 低等級時傷害打折：Lv.1 打同等怪大約 4 下，Lv.25 以後照原本公式（不然新手一刀秒殺）
-function fieldPowNow(){let B=(68+level*4+flatAtk())*(1+stat('atk')/100)*Math.min(1,.3+(level-1)*.03);return {atk:B/62,hp:maxHP()/1000,crit:Math.min(.75,stat('crit')/100),spd:1+Math.min(.5,stat('spd')/100),as:1+Math.min(.6,stat('cast')/100)}}
+function fieldPowNow(){let B=(68+level*4+flatAtk())*(1+stat('atk')/100)*Math.min(1,.3+(level-1)*.03);return {atk:B/62,hp:maxHP()/1000,crit:Math.min(.75,stat('crit')/100),spd:1+Math.min(.5,stat('spd')/100),as:1+Math.min(.6,stat('cast')/100),dr:upDR()}}
 // 等級差用的等級：120 以後角色等級不再升，改用「120＋巔峰等級」（最多算到 200）
-function fieldGapLv(){return level<120?level:Math.min(200,120+(typeof plv!=='undefined'?plv|0:0))}
+// 等級懲罰只在練等階段（120 以前）有效；120 畢業後，能打哪張圖由裝備決定（暗黑破壞神式）
+function fieldGapLv(){return level<120?level:200}
 function fieldUiNow(){let o={lv:level,gl:fieldGapLv(),xp:level>=120?0:xp/needXp()};for(const f of [fieldFrame,typeof hubFrame!=='undefined'?hubFrame:null])try{f&&f.contentWindow.fieldUi&&f.contentWindow.fieldUi(o)}catch{}}
 setInterval(fieldUiNow,2000)
 function fieldGo(id){if(!maps[id]||!FIELD_ORDER.includes(id)||exFrame)return

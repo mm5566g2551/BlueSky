@@ -50,7 +50,9 @@ function makeUnique(ilvl){
  return it
 }
 const uHas=k=>SLOTS.some(([s])=>gear[s]?.u===k)
-const UPCHANCE=[100,95,90,80,70,60,50,40,30,25]
+// 精煉（RO 式）：+1～+4 必定成功；+10 以下失敗只扣金幣；+11 起失敗會碎掉（有精煉保護券就不會）
+let upArm=null
+const UP_MAX=15,UP_SAFE=10,UPCHANCE=[100,100,100,100,70,60,50,40,30,25,20,15,12,10,8]
 let BAG_MAX=24
 let gear={weapon:null,hat:null,armor:null,boots:null,ring:null,amulet:null},orbs={chaos:0,exalt:0},tree={str:0,dex:0,int:0},gemLv=Array(200).fill(1),gemXp=Array(200).fill(0),dashBuff=0,bag=[],potions=3,story=0,muted=false,potCd=0
 let panel='',note='',talk=null,shake=0,stop=0,drops=[],chests=[]
@@ -71,10 +73,12 @@ function makeItem(ilvl,minR=0,legend=.01){
 function starter(){return {slot:'weapon',r:0,ilvl:1,up:0,name:'毛線木劍',base:8,mods:{}}}
 function validItem(it){
  return !!it&&typeof it==='object'&&SLOTS.some(s=>s[0]===it.slot)&&[0,1,2,3,4,5].includes(it.r)&&Number.isFinite(it.base)&&Number.isInteger(it.ilvl)&&(it.r!==4||UNIQUES.some(u=>u.k===it.u))
-  &&Number.isInteger(it.up)&&it.up>=0&&it.up<=10&&typeof it.name==='string'&&!!it.mods&&typeof it.mods==='object'
+  &&Number.isInteger(it.up)&&it.up>=0&&it.up<=15&&typeof it.name==='string'&&!!it.mods&&typeof it.mods==='object'
   &&Object.entries(it.mods).every(([k,v])=>AFFIX.some(a=>a[0]===k)&&Number.isFinite(v))
 }
-const baseOf=it=>Math.round(it.base*(1+it.up*.1))
+// 頭盔、衣服精煉到 +11 以上：每級減傷 4%（兩件最多 40%）
+const upDRof=it=>it&&(it.slot==='hat'||it.slot==='armor')?Math.max(0,(it.up|0)-10)*.04:0,upDR=()=>Math.min(.4,upDRof(gear.hat)+upDRof(gear.armor))
+const upMul=u=>u<=10?1+u*.1:2+(u-10)*.25,baseOf=it=>Math.round(it.base*upMul(it.up))
 function gearStat(k){
  let s=0
  for(let [slot] of SLOTS){let it=gear[slot];if(!it)continue;if(it.mods[k])s+=it.mods[k];if(BASESTAT[slot][0]===k&&BASESTAT[slot][2]==='%')s+=baseOf(it)}
@@ -87,10 +91,10 @@ function flatAtk(){return gear.weapon?baseOf(gear.weapon):0}
 function maxHP(){return 300+level*20+unionStat('hp')+paraStat('hp')+gearStat('hp')+tstat('hp')+jstat('hp')+setStat('hp')+(gear.hat?baseOf(gear.hat):0)+(gear.armor?baseOf(gear.armor):0)}
 const needXp=()=>needAt(level)
 const sellPrice=it=>Math.round([5,20,60,200,400,300][it.r]*(1+it.ilvl*.15)*(1+it.up*.3))
-const upCost=it=>Math.round(80*(it.up+1)**1.5*(1+it.ilvl*.12))
+const upCost=it=>Math.round(80*(it.up+1)**1.5*(1+it.ilvl*.12)*(it.up>=10?1+(it.up-9)*.6:1))
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 function itemHTML(it){
- let B=BASESTAT[it.slot],lines=[B[1]+' +'+baseOf(it)+B[2]].concat(Object.entries(it.mods).map(([k,v])=>{let a=AFFIX.find(a=>a[0]===k);return a[1]+' +'+v+a[4]}))
+ let B=BASESTAT[it.slot],lines=[B[1]+' +'+baseOf(it)+B[2]].concat(upDRof(it)?['精煉減傷 '+Math.round(upDRof(it)*100)+'%']:[]).concat(Object.entries(it.mods).map(([k,v])=>{let a=AFFIX.find(a=>a[0]===k);return a[1]+' +'+v+a[4]}))
  let U=it.r===4&&UNIQUES.find(u=>u.k===it.u)
  return '<div class=ih><img class=ic src="'+Cat.icon(it.slot,setOf(it),wkNow())+'" alt=""><div><b class=nm>'+esc(it.name)+(it.up?' +'+it.up:'')+'</b><small class=meta>'+RARITY[it.r].n+'・'+SLOTS.find(s=>s[0]===it.slot)[1]+'・Lv.'+it.ilvl+'</small></div></div><small>'+lines.join('<br>')+'</small>'+(U?'<i class=ueff>'+U.d+'</i>':'')
 }
@@ -238,7 +242,7 @@ function slotTile(s){let it=gear[s],n=SLOTS.find(q=>q[0]===s)[1]
  return it?tile(it,'e'+s):'<button class="tile none'+(invSel==='e'+s?' on':'')+'" data-sel="e'+s+'"><img src="'+Cat.icon(s,0,wkNow())+'" alt=""><b>'+n+'</b></button>'}
 function itemDetail(it,ref){
  let B=BASESTAT[it.slot],U=it.r===4&&UNIQUES.find(u=>u.k===it.u),S=SETS[setOf(it)],cur=ref[0]==='b'?gear[it.slot]:null
- let lines='<li class=base><span>'+B[1]+'</span><b>+'+baseOf(it)+B[2]+'</b></li>'+Object.entries(it.mods).map(([k,v])=>{let a=AFFIX.find(a=>a[0]===k);return '<li><span>'+a[1]+'</span><b>+'+v+a[4]+'</b></li>'}).join('')
+ let lines='<li class=base><span>'+B[1]+'</span><b>+'+baseOf(it)+B[2]+'</b></li>'+(upDRof(it)?'<li class=base><span>精煉減傷</span><b>'+Math.round(upDRof(it)*100)+'%</b></li>':'')+Object.entries(it.mods).map(([k,v])=>{let a=AFFIX.find(a=>a[0]===k);return '<li><span>'+a[1]+'</span><b>+'+v+a[4]+'</b></li>'}).join('')
  let cmp=''
  if(ref[0]==='b'){let A=itemStats(it),C=cur?itemStats(cur):{},keys=[...new Set([...Object.keys(A),...Object.keys(C)])].filter(k=>STATN[k])
   let d=keys.map(k=>[k,(A[k]||0)-(C[k]||0)]).filter(q=>q[1]).sort((a,b)=>b[1]-a[1])
@@ -317,9 +321,9 @@ function shopHTML(){
   +Object.entries(ORB).map(([k,o])=>'<div class="card"><b>'+o.n+'</b><small>'+o.d+'。持有 '+orbs[k]+' 顆，在背包的裝備上使用</small><div class=acts><button class="pri" data-orb="'+k+'">買 1 顆　'+(k==='chaos'?300:1200)+'</button></div></div>').join('')+'</div>'
  let up='<div class="grid g3">'+SLOTS.map(([s,nm])=>{let it=gear[s]
   if(!it)return '<div class="card empty"><small class=slot>'+nm+'</small><b>沒有裝備</b></div>'
-  if(it.up>=10)return '<div class="card r'+it.r+'">'+itemHTML(it)+'<small class=meta>已達 +10</small></div>'
-  return '<div class="card r'+it.r+'">'+itemHTML(it)+'<div class=acts><button class="pri" data-up="'+s+'">強化 +'+(it.up+1)+'　'+upCost(it)+' 金　'+UPCHANCE[it.up]+'%</button></div></div>'}).join('')+'</div>'
- let body='<p class="quote">「'+n.line+'」'+(note?'　<em>'+note+'</em>':'')+'</p><h4>補給</h4>'+sup+'<h4>裝備強化 <small>等級越高成功率越低，失敗只會扣金幣</small></h4>'+up
+  if(it.up>=UP_MAX)return '<div class="card r'+it.r+'">'+itemHTML(it)+'<small class=meta>已達 +'+UP_MAX+'</small></div>'
+  return '<div class="card r'+it.r+'">'+itemHTML(it)+'<div class=acts><button class="pri" data-up="'+s+'">強化 +'+(it.up+1)+'　'+upCost(it)+' 金　'+UPCHANCE[it.up]+'%'+(it.up>=UP_SAFE?' ⚠會碎':'')+'</button></div></div>'}).join('')+'</div>'
+ let body='<p class="quote">「'+n.line+'」'+(note?'　<em>'+note+'</em>':'')+'</p><h4>補給</h4>'+sup+'<h4>裝備強化 <small>等級越高成功率越低，+10 以下失敗只扣金幣；+11 起失敗會碎掉，精煉保護券可以保住</small></h4>'+up
  return win(n.name+'的小舖','金幣 <b>'+coins.toLocaleString()+'</b>',body,'<button class="ghost" data-sellall>賣掉背包裡的普通裝備</button>')
 }
 function talkHTML(){
@@ -387,9 +391,13 @@ function rpgClick(b){
  if(d.sell!=null){let i=+d.sell,it=bag[i];if(it){invSel=null;coins+=sellPrice(it);bag.splice(i,1);sfx('coin');save()}display();return true}
  if(d.sellall!=null){invSel=null;let g=0;bag=bag.filter(it=>{if(it.r===0){g+=sellPrice(it);return false}return true});coins+=g;note=g?'賣出得到 '+g+' 金幣':'沒有普通裝備可以賣';if(g)sfx('coin');save();display();return true}
  if(d.buy){let n=+d.buy,c=n===10?450:50;if(coins<c){note='金幣不夠';sfx('fail')}else{coins-=c;potions+=n;note='買了 '+n+' 罐貓罐頭';sfx('coin')}save();display();return true}
- if(d.up){let it=gear[d.up];if(!it||it.up>=10)return true;let c=upCost(it)
+ if(d.up){let it=gear[d.up];if(!it||it.up>=UP_MAX)return true;let c=upCost(it),risky=it.up>=UP_SAFE,prot=risky&&typeof cash!=='undefined'&&cash.items&&cash.items.protect>0
   if(coins<c){note='金幣不夠';sfx('fail')}
-  else{coins-=c;if(Math.random()*100<UPCHANCE[it.up]){it.up++;note='強化成功！'+esc(it.name)+' +'+it.up;sfx('ok')}else{note='強化失敗……金幣已經用掉了';sfx('fail')}}
+  else if(risky&&!prot&&upArm!==d.up){upArm=d.up;note='⚠ +'+(it.up+1)+' 失敗會讓「'+esc(it.name)+'」碎掉消失！沒有精煉保護券。確定要精煉就再按一次。';sfx('fail')}
+  else{upArm=null;coins-=c;if(Math.random()*100<UPCHANCE[it.up]){it.up++;note='精煉成功！'+esc(it.name)+' +'+it.up;sfx('ok')}
+   else if(!risky){note='精煉失敗……金幣已經用掉了';sfx('fail')}
+   else if(prot){cash.items.protect--;note='精煉失敗，但精煉保護券保住了裝備（剩 '+cash.items.protect+' 張）';sfx('fail')}
+   else{gear[d.up]=null;note='精煉失敗……「'+esc(it.name)+'」碎掉了';sfx('fail');try{flash&&flash('#ff4a4a',.3)}catch{}}}
   hp=Math.min(hp,maxHP());save();display();return true}
  return false
 }

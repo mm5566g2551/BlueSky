@@ -52,7 +52,7 @@ function merExchPane(){let c=exCur(),L=exsSets(),sid=exsShopSet!=null&&L.some(([
  let n=shopNpc
  let top='<div class="sp-top"><div class="sp-npc"><p>「'+esc(n.line||'歡迎光臨。')+'」</p></div><div class="sp-wallet">'+SHOP_COIN+'<b>'+coins.toLocaleString()+'</b></div></div>'
  let nav=tabs.length>1?'<nav class="sp-tabs">'+tabs.map(([k,t])=>'<button data-stab="'+k+'" class="'+(shopTab===k?'on':'')+'">'+t+'</button>').join('')+'</nav>':''
- let msg=note?'<div class="sp-note">'+note+'</div>':''
+ let msg=note?'<div class="sp-note'+(/^⚠|碎掉|失敗/.test(note)?' bad':'')+'">'+note+'</div>':''
  let body=shopTab==='up'?shopUpPane():shopTab==='mat'?merMatPane():shopTab==='buff'?merBuffPane():shopTab==='sell'?merSellPane():shopTab==='gear'?merGearPane():shopTab==='exch'?merExchPane():merSupPane()
  return win(n.name,'',top+nav+msg+'<div class="sp-pane">'+body+'</div>'+MER_CSS,'')}}
 {const _rc=rpgClick;rpgClick=function(b){let d=b.dataset

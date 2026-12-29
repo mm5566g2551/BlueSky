@@ -31,15 +31,15 @@ function shopUpPane(){
  let list='<div class="sp-slots">'+SLOTS.map(([s,nm])=>{let it=gear[s]
   if(!it)return '<div class="sp-slot none"><span class="sp-ic"></span><div><b>'+nm+'</b><small>沒有裝備</small></div></div>'
   return '<button class="sp-slot r'+it.r+(s===shopSlot?' on':'')+'" data-sslot="'+s+'"><img class="sp-ic" src="'+Cat.icon(it.slot,setOf(it),wkNow())+'" alt=""><div><b>'+esc(it.name)+'</b><small>'+nm+'</small></div><em>+'+(it.up||0)+'</em></button>'}).join('')+'</div>'
- let it=gear[shopSlot],B=BASESTAT[it.slot],up=it.up||0,max=up>=10
- let now=baseOf(it),nxt=Math.round(it.base*(1+(up+1)*.1)),rate=max?100:UPCHANCE[up],cost=max?0:upCost(it)
- let pips='<div class="sp-pips">'+Array.from({length:10},(_,i)=>'<i class="'+(i<up?'on':i===up&&!max?'nx':'')+'"></i>').join('')+'</div>'
+ let it=gear[shopSlot],B=BASESTAT[it.slot],up=it.up||0,max=up>=UP_MAX
+ let now=baseOf(it),nxt=Math.round(it.base*upMul(up+1)),risky=!max&&up>=UP_SAFE,prot=risky&&cash.items&&cash.items.protect>0,safeT=risky?'<small class="sp-safe" style="color:#e0485a">'+(prot?'失敗時自動用掉 1 張精煉保護券（持有 '+cash.items.protect+'）':'⚠ 失敗裝備會碎掉！（商城有精煉保護券）')+'</small>':'<small class="sp-safe">失敗只扣金幣，不會降級</small>',rate=max?100:UPCHANCE[up],cost=max?0:upCost(it)
+ let pips='<div class="sp-pips">'+Array.from({length:UP_MAX},(_,i)=>'<i class="'+(i<up?'on':i===up&&!max?'nx':'')+'"></i>').join('')+'</div>'
  let rc=rate>=80?'#4ab05a':rate>=50?'#f09a2a':'#e0485a'
  let det='<div class="sp-detail r'+it.r+'"><div class="sp-dh"><img class="sp-big" src="'+Cat.icon(it.slot,setOf(it),wkNow())+'" alt=""><div><b>'+esc(it.name)+' <span>+'+up+'</span></b><small>'+RARITY[it.r].n+'・'+SLOTS.find(s=>s[0]===it.slot)[1]+'・Lv.'+it.ilvl+'</small>'+pips+'</div></div>'
- if(max)det+='<div class="sp-max">已經強化到 +10，最強了！</div>'
- else det+='<div class="sp-cmp"><div><small>'+B[1]+'</small><b>'+now+B[2]+'</b></div><span>▶</span><div class="up"><small>強化後</small><b>'+nxt+B[2]+'</b></div></div>'
-  +'<div class="sp-odds"><div class="sp-ring" style="--p:'+rate+';--rc:'+rc+'"><b>'+rate+'%</b><small>成功率</small></div><div class="sp-cost"><small>需要金幣</small><b>'+SHOP_COIN+cost.toLocaleString()+'</b><small class="sp-safe">失敗只扣金幣，不會降級</small></div></div>'
-  +'<button class="sp-go" data-up="'+shopSlot+'"'+(coins<cost?' disabled':'')+'>'+(coins<cost?'金幣不夠':'強化到 +'+(up+1))+'</button>'
+ if(max)det+='<div class="sp-max">已經精煉到 +'+UP_MAX+'，最強了！</div>'
+ else det+='<div class="sp-cmp"><div><small>'+B[1]+'</small><b>'+now+B[2]+'</b></div><span>▶</span><div class="up"><small>強化後</small><b>'+nxt+B[2]+'</b></div></div>'+(upDRof({slot:it.slot,up:up+1})>0?'<p class="sp-dr">🛡 精煉減傷 '+Math.round(upDRof(it)*100)+'% ▶ '+Math.round(upDRof({slot:it.slot,up:up+1})*100)+'%</p>':'')
+  +'<div class="sp-odds"><div class="sp-ring" style="--p:'+rate+';--rc:'+rc+'"><b>'+rate+'%</b><small>成功率</small></div><div class="sp-cost"><small>需要金幣</small><b>'+SHOP_COIN+cost.toLocaleString()+'</b>'+safeT+'</div></div>'
+  +'<button class="sp-go" data-up="'+shopSlot+'"'+(coins<cost?' disabled':'')+'>'+(coins<cost?'金幣不夠':(risky&&!prot&&upArm===shopSlot?'確定冒險精煉到 +':'精煉到 +')+(up+1))+'</button>'
  return '<div class="sp-upg">'+list+det+'</div></div>'
 }
 function shopSellPane(commons){
@@ -90,7 +90,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .sp-big{width:calc(5*var(--u));height:calc(5*var(--u));border-radius:calc(1*var(--u));background:radial-gradient(circle,#fff 30%,#fbe9d4)}
 .sp-dh b{font-size:calc(1.35*var(--u))}.sp-dh b span{color:var(--or)}.sp-dh small{display:block;color:var(--mute);font-size:calc(.92*var(--u))}
 .sp-pips{display:flex;gap:calc(.25*var(--u));margin-top:calc(.4*var(--u))}
-.sp-pips i{width:calc(1.3*var(--u));height:calc(.55*var(--u));border-radius:9em;background:#ecdcc8}
+.sp-note.bad{background:#ffe6e6!important;color:#b02a3a!important;border-color:#f3b0b8!important}.sp-dr{margin:calc(.3*var(--u)) 0 0;font-size:calc(.95*var(--u));color:#5a7ad0;text-align:center}.sp-pips i:nth-child(n+11){outline:1px solid #e0485a55}.sp-pips{flex-wrap:wrap}.sp-pips i{width:calc(.85*var(--u));height:calc(.55*var(--u));border-radius:9em;background:#ecdcc8}
 .sp-pips i.on{background:linear-gradient(90deg,#ffb04a,#f07a2a)}.sp-pips i.nx{background:#ffd8a8;animation:sppulse 1s ease-in-out infinite}
 @keyframes sppulse{50%{background:#ffb060}}
 .sp-cmp{display:flex;align-items:center;justify-content:center;gap:calc(1.2*var(--u));padding:calc(.7*var(--u));background:#fbf1e4;border-radius:calc(1*var(--u))}

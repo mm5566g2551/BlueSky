@@ -56,7 +56,8 @@ const CASH_ITEMS=[
  // 便利道具（消耗品）
  {id:'xp2',cat:'便利道具',use:1,name:'雙倍經驗卷',icon:'📜',price:300,desc:'使用後 30 分鐘內打怪經驗 ×2（只在遊戲進行中計時）。'},
  {id:'drop2',cat:'便利道具',use:1,name:'雙倍掉寶卷',icon:'🎁',price:300,desc:'使用後 30 分鐘內怪物多擲一次掉寶（只在遊戲進行中計時）。'},
- {id:'charm',cat:'便利道具',use:1,name:'貓咪護符',icon:'🧿',price:200,desc:'放在身上就有效：倒下時自動原地復活一次（時光裂隙裡不會用）。'},
+ {id:'charm',cat:'便利道具',use:1,pas:1,name:'貓咪護符',icon:'🧿',price:200,desc:'放在身上就有效：倒下時自動原地復活一次（時光裂隙裡不會用）。'},
+ {id:'protect',cat:'便利道具',use:1,pas:1,name:'精煉保護券',icon:'🛡️',price:250,desc:'放在身上就有效：精煉 +11 以上失敗時自動用掉 1 張，裝備不會碎掉（金幣照扣）。'},
  {id:'catpack',cat:'便利道具',instant:1,name:'貓掌背包',icon:'🎒',price:350,desc:'背包永久 +8 格，最多買 4 次。'},
  {id:'cans',cat:'便利道具',instant:1,name:'貓罐頭禮盒',icon:'🥫',price:150,desc:'馬上拿到 15 個貓罐頭。'},
 ]
@@ -73,7 +74,7 @@ function cashLoad(v){
  if(v&&typeof v==='object'){
   c.pts=Math.max(0,Math.floor(+v.pts||0));c.owned=(Array.isArray(v.owned)?v.owned:[]).filter(id=>cashItem(id)&&cashItem(id).slot)
   for(let s in CASH_SLOTS)if(v.on&&c.owned.includes(v.on[s])&&cashItem(v.on[s]).slot===s)c.on[s]=v.on[s]
-  for(let k of ['xp2','drop2','charm'])c.items[k]=Math.max(0,Math.floor(+(v.items||{})[k]||0)),c.buffs[k]=Math.max(0,+(v.buffs||{})[k]||0)
+  for(let k of ['xp2','drop2','charm','protect'])c.items[k]=Math.max(0,Math.floor(+(v.items||{})[k]||0)),c.buffs[k]=Math.max(0,+(v.buffs||{})[k]||0)
   for(let k of ['gxp','ggold'])c.buffs[k]=Math.min(36000,Math.max(0,+(v.buffs||{})[k]||0))
   c.bagLv=Math.max(0,Math.min(4,v.bagLv|0));c.day=String(v.day||'');c.dayEarn=v.dayEarn|0;c.gift=v.gift?1:0;c.play=+v.play||0;c.lastLv=v.lastLv|0}
  else{// 以前小舖測試版買過的東西搬過來
@@ -174,8 +175,8 @@ function cashHTML(){
   act=(own?(wear?'<button class="ghost" data-cash-off>卸下</button>':'<button class="cta" data-cash-on>穿上</button>'):item.gacha?'<button class="ghost" disabled>只能從扭蛋獲得</button>':'<button class="cta" data-cash-buy '+(cash.pts<item.price?'disabled':'')+'>'+(cashConfirm?'確認購買':'購買 🐾 '+item.price)+'</button>')
    +(item.slot!=='pet'&&item.slot!=='mount'&&item.slot!=='aura'&&item.slot!=='tag'&&!wear?'<button class="ghost" data-cash-try>'+(cashTry===item.id?'取消試穿':'試穿')+'</button>':'')}
  else{let lim=item.id==='catpack'&&cash.bagLv>=4
-  act=(item.use&&cash.items[item.id]&&item.id!=='charm'?'<button class="cta" data-cash-use>使用（持有 '+cash.items[item.id]+'）</button>':'')+(item.gacha?'':'<button class="'+(item.use&&cash.items[item.id]&&item.id!=='charm'?'ghost':'cta')+'" data-cash-buy '+(cash.pts<item.price||lim?'disabled':'')+'>'+(lim?'已經買滿了':cashConfirm?'確認購買':'購買 🐾 '+item.price)+'</button>')}
- let extra=item.id==='catpack'?'目前背包 '+BAG_MAX+' 格（已買 '+cash.bagLv+' / 4 次）':item.id==='charm'?'身上有 '+(cash.items.charm||0)+' 個':item.use&&cash.buffs[item.id]>0?'效果剩 '+Math.ceil(cash.buffs[item.id]/60)+' 分鐘':item.slot?'部位：'+CASH_SLOTS[item.slot]:''
+  act=(item.use&&cash.items[item.id]&&!item.pas?'<button class="cta" data-cash-use>使用（持有 '+cash.items[item.id]+'）</button>':'')+(item.gacha?'':'<button class="'+(item.use&&cash.items[item.id]&&!item.pas?'ghost':'cta')+'" data-cash-buy '+(cash.pts<item.price||lim?'disabled':'')+'>'+(lim?'已經買滿了':cashConfirm?'確認購買':'購買 🐾 '+item.price)+'</button>')}
+ let extra=item.id==='catpack'?'目前背包 '+BAG_MAX+' 格（已買 '+cash.bagLv+' / 4 次）':item.pas?'身上有 '+(cash.items[item.id]||0)+' '+(item.id==='protect'?'張':'個'):item.use&&cash.buffs[item.id]>0?'效果剩 '+Math.ceil(cash.buffs[item.id]/60)+' 分鐘':item.slot?'部位：'+CASH_SLOTS[item.slot]:''
  let detail=cashCat==='扭蛋'?'':'<div class="cash-detail"><span class="cash-art" aria-hidden="true">'+item.icon+'</span><div><b>'+item.name+'</b><small>'+extra+'</small><p>'+item.desc+'</p></div><div class="cash-detail-act">'+act+'</div></div>'
  let wearing=Object.keys(CASH_SLOTS).filter(s=>cash.on[s]).map(s=>'<i>'+cashItem(cash.on[s]).icon+' '+cashItem(cash.on[s]).name+'</i>').join('')
  let stage='<section class="cash-stage"><div class="cash-land"><img src="'+charImg+'" alt="目前角色"></div><b>'+esc(BS.charName||JOBS[job].n)+'</b><small>'+(cashTry?'試穿中：'+cashItem(cashTry).name:'角色預覽')+'</small><div class="cash-wear">'+(wearing||'<i>還沒穿戴商城外觀</i>')+'</div></section>'
@@ -194,7 +195,7 @@ function cashBuy(p){
  if(p.slot){cash.owned.push(p.id);cash.on[p.slot]=p.id;cashTry=null;save();return '買好了，已經幫你穿上「'+p.name+'」！'}
  if(p.id==='catpack'){cash.bagLv++;BAG_MAX=24+cash.bagLv*8;save();return '背包變成 '+BAG_MAX+' 格了！'}
  if(p.id==='cans'){potions+=15;save();return '拿到 15 個貓罐頭！'}
- cash.items[p.id]=(cash.items[p.id]||0)+1;save();return '買好了！'+(p.id==='charm'?'護符放在身上就會生效。':'在「我的物品」或這裡按「使用」就會開始計時。')}
+ cash.items[p.id]=(cash.items[p.id]||0)+1;save();return '買好了！'+(p.id==='protect'?'精煉 +11 以上失敗時會自動用掉 1 張，裝備不會碎。':p.id==='charm'?'護符放在身上就會生效。':'在「我的物品」或這裡按「使用」就會開始計時。')}
 function cashGacha(){
  if(cash.pts<CASH_GACHA.price)return '貓掌點不夠。'
  cash.pts-=CASH_GACHA.price
@@ -214,7 +215,7 @@ function cashClick(b){
   cashConfirm=false;cashMessage=cashBuy(p);display();return true}
  if(d.cashOn!=null){let p=cashItem(cashSelected);if(p&&p.slot&&cash.owned.includes(p.id)){cash.on[p.slot]=p.id;cashTry=null;save();cashMessage='穿上「'+p.name+'」了。'}display();return true}
  if(d.cashOff!=null){let p=cashItem(cashSelected);if(p&&p.slot&&cash.on[p.slot]===p.id){delete cash.on[p.slot];save();cashMessage='卸下「'+p.name+'」了。'}display();return true}
- if(d.cashUse!=null){let p=cashItem(cashSelected);if(p&&p.use&&cash.items[p.id]>0&&p.id!=='charm'){cash.items[p.id]--;cash.buffs[p.id]=(cash.buffs[p.id]||0)+1800;save();cashMessage=p.name+'開始生效，剩 '+Math.ceil(cash.buffs[p.id]/60)+' 分鐘。'}display();return true}
+ if(d.cashUse!=null){let p=cashItem(cashSelected);if(p&&p.use&&cash.items[p.id]>0&&!p.pas){cash.items[p.id]--;cash.buffs[p.id]=(cash.buffs[p.id]||0)+1800;save();cashMessage=p.name+'開始生效，剩 '+Math.ceil(cash.buffs[p.id]/60)+' 分鐘。'}display();return true}
  if(d.cashGacha!=null){cashMessage=cashGacha();display();return true}
  return false
 }

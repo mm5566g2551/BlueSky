@@ -215,7 +215,7 @@ function enemy(m){
  hurt(m.dmg)
 }
 function hurt(n){if(gmGod)return;
- n=csHurt(n);if(uHas('golemHeart'))n=Math.round(n*.8);if(uHas('nightmareCrown'))n=Math.round(n*1.15)
+ n=csHurt(n);n=Math.round(n*(1-upDR()));if(uHas('golemHeart'))n=Math.round(n*.8);if(uHas('nightmareCrown'))n=Math.round(n*1.15)
  if(uHas('pearGuard')&&dash<=0&&inv<=0&&hp-n<maxHP()*.3&&clock>shieldCd){shieldCd=clock+30;inv=3;damage.push({x,y:y-150,n:'守衛護盾！',t:clock,c:'#ffe27a'});return}
  if(dash>0||clock<asnIfr){focus=clock+.9;damage.push({x,y:y-125,n:'閃避',t:clock});return}
  if(inv>0)return

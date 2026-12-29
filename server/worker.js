@@ -68,7 +68,10 @@ async function authChar(env,d){
 // 怪物數值照 2D 的公式（mobStat）；玩家打怪只送傷害，伺服器檢查上限；怪物打人送 hurt 給那位玩家，閃避／無敵由玩家那邊判斷。
 const KIND=FD.kinds,FIELD_MAX=40
 const mobXp=L=>5+1.5*L
+const EXH=1.5,EXD=1.1
 function mobStat(t,L,boss){let k=KIND[t]||{hp:1,dmg:1},H=L<=30?70*Math.pow(1.115,L-1):70*Math.pow(1.115,29)*Math.pow(L/30,2.5),D=(9+L*2.1)*(L<=30?1:1+(L-30)/150)
+ // 120 以後的畢業圖：怪物額外變強，越高越需要好裝備（暗黑式，等級懲罰在 120 以後不生效）
+ if(L>120){let t=Math.min(1,(L-120)/80),u=Math.min(1,(L-120)/20)*.85+t*.15;H*=1+EXH*u;D*=1+EXD*u}
  return {max:Math.round(H*k.hp*(boss?20:1)),dmg:Math.round(D*k.dmg*(boss?1.7:1))}}
 const hitCap=lv=>(200+lv*16)*30
 // 等級差（跟前端同一套）：怪比玩家高超過 5 級，每多 1 級玩家傷害 -3%（最低 25%）、怪的傷害 +6%（最高 3.5 倍）
@@ -81,7 +84,7 @@ export class Field{
    try{if(!me){if(d.t!=='hello')return;if(this.m.size>=FIELD_MAX)throw new Error('這座島人太多了，等一下再試');let a=await authChar(this.env,d),cid=a.cid,old=this.m.get(cid);if(old){try{old.ws.close()}catch{}}
      me={id:cid,ws:s,name:String(d.name||a.user).slice(0,16),lv:Math.max(1,Math.min(200,d.lv|0)),x:this.F.start[0],z:this.F.start[1],dead:0,st:null,t:0,o:null};this.m.set(cid,me)
      send(s,{t:'welcome',me:cid,peers:[...this.m.values()].filter(o=>o!==me&&o.st).map(o=>({...o.st,from:o.id,o:o.o}))});this.start();return}
-    if(d.t==='st'){let now=Date.now();if(now-me.t<35)return;me.t=now;me.x=+d.x||0;me.z=+d.z||0;me.dead=d.dead?1:0;me.lv=Math.max(1,Math.min(200,d.lv|0));me.gl=Math.max(me.lv,Math.min(200,d.gl|0))
+    if(d.t==='st'){let now=Date.now();if(now-me.t<35)return;me.t=now;me.x=+d.x||0;me.z=+d.z||0;me.dead=d.dead?1:0;me.lv=Math.max(1,Math.min(200,d.lv|0));me.gl=me.lv>=120?200:me.lv
      let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:me.x,z:me.z,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:me.dead,da:d.da?1:0,lv:me.lv,nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0,rd:String(d.rd||'').slice(0,16),pc:String(d.pc||'').slice(0,16)}
      if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
      me.pt=d.pt?1:0;me.pc=String(d.pc||'').slice(0,16);me.st={...o,o:me.o};let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
