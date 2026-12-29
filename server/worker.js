@@ -22,6 +22,7 @@ export default {
   if(!u.pathname.startsWith('/mp/'))return env.ASSETS.fetch(req)
   if(u.pathname==='/mp/new')return json({code:code()})
   if(u.pathname==='/mp/list')return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby/list')
+  if(u.pathname==='/mp/friend'&&req.method==='POST')return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby/fr',{method:'POST',body:await req.text()})
   if(u.pathname==='/mp/where')return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby/where?cid='+encodeURIComponent(u.searchParams.get('cid')||''))
   let fm=u.pathname.match(/^\/mp\/field\/(\d{1,2})$/)
   if(fm&&FD.fields.some(f=>f.id===+fm[1])){if(req.headers.get('Upgrade')!=='websocket')return json({error:'需要 WebSocket'},426);return env.FIELD.get(env.FIELD.idFromName('field-'+fm[1])).fetch(req)}
@@ -133,13 +134,46 @@ export class Field{
 
 // ---------- 大廳：可加入的隊伍清單 ----------
 export class Lobby{
- constructor(state,env){this.state=state;this.list=new Map}
+ constructor(state,env){this.state=state;this.env=env;this.list=new Map;this.on=new Map;this.ac=new Map}
  async fetch(req){const u=new URL(req.url)
+  if(u.pathname==='/fr'){try{return json(await this.fr(await req.json()))}catch(e){return json({error:String(e.message||e)})}}
   if(u.pathname==='/mem'){let p=await req.json(),code=String(p.code||'');for(const id of p.ids||[])await this.state.storage.put('m:'+id,code);for(const id of p.gone||[]){let c=await this.state.storage.get('m:'+id);if(c===code)await this.state.storage.delete('m:'+id)}return json({ok:1})}
   if(u.pathname==='/where'){let c=await this.state.storage.get('m:'+String(u.searchParams.get('cid')||''));return json({code:c||null})}
   if(u.pathname==='/up'){let p=await req.json();if(p.gone||p.state!=='lobby'||p.n>=MAX)this.list.delete(p.code);else this.list.set(p.code,{...p,at:Date.now()});return json({ok:1})}
   let now=Date.now();for(const [k,v] of this.list)if(now-v.at>120000)this.list.delete(k)
-  return json({parties:[...this.list.values()].sort((a,b)=>b.at-a.at).slice(0,20)})}}
+  return json({parties:[...this.list.values()].sort((a,b)=>b.at-a.at).slice(0,20)})}
+ // 好友：雙方都同意才算好友；只有好友看得到對方有沒有上線、在哪裡
+ async fr(p){
+  let key=String(p.tok||'')+'|'+String(p.cid||''),A=this.ac.get(key),now=Date.now()
+  if(!A||now-A.t>600000){let r=await authChar(this.env,p);A={cid:r.cid,t:now};this.ac.set(key,A);if(this.ac.size>5000)this.ac.clear()}
+  const me=A.cid,S=this.state.storage,get=async id=>(await S.get('f:'+id))||{n:'',f:[],i:[],o:[]},put=(id,X)=>S.put('f:'+id,X),rm=(L,x)=>L.filter(y=>y!==x)
+  let M=await get(me),name=String(p.name||'').trim().slice(0,16)
+  if(name&&M.n!==name){if(M.n&&(await S.get('n:'+M.n.toLowerCase()))===me)await S.delete('n:'+M.n.toLowerCase());M.n=name}
+  if(name)await S.put('n:'+name.toLowerCase(),me)
+  this.on.set(me,{at:now,w:String(p.w||'').slice(0,24),lv:Math.max(0,Math.min(200,p.lv|0)),job:String(p.job||'').slice(0,12)})
+  if(this.on.size>20000)for(const [k,v] of this.on)if(now-v.at>120000)this.on.delete(k)
+  let msg='',op=String(p.op||'hb'),tid=String(p.id||'')
+  if(op==='add'){let t=null
+   if(tid&&await S.get('f:'+tid))t=tid;else t=await S.get('n:'+String(p.target||'').trim().toLowerCase())||null
+   if(!t)msg='找不到這個角色（名字要完全一樣，而且對方要上線過）'
+   else if(t===me)msg='不能加自己'
+   else if(M.f.includes(t))msg='你們已經是好友了'
+   else{let T=await get(t)
+    if(M.i.includes(t)){M.i=rm(M.i,t);T.o=rm(T.o,me);M.f.push(t);T.f.push(me);msg='你們成為好友了！'}
+    else if(M.o.includes(t))msg='已經送過邀請，等對方接受'
+    else if(M.f.length>=100)msg='好友最多 100 人'
+    else if(T.i.length>=50)msg='對方收到的邀請太多了'
+    else{M.o.push(t);T.i.push(me);msg='已送出好友邀請給「'+(T.n||'對方')+'」'}
+    await put(t,T)}}
+  else if(op==='accept'&&M.i.includes(tid)){let T=await get(tid);M.i=rm(M.i,tid);T.o=rm(T.o,me);if(!M.f.includes(tid))M.f.push(tid);if(!T.f.includes(me))T.f.push(me);await put(tid,T);msg='你們成為好友了！'}
+  else if(op==='decline'&&M.i.includes(tid)){let T=await get(tid);M.i=rm(M.i,tid);T.o=rm(T.o,me);await put(tid,T);msg='已拒絕邀請'}
+  else if(op==='cancel'&&M.o.includes(tid)){let T=await get(tid);M.o=rm(M.o,tid);T.i=rm(T.i,me);await put(tid,T);msg='已收回邀請'}
+  else if(op==='remove'&&M.f.includes(tid)){let T=await get(tid);M.f=rm(M.f,tid);T.f=rm(T.f,me);await put(tid,T);msg='已刪除好友'}
+  await put(me,M)
+  const nm=async id=>({id,n:(await get(id)).n||'（還沒上線過）'})
+  const info=async id=>{let o=this.on.get(id),on=!!o&&now-o.at<75000;return {...(await nm(id)),on,w:on?o.w:'',lv:on?o.lv:0,job:on?o.job:''}}
+  let f=await Promise.all(M.f.map(info));f.sort((a,b)=>(b.on-a.on)||a.n.localeCompare(b.n))
+  return {msg,f,i:await Promise.all(M.i.map(nm)),o:await Promise.all(M.o.map(nm))}}}
 
 // ---------- 隊伍房間 ----------
 export class Party{
