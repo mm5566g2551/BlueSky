@@ -323,9 +323,25 @@ body.vport .bag-stage .bag-id{height:25px}
 body.vport .tal-layout{grid-template-columns:1fr}body.vport .tal-viewport{height:clamp(280px,48vh,480px)}body.vport .tal-detail{gap:8px}body.vport .tal-inspect h3{font-size:16px}
 .fashion-icon{width:calc(3*var(--u));height:calc(3*var(--u));overflow:hidden}.fashion-icon img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 1px 1px #0002)}
 .cosoff .fashion-icon{width:24px;height:24px;background:transparent;display:inline-flex}.fashion-wtype.yes{color:#3b8b56!important}.fashion-wtype.no{color:#b55d36!important}.fashion-card button:disabled{opacity:.6}
+
+/* 天賦簡明總覽：原遊戲奶油色卡片、八系配色、直接配置等級 */
+.tal-mode{display:flex;align-items:center;flex-wrap:wrap;gap:calc(.5*var(--u));margin-bottom:calc(.6*var(--u))}.tal-mode small{color:#8f745c;line-height:1.4}
+.tal-overview{padding:calc(.65*var(--u)) calc(.8*var(--u));background:#fbf0dd;border:1px solid #ead0ae;border-radius:calc(.8*var(--u));margin-bottom:calc(.75*var(--u))}
+.tal-overview-title{display:flex;align-items:center;justify-content:space-between;color:#815737;margin-bottom:calc(.35*var(--u))}.tal-overview-title span{font-size:calc(.9*var(--u));font-weight:800}
+.tal-summary{display:flex;flex-wrap:wrap;gap:calc(.3*var(--u))}.tal-summary>span{border:1px solid #e6d1b4;background:#fffcf5;border-radius:8px;padding:calc(.26*var(--u)) calc(.45*var(--u));font-size:calc(.9*var(--u))}.tal-summary b{color:#408553}.tal-summary small{color:#94775e}
+.tal-branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(.8*var(--u));align-items:start}
+.tal-branch{min-width:0;border:1.5px solid color-mix(in srgb,var(--tc) 45%,#ead5b8);border-radius:calc(1*var(--u));background:#fffaf0;overflow:hidden;padding:calc(.65*var(--u));box-shadow:0 2px 0 #e5d0b244}
+.tal-branchhead{display:flex;align-items:center;gap:calc(.5*var(--u));background:color-mix(in srgb,var(--tc) 12%,#fff9eb);padding:calc(.4*var(--u)) calc(.6*var(--u));border-radius:calc(.6*var(--u));color:var(--tc)}.tal-branchhead svg{width:calc(2*var(--u));height:calc(2*var(--u));flex:none}.tal-branchhead b{font-size:calc(1.25*var(--u));font-weight:900}.tal-branchhead small{margin-left:auto;font-size:calc(.9*var(--u));font-weight:800}
+.tal-row{padding:calc(.55*var(--u)) calc(.2*var(--u));border-bottom:1px dashed #ead9c3}.tal-rowhead,.tal-roweffect{display:flex;justify-content:space-between;align-items:baseline;gap:calc(.4*var(--u));flex-wrap:wrap}.tal-rowhead b{color:#4e352b;font-weight:900}.tal-rowhead b span{color:#93715a;font-size:calc(.9*var(--u));font-weight:600;margin-left:calc(.3*var(--u))}.tal-rowhead strong{color:var(--tc);white-space:nowrap}.tal-roweffect{margin:calc(.28*var(--u)) 0;color:#468658;font-size:calc(.92*var(--u));font-weight:800}.tal-roweffect small{color:#947960;font-weight:600;font-size:calc(.85*var(--u))}
+.tal-ranks{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:calc(.25*var(--u));margin-top:calc(.25*var(--u))}
+#menu .tal-rank{padding:0;min-width:0;min-height:calc(2.1*var(--u));border:1px solid #d9c4a9;border-radius:calc(.48*var(--u));background:#f5e8d7;color:#86664b;font-size:calc(.94*var(--u));font-weight:900;box-shadow:none;line-height:1.1}
+#menu .tal-rank.filled{background:var(--tc);border-color:var(--tc);color:white}#menu .tal-rank.current{outline:2px solid var(--tc);outline-offset:1px}#menu .tal-rank:not(:disabled):hover{filter:brightness(1.07)}#menu .tal-rank:disabled{opacity:.42}
+.tal-core{margin-top:calc(.6*var(--u));padding:calc(.55*var(--u));border:1px solid #e5c99b;border-radius:calc(.6*var(--u));background:#fff1d5}.tal-core.on{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 13%,#fff5df)}.tal-core>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:calc(.4*var(--u));flex-wrap:wrap}.tal-core b{color:#725037}.tal-core-label,.tal-corefoot small{color:#9b7953;font-size:calc(.85*var(--u));font-weight:700}.tal-core p{margin:calc(.35*var(--u)) 0;font-size:calc(.94*var(--u));line-height:1.4;color:#795844}.tal-corefoot{display:flex;align-items:center;justify-content:space-between;gap:calc(.35*var(--u));flex-wrap:wrap}.tal-corefoot button{white-space:nowrap}.tal-feedback{margin-top:calc(.4*var(--u));background:#ffead6;border-radius:6px;padding:calc(.5*var(--u));color:#a05236;font-size:calc(.9*var(--u));font-weight:800}
+body.vport .tal-branches{grid-template-columns:1fr}body.vport #menu .tal-rank{min-height:34px} @media(max-width:700px) and (orientation:portrait){.tal-branches{grid-template-columns:1fr}}
+
 </style></head><body>
 <main><img src="assets/valley.png" alt=""><canvas id=land width=1600 height=900></canvas><canvas id=actors></canvas><canvas id=ui width=1600 height=900></canvas>
 <button id="bar" aria-label="技能連結"></button><div id="menu" hidden></div></main>
-<script src="login.js?v=20261229-4"></script>
+<script src="login.js?v=20261229-5"></script>
 </body></html>
 

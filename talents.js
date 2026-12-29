@@ -64,15 +64,59 @@ function talGraph(S){
  TAL_BRANCHES.forEach(([id,n,c],b)=>{let [x,y]=talPolar((-135+b*45)*Math.PI/180,529);names.push('<g transform="translate('+x+','+y+')"><rect x="-48" y="-15" width="96" height="30" rx="14" fill="'+c+'"/><text fill="#fff" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="900">'+n+' '+talCount([...S],b)+'/24</text></g>')})
  return '<svg id="tal-graph" viewBox="-20 -20 1160 1160" aria-label="八系天賦樹">'+edges.join('')+'<g transform="translate(560,560)"><circle r="34" fill="#ffdf98" stroke="#e09945" stroke-width="4"/><g color="#df8030" transform="scale(2)">'+TAL_IC.paw+'</g></g>'+nodes.join('')+names.join('')+'</svg>'
 }
-function treeHTML(){let S=talState(),n=TAL[talSelected]||TAL['int-0-0'],[,bn,c,ic]=TAL_BRANCHES[n.b],on=S.has(n.id),can=talCanAdd(n,S),rem=on&&talValid([...S].filter(id=>id!==n.id)),dirty=JSON.stringify([...S].sort())!==JSON.stringify(talList().slice().sort()),free=talBudget()-S.size
+// 簡化總覽：每條路線的 8 個節點折疊成一列，仍沿用原節點 ID、前置條件與存檔。
+let talViewMode='list',talFeedbackBranch=-1
+const talRank=(S,b,l)=>{let id=TAL_BRANCHES[b][0],r=0;while(r<8&&S.has(id+'-'+l+'-'+r))r++;return r}
+const talNum=v=>String(Math.round(v*100)/100)
+function talValue(k,v){return (k==='roll'?'−':'+')+talNum(v)+(k==='hp'?'':'%')}
+function talRankSet(S,b,l,r){
+ if(!Number.isInteger(b)||!TAL_BRANCHES[b]||!Number.isInteger(l)||l<0||l>2||!Number.isInteger(r)||r<0||r>8)return {error:'無效的天賦路線'}
+ let id=TAL_BRANCHES[b][0],old=talRank(S,b,l),next=new Set(S)
+ if(r>old){
+  if(l&&!next.has(id+'-0-0'))return {error:'先配置「'+TAL_BRANCHES[b][4][0][0]+'」1 級。'}
+  if(r-old>talBudget()-next.size)return {error:'天賦點數不足，需要 '+(r-old)+' 點。'}
+  for(let j=old;j<r;j++){let n=TAL[id+'-'+l+'-'+j];if(!talCanAdd(n,next))return {error:'尚未符合天賦前置條件。'};next.add(n.id)}
+ }else if(r<old){
+  for(let j=r;j<old;j++)next.delete(id+'-'+l+'-'+j)
+  if(!talValid([...next]))return {error:'此路線仍是其他天賦的前置條件，請先移除相關核心或後續路線。'}
+ }
+ return {next:[...next],change:r-old}
+}
+function talRankRow(S,b,l){
+ let [id,,c,,paths]=TAL_BRANCHES[b],[n,k]=paths[l],r=talRank(S,b,l),total=0,free=talBudget()-S.size,locked=l&&!S.has(id+'-0-0')
+ for(let j=0;j<r;j++)total+=TAL[id+'-'+l+'-'+j].e[k]
+ let next=r<8?TAL[id+'-'+l+'-'+r].e[k]:0
+ let buttons=Array.from({length:9},(_,j)=>{let on=j>0&&j<=r,at=j===r,disabled=j>r&&(locked||j-r>free);return '<button type="button" class="tal-rank'+(on?' filled':'')+(at?' current':'')+'" data-tal-rank="'+b+':'+l+':'+j+'" aria-label="'+esc(n+' 設為 '+j+' 級')+'" aria-pressed="'+at+'" title="'+(j===r?'目前等級':j>r?'投入 '+(j-r)+' 點':'退回 '+(r-j)+' 點')+'" '+(disabled?'disabled':'')+'>'+j+'</button>'}).join('')
+ return '<div class="tal-row"><div class="tal-rowhead"><b>'+esc(n)+' <span>'+esc(TAL_LABEL[k])+'</span></b><strong>Lv.'+r+' / 8</strong></div><div class="tal-roweffect"><span>目前 '+talValue(k,total)+'</span><small>'+(locked?'先配置 '+esc(paths[0][0])+' 1 級':r===8?'已滿級':'下一級 '+talValue(k,next))+'</small></div><div class="tal-ranks">'+buttons+'</div></div>'
+}
+function talBranchCard(S,b){
+ let [id,n,c,ic,paths,cn,,desc]=TAL_BRANCHES[b],count=talCount([...S],b),core=TAL[id+'-core'],on=S.has(core.id),can=talCanAdd(core,S),other=[...S].some(k=>TAL[k]?.core&&k!==core.id)
+ return '<section class="tal-branch" style="--tc:'+c+'"><div class="tal-branchhead"><svg viewBox="-14 -14 28 28" aria-hidden="true">'+TAL_IC[ic]+'</svg><b>'+esc(n)+'</b><small>已投入 '+count+' / 24 點</small></div>'+[0,1,2].map(l=>talRankRow(S,b,l)).join('')+'<div class="tal-core'+(on?' on':'')+'"><div><b>'+esc(cn)+'</b><span class="tal-core-label">核心天賦 · 1 點</span></div><p>'+esc(desc)+'</p><div class="tal-corefoot"><small>'+(on?'已配置':other?'已選擇其他核心':can?'可配置':talReq(core,S)&&S.size>=talBudget()?'需要 1 點天賦點':'本系 12 點、任一路線 Lv.8')+'</small><button class="'+(on?'ghost':'cta')+'" data-tal-core="'+b+'" '+(on||can?'':'disabled')+'>'+(on?'取消核心':'配置核心')+'</button></div></div>'+(talFeedbackBranch===b&&talNotice?'<div class="tal-feedback" role="status">'+esc(talNotice)+'</div>':'')+'</section>'
+}
+function talOverview(S){
+ let sums={};for(const id of S)for(const [k,v] of Object.entries(TAL[id].e))sums[k]=(sums[k]||0)+v
+ return '<div class="tal-overview"><div class="tal-overview-title"><b>配置總覽</b><span>核心 '+[...S].filter(k=>TAL[k].core).length+' / 1</span></div><div class="tal-summary">'+(Object.entries(sums).filter(([k,v])=>TAL_LABEL[k]&&v).map(([k,v])=>'<span>'+esc(TAL_LABEL[k])+' <b>'+talValue(k,v)+'</b></span>').join('')||'<small>尚未配置普通天賦</small>')+'</div></div>'
+}
+function talModeHTML(){return '<div class="tal-mode"><button class="'+(talViewMode==='list'?'cta':'ghost')+'" data-tal-mode="list">簡明總覽</button><button class="'+(talViewMode==='graph'?'cta':'ghost')+'" data-tal-mode="graph">完整星圖</button><small>'+(talViewMode==='list'?'直接選擇等級，0 級退回整條路線。':'選取節點後配置；支援拖曳與縮放。')+'</small></div>'}
+function treeHTML(){
+ if(talViewMode==='graph')return talTreeGraphHTML()
+ let S=talState(),dirty=JSON.stringify([...S].sort())!==JSON.stringify(talList().slice().sort()),free=talBudget()-S.size
+ let body=talModeHTML()+talOverview(S)+'<div class="tal-branches">'+TAL_BRANCHES.map((_,b)=>talBranchCard(S,b)).join('')+'</div>'+(talNotice&&talFeedbackBranch<0?'<p class="note" role="status">'+esc(talNotice)+'</p>':'')+paraHTML()
+ return win('角色','天賦樹　Lv.'+level+'　可用點數 <b class="pts">'+free+' / '+talBudget()+'</b>'+(dirty?'　待確認':'')+(level>=120?'　巔峰點 <b class="pts">'+pFree()+'</b>':''),body,'<span class="keys">可直接選擇 0–8 級；確認後生效。</span><button class="ghost" data-tal-cancel '+(dirty?'':'disabled')+'>取消變更</button><button class="ghost" data-tal-reset>'+(talResetArm?'確認重置 '+respecCost()+' 金':'重置天賦 '+respecCost()+' 金')+'</button><button class="cta" data-tal-commit '+(dirty?'':'disabled')+'>確認配置</button>',CHAR_TABS)
+}
+function talTreeGraphHTML(){let S=talState(),n=TAL[talSelected]||TAL['int-0-0'],[,bn,c,ic]=TAL_BRANCHES[n.b],on=S.has(n.id),can=talCanAdd(n,S),rem=on&&talValid([...S].filter(id=>id!==n.id)),dirty=JSON.stringify([...S].sort())!==JSON.stringify(talList().slice().sort()),free=talBudget()-S.size
  let detail='<aside class="tal-detail" style="--tc:'+c+'"><div class="tal-type"><svg viewBox="-14 -14 28 28">'+TAL_IC[ic]+'</svg><b>'+bn+'</b><small>'+talCount([...S],n.b)+' / 24</small></div><div class="tal-inspect"><svg viewBox="-16 -16 32 32" class="tal-bigicon">'+TAL_IC[ic]+'</svg><div><h3>'+esc(n.n)+'</h3><span>'+(n.core?'核心天賦':'普通天賦')+'</span></div></div><p class="tal-effect">'+esc(n.d)+'</p><div class="tal-meta"><span>配置需求</span><b>'+esc(talWhy(n,S))+'</b></div><div class="tal-meta"><span>可用點數</span><b>'+free+' / '+talBudget()+'</b></div><div class="tal-actions"><button class="ghost" data-tal-remove '+(rem?'':'disabled')+'>− 取消節點</button><button class="cta" data-tal-add '+(can?'':'disabled')+'>'+(on?'已配置':'+ 配置天賦')+'</button></div>'+(on&&!rem?'<small>先移除依賴此節點的後續天賦。</small>':'')+'<p class="tal-hint">八系自由搭配；核心天賦最多 1 個。確認前不影響戰鬥屬性。</p></aside>'
- let body='<div class="tal-layout"><div class="tal-map"><div class="tal-viewport">'+talGraph(S)+'</div><div class="tal-zoom"><button class="ghost" data-tal-zoom="-1">−</button><b id="tal-z">'+Math.round(talCam.z*100)+'%</b><button class="ghost" data-tal-zoom="1">＋</button><button class="ghost" data-tal-home>回到中心</button></div></div>'+detail+'</div>'+(talNotice?'<p class="note">'+esc(talNotice)+'</p>':'')+paraHTML()
+ let body=talModeHTML()+'<div class="tal-layout"><div class="tal-map"><div class="tal-viewport">'+talGraph(S)+'</div><div class="tal-zoom"><button class="ghost" data-tal-zoom="-1">−</button><b id="tal-z">'+Math.round(talCam.z*100)+'%</b><button class="ghost" data-tal-zoom="1">＋</button><button class="ghost" data-tal-home>回到中心</button></div></div>'+detail+'</div>'+(talNotice?'<p class="note">'+esc(talNotice)+'</p>':'')+paraHTML()
  setTimeout(talView,0)
  return win('角色','天賦樹　Lv.'+level+'　可用點數 <b class="pts">'+free+' / '+talBudget()+'</b>'+(dirty?'　待確認':'')+(level>=120?'　巔峰點 <b class="pts">'+pFree()+'</b>':''),body,'<span class="keys">拖曳／滾輪縮放；選取節點後配置，按確認儲存。</span><button class="ghost" data-tal-cancel '+(dirty?'':'disabled')+'>取消變更</button><button class="ghost" data-tal-reset>'+(talResetArm?'確認重置 '+respecCost()+' 金':'重置天賦 '+respecCost()+' 金')+'</button><button class="cta" data-tal-commit '+(dirty?'':'disabled')+'>確認配置</button>',CHAR_TABS)
 }
 function talView(){let svg=document.getElementById('tal-graph');if(!svg)return;let w=1160/talCam.z;svg.setAttribute('viewBox',[talCam.x-w/2,talCam.y-w/2,w,w].join(' '));let z=document.getElementById('tal-z');if(z)z.textContent=Math.round(talCam.z*100)+'%'}
 function talZoom(d){talCam.z=Math.min(4,Math.max(1,talCam.z*(d>0?1.25:.8)));if(talCam.z===1)talCam.x=talCam.y=560;talView()}
-function talClick(b){let d=b.dataset;if(d.talZoom!=null){talZoom(+d.talZoom);return true}if(d.talHome!=null){talCam={z:1,x:560,y:560};talView();return true}
+function talClick(b){let d=b.dataset;
+ if(d.talMode!=null){if(d.talMode==='list'||d.talMode==='graph')talViewMode=d.talMode;talFeedbackBranch=-1;display();return true}
+ if(d.talRank!=null){let [br,l,r]=d.talRank.split(':').map(Number),res=talRankSet(talState(),br,l,r);talFeedbackBranch=br;talResetArm=false;if(res.error)talNotice=res.error;else{talDraft=res.next;talNotice='';talFeedbackBranch=-1}display();return true}
+ if(d.talCore!=null){let br=+d.talCore,B=TAL_BRANCHES[br];if(!B)return true;let S=talState(),n=TAL[B[0]+'-core'];if(S.has(n.id))S.delete(n.id);else if(talCanAdd(n,S))S.add(n.id);else return true;talDraft=[...S];talFeedbackBranch=-1;talNotice='';talResetArm=false;display();return true}
+ talFeedbackBranch=-1;if(d.talZoom!=null){talZoom(+d.talZoom);return true}if(d.talHome!=null){talCam={z:1,x:560,y:560};talView();return true}
  if(d.talAdd!=null||d.talRemove!=null){let S=talState(),n=TAL[talSelected];if(d.talAdd!=null&&talCanAdd(n,S))S.add(n.id);else if(d.talRemove!=null&&S.has(n.id)&&talValid([...S].filter(k=>k!==n.id)))S.delete(n.id);talDraft=[...S];talResetArm=false;display();return true}
  if(d.talCommit!=null){talCommit();display();return true}
  if(d.talCancel!=null){talClose();talNotice='已取消未確認的變更';display();return true}
