@@ -913,6 +913,7 @@ window.netOn=d=>{if(!NET)return
   if(t==='orbit'||t==='summon'){let L=t==='orbit'?gOrb:gPet;for(const o of L)if(o.own===d.from&&o.s&&o.s.i===d.s.i)o.end=0;let n0=L.length;asGhost(g,()=>castG({...d.s,fake:1}),NET_FX()==='fade');L=t==='orbit'?gOrb:gPet;for(const o of L.slice(n0))o.own=d.from;return}
   asGhost(g,()=>castG({...d.s,fake:1}),NET_FX()==='fade')}
  else if(d.t==='ha'){/* 伺服器說：這隻其實還活著 → 立刻讓牠回來 */delete NET.gone[d.i];let k=mobs.findIndex(o=>o.nid===d.i&&o.hp<=0);if(k>=0)mobs.splice(k,1);window.__haSeen=(window.__haSeen||0)+1}
+ else if(d.t==='say'){let tx=String(d.x||'');tx=tx.length>26?tx.slice(0,25)+'…':tx;if(String(d.from)===String(NET.me))window.__mySay={x:tx,t:netNow()};else{let q=NET.peers[d.from];if(q)q.say={x:tx,t:netNow()}}}
  else if(d.t==='hd'){if(NET_FX()==='off')return;let m=mobs.find(o=>o.nid===d.i);if(m&&hypot(m.x-P.x,m.z-P.z)<1600){nums.push({m,x:m.x,y:m.boss?290:m.elite?200:105,z:m.z,n:d.n,t:clock,pr:1});window.__numsSeen=(window.__numsSeen||0)+1}}
  else if(d.t==='welcome'){NET.me=d.me;for(const q of Object.values(NET.peers))netDrop(q.id);for(const o of d.peers||[])netOn(o)}
  else if(d.t==='gone'){netDrop(d.id)}
@@ -971,8 +972,11 @@ function netView(t){if(!NET)return;let now=netNow()
   if(pose&&rd&&typeof Cos3D!=='undefined'&&Cos3D.ride){Cos3D.ride.dy=C&&C.mountDy?C.mountDy():0;try{pose=Cos3D.ride(pose,rd,min(1,spd/400),clock,s.a?1:null)}catch(e){}}
   if(pose)poseCat(q.model,pose,1,q.x,q.y,1.28,q.z);q.model.yaw.rotation.y=q.h;if(q.model.spin)q.model.spin.rotation.x=g.dash>0?TAU*(1-g.dash/.27):0}}
 function netLabels(U){if(!NET)return;let now=netNow()
- for(const q of Object.values(NET.peers)){if(!q.model||now-q.rt>6000)continue;let s=q.s,[x,y]=proj(q.x,q.y+200,q.z);label((q.cos&&q.cos.root.userData.tag?'':(s.nm||'隊友')+'　')+'Lv.'+(s.lv||1),x,y,15*U+1,s.dead?'#c8c8c8':'#bfe8ff','#1a3a5a',5)
-  if(!s.dead){let w=60*U,h=6*U+1;g2.fillStyle='#3a2430';g2.fillRect(x-w/2-2,y+12*U-2,w+4,h+4);g2.fillStyle='#5ad06a';g2.fillRect(x-w/2,y+12*U,w*clamp(s.hp/(s.mh||1)),h)}}}
+ for(const q of Object.values(NET.peers)){if(!q.model||now-q.rt>6000)continue;let s=q.s,[x,y]=proj(q.x,q.y+200,q.z);label((q.cos&&q.cos.root.userData.tag?'':(s.nm||'隊友')+'　')+'Lv.'+(s.lv||1),x,y,15*U+1,s.dead?'#c8c8c8':'#bfe8ff','#1a3a5a',5);if(q.say&&now-q.say.t<5500)label('💬 '+q.say.x,x,y-26*U,15*U+1,'#3a2a20','#fffaf0',6)
+  if(!s.dead){let w=60*U,h=6*U+1;g2.fillStyle='#3a2430';g2.fillRect(x-w/2-2,y+12*U-2,w+4,h+4);g2.fillStyle='#5ad06a';g2.fillRect(x-w/2,y+12*U,w*clamp(s.hp/(s.mh||1)),h)}}
+ if(window.__mySay&&now-__mySay.t<5500){let [x,y]=proj(P.x,P.y+200,P.z);label('💬 '+__mySay.x,x,y-26*U,15*U+1,'#3a2a20','#fffaf0',6)}}
+// 島的畫面按 Enter：叫主畫面打開聊天
+addEventListener('keydown',e=>{if(e.code!=='Enter'||e.repeat)return;let t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName||''))return;try{if(parent!==window&&parent.chatFocus){e.preventDefault();parent.chatFocus()}}catch{}},true)
 // 隊員：照主機的事件畫光圈、顯示寶箱兔／精英怪的提示
 function netEvent(e){let c=run.ev
  if(!e||room.type!=='field'){if(c&&c.net)endEvent();return}

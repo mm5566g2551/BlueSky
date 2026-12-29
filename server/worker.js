@@ -22,6 +22,7 @@ export default {
   if(!u.pathname.startsWith('/mp/'))return env.ASSETS.fetch(req)
   if(u.pathname==='/mp/new')return json({code:code()})
   if(u.pathname==='/mp/list')return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby/list')
+  if(u.pathname==='/mp/chat'&&req.method==='POST')return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby/chat',{method:'POST',body:await req.text()})
   if(u.pathname==='/mp/friend'&&req.method==='POST')return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby/fr',{method:'POST',body:await req.text()})
   if(u.pathname==='/mp/where')return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby/where?cid='+encodeURIComponent(u.searchParams.get('cid')||''))
   let fm=u.pathname.match(/^\/mp\/field\/(\d{1,2})$/)
@@ -45,6 +46,7 @@ export class Town{
      if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
      me.pt=d.pt?1:0;me.st={...o,o:me.o};let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
     else if(d.t==='pm')relayPm(this.m,me,d)
+    else if(d.t==='say')relaySay(this.m,me,d)
     else if(d.t==='shop'){let out=JSON.stringify({t:'shop',h:d.h|0,from:me.id});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}}
    catch(err){send(s,{t:'err',msg:String(err.message||err)})}})
   const bye=()=>{if(me&&this.m.get(me.id)===me){this.m.delete(me.id);let out=JSON.stringify({t:'gone',id:me.id});for(const q of this.m.values())try{q.ws.send(out)}catch{}}}
@@ -52,6 +54,9 @@ export class Town{
   return new Response(null,{status:101,webSocket:c})}}
 const send=(s,o)=>{try{s.send(JSON.stringify(o))}catch{}}
 // 玩家之間的私訊（查看裝備、組隊邀請）：伺服器只轉送；對方已有隊伍時直接擋下邀請
+// 聊天：同一個分流／同一座島的人都看得到（地區頻道），每人 1 秒最多 1 句
+const chatClean=t=>String(t||'').replace(/[\u0000-\u001f\u007f<>]/g,'').trim().slice(0,80)
+function relaySay(m,me,d){let now=Date.now(),x=chatClean(d.x);if(!x||now-(me.sayT||0)<1000)return;me.sayT=now;let out=JSON.stringify({t:'say',c:'area',from:me.id,nm:me.name,x,ts:now});for(const q of m.values())try{q.ws.send(out)}catch{}}
 function relayPm(m,me,d){let q=m.get(String(d.to)),b=d.b&&typeof d.b==='object'?d.b:null;if(!b||JSON.stringify(b).length>3000)return
  if(!q||q===me){send(me.ws,{t:'pm',from:String(d.to),b:{k:'gone',re:b.k}});return}
  if(b.k==='inv'&&q.pt){send(me.ws,{t:'pm',from:q.id,nm:q.name,b:{k:'invno',why:'busy'}});return}
@@ -92,6 +97,7 @@ export class Field{
     else if(d.t==='dmg'){let M=this.mobs.find(q=>q.i===d.i);if(!M||M.hp<=0)return;const ha=()=>{if(d.k&&M.hp>0)send(s,{t:'ha',i:M.i,hp:Math.ceil(M.hp)})};if(me.dead||Math.hypot(M.x-me.x,M.z-me.z)>1600)return ha()
      let n=Math.max(0,Math.min(+d.n||0,hitCap(me.gl||me.lv)*gapP(me.gl||me.lv,M.lv)));if(!n)return ha();M.hp-=n;M.by[me.id]=(M.by[me.id]||0)+n;{let out=JSON.stringify({t:'hd',i:M.i,n:Math.round(n),from:me.id});for(const q of this.m.values())if(q!==me&&Math.hypot(q.x-M.x,q.z-M.z)<1800)try{q.ws.send(out)}catch{}}if(M.st!=='chase'){M.st='chase';M.tg=me.id}if(M.hp<=0)this.kill(M);else ha()}
     else if(d.t==='pm')relayPm(this.m,me,d)
+    else if(d.t==='say')relaySay(this.m,me,d)
     else if(d.t==='fx'){let out=JSON.stringify({...d,from:me.id});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}}
    catch(err){send(s,{t:'err',msg:String(err.message||err)})}})
   const bye=()=>{if(me&&this.m.get(me.id)===me){this.m.delete(me.id);let out=JSON.stringify({t:'gone',id:me.id});for(const q of this.m.values())try{q.ws.send(out)}catch{}}}
@@ -136,6 +142,7 @@ export class Field{
 export class Lobby{
  constructor(state,env){this.state=state;this.env=env;this.list=new Map;this.on=new Map;this.ac=new Map}
  async fetch(req){const u=new URL(req.url)
+  if(u.pathname==='/chat'){try{return json(await this.chat(await req.json()))}catch(e){return json({error:String(e.message||e)})}}
   if(u.pathname==='/fr'){try{return json(await this.fr(await req.json()))}catch(e){return json({error:String(e.message||e)})}}
   if(u.pathname==='/mem'){let p=await req.json(),code=String(p.code||'');for(const id of p.ids||[])await this.state.storage.put('m:'+id,code);for(const id of p.gone||[]){let c=await this.state.storage.get('m:'+id);if(c===code)await this.state.storage.delete('m:'+id)}return json({ok:1})}
   if(u.pathname==='/where'){let c=await this.state.storage.get('m:'+String(u.searchParams.get('cid')||''));return json({code:c||null})}
@@ -143,14 +150,29 @@ export class Lobby{
   let now=Date.now();for(const [k,v] of this.list)if(now-v.at>120000)this.list.delete(k)
   return json({parties:[...this.list.values()].sort((a,b)=>b.at-a.at).slice(0,20)})}
  // 好友：雙方都同意才算好友；只有好友看得到對方有沒有上線、在哪裡
- async fr(p){
-  let key=String(p.tok||'')+'|'+String(p.cid||''),A=this.ac.get(key),now=Date.now()
+ async who(p){let key=String(p.tok||'')+'|'+String(p.cid||''),A=this.ac.get(key),now=Date.now()
   if(!A||now-A.t>600000){let r=await authChar(this.env,p);A={cid:r.cid,t:now};this.ac.set(key,A);if(this.ac.size>5000)this.ac.clear()}
-  const me=A.cid,S=this.state.storage,get=async id=>(await S.get('f:'+id))||{n:'',f:[],i:[],o:[]},put=(id,X)=>S.put('f:'+id,X),rm=(L,x)=>L.filter(y=>y!==x)
+  return A.cid}
+ // 世界頻道與密語：只放在記憶體裡（最近 300 則），大家每幾秒來拿新的
+ async chat(p){const me=await this.who(p),now=Date.now();this.cm=this.cm||[];this.cn=this.cn||0;this.cs=this.cs||new Map
+  let msg=''
+  if(p.op==='say'){let x=chatClean(p.x),to=p.to?String(p.to):'',last=this.cs.get(me)||0
+   if(!x)msg='沒有內容'
+   else if(now-last<(to?800:2500))msg=to?'說太快了':'世界頻道每 2.5 秒才能說一句'
+   else{let o=this.on.get(me),nm=String(p.name||'').slice(0,16)||'貓咪',tn=''
+    if(to){let t=this.on.get(to);if(!t||now-t.at>75000)msg='對方現在不在線上';else{let F=await this.state.storage.get('f:'+to);tn=F&&F.n||String(p.tn||'').slice(0,16)}}
+    if(!msg){this.cs.set(me,now);this.cm.push({id:++this.cn,ts:now,from:me,nm,x,...(to?{to,tn}:{})});if(this.cm.length>300)this.cm.splice(0,this.cm.length-300)}}}
+  let after=+p.after||0,L=this.cm.filter(m=>m.id>after&&(!m.to||m.to===me||m.from===me))
+  if(!after)L=L.slice(-30);else L=L.slice(-60)
+  return {msg,last:this.cn,m:L.map(m=>({id:m.id,ts:m.ts,c:m.to?'w':'world',from:m.from,nm:m.nm,x:m.x,...(m.to?{to:m.to,tn:m.tn}:{})}))}}
+ async fr(p){
+  let now=Date.now()
+  const me=await this.who(p),S=this.state.storage,get=async id=>(await S.get('f:'+id))||{n:'',f:[],i:[],o:[]},put=(id,X)=>S.put('f:'+id,X),rm=(L,x)=>L.filter(y=>y!==x)
   let M=await get(me),name=String(p.name||'').trim().slice(0,16)
   if(name&&M.n!==name){if(M.n&&(await S.get('n:'+M.n.toLowerCase()))===me)await S.delete('n:'+M.n.toLowerCase());M.n=name}
   if(name)await S.put('n:'+name.toLowerCase(),me)
-  this.on.set(me,{at:now,w:String(p.w||'').slice(0,24),lv:Math.max(0,Math.min(200,p.lv|0)),job:String(p.job||'').slice(0,12)})
+  let prev=this.on.get(me),pinfo=p.info&&typeof p.info==='object'&&JSON.stringify(p.info).length<4000?p.info:(prev&&prev.info||null)
+  this.on.set(me,{at:now,w:String(p.w||'').slice(0,24),lv:Math.max(0,Math.min(200,p.lv|0)),job:String(p.job||'').slice(0,12),info:pinfo})
   if(this.on.size>20000)for(const [k,v] of this.on)if(now-v.at>120000)this.on.delete(k)
   let msg='',op=String(p.op||'hb'),tid=String(p.id||'')
   if(op==='add'){let t=null
@@ -169,6 +191,7 @@ export class Lobby{
   else if(op==='decline'&&M.i.includes(tid)){let T=await get(tid);M.i=rm(M.i,tid);T.o=rm(T.o,me);await put(tid,T);msg='已拒絕邀請'}
   else if(op==='cancel'&&M.o.includes(tid)){let T=await get(tid);M.o=rm(M.o,tid);T.i=rm(T.i,me);await put(tid,T);msg='已收回邀請'}
   else if(op==='remove'&&M.f.includes(tid)){let T=await get(tid);M.f=rm(M.f,tid);T.f=rm(T.f,me);await put(tid,T);msg='已刪除好友'}
+  if(op==='info'){if(!M.f.includes(tid))return {error:'只能看好友的資訊'};let o=this.on.get(tid);if(!o||now-o.at>75000||!o.info)return {error:'對方不在線上'};return {info:o.info}}
   await put(me,M)
   const nm=async id=>({id,n:(await get(id)).n||'（還沒上線過）'})
   const info=async id=>{let o=this.on.get(id),on=!!o&&now-o.at<75000;return {...(await nm(id)),on,w:on?o.w:'',lv:on?o.lv:0,job:on?o.job:''}}
@@ -245,6 +268,7 @@ export class Party{
  save(gone){try{this.env.LOBBY.get(this.env.LOBBY.idFromName('main')).fetch('https://lobby/mem',{method:'POST',body:JSON.stringify({code:this.code,ids:[...this.m.keys()],gone:gone||[]})})}catch{}try{if(!this.m.size)this.state.storage.delete('p');else this.state.storage.put('p',{leader:this.leader,members:[...this.m.values()].map(M=>({id:M.id,name:M.name,job:M.job,lv:M.lv,rk:M.rk}))})}catch{}}
  async onMsg(id,d){let M=this.m.get(id);if(!M)return
   switch(d.t){
+   case 'say':{let now=Date.now(),x=chatClean(d.x);if(!x||now-(M.sayT||0)<1000)break;M.sayT=now;this.all({t:'say',c:'party',from:id,nm:M.name,x,ts:now});break}
    case 'ready':if(this.phase==='lobby'){M.ready=!!d.v;this.sync()}break
    // 隊長選目的地：星落聖殿或貓咪大遠征（章節、難度）
    case 'pick':if(id===this.leader&&this.phase==='lobby'){let ex=d.kind==='ex',ch=Math.max(0,Math.min(4,d.ch|0)),dd=Math.max(0,Math.min(2,d.d|0));this.pick={kind:ex?'ex':'dg',ch,d:dd};this.sync()}break
