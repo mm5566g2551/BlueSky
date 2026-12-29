@@ -15,7 +15,7 @@ const Cos3D=(()=>{
   else if(/^tag_ex\d$/.test(kind)){let C=[['#ffd0e0','#e8507a','#fff'],['#3a2a7a','#ffd84a','#ffe27a'],['#e8b86a','#7a4a1a','#fff3c0'],['#5a1a1a','#ff7a2a','#ffb03a'],['#1a1438','#b88aff','#e8d8ff']][+kind.slice(6)];rr(x,18,w,92,46);let f=g.createLinearGradient(0,18,0,110);f.addColorStop(0,C[0]);f.addColorStop(1,C[1]);g.fillStyle=f;g.fill();g.lineWidth=8;g.strokeStyle=C[2];g.stroke()
    const crown=(X)=>{g.fillStyle=C[2];g.beginPath();g.moveTo(X-22,78);g.lineTo(X-22,50);g.lineTo(X-11,62);g.lineTo(X,44);g.lineTo(X+11,62);g.lineTo(X+22,50);g.lineTo(X+22,78);g.closePath();g.fill()};crown(x+46);crown(x+w-46);fg='#fff';st=C[1]}
   g.textAlign='center';g.textBaseline='middle';g.lineWidth=10;g.strokeStyle=st;g.strokeText(name,256,66);g.fillStyle=fg;g.fillText(name,256,66)
-  let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;let s=new T.Sprite(new T.SpriteMaterial({map:t,depthWrite:false,depthTest:false}));s.renderOrder=999;s.scale.set(120,30,1);s.renderOrder=9;return s}
+  let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;let s=new T.Sprite(new T.SpriteMaterial({map:t,depthWrite:false,depthTest:false}));s.renderOrder=999;s.scale.set(250,62,1);s.renderOrder=9;return s}
  function build(T,o={}){const root=new T.Group,parts={},upd=[]
   // 坐騎：腳下的雲或葉子滑板
   if(o.mount==='cloudmount'){let g=new T.Group;for(const [x,z,r] of [[-34,0,20],[-12,10,24],[14,8,24],[36,0,19],[0,-10,22],[20,-12,18]]){let m=new T.Mesh(new T.SphereGeometry(r,12,8),M(T,'#ffffff',.35));m.position.set(x*1.2,4,z);m.scale.y=.55;g.add(m)}g.userData.mount=1;root.add(g);upd.push(t=>{g.position.y=Math.sin(t*3)*2.5})}
@@ -41,7 +41,7 @@ const Cos3D=(()=>{
   // 寵物：跟在旁邊（漂浮的會上下飄）
   let P=PETS[o.pet];if(P&&typeof Cat!=='undefined'){try{let r=Cat.build({kind:P.kind,job:'novice',npc:true,weapon:'none',tier:1,eq:{}});let g=new T.Group;g.add(r.root);g.userData.cat=r.root;g.scale.setScalar(.5);g.position.set(-70,0,-30);root.add(g);if(P.nurse){let c=new T.Mesh(new T.BoxGeometry(14,4,4),M(T,'#ff4a5a',.4));c.position.set(0,148,10);r.root.add(c);let c2=c.clone();c2.rotation.z=Math.PI/2;r.root.add(c2)}upd.push(t=>{g.position.y=P.float?40+Math.sin(t*2.6)*8:Math.abs(Math.sin(t*3))*3;g.rotation.y=Math.sin(t*.8)*.3})}catch(e){}}
   // 名牌：頭上
-  if(o.tag&&o.name){let s=tagSprite(T,o.tag,o.name);s.position.y=176+(o.hat?14:0);root.userData.tag=s;root.userData.tagY=s.position.y;root.add(s)}
+  if(o.tag&&o.name){let s=tagSprite(T,o.tag,o.name);s.position.y=194+(o.hat?14:0);root.userData.tag=s;root.userData.tagY=s.position.y;root.add(s)}
   let mg=null;root.traverse(m=>{if(m.userData&&m.userData.mount&&!mg)mg=m});let mb=0;if(mg){for(const f of upd)try{f(0)}catch(e){}mb=mg.position.y}
   return {root,update(t){for(const f of upd)f(t)},mountDy:()=>mg?mg.position.y-mb:0}}
  function dispose(o){if(!o)return;let skip=new Set;o.root.traverse(m=>{if(m.userData&&m.userData.cat){try{Cat.dispose(m.userData.cat)}catch(e){}m.userData.cat.traverse(q=>skip.add(q))}});o.root.traverse(m=>{if(skip.has(m))return;if(m.geometry)m.geometry.dispose();if(m.material){if(m.material.map)m.material.map.dispose();m.material.dispose()}});if(o.root.parent)o.root.parent.remove(o.root)}

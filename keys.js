@@ -47,3 +47,11 @@ try{if(!localStorage.getItem('blue-gfx')&&(/iPhone|iPad|Android/i.test(navigator
 function gfxQHTML(){const o=[['high','高','最清楚，最耗電'],['mid','中','清楚又省電（手機建議）'],['low','低','最省電：解析度較低、沒有陰影、每秒 30 張']],c=gfxQ()
  return '<div class="settings-card"><div class="settings-line"><b>畫質</b></div><div class=dgfx>'+o.map(([k,n])=>'<button class="'+(c===k?'cta':'ghost')+'" data-gfxq="'+k+'">'+n+'</button>').join('')+'</div><small>'+o.find(x=>x[0]===c)[2]+'。手機很燙或很耗電時選「低」。</small></div>'}
 addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-gfxq]');if(!b)return;e.preventDefault();e.stopPropagation();try{localStorage.setItem('blue-gfx',b.dataset.gfxq)}catch{}if(typeof display==='function')display()},true)
+
+// 卡住了：主城回到出生點；野外島直接回主城
+function stuckHTML(){if(!((typeof hubFrame!=='undefined'&&hubFrame)||(typeof fieldFrame!=='undefined'&&fieldFrame)))return ''
+ return '<div class="settings-card"><div class="settings-line"><b>卡住了？</b></div><div class=dgfx><button class="ghost" data-stuck>🏠 卡死回城</button></div><small>被房子或地形卡住走不出來時按這個：在主城會回到出生點，在野外島會直接回主城。</small></div>'}
+function stuckGo(){openPanel('')
+ if(typeof fieldFrame!=='undefined'&&fieldFrame){fieldClose();return}
+ try{hubFrame&&hubFrame.contentWindow.townHome&&hubFrame.contentWindow.townHome();hubFrame&&hubFrame.contentWindow.focus()}catch{}}
+addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-stuck]');if(!b)return;e.preventDefault();e.stopPropagation();stuckGo()},true)

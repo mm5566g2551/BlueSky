@@ -254,8 +254,10 @@ const WORLD=(()=>{let rnd=seeded(7);const seedDo=(n,f)=>{let q=rnd;rnd=seeded(n)
   const houses=[]
   // 商店街（南大街兩側）上原本有幾棟格子房會蓋住商人：照樣佔一個編號（出租編號不變），但不蓋出來
   const merZone=(x,z)=>abs(x)>200&&abs(x)<500&&z>FZ+560&&z<FZ+1440
-  const house=(x,z,ry,w,c,sc,i,grid)=>{let d=140,H=150+(i%3)*40,ux=sin(ry),uz=cos(ry);if(grid&&merZone(x,z)){jit(c,.05);jit('#3a2a5a',.05);houses.push({x,z,ry,w,d,H,id:houses.length,hid:1});return}A(new T.BoxGeometry(w,H,d),jit(c,.05),x,H/2,z,0,{r:[0,ry,0]});A(new T.ConeGeometry(w*.66,80,4),jit(['#6a2a3a','#3a2a5a','#2a4a5a'][i%3],.05),x,H+38,z,0,{r:[0,ry+PI/4,0],s:[1,1,.75]})
-   glowAt(new T.PlaneGeometry(w*.6,26),sc,x+ux*(d/2+3),H-30,z+uz*(d/2+3),1.5,.9,ry);glowAt(new T.PlaneGeometry(30,30),'#ffd88a',x+ux*(d/2+2),H*.45,z+uz*(d/2+2),1.1,.8,ry);blocks.push({x,z,r:max(w,d)*.62});houses.push({x,z,ry,w,d,H,id:houses.length})}
+  const house=(x,z,ry,w,c,sc,i,grid)=>{let d=140,H=150+(i%3)*40,ux=sin(ry),uz=cos(ry);if(grid&&merZone(x,z)){jit(c,.05);jit('#3a2a5a',.05);houses.push({x,z,ry,w,d,H,id:houses.length,hid:1});return}
+   // 格子房縮小一點，房子之間一定留得出可以走的巷子（亂數用量不變，出租編號不變）
+   if(grid){w=Math.round(w*.72);d=115}A(new T.BoxGeometry(w,H,d),jit(c,.05),x,H/2,z,0,{r:[0,ry,0]});A(new T.ConeGeometry(w*.66,80,4),jit(['#6a2a3a','#3a2a5a','#2a4a5a'][i%3],.05),x,H+38,z,0,{r:[0,ry+PI/4,0],s:[1,1,.75]})
+   glowAt(new T.PlaneGeometry(w*.6,26),sc,x+ux*(d/2+3),H-30,z+uz*(d/2+3),1.5,.9,ry);glowAt(new T.PlaneGeometry(30,30),'#ffd88a',x+ux*(d/2+2),H*.45,z+uz*(d/2+2),1.1,.8,ry);{let r=min(w,d)/2,o=(max(w,d)-min(w,d))/2,ax=w>=d?cos(ry):sin(ry),az=w>=d?-sin(ry):cos(ry);if(o<8)blocks.push({x,z,r:r+4});else for(const k of [-1,0,1])blocks.push({x:x+ax*o*k,z:z+az*o*k,r:r+2})}houses.push({x,z,ry,w,d,H,id:houses.length})}
   {let i=0;for(let z=N+180;z<S-140;z+=230)for(let x=-W+170;x<W-140;x+=240){let hx=x+rnd()*50-25,hz=z+rnd()*50-25;if(onRoad(hx,hz)||rnd()<.12)continue;let ry=abs(hx)>abs(hz-FZ)*1.2?(hx>0?-PI/2:PI/2):(hz>FZ?PI:0);house(hx,hz,ry,140+rnd()*50,['#3a2a52','#2a3a5a','#4a2a4a','#2a4248','#4a3a2a'][i%5],NEON[i%NEON.length],i,1);i++}}
   // 路燈、燈串
   for(let i=0;i<16;i++){let a=i/16*TAU+.1,x=FX+cos(a)*520,z=FZ+sin(a)*500;A(new T.CylinderGeometry(6,9,170,8),'#1a1428',x,85,z);glowAt(new T.SphereGeometry(15,12,8),NEON[i%NEON.length],x,180,z,1.7);blocks.push({x,z,r:14})}
@@ -974,7 +976,8 @@ function netView(t){if(!NET)return;let now=netNow()
 function netLabels(U){if(!NET)return;let now=netNow()
  for(const q of Object.values(NET.peers)){if(!q.model||now-q.rt>6000)continue;let s=q.s,[x,y]=proj(q.x,q.y+200,q.z);label((q.cos&&q.cos.root.userData.tag?'':(s.nm||'隊友')+'　')+'Lv.'+(s.lv||1),x,y,15*U+1,s.dead?'#c8c8c8':'#bfe8ff','#1a3a5a',5);if(q.say&&now-q.say.t<5500)label('💬 '+q.say.x,x,y-26*U,15*U+1,'#3a2a20','#fffaf0',6)
   if(!s.dead){let w=60*U,h=6*U+1;g2.fillStyle='#3a2430';g2.fillRect(x-w/2-2,y+12*U-2,w+4,h+4);g2.fillStyle='#5ad06a';g2.fillRect(x-w/2,y+12*U,w*clamp(s.hp/(s.mh||1)),h)}}
- if(window.__mySay&&now-__mySay.t<5500){let [x,y]=proj(P.x,P.y+200,P.z);label('💬 '+__mySay.x,x,y-26*U,15*U+1,'#3a2a20','#fffaf0',6)}}
+ {let hasTag=window.__cosC&&__cosC.root.userData.tag,[x,y]=proj(P.x,P.y+200,P.z);if(!hasTag&&LINK&&LINK.name&&!P.dead)label(LINK.name,x,y-6*U,21*U+1,'#fff6d8','#5a3a20',7)
+  if(window.__mySay&&now-__mySay.t<5500)label('💬 '+__mySay.x,x,y-(hasTag?40:28)*U,15*U+1,'#3a2a20','#fffaf0',6)}}
 // 島的畫面按 Enter：叫主畫面打開聊天
 addEventListener('keydown',e=>{if(e.code!=='Enter'||e.repeat)return;let t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName||''))return;try{if(parent!==window&&parent.chatFocus){e.preventDefault();parent.chatFocus()}}catch{}},true)
 // 隊員：照主機的事件畫光圈、顯示寶箱兔／精英怪的提示
@@ -1085,6 +1088,7 @@ function townLabels(U){if(!TOWN)return
  if(TOWN.peers)for(const q of TOWN.peers){}}
 if(TOWN){window.TOWN_=TOWN
  zoneAt=()=>'c';events=function(){};nests=function(){};guards=function(){}
+ window.townHome=()=>{P.x=WORLD.town.start[0];P.z=WORLD.town.start[1];P.vx=P.vz=0;P.gx=null;P.h=PI;camX=P.x;camZ=P.z;say('回到出生點了',2,'#ffd8ff')}
  {const _r=newRun;newRun=function(){_r();P.x=WORLD.town.start[0];P.z=WORLD.town.start[1];P.h=PI;camX=P.x;camZ=P.z;say('歡迎來到霓虹貓街！走近 NPC 按 F 說話',3,'#ffd8ff')}}
  document.head.insertAdjacentHTML('beforeend','<style>body.town #quit,body.town #mini{display:none!important}</style>')
  // 主城不用按「開始」
