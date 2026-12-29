@@ -113,7 +113,7 @@ function advance(k){
 }
 function jobCard(k){
  let J=JOBS[k],path=jobPath(),on=path.includes(k),cur=k===job,avail=J.from===job,base=jobPath(k)[1],town=TOWN_OF[base],here=mapId===town||typeof HUB_ON!=='undefined'&&HUB_ON,ready=avail&&level>=J.lv&&here,need=avail&&level>=J.lv&&!here
- let unl=J.skills.map(i=>'<span class=sk style="--c:'+skills[i][2]+'"><img src="'+artURL('s',i)+'" alt="">'+skills[i][0]+'</span>').join('')+J.gems.map(i=>'<span class=gm style="--c:'+gems[i][2]+'"><img src="'+artURL('g',i)+'" alt="">'+gems[i][0]+'</span>').join('')
+ let unl=J.skills.map(i=>'<span class="job-unlock-skill" style="--c:'+skills[i][2]+'"><img src="'+artURL('s',i)+'" alt="">'+skills[i][0]+'</span>').join('')+J.gems.map(i=>'<span class="job-unlock-gem" style="--c:'+gems[i][2]+'"><img src="'+artURL('g',i)+'" alt="">'+gems[i][0]+'</span>').join('')
  let btn=cur?'<b class=cur>目前職業</b>':ready?'<button class="cta" data-job="'+k+'">'+(jobSure===k?'確定轉職？再按一次':'轉職')+'</button>':need?'<small class=lock>前往 '+maps[town].name+' 找貓師父</small>':avail?'<small class=lock>Lv.'+J.lv+' 可轉職</small>':on?'<b class=done>已完成</b>':''
  return '<div class="jcard t'+J.tier+(on?' on':'')+(cur?' cur':'')+(ready?' ready':'')+'" style="--jc:'+J.style.top+'"><div class=jh><b>'+J.n+'</b><small>'+(J.tier?J.tier+' 轉・Lv.'+J.lv:'起點')+'</small></div><small class=jd>'+J.d+'</small><div class=unl>'+unl+'</div><small class=slots>輔助欄位 '+gemSlotsOf(k)+'</small>'+btn+'</div>'
 }

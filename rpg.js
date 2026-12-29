@@ -262,6 +262,16 @@ function setDetail(i){let S=SETS[i],n=setCount()[i]
 function cosRow(){if(typeof cash==='undefined'||!cash.on||typeof cashItem!=='function')return ''
  let on=Object.entries(cash.on).filter(([s,id])=>id&&cashItem(id))
  return '<div class="cosrow"><span class=cl>時裝</span>'+(on.length?on.map(([s,id])=>{let p=cashItem(id);return '<button class="cosoff" data-cosoff="'+s+'" title="脫下'+esc(p.name)+'"><i>'+p.icon+'</i><b>'+(typeof CASH_SLOTS!=='undefined'?CASH_SLOTS[s]:'')+'</b><em>'+esc(p.name)+'</em><u>脫下</u></button>'}).join('')+(on.length>1?'<button class="cosoff all" data-cosoff="*">全部脫下</button>':''):'<small>目前沒有穿商城時裝</small>')+'</div>'}
+// 裝備欄 ID 用獨立 UI，不跟模型旋轉，也不與等級或套裝徽章疊在一起。
+let bagNameCache={key:'',src:''}
+function bagNameHTML(){let name=BS.charName||'',tag=typeof cash!=='undefined'&&cash.on.tag;if(!name)return '';
+ if(tag&&typeof Cos3D!=='undefined'){let key=tag+'|'+name;if(bagNameCache.key!==key){let c=Cos3D.tagCanvas(tag,name);bagNameCache={key,src:c?c.toDataURL():''}}if(bagNameCache.src)return '<div class="bag-id" title="'+esc(name)+'"><img src="'+bagNameCache.src+'" alt="'+esc(name)+'"></div>'}
+ return '<div class="bag-id"><b>'+esc(name)+'</b></div>'}
+// 自己已持有的商城外觀獨立查詢，沿用既有穿戴與存檔資料。
+function fashionOwned(){if(typeof cash==='undefined'||!Array.isArray(cash.owned))return [];return [...new Set(cash.owned)].map(cashItem).filter(p=>p&&p.slot&&CASH_SLOTS[p.slot])}
+function fashionHTML(){let all=fashionOwned();if(!all.length)return '<div class="fashion-empty">目前還沒有時裝，可前往商城取得。</div>';
+ return Object.entries(CASH_SLOTS).map(([slot,name])=>{let L=all.filter(p=>p.slot===slot);if(!L.length)return '';return '<section class="fashion-group"><h4>'+esc(name)+'</h4><div class="fashion-grid">'+L.map(p=>{let on=cash.on[slot]===p.id;return '<div class="fashion-card'+(on?' on':'')+'"><span class="fashion-icon">'+p.icon+'</span><div class="fashion-info"><b>'+esc(p.name)+'</b><small>'+(on?'穿戴中':'已擁有')+'</small></div><button class="'+(on?'ghost':'cta')+'" data-fashion="'+esc(p.id)+'" aria-pressed="'+on+'">'+(on?'脫下':'穿戴')+'</button></div>'}).join('')+'</div></section>'}).join('')}
+function fashionToggle(id){let p=fashionOwned().find(p=>p.id===id);if(!p)return false;if(cash.on[p.slot]===p.id)delete cash.on[p.slot];else cash.on[p.slot]=p.id;save();return true}
 function bagHTML(){
  let sel=sellMode?null:invSel,det=''
  if(sel){let k=sel[0],v=sel.slice(1)
@@ -269,7 +279,7 @@ function bagHTML(){
  let cc=csCount(),chips2=Object.entries(cc).map(([id,n])=>'<button class="chip'+(invSel==='k'+id?' on':'')+'" data-sel="k'+id+'" style="--c:'+CSETS[id][2]+'">'+CSETS[id][0]+' '+n+'/6</button>').join('')
  let sc=setCount(),chips=chips2+sc.map((n,i)=>n?'<button class="chip'+(invSel==='s'+i?' on':'')+'" data-sel="s'+i+'" style="--c:'+SETS[i].c+'">'+SETS[i].n+' '+n+'/6</button>':'').join('')
  let st=[['⚔️','攻擊',flatAtk()+level*3,'','普攻和技能的基礎傷害'],['❤️','生命',maxHP(),'','最大血量'],['🗡️','近戰',stat('atk'),'%','近身攻擊的傷害加成'],['✨','技能',stat('spell'),'%','技能的傷害加成'],['💥','暴擊',stat('crit'),'%','打出暴擊的機率'],['👟','移速',stat('spd'),'%','走路速度'],['🌀','範圍',stat('aoe'),'%','技能範圍變大'],['⏱️','施法',stat('cast'),'%','攻擊與施法速度'],['🩸','吸血',stat('leech'),'%','打到敵人時回血'],['🪙','金幣',stat('gold'),'%','打怪多拿金幣']]
- let doll='<div class="doll"><div class="scol">'+SLOT_L.map(slotTile).join('')+'</div><div class="stage"><div class=lvtag>Lv.'+level+'　'+JOBS[job].n+'</div><img class=pt src="'+portraitURL()+'" alt="角色"><small class=rothint>⟲ 左右拖曳 360° 旋轉</small><div class=chips>'+chips+'</div></div><div class="scol">'+SLOT_R.map(slotTile).join('')+'</div>'
+ let doll='<div class="doll"><div class="scol">'+SLOT_L.map(slotTile).join('')+'</div><div class="stage bag-stage"><div class="bag-stage-head"><div class=lvtag>Lv.'+level+'　'+JOBS[job].n+'</div><small class=rothint>⟲ 左右拖曳 360° 旋轉</small></div><div class="bag-portrait"><img class=pt src="'+portraitURL()+'" alt="角色"></div>'+bagNameHTML()+'<div class=chips>'+chips+'</div></div><div class="scol">'+SLOT_R.map(slotTile).join('')+'</div>'
   +cosRow()+'<div class="pow"><span>戰力</span><b>'+power().toLocaleString()+'</b></div><dl class="stats st2">'+st.map(([ic,n,v,u,tip])=>'<div title="'+tip+'"><dt><i>'+ic+'</i>'+n+'</dt><dd>'+(u?'+':'')+v+u+'</dd></div>').join('')+'</dl>'+(det?'<div class=detw>'+det+'</div>':'')+'</div>'
  let gearT=invTab==='stash'?BS.stash.map((it,i)=>tile(it,'s_'+i)):bag.map((it,i)=>({it,i})).filter(()=>invTab!=='item').map(({it,i})=>{
   let h=tile(it,'b'+i,ilvlNew(it)+(sellMode?'<span class="sellcheck">'+(sellChecked.has(it)?'✓':'')+'</span>':''))
@@ -278,7 +288,7 @@ function bagHTML(){
  let cons=invTab==='gear'||invTab==='stash'?[]:[['pot',artURL('can',0),potions],['chaos',orbArt('chaos'),orbs.chaos],['exalt',orbArt('exalt'),orbs.exalt]].map(([k,src,n])=>'<button class="tile cons'+(invSel==='o'+k?' on':'')+'" data-sel="o'+k+'"><img src="'+src+'" alt=""><i class=cnt>'+n+'</i></button>')
  let cells=[...cons,...gearT],cap=Math.ceil(Math.max(invTab==='stash'?STASH_MAX:invTab==='all'?BAG_MAX+cons.length:invTab==='item'?8:BAG_MAX,cells.length)/8)*8
  while(cells.length<cap)cells.push('<span class="tile empty"></span>')
- let inv='<div class="inv">'+loHTML()+'<div class="ihd"><nav class="itabs">'+[['all','全部'],['gear','裝備'],['item','道具'],['stash','倉庫']].map(([k,n])=>'<button data-itab="'+k+'" class="'+(invTab===k?'on':'')+'">'+n+'</button>').join('')+'</nav><small>'+(invTab==='stash'?'倉庫 '+BS.stash.length+' / '+STASH_MAX+(inTown()?'':'　回城才能存取'):bag.length+' / '+BAG_MAX)+'</small></div>'+(note?'<p class=inote>'+note+'</p>':'')+'<div class="igrid'+(sellMode?' selling':'')+'">'+cells.join('')+'</div>'+batchSellBar()+'<div class=rlegend>'+RARITY.map(r=>'<span><i style="background:'+r.c+'"></i>'+r.n+'</span>').join('')+'</div></div>'
+ let inv='<div class="inv">'+loHTML()+'<div class="ihd"><nav class="itabs">'+[['all','全部'],['gear','裝備'],['item','道具'],['stash','倉庫'],['fashion','時裝']].map(([k,n])=>'<button data-itab="'+k+'" class="'+(invTab===k?'on':'')+'">'+n+'</button>').join('')+'</nav><small>'+(invTab==='fashion'?'已擁有 '+fashionOwned().length+' 件':invTab==='stash'?'倉庫 '+BS.stash.length+' / '+STASH_MAX+(inTown()?'':'　回城才能存取'):bag.length+' / '+BAG_MAX)+'</small></div>'+(note?'<p class=inote>'+note+'</p>':'')+(invTab==='fashion'?'<div class="fashion-list">'+fashionHTML()+'</div>':'<div class="igrid'+(sellMode?' selling':'')+'">'+cells.join('')+'</div>'+batchSellBar()+'<div class=rlegend>'+RARITY.map(r=>'<span><i style="background:'+r.c+'"></i>'+r.n+'</span>').join('')+'</div>')+'</div>'
  return win('角色','金幣 <b>'+coins.toLocaleString()+'</b>',' <div class="eqv">'+doll+inv+'</div>','<span class="keys">點裝備看詳細資料　I 背包　K 技能　P 天賦　J 職業　M 世界地圖</span>',CHAR_TABS)
 }
 const ilvlNew=it=>{let c=gear[it.slot];return !c||baseOf(it)+Object.values(it.mods).reduce((a,b)=>a+b,0)>baseOf(c)+Object.values(c.mods).reduce((a,b)=>a+b,0)?'<i class=better>▲</i>':''}
@@ -409,6 +419,7 @@ function rpgClick(b){
  if(sellMode&&d.sel!=null)return true
  if(d.sel!=null){invSel=invSel===d.sel?null:d.sel;note='';sfx('ok');display();return true}
  if(d.itab){resetBatchSell();invTab=d.itab;invSel=null;display();return true}
+ if(d.fashion!=null){if(invTab==='fashion'&&!sellMode&&fashionToggle(d.fashion))sfx('ok');display();return true}
  if(d.lo!=null){resetBatchSell();loUse(+d.lo);invSel=null;display();return true}
  if(d.los!=null){loSave(+d.los);display();return true}
  if(d.para){let k=d.para,cap=PARA[k][3];if(pFree()>0&&(!cap||ppts[k]<cap)){ppts[k]++;hp=Math.min(hp,maxHP());sfx('ok');save()}display();return true}

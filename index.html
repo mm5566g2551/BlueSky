@@ -272,9 +272,39 @@ body.vport .sp-slots{flex-direction:row!important;flex-wrap:wrap} body.vport .sp
 body.vport .wf{padding:6px 12px;font-size:12px}
 body.vport .keys{display:none}
 .node .ksw{display:block;font-size:.8em;font-weight:600;opacity:.8}
+
+/* 時裝背包：同一部位可直接穿戴或脫下，與普通裝備及販售隔離。 */
+.fashion-list{display:flex;flex-direction:column;gap:calc(.7*var(--u));padding:calc(.35*var(--u)) 0}
+.fashion-group h4{margin:0 0 calc(.3*var(--u));font-size:calc(.95*var(--u));color:#a0603a}
+.fashion-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(.45*var(--u))}
+.fashion-card{min-width:0;display:flex;align-items:center;gap:calc(.45*var(--u));border:2px solid var(--line);border-radius:calc(.8*var(--u));padding:calc(.45*var(--u));background:#fffaf2}
+.fashion-card.on{background:#fff0d0;border-color:#dfad66}
+.fashion-icon{flex:none;width:calc(2.1*var(--u));height:calc(2.1*var(--u));display:grid;place-items:center;background:#f7e6cf;border-radius:calc(.5*var(--u));font-size:calc(1.4*var(--u))}
+.fashion-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.fashion-info b{font-size:calc(.95*var(--u));line-height:1.3;overflow-wrap:anywhere}.fashion-info small{color:#a2826a;font-size:calc(.78*var(--u))}
+.fashion-card.on .fashion-info small{color:#a86228;font-weight:800}
+.fashion-card button{flex:none;white-space:nowrap;font-size:calc(.85*var(--u))!important;padding:calc(.28*var(--u)) calc(.5*var(--u))!important}
+.fashion-empty{padding:calc(2*var(--u));text-align:center;color:#a2826a}
+body.vport .fashion-grid{grid-template-columns:1fr}.inv .itabs{flex-wrap:wrap}
+ /* 職業樹：技能與輔助毛球皆為圖示＋名稱的水平膠囊。 */
+.jcard .unl{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:calc(.25*var(--u))}
+.jcard .unl>span{display:inline-flex;flex-direction:row;flex:0 0 auto;align-items:center;justify-content:flex-start;white-space:nowrap;line-height:1.3;gap:calc(.2*var(--u));min-height:calc(1.7*var(--u))}
+.jcard .unl>span img{display:block;flex:0 0 auto;object-fit:contain}
+ /* 裝備欄保留原配色，標題、模型、名牌與套裝獨立排版。 */
+.stage.bag-stage{display:flex;flex-direction:column;align-items:stretch;min-height:0;background:radial-gradient(circle at 50% 46%,#fffdf6 0 30%,#ffe9cf 70%,#ffdcb8);padding:calc(.4*var(--u)) 0}
+.bag-stage-head{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;flex:none}
+.bag-stage .lvtag,.bag-stage .rothint{position:static;translate:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.bag-stage .bag-portrait{position:relative;flex:1 1 0;min-height:0;background:radial-gradient(ellipse 60% 12% at 50% 90%,#d8b89a 0 60%,transparent 62%)}
+.bag-stage .bag-portrait .pt{height:100%!important;bottom:0!important;width:100%;object-fit:contain}
+.bag-stage .bag-id{position:relative;z-index:1;flex:none;display:flex;justify-content:center;align-items:center;min-width:0;height:clamp(24px,calc(2.9*var(--u)),44px);padding:0 calc(.5*var(--u))}
+.bag-stage .bag-id img{height:100%;max-width:100%;width:auto;object-fit:contain}
+.bag-stage .bag-id b{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#5a3a2a;font-size:calc(1.3*var(--u));font-weight:900}
+.bag-stage .chips{position:relative;inset:auto;flex:none;padding:0 calc(.5*var(--u))}
+body.vport .bag-stage .lvtag{transform:none;font-size:12px}
+body.vport .bag-stage .bag-id{height:25px}
 </style></head><body>
 <main><img src="assets/valley.png" alt=""><canvas id=land width=1600 height=900></canvas><canvas id=actors></canvas><canvas id=ui width=1600 height=900></canvas>
 <button id="bar" aria-label="技能連結"></button><div id="menu" hidden></div></main>
-<script src="login.js"></script>
+<script src="login.js?v=20261229-2"></script>
 </body></html>
 
