@@ -3,12 +3,12 @@ let gmGod=false,gmLv=1,gmCs=-1
 const KIND_N={human:'人類',...BREED}
 function gmSetLevel(L){
  L=Math.max(1,Math.min(120,Math.round(L)))
- level=L;xp=0
+ level=L;xp=0;grantFourthSkillReward()
  treeFix()
  hp=maxHP();note='等級改成 Lv.'+L;save()
 }
 function gmSetJob(k){
- job=k;active=JOBS[k].skills[0];fixLoadout();renameAll();hp=maxHP()
+ job=k;grantFourthSkillReward();active=JOBS[k].skills[0];fixLoadout();renameAll();hp=maxHP()
  try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{}
  note='職業改成 '+JOBS[k].n;save()
 }

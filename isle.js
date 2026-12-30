@@ -151,6 +151,56 @@ const C2_SPEC={
 }
 const C2_LABEL={novice:'連擊',warrior:'戰意',berserk:'怒氣',paladin:'護盾／格擋',mage:'元素印',pyro:'燃燒印',cryo:'寒雷印',chrono:'時光錨點',archer:'專注',hunter:'獵人標記',ranger:'遠距射擊',engineer:'機械蓄能',thief:'毒印',assassin:'毒印',shadow:'影子錨點',blade:'劍勢',pirate:'彈藥',gunner:'彈藥',brawler:'拳勢',priest:'聖印',cleric:'聖印／護盾',inquisitor:'審判印',ninja:'忍印',shinobi:'忍印',bladenin:'忍印',summoner:'靈獸指令',tamer:'靈獸指令',elementer:'元素印',necro:'屍魂／詛咒',bonemage:'屍魂／骨衛',hexer:'屍魂／詛咒',dragoon:'龍勢'}
 
+
+// 四轉新增 44 個專屬主動技（固定 ID 141–184）；舊 ID 永遠不重排。
+const FOURTH_SKILLS=[
+["beastking","berserk","滅世巨劍","王戰","draw","鎖定正面敵人，消耗怒氣劈出三段重劍終結。","#ff6a32",150,2.35,{"t":"beam","g":"blade","tier":4,"fourth":"focus","hits":3,"reach":440,"r":170,"el":"fire"},["greatsword","crush","flame"]],
+["beastking","berserk","狂戰覺醒","特色","roar","怒吼震開附近怪物，補充怒氣並短暫減傷。","#ffb04d",90,2.1,{"t":"nova","g":"claw","tier":4,"fourth":"ward","r":300,"shield":0.08,"gain":2},["lion","roar","flame"]],
+["skyknight","paladin","聖盾裁決","王戰","verdict","瞄準敵人，以聖盾能量强化三次聖劍審判。","#ffe4a0",138,2.2,{"t":"rain","g":"cross","tier":4,"fourth":"focus","hits":3,"reach":550,"r":160,"el":"holy","shieldBonus":true},["priestBlade","sentence","feather"]],
+["skyknight","paladin","天界壁壘","特色","guard","立起天界聖盾並震擊周圍，保留格擋反擊。","#fff2b4",82,2.45,{"t":"nova","g":"cross","tier":4,"fourth":"ward","r":310,"shield":0.18,"gain":1,"el":"holy"},["shield","ward","priestCross"]],
+["inferno","pyro","熔心焚核","王戰","inferno","集中引爆目標身上的火印，末段熔核爆裂。","#ff542b",146,2.25,{"t":"rain","g":"flame","tier":4,"fourth":"focus","hits":3,"reach":650,"r":155,"el":"fire","splash":0.38},["flame","eruption","can"]],
+["inferno","pyro","地獄熔流","特色","fireline","依序鋪出三段熔岩裂流，在路徑持續引燃敵人。","#ff9940",78,2.4,{"t":"field","g":"flame","tier":4,"fourth":"zone","r":185,"dur":3,"n":3,"fwd":175,"layout":"line","el":"fire"},["flame","fountain","can"]],
+["astral","cryo","星雷裁擊","王戰","chain","鎖定敵人，冰雷交替三連擊並觸發元素反應。","#b5d9ff",143,2.1,{"t":"chain","g":"star","tier":4,"fourth":"focus","hits":3,"reach":680,"r":135,"el":"shock","elements":["ice","shock","shock"]},["star","thunder","icicle"]],
+["astral","cryo","極寒星牢","特色","frostzone","展開三角冰晶牢，持續冰傷並限制普通怪物。","#9fe9ff",78,2.35,{"t":"field","g":"gem","tier":4,"fourth":"zone","r":165,"dur":3.3,"n":3,"layout":"triangle","el":"ice"},["icicle","cage","snow"]],
+["starshot","hunter","星辰箭雨","清怪","barrage","瞄準前方多列區域，十二支星箭依次落地，每隻怪最多命中三次。","#ffe4a0",100,2.15,{"t":"rain","g":"feather","tier":4,"fourth":"rain","r":145,"n":12,"spread":340,"layout":"grid","el":"shock"},["ultFeather","sky","arrow"]],
+["starshot","hunter","獵殺領域","特色","mark","獵人信標標記一群敵人，讓後續星箭與砲台優先集火。","#ead080",76,2.0,{"t":"field","g":"feather","tier":4,"fourth":"mark","r":310,"mark":"aim","gain":1,"reach":650},["star","aim","schoolTurret"]],
+["skyrider","ranger","穿雲風矢","王戰","aimed","蓄力射出長距離穿透風箭，距離越遠傷害越高。","#b6fff3",158,2.15,{"t":"beam","g":"feather","tier":4,"fourth":"line","len":1100,"w":72,"far":true,"el":"shock"},["arrow","snipe","feather"]],
+["skyrider","ranger","踏風散射","特色","charge","滑步向前，從兩側各射出一列風矢；適合邊走邊清怪。","#9debd5",105,2.1,{"t":"dash","g":"feather","tier":4,"fourth":"dash","dist":340,"w":72,"r":165,"fan":2,"el":"shock"},["feather","rush","arrow"]],
+["nightking","assassin","暗刃風暴","清怪","fan","向前扇射六道穿透毒刃，留下一波毒印擴散。","#ff708e",91,2.0,{"t":"proj","g":"moon","tier":4,"fourth":"fan","n":6,"pierce":3,"v":1180,"life":1.05,"sz":1.15,"el":"poison","spread":0.22},["dagger","fan","moon"]],
+["nightking","assassin","暗影狩獵","特色","smoke","丟下毒霧，累積毒印並給自己短暫護盾；不再原地繞圈。","#b99af5",76,2.2,{"t":"field","g":"moon","tier":4,"fourth":"zone","r":270,"dur":3,"n":1,"layout":"self","el":"poison","shield":0.07},["schoolShadow","mist","dagger"]],
+["voidcat","shadow","裂隙斷影","王戰","execute","鎖定目標，以雙側影刃交叉連斬，消耗已累積的影印。","#c9a3ff",145,2.25,{"t":"dash","g":"moon","tier":4,"fourth":"focus","hits":4,"reach":570,"r":125,"el":"dark","cross":true},["schoolShadow","ambush","moon"]],
+["voidcat","shadow","影界回返","特色","recall","記錄影界錨點，斬擊前方；已有錨點則回返並引爆兩處。","#b999ff",92,2.4,{"t":"dash","g":"moon","tier":4,"fourth":"anchor","r":220,"dist":310,"el":"dark"},["schoolShadow","reverse","moon"]],
+["seaking","gunner","深海爆雷","王戰","bomb","消耗兩發彈藥，發射兩次深海爆雷，命中後小範圍爆裂。","#ffd07c",148,2.2,{"t":"proj","g":"shot","tier":4,"fourth":"focus","hits":2,"reach":720,"r":145,"ammo":2,"splash":0.35,"el":"fire"},["ultShell","lance","can"]],
+["seaking","gunner","戰艦補給","特色","guard","補滿彈匣並放出短時護盾，近旁砲火震退敵人。","#ffcf73",80,2.45,{"t":"nova","g":"cannon","tier":4,"fourth":"ward","r":255,"shield":0.09,"reload":true},["ultShell","build","gear"]],
+["fistking","brawler","霸王裂地拳","清怪","quake","連續砸出三段寬廣地震，每段沿前方推進。","#ff8c41",112,2.1,{"t":"nova","g":"fist","tier":4,"fourth":"wave","r":230,"n":3,"dist":150,"el":"shock"},["fist","pound","claw"]],
+["fistking","brawler","金剛拳勢","特色","counter","蓄積拳勢、架起護盾，震擊近身敵人後保留格擋反擊。","#ffd26f",87,2.3,{"t":"nova","g":"fist","tier":4,"fourth":"ward","r":245,"shield":0.14,"gain":2},["fist","brace","star"]],
+["holygod","cleric","天使降世","王戰","judgment","召出天使聖柱，對指定目標落下三段聖光並消耗聖印。","#fff0bf",142,2.25,{"t":"rain","g":"cross","tier":4,"fourth":"focus","hits":3,"reach":630,"r":160,"el":"holy"},["priestAngel","descend","priestCross"]],
+["holygod","cleric","晨曦聖歌","清怪","blessing","向三個方向傳播聖光波，隊友靠近施法者時獲得小量治療。","#fff6ae",100,2.3,{"t":"nova","g":"cross","tier":4,"fourth":"wave","r":210,"n":3,"dist":220,"layout":"fan","heal":0.06,"el":"holy"},["priestCross","hymn","feather"]],
+["smite","inquisitor","天穹聖判","清怪","judgment","向不同敵人降下九道光刃，擴大命中覆蓋，不集中堆疊同一首領。","#ffe4ab",108,2.15,{"t":"rain","g":"cross","tier":4,"fourth":"rain","r":160,"n":9,"spread":330,"layout":"target","el":"holy"},["priestBlade","pillar","priestCross"]],
+["smite","inquisitor","審判刻印","特色","mark","以聖印標記區域內敵人，後續審判技能消耗印記提高傷害。","#fff3b0",79,2.0,{"t":"field","g":"cross","tier":4,"fourth":"mark","r":315,"mark":"holy","gain":1,"reach":630,"el":"holy"},["priestCross","aim","feather"]],
+["shadowlord","shinobi","千影裂陣","清怪","shadowline","三道影分身交錯投出穿透苦無，覆蓋前方交叉路徑。","#b1a0ff",110,2.2,{"t":"beam","g":"kunai","tier":4,"fourth":"rake","len":640,"w":76,"n":3,"el":"dark"},["schoolShadow","split","kunai"]],
+["shadowlord","shinobi","影殺祕技","王戰","execute","鎖定一個敵人，交叉影斬四次並消耗忍印。","#d3b6ff",148,2.25,{"t":"dash","g":"kunai","tier":4,"fourth":"focus","hits":4,"reach":560,"r":145,"cross":true,"el":"dark"},["schoolShadow","ambush","blade"]],
+["asura","bladenin","風魔星輪","清怪","return","四枚大型手裏劍扇射並返回，兩段均可穿過敵人。","#a9dbff",96,2.15,{"t":"proj","g":"shuriken","tier":4,"fourth":"fan","n":4,"pierce":99,"v":1000,"life":1.25,"ret":1,"sz":1.35,"spread":0.25,"el":"shock"},["schoolShuriken","cast","kunai"]],
+["asura","bladenin","雷遁瞬身","特色","charge","穿行雷遁路徑，終點放出小型落雷，建立忍印。","#91d6ff",114,2.1,{"t":"dash","g":"kunai","tier":4,"fourth":"dash","dist":500,"w":64,"r":170,"el":"shock"},["kunai","phase","schoolShuriken"]],
+["spiritking","tamer","百獸奔襲","清怪","command","向前建立三處靈獸撲擊點，有召喚物時獲得協同傷害並集火。","#a6ffd9",100,2.2,{"t":"nova","g":"spirit","tier":4,"fourth":"wave","r":185,"n":3,"dist":180,"layout":"fan","petCommand":true},["schoolSpirit","stampede","spirit"]],
+["spiritking","tamer","靈王追獵","王戰","command","指定精英或首領為靈獸集火目標，靈魂貫擊三次。","#83ffc7",146,2.25,{"t":"chain","g":"spirit","tier":4,"fourth":"focus","hits":3,"reach":690,"r":150,"petCommand":true,"requirePet":true},["schoolSpirit","pounce","star"]],
+["elemgod","elementer","元素超載","王戰","elements","冰、火、雷交替命中指定目標，消耗元素印形成反應。","#dca7ff",140,2.2,{"t":"chain","g":"gem","tier":4,"fourth":"focus","hits":3,"reach":670,"r":150,"elements":["ice","fire","shock"]},["element","prism","star"]],
+["elemgod","elementer","元素三界","特色","fireline","以三角陣形部署冰火雷元素區；各區域使用獨立元素反應。","#ffd4a6",77,2.45,{"t":"field","g":"gem","tier":4,"fourth":"zone","r":165,"n":3,"dur":3,"layout":"triangle","elements":["ice","fire","shock"]},["element","fountain","snow"]],
+["hades","bonemage","冥骨穿心","王戰","pierce","沿長直線射出冥骨巨矛，已有詛咒印記的敵人承受額外傷害。","#b8f5c9",155,2.2,{"t":"beam","g":"bone","tier":4,"fourth":"line","len":920,"w":68,"far":false,"el":"dark"},["bone","lance","skull"]],
+["hades","bonemage","亡靈君臨","特色","summon","召喚三位冥骨御衛，自行追擊並以短範圍骨斬支援。","#9ee8b2",83,2.7,{"t":"summon","g":"skull","tier":4,"fourth":"pet","n":3,"dur":10,"rate":0.72,"pg":"bone","pet":"skull","el":"dark","petSplash":105},["schoolSkull","crown","bone"]],
+["calamity","hexer","蝕魂咒殺","王戰","corpse","對已有詛咒的敵人連續汲取魂力，消耗詛咒強化傷害。","#a6ff83",140,2.15,{"t":"chain","g":"skull","tier":4,"fourth":"focus","hits":3,"reach":600,"r":145,"el":"poison","splash":0.25},["skull","converge","spirit"]],
+["calamity","hexer","腐敗疫域","特色","curse","設置腐敗疫域，持續詛咒並使後續災厄更容易連鎖。","#a6e887",78,2.35,{"t":"field","g":"skull","tier":4,"fourth":"zone","r":310,"n":1,"dur":3.5,"layout":"target","el":"poison"},["skull","hex","spirit"]],
+["dragonemp","dragoon","天龍破甲","王戰","lance","長槍貫穿前方，保持間距增加傷害並累積龍勢。","#ffb16e",160,2.2,{"t":"beam","g":"spear","tier":4,"fourth":"line","len":870,"w":66,"far":true,"el":"fire"},["spear","trident","dragon"]],
+["dragonemp","dragoon","龍魂護體","特色","guard","召出龍魂火焰，震擊周圍並蓄積龍勢、形成短暫護盾。","#ffcb72",91,2.3,{"t":"nova","g":"spear","tier":4,"fourth":"ward","r":310,"shield":0.12,"gain":2,"el":"fire"},["dragon","ward","flame"]],
+["eternal","chrono","時空碎裂","清怪","timezone","依序引爆自身、前方及側邊三處時間裂痕，留下時間印記。","#b6c9ff",110,2.2,{"t":"nova","g":"clock","tier":4,"fourth":"wave","r":220,"n":3,"dist":210,"layout":"fan","el":"shock"},["clock","split","star"]],
+["eternal","chrono","終末時針","王戰","aimed","連續三次時間針刺聚焦同一敵人，以印記增加傷害。","#e3d7ff",146,2.2,{"t":"beam","g":"clock","tier":4,"fourth":"focus","hits":3,"reach":750,"r":135,"el":"shock"},["bolt","aim","clock"]],
+["mechking","engineer","磁軌貫星砲","王戰","aimed","蓄能後發射磁軌砲，貫穿直線敵人並消耗機械蓄能。","#ffcd69",160,2.2,{"t":"beam","g":"gear","tier":4,"fourth":"line","len":1160,"w":68,"far":true,"el":"shock"},["ultShell","lance","gear"]],
+["mechking","engineer","機神列陣","特色","summon","部署兩座固定砲台交叉射擊，為機神轟炸提供引爆點。","#f7bc62",90,2.7,{"t":"summon","g":"gear","tier":4,"fourth":"pet","n":2,"dur":10,"rate":0.75,"pg":"shot","pet":"cannon","boom":100,"el":"shock"},["ultGear","build","ultShell"]],
+["swordsaint","blade","無雙斷空","王戰","draw","蓄積劍勢後，以兩段拔刀斬集中攻擊一個目標。","#ff917c",164,2.25,{"t":"beam","g":"blade","tier":4,"fourth":"focus","hits":2,"reach":500,"r":140,"cross":true},["ultSword","flash","blade"]],
+["swordsaint","blade","飛燕劍界","特色","charge","飛燕踏步穿過怪群，兩側留下交叉劍氣，終點收刀斬擊。","#ffc6a5",108,2.15,{"t":"dash","g":"blade","tier":4,"fourth":"dash","dist":420,"w":66,"r":170,"fan":2},["blade","rush","feather"]]
+]
+FOURTH_SKILLS.forEach((r,j)=>{C2_SPEC[141+j]=[r[1],r[4],r[5]]})
+
 const $=id=>document.getElementById(id),T=THREE,PI=Math.PI,TAU=PI*2,{sin,cos,hypot,atan2,min,max,abs,random:rnd,round}=Math
 const clamp=(v,a=0,b=1)=>max(a,min(b,v)),pick=a=>a[Math.floor(rnd()*a.length)],angd=(a,b)=>atan2(sin(a-b),cos(a-b))
 const TOUCH=matchMedia('(pointer:coarse)').matches||/[?&]touch/.test(location.search)
@@ -2057,7 +2107,7 @@ const artPlan=[
 /*120*/'spear thrust','spear vault','dragon breath','spear trident','ultDragon dive','clock suspend','bolt aim clock','void collapse','clock split','clock reverse feather',
 /*130*/'bolt volley','gear snare','ultGear build','gear cast','ultGear eruption ultShell','blade twin','blade flash feather','blade flurry','feather rush blade','ultSword sky blade',
 /*140*/'dagger ambush claw'
-].map(v=>v.split(' '))
+].map(v=>v.split(' '));artPlan.push(...FOURTH_SKILLS.map(r=>r[10]))
 function artOffset(o,f=0,l=0){let h=o.h||0;return {x:o.x+sin(h)*f+cos(h)*l,z:o.z+cos(h)*f-sin(h)*l,h}}
 // Short accents share geometry and respect the existing skill visibility controls.
 const detailShapes={}
@@ -2218,7 +2268,7 @@ function c2At(o,d,h=o.h){let [x,z]=reach(o.x,o.z,o.x+sin(h)*d,o.z+cos(h)*d);retu
 const C2_RAD={14:155,15:210,18:150,21:145,23:260,25:120,26:205,32:155,34:240,37:115,41:125,45:195,46:190,47:380,48:200,49:240,50:450,52:145,54:260,60:200,62:145,64:280,66:180,68:200,70:140,72:280,73:115,75:200,78:145,79:440,80:180,83:150,87:170,89:200,96:170,99:120,100:205,102:300,104:185,106:420,109:210,110:180,112:230,116:245,117:220,118:220,119:430,121:240,125:180,127:220,128:180,129:440,131:150,134:240,135:190,137:280,139:150}
 function c2Area(s){return clamp(Number(s.d?.c2Area)||1,1,3.04)}
 function c2Size(s,n){return n*c2Area(s)}
-function c2Radius(s,n){return c2Size(s,C2_RAD[s.i]||n)}
+function c2Radius(s,n){return c2Size(s,C2_RAD[s.i]||FOURTH_SKILLS[s.i-141]?.[9]?.r||n)}
 // Wide skills use sparse impact markers in their own visual language, not another opaque full-screen ring.
 function c2WidePaint(s,o,r){c2Paint(s,o,r);if(r<240||fx.length>100)return;let g=artPlan[s.i]?.[2]||artPlan[s.i]?.[0];if(!g)return;let n=r>450?4:3;for(let i=0;i<n;i++){let a=(o.h||0)+i*TAU/n,q={x:o.x+sin(a)*r*.74,z:o.z+cos(a)*r*.74,h:a};artMotion(s,g,q,q,clamp(r*.10,24,48),.36,10,50,14)}}
 function c2Paint(s,pt,r=.0){if(fx.length>125)return;let n=clamp(r,30,280);artImpact(s,pt,n)}
@@ -2311,6 +2361,87 @@ function bloodTick(o,dt,owner){
   gHit(m,o.s.mul*.24*(inner?.6:1)*(1+.06*rage),o.s,{cast,k:0,x:owner.x,z:owner.z})
  }
 }
+// Fourth-job patterns use the existing damage/LOS/network/FX interfaces; every row has its own geometry,
+// resource interaction and role, not an independent damage multiplier or cooldown bypass.
+function c2Fourth(s,o,point,st,cast,b,school){
+ const raw=FOURTH_SKILLS[s.i-141]?.[9];if(!raw)return false
+ const d=s.d,pat=raw.fourth,rr=c2Radius(s,170),fake=!!s.fake,boost=1+.045*(s.c2Boost||0),base=b*boost
+ let tag=school==='hunter'||school==='ranger'||school==='engineer'?'aim':school==='assassin'?'poison':school==='inquisitor'||school==='cleric'?'holy':school==='shinobi'||school==='bladenin'?'nin':school==='hexer'||school==='bonemage'?'curse':school==='chrono'?'time':undefined
+ let target=c2Targets(o,raw.reach||650,1.65,o.h,tag)[0]
+ let aim=target?{...o,h:atan2(target.x-o.x,target.z-o.z)}:o
+ let q=target?{x:target.x,z:target.z,y:target.y,h:aim.h}:point
+ const later=(t,fn)=>c2Later(s,t,fn),paint=(pt,r=rr)=>c2WidePaint(s,pt,r)
+ const circle=(pt,r=rr,m=base,filter)=>c2Circle(s,pt,r,m,cast,filter)
+ const line=(pt,l,w,m=base,opts={})=>c2Line(s,pt,l,c2Size(s,w),m,cast,opts)
+ const petOrder=()=>{if(!target||fake)return 0;st.command={target,end:clock+6};let ps=gPet.filter(p=>p.end>clock&&!p.s.fake&&c2Family(c2Spec(p.s)?.[0])==='summoner');for(let p of ps.slice(0,6)){p.command=target;p.next=Math.min(p.next,clock+.12)}return ps.length}
+ const petN=raw.petCommand?petOrder():0
+ if(pat==='focus'){
+  if(raw.ammo&&!c2CanShoot(s,raw.ammo))return true
+  if(!target){c2Trace(s,o,q,6);return true}
+  let n=raw.hits||3,shield=raw.shieldBonus&&st?Math.min(.25,st.shield/Math.max(1,DEF.hp)):0,holy=school==='cleric'&&!fake&&!s.echo?c2Spend(school):0,m=base*(1.85+shield+.05*holy)*(raw.requirePet&&!petN?.72:raw.petCommand&&petN?1.12:1)/n
+  for(let j=0;j<n;j++)later(j*.12,()=>{if(target.hp<=0)return;let pt={x:target.x,z:target.z,y:target.y,h:aim.h};if(c2Dist(pt,o)>(raw.reach||650)+125||!losOk(o.x,o.z,pt.x,pt.z,o.y))return
+   let a=raw.cross?c2At(pt,125,aim.h+(j%2?PI/2:-PI/2)):o,el=raw.elements?.[j],v=el?{...s,d:{...d,el}}:s
+   c2Trace(v,a,pt,9);let model=artPlan[s.i][0];artMotion(v,model,a,pt,45,.28,raw.cross?65:100,38,raw.cross?12:32)
+   c2Hit(target,v,m,cast,{x:a.x,z:a.z});if(j===n-1){paint(pt,Math.min(rr,190));if(raw.splash)circle(pt,rr,base*raw.splash,m=>m!==target)}
+  });return true
+ }
+ if(pat==='ward'){
+  if(st&&raw.reload&&!s.echo){st.ammo=6;st.load=0}
+  c2Guard(s,raw.shield||.09);if(st){st.guardSkill=s;if(!s.echo&&raw.gain)c2Gain(school,raw.gain)}
+  circle(o,rr,base*.9);paint(o);return true
+ }
+ if(pat==='mark'){
+  const L=circle(q,rr,base*.85)
+  if(!fake&&!s.echo){for(const m of L)c2Tag(m,raw.mark,2);if(raw.gain)c2Gain(school,raw.gain)}
+  for(const m of L.slice(0,6))c2Trace(s,o,m,4);paint(q);return true
+ }
+ if(pat==='line'){
+  line(aim,raw.len||850,raw.w||62,base*1.85,{far:!!raw.far})
+  return true
+ }
+ if(pat==='fan'){
+  let n=clamp((raw.n||4)+(d.c2Multi||0)+BL0('multi'),1,10),spread=(raw.spread||.18)*Math.min(1.4,Math.sqrt(c2Area(s)))
+  for(let j=0;j<n;j++)c2Shot(s,o,o.h+(j-(n-1)/2)*spread,base*Math.min(.75,2.2/n),cast,{pierce:d.pierce??raw.pierce,ret:raw.ret||0,v:raw.v,life:raw.life,sz:(raw.sz||1)*Math.sqrt(c2Area(s))})
+  return true
+ }
+ if(pat==='rake'){
+  for(let j=0;j<(raw.n||3);j++){let side=(j-1)*125,a=c2At(o,Math.abs(side),o.h+(side<0?-PI/2:PI/2)),dest=c2At(o,raw.len||640,o.h+(1-j)*.19);a.h=atan2(dest.x-a.x,dest.z-a.z);later(j*.09,()=>line(a,c2Dist(a,dest),raw.w||70,base*.66))}
+  return true
+ }
+ if(pat==='dash'){
+  let l=raw.dist||340,end=line(o,l,raw.w||64,base*.95);if(!fake)c2Warp(s,end,.14)
+  if(raw.fan)for(let j of [-1,1]){let a={...o,h:o.h+j*.32};line(a,l*.85,raw.w*.62,base*.38)}
+  later(.13,()=>{circle(end,rr,base*.52);paint(end)});return true
+ }
+ if(pat==='wave'){
+  let n=raw.n||3
+  for(let j=0;j<n;j++){let pt=raw.layout==='fan'?c2At(o,raw.dist||200,o.h+(j-1)*1.04):c2At(o,75+j*(raw.dist||150));later(j*.12,()=>{circle(pt,rr,base*.65*(raw.petCommand&&petN?1.12:1));paint(pt)})}
+  return true
+ }
+ if(pat==='rain'){
+  let n=Math.min(18,(raw.n||9)+(d.c2Rain||0)),L=c2Targets(o,c2Size(s,650),1.7,o.h,tag),space=Math.min(1.6,Math.sqrt(c2Area(s)));cast.c2DropMax=3
+  for(let j=0;j<n;j++){let pt;if(raw.layout==='grid'){let row=Math.floor(j/3),col=j%3-1;pt=c2At(o,(180+row*135)*space,o.h+col*.32)}
+   else if(L[j])pt=L[j]
+   else if(L.length===1&&L[0].boss&&j<3)pt=L[0]
+   else pt=c2At({...q,h:o.h+j*2.39996},Math.min(rr*.8,160)*(1+Math.floor(j/5)*.4),o.h+j*2.39996)
+   later(j*.075,()=>gDrop(pt.x,pt.z,rr,s.col,base*.52,s,.28,0,cast))}
+  return true
+ }
+ if(pat==='zone'){
+  if(raw.shield)c2Guard(s,raw.shield)
+  for(let j=0;j<(raw.n||1);j++){let pt=raw.layout==='line'?c2At(o,125+j*(raw.fwd||155)):raw.layout==='triangle'?c2At(o,Math.min(rr*.82,270),o.h+j*TAU/3):raw.layout==='self'?o:q
+   let el=raw.elements?.[j],v=el?{...s,d:{...d,el}}:s,kind=el==='ice'?'frostzone':c2Spec(s)[1];c2Entity(v,kind,pt,rr,base*.38/(raw.n>1?1.2:1),cast,raw.dur||3)}
+  return true
+ }
+ if(pat==='anchor'){
+  let prior=st?.shadow&&st.shadow.end>clock?st.shadow:null,end=prior||c2At(o,raw.dist||300)
+  line(o,Math.max(100,c2Dist(o,end)),55,base*.85);circle(o,rr,base*.5);paint(o)
+  if(prior){c2Warp(s,prior,.16);circle(prior,rr,base*.5);paint(prior)}else if(!fake){st.shadow={...o,end:clock+12};st.anchor=st.shadow}
+  return true
+ }
+ return false
+}
+
 function c2Cast(s){
  let sp=c2Spec(s);if(!sp)return false;let [school,mode]=sp,d=s.d,o=c2Point(),fake=!!s.fake,st=fake?null:c2State(),cast=new Map,mark=school==='assassin'?'poison':school==='inquisitor'?'holy':school==='hunter'?'aim':school==='chrono'?'time':school==='hexer'?'curse':undefined
  if(st){st.school=school;st.last=s.n;if(!s.echo&&(C2_FINISH.has(mode)||school==='paladin'&&mode==='judgment'||s.i===31||s.i===64))s={...s,c2Boost:c2Spend(school)}}
@@ -2322,6 +2453,7 @@ function c2Cast(s){
  if(!s.echo){artCast(s,o,point)
   if(!fake&&['heal','blessing','sanctuary','guard','counter','rewind'].includes(mode))detailHit(s,o)
  }
+ if(d.fourth&&d.fourth!=='pet'&&c2Fourth(s,o,point,st,cast,b,school))return true
  // Existing model-aware summon creation is kept; its AI below is now separated by role.
  if(mode==='summon'){if(st&&c2Family(school)==='necro'&&!s.echo){let n=c2Corpses.filter(q=>q.owner===P&&q.end>clock&&c2Dist(q,o)<600).length;st.summonBoost=n?min(2,n):0;if(n){let used=c2Corpses.filter(q=>q.owner===P&&q.end>clock&&c2Dist(q,o)<600).slice(0,st.summonBoost);for(const q of used)q.ms.forEach(kill);c2Corpses=c2Corpses.filter(q=>!used.includes(q))}}return false}
  if(C2_PROJECTILE.has(mode)){
@@ -2405,7 +2537,7 @@ function c2PetTick(p,dt){let spec=c2Spec(p.s);if(!spec||spec[1]!=='summon')retur
  if(target&&c2Dist(target,o)>650)target=null
  if(melee){let dest=target||P,dist=c2Dist(dest,o);if(dist>(target?target.r+35:90)){let a=atan2(dest.x-o.x,dest.z-o.z),q=c2At(o,Math.min(280*dt,dist-30),a);p.x=q.x;p.z=q.z}}
  let y=gy(p.x,p.z)+(melee?9:turret?25:58)+sin(clock*5+p.i)*(melee?2:4);p.g.position.set(p.x,y,p.z);p.h.position.set(p.x,y+8,p.z)
- if(target){p.g.rotation.y=atan2(target.x-p.x,target.z-p.z);if(clock>=p.next){if(melee&&c2Dist(p,target)<target.r+48){p.next=clock+max(.55,p.rate);let cast=new Map;c2Hit(target,p.s,p.mul,cast,{x:p.x,z:p.z});if([101,105,114].includes(p.s.i)){let pt={x:target.x,z:target.z,y:target.y,h:p.g.rotation.y};c2Circle(p.s,pt,c2Size(p.s,p.s.i===105?140:95),p.mul*.35,cast,m=>m!==target);if(p.s.i===105)c2Paint(p.s,pt,115)}c2Slash(p.s,{...o,h:p.g.rotation.y},60)}else if(!melee){p.next=clock+max(.48,p.rate);c2Shot(p.s,o,p.g.rotation.y,p.mul,new Map,{boom:p.boom,sz:.75,v:920});if(angel&&!p.s.fake&&c2Dist(P,o)<210){let a=c2State();a.shield=max(a.shield,DEF.hp*.025);a.shieldUntil=clock+.75}}}}
+ if(target){p.g.rotation.y=atan2(target.x-p.x,target.z-p.z);if(clock>=p.next){if(melee&&c2Dist(p,target)<target.r+48){p.next=clock+max(.55,p.rate);let cast=new Map;c2Hit(target,p.s,p.mul,cast,{x:p.x,z:p.z});if([101,105,114].includes(p.s.i)||p.s.d.petSplash){let pt={x:target.x,z:target.z,y:target.y,h:p.g.rotation.y},rr=c2Size(p.s,p.s.d.petSplash||(p.s.i===105?140:95));for(const m of c2Targets(pt,rr).filter(m=>m!==target).slice(0,6))c2Hit(m,p.s,p.mul*.35,cast,{x:p.x,z:p.z});if(p.s.i===105||p.s.d.petSplash)c2Paint(p.s,pt,rr)}c2Slash(p.s,{...o,h:p.g.rotation.y},60)}else if(!melee){p.next=clock+max(.48,p.rate);c2Shot(p.s,o,p.g.rotation.y,p.mul,new Map,{boom:p.boom,sz:.75,v:920});if(angel&&!p.s.fake&&c2Dist(P,o)<210){let a=c2State();a.shield=max(a.shield,DEF.hp*.025);a.shieldUntil=clock+.75}}}}
  return true
 }
 {const old=gClear;gClear=function(){for(const e of [...c2Entities,...c2Corpses])e.ms.forEach(kill);c2Entities=[];c2Corpses=[];c2HudTime=0;return old()}}

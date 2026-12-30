@@ -27,14 +27,14 @@ const JOBS={
  gale:J_('疾風貓遊俠',3,70,'ranger',[41,42],[13,10],4,{aoe:20,spd:8,spell:15},'範圍 +20%、移速 +8%、技能傷害 +15%','#2a8a7a','#d0fff0','bow'),
  moonfang:J_('月影貓刺客',3,70,'assassin',[43,44],[12,11],4,{crit:10,atk:20},'暴擊率 +10%、近戰傷害 +20%','#2a2440','#ff5a7a','claw'),
  phantom:J_('幻影貓舞者',3,70,'shadow',[45,46],[13,12],4,{spd:12,crit:8,spell:15},'移速 +12%、暴擊率 +8%、技能傷害 +15%','#4a2a7a','#d8b8ff','claw'),
- beastking:J_('萬獸貓王',4,120,'lionheart',[47],[10,13],5,{atk:40,hp:500,leech:2},'近戰傷害 +40%、生命 +500、吸血 +2%','#c8501a','#ffe070','sword'),
- skyknight:J_('天堂貓騎士',4,120,'guardian',[48],[11,13],5,{hp:800,spell:25,aoe:20},'生命 +800、技能傷害 +25%、範圍 +20%','#ffffff','#ffd84a','sword'),
- inferno:J_('炎獄魔導貓',4,120,'lava',[49],[12,13],5,{spell:45,aoe:20},'技能傷害 +45%、範圍 +20%','#8a1a1a','#ff8a2a','staff'),
- astral:J_('星界大魔導貓',4,120,'aurora',[50],[11,12],5,{spell:40,cast:20},'技能傷害 +40%、施法速度 +20%','#2a3a8a','#a8e8ff','staff'),
- starshot:J_('神射貓王',4,120,'forest',[51],[10,12],5,{crit:12,spell:35},'暴擊率 +12%、技能傷害 +35%','#5a7a2a','#ffe8a0','bow'),
- skyrider:J_('天穹風行貓',4,120,'gale',[52],[11,12],5,{aoe:30,spd:10,spell:25},'範圍 +30%、移速 +10%、技能傷害 +25%','#3aa8c8','#f0ffff','bow'),
- nightking:J_('冥夜貓皇',4,120,'moonfang',[53],[10,13],5,{crit:14,atk:35},'暴擊率 +14%、近戰傷害 +35%','#1a1428','#ff3a5a','claw'),
- voidcat:J_('虛空魅影貓',4,120,'phantom',[54],[10,11],5,{spd:15,crit:10,spell:30},'移速 +15%、暴擊率 +10%、技能傷害 +30%','#2a1050','#b88aff','claw'),
+ beastking:J_('萬獸貓王',4,120,'lionheart',[47,141,142],[10,13],5,{atk:40,hp:500,leech:2},'近戰傷害 +40%、生命 +500、吸血 +2%','#c8501a','#ffe070','sword'),
+ skyknight:J_('天堂貓騎士',4,120,'guardian',[48,143,144],[11,13],5,{hp:800,spell:25,aoe:20},'生命 +800、技能傷害 +25%、範圍 +20%','#ffffff','#ffd84a','sword'),
+ inferno:J_('炎獄魔導貓',4,120,'lava',[49,145,146],[12,13],5,{spell:45,aoe:20},'技能傷害 +45%、範圍 +20%','#8a1a1a','#ff8a2a','staff'),
+ astral:J_('星界大魔導貓',4,120,'aurora',[50,147,148],[11,12],5,{spell:40,cast:20},'技能傷害 +40%、施法速度 +20%','#2a3a8a','#a8e8ff','staff'),
+ starshot:J_('神射貓王',4,120,'forest',[51,149,150],[10,12],5,{crit:12,spell:35},'暴擊率 +12%、技能傷害 +35%','#5a7a2a','#ffe8a0','bow'),
+ skyrider:J_('天穹風行貓',4,120,'gale',[52,151,152],[11,12],5,{aoe:30,spd:10,spell:25},'範圍 +30%、移速 +10%、技能傷害 +25%','#3aa8c8','#f0ffff','bow'),
+ nightking:J_('冥夜貓皇',4,120,'moonfang',[53,153,154],[10,13],5,{crit:14,atk:35},'暴擊率 +14%、近戰傷害 +35%','#1a1428','#ff3a5a','claw'),
+ voidcat:J_('虛空魅影貓',4,120,'phantom',[54,155,156],[10,11],5,{spd:15,crit:10,spell:30},'移速 +15%、暴擊率 +10%、技能傷害 +30%','#2a1050','#b88aff','claw'),
  // ---- 新一轉：海盜、牧師、忍者、召喚師、死靈法師 ----
  pirate:J_('海盜',1,10,'novice',[55,56,57],[1],2,{crit:4,atk:10},'暴擊率 +4%、近戰傷害 +10%','#2a3a6a','#d83a3a','bow'),
  priest:J_('牧師',1,10,'novice',[68,69,70],[5],2,{hp:50,spell:10},'生命 +50、技能傷害 +10%','#ffffff','#e8b040','staff'),
@@ -61,29 +61,29 @@ const JOBS={
  elemlord:J_('元素領主貓',3,70,'elementer',[103,104],[11,10],4,{spell:28,aoe:15},'技能傷害 +28%、範圍 +15%','#4a3a8a','#ffb0ff','staff'),
  legion:J_('亡靈軍團長',3,70,'bonemage',[114,115],[13,10],4,{spell:25,hp:200},'技能傷害 +25%、生命 +200','#2a2a2a','#2ac85a','staff'),
  cursewitch:J_('咒怨貓巫',3,70,'hexer',[116,117],[12,10],4,{spell:28,leech:1},'技能傷害 +28%、吸血 +1%','#2a1040','#7aff9a','staff'),
- seaking:J_('七海貓王',4,120,'captain',[66],[10,12],5,{crit:12,spell:35},'暴擊率 +12%、技能傷害 +35%','#1a2a6a','#ffd84a','bow'),
- fistking:J_('拳皇貓',4,120,'ironfist',[67],[10,13],5,{atk:40,hp:500,leech:2},'近戰傷害 +40%、生命 +500、吸血 +2%','#c8501a','#ffe04a','sword'),
- holygod:J_('聖光貓神',4,120,'bishop',[79],[11,13],5,{hp:700,spell:35},'生命 +700、技能傷害 +35%','#ffffff','#ffe27a','staff'),
- smite:J_('天罰貓聖',4,120,'justicar',[80],[10,12],5,{spell:42,crit:8},'技能傷害 +42%、暴擊率 +8%','#fff8e8','#ffb02a','staff'),
- shadowlord:J_('影貓之主',4,120,'jonin',[92],[10,13],5,{spd:14,spell:35},'移速 +14%、技能傷害 +35%','#1a1428','#9a7aff','claw'),
- asura:J_('修羅貓忍',4,120,'fuma',[93],[10,11],5,{crit:14,atk:35},'暴擊率 +14%、近戰傷害 +35%','#1a0c14','#ff3a5a','claw'),
- spiritking:J_('靈獸貓王',4,120,'beastlord',[105],[13,10],5,{spell:38,hp:400},'技能傷害 +38%、生命 +400','#1a5a3a','#8affd8','staff'),
- elemgod:J_('元素貓神',4,120,'elemlord',[106],[11,12],5,{spell:45,aoe:20},'技能傷害 +45%、範圍 +20%','#3a2a8a','#ffb0ff','staff'),
- hades:J_('冥王貓',4,120,'legion',[118],[13,10],5,{spell:40,hp:400},'技能傷害 +40%、生命 +400','#141414','#2ac85a','staff'),
- calamity:J_('災厄貓后',4,120,'cursewitch',[119],[12,13],5,{spell:45,leech:2},'技能傷害 +45%、吸血 +2%','#1a0830','#9a3aff','staff'),
+ seaking:J_('七海貓王',4,120,'captain',[66,157,158],[10,12],5,{crit:12,spell:35},'暴擊率 +12%、技能傷害 +35%','#1a2a6a','#ffd84a','bow'),
+ fistking:J_('拳皇貓',4,120,'ironfist',[67,159,160],[10,13],5,{atk:40,hp:500,leech:2},'近戰傷害 +40%、生命 +500、吸血 +2%','#c8501a','#ffe04a','sword'),
+ holygod:J_('聖光貓神',4,120,'bishop',[79,161,162],[11,13],5,{hp:700,spell:35},'生命 +700、技能傷害 +35%','#ffffff','#ffe27a','staff'),
+ smite:J_('天罰貓聖',4,120,'justicar',[80,163,164],[10,12],5,{spell:42,crit:8},'技能傷害 +42%、暴擊率 +8%','#fff8e8','#ffb02a','staff'),
+ shadowlord:J_('影貓之主',4,120,'jonin',[92,165,166],[10,13],5,{spd:14,spell:35},'移速 +14%、技能傷害 +35%','#1a1428','#9a7aff','claw'),
+ asura:J_('修羅貓忍',4,120,'fuma',[93,167,168],[10,11],5,{crit:14,atk:35},'暴擊率 +14%、近戰傷害 +35%','#1a0c14','#ff3a5a','claw'),
+ spiritking:J_('靈獸貓王',4,120,'beastlord',[105,169,170],[13,10],5,{spell:38,hp:400},'技能傷害 +38%、生命 +400','#1a5a3a','#8affd8','staff'),
+ elemgod:J_('元素貓神',4,120,'elemlord',[106,171,172],[11,12],5,{spell:45,aoe:20},'技能傷害 +45%、範圍 +20%','#3a2a8a','#ffb0ff','staff'),
+ hades:J_('冥王貓',4,120,'legion',[118,173,174],[13,10],5,{spell:40,hp:400},'技能傷害 +40%、生命 +400','#141414','#2ac85a','staff'),
+ calamity:J_('災厄貓后',4,120,'cursewitch',[119,175,176],[12,13],5,{spell:45,leech:2},'技能傷害 +45%、吸血 +2%','#1a0830','#9a3aff','staff'),
  // ---- 原本四職業的第 3 條支線 ----
  dragoon:J_('龍騎士',2,30,'warrior',[120,121],[8,4],3,{atk:18,crit:4},'近戰傷害 +18%、暴擊率 +4%','#3a4a8a','#ff8a3a','sword'),
  dragonknight:J_('天龍貓騎',3,70,'dragoon',[122,123],[11,12],4,{atk:28,crit:6,hp:200},'近戰傷害 +28%、暴擊率 +6%、生命 +200','#2a3a7a','#ffb03a','sword'),
- dragonemp:J_('龍神貓皇',4,120,'dragonknight',[124],[10,12],5,{atk:40,crit:10,hp:400},'近戰傷害 +40%、暴擊率 +10%、生命 +400','#1a2a6a','#ffd84a','sword'),
+ dragonemp:J_('龍神貓皇',4,120,'dragonknight',[124,177,178],[10,12],5,{atk:40,crit:10,hp:400},'近戰傷害 +40%、暴擊率 +10%、生命 +400','#1a2a6a','#ffd84a','sword'),
  chrono:J_('時空術士',2,30,'mage',[125,126],[7,3],3,{spell:15,cast:10},'技能傷害 +15%、施法速度 +10%','#4a3a8a','#a8e8ff','staff'),
  timesage:J_('時之貓賢',3,70,'chrono',[127,128],[13,10],4,{spell:25,cast:15},'技能傷害 +25%、施法速度 +15%','#3a2a7a','#ffe27a','staff'),
- eternal:J_('永恆貓神',4,120,'timesage',[129],[11,12],5,{spell:40,cast:20},'技能傷害 +40%、施法速度 +20%','#2a1a6a','#a8e8ff','staff'),
+ eternal:J_('永恆貓神',4,120,'timesage',[129,179,180],[11,12],5,{spell:40,cast:20},'技能傷害 +40%、施法速度 +20%','#2a1a6a','#a8e8ff','staff'),
  engineer:J_('機關射手',2,30,'archer',[130,131],[0,2],3,{crit:5,spell:12,aoe:5},'暴擊率 +5%、技能傷害 +12%、範圍 +5%','#6a4a2a','#ffb03a','bow'),
  gearsmith:J_('齒輪貓匠',3,70,'engineer',[132,133],[13,11],4,{crit:8,spell:20},'暴擊率 +8%、技能傷害 +20%','#5a3a1a','#ffc83a','bow'),
- mechking:J_('機神貓王',4,120,'gearsmith',[134],[10,13],5,{crit:12,spell:35},'暴擊率 +12%、技能傷害 +35%','#4a2a1a','#ffd84a','bow'),
+ mechking:J_('機神貓王',4,120,'gearsmith',[134,181,182],[10,13],5,{crit:12,spell:35},'暴擊率 +12%、技能傷害 +35%','#4a2a1a','#ffd84a','bow'),
  blademaster:J_('雙刀俠客',2,30,'thief',[135,136],[0,6],3,{atk:15,crit:6},'近戰傷害 +15%、暴擊率 +6%','#3a2424','#ff5a3a','claw'),
  bladedancer:J_('刀舞貓客',3,70,'blademaster',[137,138],[12,11],4,{atk:22,crit:9},'近戰傷害 +22%、暴擊率 +9%','#3a1a1a','#ff6a4a','claw'),
- swordsaint:J_('劍聖貓',4,120,'bladedancer',[139],[10,12],5,{atk:35,crit:14},'近戰傷害 +35%、暴擊率 +14%','#2a1010','#ff8a6a','claw')}
+ swordsaint:J_('劍聖貓',4,120,'bladedancer',[139,183,184],[10,12],5,{atk:35,crit:14},'近戰傷害 +35%、暴擊率 +14%','#2a1010','#ff8a6a','claw')}
 // 一轉的貓品種
 const BREED={warrior:'橘貓',mage:'布偶貓',archer:'三花貓',thief:'乳牛貓',pirate:'虎斑貓',priest:'波斯貓',ninja:'暹羅貓',summoner:'緬因貓',necro:'黑貓'}
 const BASEN={warrior:'劍士',mage:'法師',archer:'弓箭手',thief:'盜賊',pirate:'海盜',priest:'牧師',ninja:'忍者',summoner:'召喚師',necro:'死靈法師'}
@@ -121,6 +121,7 @@ function jobCanAdvance(k){
 function advance(k){
  let J=JOBS[k];if(!jobCanAdvance(k))return
  job=k;active=J.skills[0];fixLoadout();renameAll();hp=maxHP()
+ if(J.tier===4&&grantFourthSkillReward())damage.push({x,y:y-205,n:"四轉獎勵：技能點數 +20",t:clock,c:"#ffe27a"})
  sfx('level');flash('#fff3b0',.5);shake=10;burst(x,y-60,60,'#ffe27a',480,1,7,100);rings.push({x,y:y-60,t:clock,r:220,c:'#ffe27a'})
  damage.push({x,y:y-170,n:(J.tier===1?'變成'+BREED[k]+J.n+'了！':['','','二轉','三轉','四轉'][J.tier]+'成功：'+J.n),t:clock,c:'#ffe27a'})
  try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{}
@@ -162,7 +163,7 @@ const CombatTempo=(()=>{
   guard:['guard','counter','heal','sanctuary','blessing'],
   mobility:['blink','charge','leap','backstab','execute','recall','rewind','mirror'],
   pet:['summon','command','detonate'],
-  area:['bloodstorm','quake','roar','slam','meteor','frostzone','trap','fireline','judgment','icewall','barrage','shadowline','fury','inferno','shatter','cannonade','sanctuary','verdict','smoke','bind','elements','plague','dragon','timezone','singularity','swordfall','bomb']
+  area:['mark','bloodstorm','quake','roar','slam','meteor','frostzone','trap','fireline','judgment','icewall','barrage','shadowline','fury','inferno','shatter','cannonade','sanctuary','verdict','smoke','bind','elements','plague','dragon','timezone','singularity','swordfall','bomb']
  }
  const skill=(s,mode,pw={},bless=0)=>{
   let tier=Number.isInteger(s.i)?tierOf(s.i):s.tier||0

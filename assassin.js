@@ -10,6 +10,15 @@
 // ---------- 技能 ----------
 SK2.push(['影牙斷首','閃到前方敵人身邊連斬四刀，適合打精英與首領','#ff3a6a',120,.6,{t:'dash',dist:190,hits:4,el:'dark',g:'moon',tier:2,cd:7}])
 const ASN_BURST=14+SK2.length-1
+// 固定保留 140 影牙斷首，再附加四轉技能。
+SK2.push(...FOURTH_SKILLS.map(r=>{let d={...r[9]}
+ // Compatibility for the legacy 2D combat/icon path: all geometry has finite defaults.
+ if(d.t==='beam'){d.len=d.len||d.reach||550;d.h=d.h||d.w||75}
+ if(d.t==='dash'){d.dist=d.dist||Math.min(420,d.reach||300);d.hits=d.hits||2}
+ if(d.t==='rain'){d.n=d.n||d.hits||4;d.spread=d.spread||250;d.r=d.r||140}
+ if(d.t==='field'){d.r=d.r||200;d.dur=d.dur||3}
+ if(d.t==='proj'){d.n=d.n||d.hits||1;d.v=d.v||1050;d.life=d.life||1}
+ return [r[2],r[5],r[6],r[7],r[8],d]}))
 // 放在欄位 2、3 時的冷卻（秒）；沒寫的技能用「施放間隔 × 3，最少 1.2 秒」
 SK2[22-14][5].cd=2.5;SK2[43-14][5].cd=3;SK2[53-14][5].cd=6
 const asnLine=()=>typeof jobPath==='function'&&jobPath().includes('assassin')

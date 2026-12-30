@@ -193,10 +193,11 @@ let skResetArm=false
 const skResetCost=()=>level*80
 // 技能寶石等級：用哪個技能擊殺，哪個技能就升級（最高 20）
 // 舊技能等級全部保留；legacyCredit 防止已練技能超過等級點數時，之後升級拿不到點。
-let skillLegacyCredit=0,skillGMPoints=0,skillInspect=null
+let skillLegacyCredit=0,skillGMPoints=0,fourthSkillReward=false,skillInspect=null
 const skillSpent=()=>gemLv.reduce((sum,n)=>sum+Math.max(0,(Number.isInteger(n)?n:1)-1),0)+(typeof psv!=='undefined'?Object.values(psv).reduce((a,b)=>a+(b|0),0):0)
-const skillPoints=()=>Math.max(0,level-1+skillLegacyCredit+skillGMPoints-skillSpent())
-function initSkillCredit(v){skillGMPoints=Number.isInteger(v.skillGMPoints)&&v.skillGMPoints>=0&&v.skillGMPoints<=1000000?v.skillGMPoints:0;skillLegacyCredit=Number.isInteger(v.skillLegacyCredit)&&v.skillLegacyCredit>=0?v.skillLegacyCredit:Math.max(0,skillSpent()-(level-1))}
+const skillPoints=()=>Math.max(0,level-1+skillLegacyCredit+skillGMPoints+(fourthSkillReward?20:0)-skillSpent())
+function grantFourthSkillReward(){if(fourthSkillReward||level<120||JOBS[job]?.tier!==4)return false;fourthSkillReward=true;return true}
+function initSkillCredit(v){fourthSkillReward=v.fourthSkillReward===true;skillGMPoints=Number.isInteger(v.skillGMPoints)&&v.skillGMPoints>=0&&v.skillGMPoints<=1000000?v.skillGMPoints:0;skillLegacyCredit=Number.isInteger(v.skillLegacyCredit)&&v.skillLegacyCredit>=0?v.skillLegacyCredit:Math.max(0,skillSpent()-(level-1)-(fourthSkillReward?20:0))}
 const gemMul=i=>skLvMul(i,gemLv[i])
 
 // ---------- 主線 ----------
@@ -361,7 +362,7 @@ function skillsHTML(){
  if(skillInspect==null||!skillOK(skillInspect))skillInspect=active
  let skCard=({v,i})=>{
   let sel=i===skillInspect,using=skSlotOf(i)>=0||i===active,max=skLvP(i)>=skillMax(i),pn=skPend[i]|0
-  return '<div class="skill-card'+(sel?' inspect':'')+(using?' equipped':'')+(pn?' pend':'')+'"><button class="skill-pick" data-skill-inspect="'+i+'" aria-pressed="'+sel+'"><img src="'+artURL('s',i)+'" alt=""><span><b>'+esc(v[0])+'</b><small>'+esc((typeof C2_SPEC!=='undefined'?C2_SPEC[i]?.[2]:null)||v[1])+'</small><em>Lv.'+skLvP(i)+(pn?'<ins>（+'+pn+'）</ins>':'')+' / '+skillMax(i)+(skSlotOf(i)>=0?' · 技能欄 '+skKey(skSlotOf(i)):using?' · 使用中':'')+'</em></span></button>'+(pn?'<button class="skill-plus minus" data-skill-down="'+i+'" aria-label="減少 '+esc(v[0])+'">－</button>':'')+'<button class="skill-plus" data-skill-up="'+i+'" aria-label="升級 '+esc(v[0])+'" '+(max||skFree()<=0||skLocked(i)?'disabled':'')+'>'+(skLocked(i)&&!max?'<span class="sk-lock">🔒</span>':'＋')+'</button></div>'}
+  return '<div class="skill-card'+(sel?' inspect':'')+(using?' equipped':'')+(pn?' pend':'')+'"><button class="skill-pick" data-skill-inspect="'+i+'" aria-pressed="'+sel+'"><img src="'+artURL('s',i)+'" alt=""><span><b>'+esc(v[0])+'</b><small>'+esc((typeof FOURTH_SKILLS!=='undefined'&&FOURTH_SKILLS[i-141]?'【'+FOURTH_SKILLS[i-141][3]+'】':'')+((typeof C2_SPEC!=='undefined'?C2_SPEC[i]?.[2]:null)||v[1]))+'</small><em>Lv.'+skLvP(i)+(pn?'<ins>（+'+pn+'）</ins>':'')+' / '+skillMax(i)+(skSlotOf(i)>=0?' · 技能欄 '+skKey(skSlotOf(i)):using?' · 使用中':'')+'</em></span></button>'+(pn?'<button class="skill-plus minus" data-skill-down="'+i+'" aria-label="減少 '+esc(v[0])+'">－</button>':'')+'<button class="skill-plus" data-skill-up="'+i+'" aria-label="升級 '+esc(v[0])+'" '+(max||skFree()<=0||skLocked(i)?'disabled':'')+'>'+(skLocked(i)&&!max?'<span class="sk-lock">🔒</span>':'＋')+'</button></div>'}
  let nDone=skNovDoneP(),tiers=[]
  skills.forEach((v,i)=>{if(!skillOK(i))return;let k=skTierOf(i);(tiers[k]=tiers[k]||[]).push({v,i})})
  let sk=tiers.map((L,k)=>{if(!L||!L.length)return '';let p=jobPath(),used=L.reduce((a,o)=>a+Math.max(0,skLvP(o.i)-1),0)+psvList().filter(o=>o.k===k).reduce((a,o)=>a+(psv[o.id]|0)+(skPend['ps_'+o.id]|0),0),cap=L.reduce((a,o)=>a+skillMax(o.i)-1,0),lock=k>0&&!nDone
