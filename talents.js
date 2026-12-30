@@ -52,7 +52,7 @@ function treeFix(){let old=tree;if(!old||old.v!==2){let spent=['str','dex','int'
  else tree={v:2,n:talSanitize(old.n),guardUntil:Number.isFinite(old.guardUntil)?Math.max(0,Math.min(Date.now()+90000,old.guardUntil)):0};talDraft=null}
 function tstat(k){if(talCacheRef!==tree){talCacheRef=tree;talCache={};for(let id of talList())for(const [a,v] of Object.entries(TAL[id]?.e||{}))talCache[a]=(talCache[a]||0)+v}return talCache[k]||0}
 const respecCost=()=>level*60
-function talPower(){return {critDmg:tstat('critDmg')/100,bossDmg:tstat('bossDmg')/100,elemDmg:tstat('elemDmg')/100,summonDmg:tstat('summonDmg')/100,afflictedDmg:tstat('afflictedDmg')/100,lowHpDmg:tstat('lowHpDmg')/100,postRollDmg:tstat('postRollDmg')/100,echoChance:tstat('echoChance')/100,roll:Math.min(.45,tstat('roll')/100),recoverKill:tstat('recoverKill')/100,guardSave:!!tstat('guardSave')}}
+function talPower(){return {critDmg:tstat('critDmg')/100,bossDmg:(tstat('bossDmg')+(typeof petStat==='function'?petStat('bossDmg'):0))/100,elemDmg:tstat('elemDmg')/100,summonDmg:tstat('summonDmg')/100,afflictedDmg:tstat('afflictedDmg')/100,lowHpDmg:tstat('lowHpDmg')/100,postRollDmg:tstat('postRollDmg')/100,echoChance:tstat('echoChance')/100,roll:Math.min(.45,tstat('roll')/100),recoverKill:tstat('recoverKill')/100,guardSave:!!tstat('guardSave')}}
 function talTrySurvive(){if(!tstat('guardSave')||Date.now()<(tree.guardUntil||0))return false;tree={...tree,guardUntil:Date.now()+90000};save();return true}
 window.talTrySurvive=talTrySurvive
 function talClose(){talDraft=null;talResetArm=false}

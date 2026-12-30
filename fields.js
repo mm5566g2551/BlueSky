@@ -21,7 +21,7 @@ function fieldGo(id){if(!maps[id]||!FIELD_ORDER.includes(id)||exFrame)return
  let sk=isleSk()
  window.EXL={pfx:(typeof dgSave!=='undefined'&&dgSave.fx)||'full',name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,gl:fieldGapLv(),health:Math.max(1,Math.min(hp,maxHP())),pow:fieldPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'field',field:id,isl:'',mods:'',party:null,me:String(BS.char),dr:Math.max(.3,1-Math.min(70,stat('def')||0)/100)}
  fieldId=id;mapId=id
- let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-9';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
+ let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-10';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
  fieldConnect()}
 function fieldClose(keep){let f=fieldFrame;if(!f)return;try{let h=f.contentWindow.fieldHealth?.();if(h&&!h.dead&&h.hp>0)hp=Math.min(maxHP(),h.hp)}catch{};try{f.contentWindow.exBye&&f.contentWindow.exBye()}catch{}f.remove();fieldFrame=null;fieldDisconnect();save();if(!keep){window.focus();loadMap(TOWNS.includes(lastTown)?lastTown:7)}}
 function fieldConnect(){FN.want=true;if(FN.ws||BS.offline||!BS.token||FN.timer)return
@@ -31,9 +31,9 @@ function fieldConnect(){FN.want=true;if(FN.ws||BS.offline||!BS.token||FN.timer)r
  ws.onclose=()=>{if(FN.ws!==ws)return;FN.ws=null;if(FN.want&&fieldId===id){let w=Math.min(30000,2000*2**FN.tries++);FN.timer=setTimeout(()=>{FN.timer=null;if(FN.want)fieldConnect()},w)}}}
 function fieldDisconnect(){FN.want=false;clearTimeout(FN.timer);FN.timer=null;let w=FN.ws;FN.ws=null;if(w)try{w.close()}catch{}}
 // 打倒怪物（伺服器說你有出手）：經驗、金幣、掉寶照 2D
-window.fieldKill=d=>{if(!fieldFrame||!kinds[d.t])return;let lv=Math.max(1,Math.min(130,d.lv|0)),S=mobStat(d.t,lv,!!d.boss),lv0=level
+window.fieldKill=d=>{if(!fieldFrame||!kinds[d.t])return;let lv=Math.max(1,Math.min(130,d.lv|0)),S=mobStat(d.t,lv,!!d.boss),lv0=level;petAwardKill(lv,!!d.boss,!!d.elite)
  // 野外經驗：同等級的怪大約 40～250 隻升一級（等級越高越多）；怪比你低很多經驗會變少，王給 25 倍
- let k=d.lv>=level?Math.min(1.3,1+(d.lv-level)*.06):Math.max(.08,1-(level-d.lv)*.09),per=level<120?needXp()/(40+level*1.8):0,n=Math.max(1,Math.round(Math.max(S.xp*xpK(),per*k)*(d.boss?25:d.elite?3:1)*D().xp));if(level>=120)paraGain(Math.round(S.xp*xpK()*D().xp*10*(d.boss?25:d.elite?3:1)));else exGain(n)
+ let k=d.lv>=level?Math.min(1.3,1+(d.lv-level)*.06):Math.max(.08,1-(level-d.lv)*.09),per=level<120?needXp()/(40+level*1.8):0,n=Math.max(1,Math.round(Math.max(S.xp*xpK(),per*k)*(d.boss?25:d.elite?3:1)*D().xp*(1+petStat('xp')/100)));if(level>=120)paraGain(Math.round(S.xp*xpK()*D().xp*10*(d.boss?25:d.elite?3:1)*(1+petStat('xp')/100)));else exGain(n)
  if(!d.share&&tstat('recoverKill'))try{fieldFrame.contentWindow.healPct&&fieldFrame.contentWindow.healPct(tstat('recoverKill')/100)}catch{}
  if(d.share){if(level>lv0){hp=maxHP();try{fieldFrame.contentWindow.townSay('升級！Lv.'+level+'　天賦點 +1',3,'#ffe27a');fieldFrame.contentWindow.fieldPow(fieldPowNow())}catch{}}fieldUiNow();return}
  let cg=Math.round(S.coin*D().coin*(1+stat('gold')/100));coins+=cg
@@ -77,6 +77,8 @@ function isleSk(){return exSel().map(isleSkOne)}
 function isleSkOne(i){return isleGems((i=>{let n=skills[i][0],d={...(i>=14?SK2[i-14][5]:EX_OLD[i])};if(ISLE_G[n])d.g=ISLE_G[n];if(ISLE_PET[n])d.pet=ISLE_PET[n];if(d.t==='summon'&&typeof cs4==='function'&&cs4('pet',i))d.n=(d.n||1)+2;return {i,n,col:skills[i][2],p:skills[i][3],cd:skills[i][4],d,lv:Math.max(1,gemLv[i]|0),lvm:typeof skLvMul==='function'?skLvMul(i,gemLv[i]|0):0,k:(EX_K[i]||1)*(typeof csIsleMul==='function'?csIsleMul(i):1)}})(i))}
 // 在主城、野外換技能或升級，馬上套用到島上
 setInterval(()=>{let f=fieldFrame||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);if(!f)return;let sk=isleSk(),k=JSON.stringify(sk.map(s=>[s.i,s.lv,+s.k.toFixed(3),s.d.n||0,s.cd,s.gx,s.d.el,s.d.r]))+job;try{let w=f.contentWindow;if(w.skSet&&w.__sk!==k){if(w.__sk!=null||JSON.stringify((w.LINK_sk||[]).map(s=>[s.i,s.lv,+(s.k||1).toFixed(3),(s.d&&s.d.n)||0]))+job!==k)w.skSet(sk);w.__sk=k}}catch{}},700)
+// 寵物能力或裝備變更時，立即同步當前 3D 場景（只夾限現有血量，不能藉穿脫回血）。
+setInterval(()=>{let f=fieldFrame||(typeof exFrame!=='undefined'&&exFrame)||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);if(!f)return;try{let w=f.contentWindow,p=typeof exFrame!=='undefined'&&f===exFrame?exPower():fieldPowNow(),k=JSON.stringify(p);if(w.fieldPow&&w.__petPow!==k){w.fieldPow(p);w.__petPow=k}}catch{}},700)
 // 換職業、換外觀（GM 換職業、轉職、換裝）也馬上套到島上的角色
 setInterval(()=>{let f=fieldFrame||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);if(!f)return;let opt=JSON.parse(JSON.stringify(heroOpt())),k=JSON.stringify(opt)+job;try{let w=f.contentWindow;if(w.heroSet&&w.HERO_&&w.HERO_()&&w.__hk!==k){if(w.__hk!=null||JSON.stringify(w.LINK_opt)+w.LINK_job!==k)w.heroSet({opt,job:JOBS[job].n,shoot:isShooter()?heroWK():''});w.__hk=k}}catch{}},400)
 

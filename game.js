@@ -363,7 +363,7 @@ function hit(m,s,scale){
  if(!crit&&s.k!==-2&&(s.g.includes(9)&&Math.random()<.25||Math.random()*100<stat('crit')+(clock<asnCritT&&asnLine()?40:0))){scale*=(2+tstat('critDmg')/100);if(uHas('thunderRing')&&!s.nc)chainFrom(m.x,m.y-m.mid*m.r,3,s.p*.5,'#ffe04a');rings.push({x:m.x,y:m.y-m.mid*m.r,t:clock,r:80,c:'#fff27a'})}
  if(clock<dashBuff)scale*=1+tstat('postRollDmg')/100
  if(hp<maxHP()*.3)scale*=1+tstat('lowHpDmg')/100
- if(m.boss)scale*=1+tstat('bossDmg')/100
+ if(m.boss)scale*=1+(tstat('bossDmg')+petStat('bossDmg'))/100
  if(s.el)scale*=1+tstat('elemDmg')/100
  if(m.dot&&m.dot.until>clock||m.ice>clock)scale*=1+tstat('afflictedDmg')/100
  if(m.boss&&uHas('crabClaw'))scale*=1.4
@@ -391,11 +391,11 @@ function hit(m,s,scale){
  if(s.k===6)m.dot={dps:n*.7,until:clock+4,next:clock+.5,c:'#b7ff6a'}
  else if(s.g.includes(8))m.dot={dps:n*.4,until:clock+3,next:clock+.5,c:'#ffa04d'}
  if(m.h>0)return
- csKill(m);m.wind=0;m.ice=0;m.dot=null;m.wait=clock+(m.boss?14:3);loot.push({x:m.x,y:m.y,t:clock,boss:m.boss,coin:Math.round(m.coin*(m.rift?1:D().coin)*(uHas('ratLamp')?2:1)*(1+stat('gold')/100))});dropLoot(m);wbKill(m);if(uHas('ratLamp')&&Math.random()<.05){potions++;damage.push({x:m.x,y:m.y-150,n:'貓罐頭 +1',t:clock,c:'#ff9ab0'})}
+ petAwardKill(m.lv||level,m.boss,m.elite);csKill(m);m.wind=0;m.ice=0;m.dot=null;m.wait=clock+(m.boss?14:3);loot.push({x:m.x,y:m.y,t:clock,boss:m.boss,coin:Math.round(m.coin*(m.rift?1:D().coin)*(uHas('ratLamp')?2:1)*(1+stat('gold')/100))});dropLoot(m);wbKill(m);if(uHas('ratLamp')&&Math.random()<.05){potions++;damage.push({x:m.x,y:m.y-150,n:'貓罐頭 +1',t:clock,c:'#ff9ab0'})}
  if(m.boss&&!m.rift&&!m.dg)bossKill()
  if(m.dg)dgKill(m)
  if(m.rift)onRiftKill(m)
- m.xp=m.rift?m.xp:Math.max(1,Math.round(m.xp*xpK()*D().xp));onKill(m);if(tstat('recoverKill'))hp=Math.min(maxHP(),hp+maxHP()*tstat('recoverKill')/100)
+ m.xp=Math.max(1,Math.round((m.rift?m.xp:m.xp*xpK()*D().xp)*(1+petStat('xp')/100)));onKill(m);if(tstat('recoverKill'))hp=Math.min(maxHP(),hp+maxHP()*tstat('recoverKill')/100)
  xp+=m.xp;if(level>=120){paraGain(m.xp);xp=0}while(level<120&&xp>=needXp()){xp-=needXp();level++;hp=maxHP();display();sfx('level');flash('#fff3b0',.3);burst(x,y-60,40,'#ffe27a',420,.9,6,200);damage.push({x,y:y-150,n:'升級！天賦點 +1（P）',t:clock,c:'#ffe27a'});if(canAdvance())damage.push({x,y:y-195,n:'可以轉職了！按 J',t:clock,c:'#7fd4ff'})}
  save()
 }

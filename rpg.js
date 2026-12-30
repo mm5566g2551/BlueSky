@@ -85,10 +85,10 @@ function gearStat(k){
  return s}
 // 裝備 + 天賦 + 天賦核心
 const CAP={spd:60,crit:75,leech:12,aoe:90,cast:100}
-function stat(k){let v=statRaw(k)+unionStat(k)+paraStat(k)+aspStat(k)+(typeof psvStat==='function'?psvStat(k):0);return CAP[k]?Math.min(CAP[k],v):v}
+function stat(k){let v=statRaw(k)+unionStat(k)+paraStat(k)+aspStat(k)+(typeof psvStat==='function'?psvStat(k):0)+(typeof petStat==='function'?petStat(k):0);return CAP[k]?Math.min(CAP[k],v):v}
 function statRaw(k){return gearStat(k)+setStat(k)+tstat(k)+jstat(k)}
 function flatAtk(){return gear.weapon?baseOf(gear.weapon):0}
-function maxHP(){return Math.round((300+level*20+unionStat('hp')+paraStat('hp')+gearStat('hp')+tstat('hp')+jstat('hp')+setStat('hp')+(gear.hat?baseOf(gear.hat):0)+(gear.armor?baseOf(gear.armor):0))*(1+((typeof psvStat==='function'?psvStat('hpPct'):0)+tstat('hpPct'))/100))}
+function maxHP(){return Math.round((300+level*20+unionStat('hp')+paraStat('hp')+gearStat('hp')+tstat('hp')+jstat('hp')+setStat('hp')+(gear.hat?baseOf(gear.hat):0)+(gear.armor?baseOf(gear.armor):0))*(1+((typeof psvStat==='function'?psvStat('hpPct'):0)+tstat('hpPct')+(typeof petStat==='function'?petStat('hpPct'):0))/100))}
 const needXp=()=>needAt(level)
 const sellPrice=it=>Math.round([5,20,60,200,400,300][it.r]*(1+it.ilvl*.15)*(1+it.up*.3))
 const upCost=it=>Math.round(80*(it.up+1)**1.5*(1+it.ilvl*.12)*(it.up>=10?1+(it.up-9)*.6:1))
@@ -103,7 +103,7 @@ function dropLoot(m){
  let ch=m.boss?.6:m.elite?.1:m.mini?.004:.01,ex=m.boss?.2:m.elite?.025:m.mini?.001:.003
  if(Math.random()<ch)drops.push({x:m.x-30,y:m.y,t:clock,cur:'chaos'})
  if(Math.random()<ex)drops.push({x:m.x+30,y:m.y,t:clock,cur:'exalt'})
- let tm=1+tstat('loot')/100,rm=1+tstat('rarity')/100,n=m.boss?(Math.random()<Math.min(1,.15*D().drop*tm)?2:1):m.elite?(Math.random()<Math.min(1,.1*tm)?1:0):Math.random()<(m.mini?.002:.006)*tm?1:0
+ let tm=(1+tstat('loot')/100)*(1+(typeof petStat==='function'?petStat('loot'):0)/100),rm=1+tstat('rarity')/100,n=m.boss?(Math.random()<Math.min(1,.15*D().drop*tm)?2:1):m.elite?(Math.random()<Math.min(1,.1*tm)?1:0):Math.random()<(m.mini?.002:.006)*tm?1:0
  for(let i=0;i<n;i++){
   let it=Math.random()<Math.min(1,(m.boss?.1:m.elite?.01:.0008)*rm)?makeUnique(ilvl+1):makeItem(ilvl+(m.elite?1:0),m.boss?2:m.elite?1:0,m.boss?.15:m.elite?.04:.01)
   drops.push({x:m.x+(n>1?(i?45:-45):0),y:m.y,t:clock,it});sfx('drop',it.r)

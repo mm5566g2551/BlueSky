@@ -50,7 +50,7 @@ function exGo(d,isl,boss,pt){let c=pt?pt.ch:exCur();if(exFrame)return
  let p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(p);let S=getComputedStyle(p),safe=[S.paddingTop,S.paddingRight,S.paddingBottom,S.paddingLeft];p.remove()
  let sk=typeof isleSk==='function'?isleSk():exSel().map(i=>({i,n:skills[i][0],col:skills[i][2],p:skills[i][3],cd:skills[i][4],d:i>=14?SK2[i-14][5]:EX_OLD[i],lv:Math.max(1,gemLv[i]|0),k:EX_K[i]||1}))
  window.EXL={name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:J?J.c:'',borrow:!asnLine(),level,pow:exPower(),diff:{n:D0.n,hp:D0.hp,dmg:D0.dmg},safe,vol:muted?0:gameVolume/100,d,ch:c,mode,isl:isl||'',mods:mods.join(),party:pt?{me:pt.me,host:pt.host,n:pt.n}:null}
- openPanel('');hold={};let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-9';f.title='貓咪大遠征';f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#1f9cb4';f.onload=()=>f.contentWindow&&f.contentWindow.focus();document.body.append(f);exFrame=f}
+ openPanel('');hold={};let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-10';f.title='貓咪大遠征';f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#1f9cb4';f.onload=()=>f.contentWindow&&f.contentWindow.focus();document.body.append(f);exFrame=f}
 function exClose(){let f=exFrame;if(!f)return;try{f.contentWindow.exBye&&f.contentWindow.exBye()}catch{}f.remove();exFrame=null;hold={};window.focus();if(typeof exPartyDone==='function')exPartyDone()}
 // 大地圖的連線訊息交給主城的組隊連線
 window.exNet={send:o=>{if(window.EXL&&EXL.party&&typeof mpSend==='function')mpSend(o)}}
@@ -62,10 +62,10 @@ function exFinish(r){if(!exFrame)return;let EX=window.EXL,d=EX.d,D0=EX_DIFF[d];e
  // 經驗＝這一級所需經驗的一部分：主線大約 3 場升一級（新手島很快），快速探險約 0.4 場
  let need=level>=120?pNeed():needXp(),ref=quick?320:c===0?420:1000,base=c===0?2.2:.34,over=level>C.max+3?.3:1,first=r.win&&exDaily(),bonus=first?2:1
  let frac=base*(quick?.4:bossM?.35:1)*mb*Math.max(.12,Math.min(1.3,pts/ref))*[1,1.25,1.5][d]*over
- let R={d,c,quick,isl:EX.isl,...r,xp:Math.round(need*frac*bonus),coin:Math.round(s.coin*D().coin*pts*D0.rw*(1+stat('gold')/100)*bonus*mb),badge:Math.round((bossM?(r.win?20:4):r.win?12+r.lv+r.seal*4:Math.floor((r.lv+r.seal*4)/2))*D0.rw*(quick?.4:1)*bonus*mb),items:[],lv0:level,left:0,first,over:over<1,mode:EX.mode,mods}
+ let R={d,c,quick,isl:EX.isl,...r,xp:Math.round(need*frac*bonus*(1+petStat('xp')/100)),coin:Math.round(s.coin*D().coin*pts*D0.rw*(1+stat('gold')/100)*bonus*mb),badge:Math.round((bossM?(r.win?20:4):r.win?12+r.lv+r.seal*4:Math.floor((r.lv+r.seal*4)/2))*D0.rw*(quick?.4:1)*bonus*mb),items:[],lv0:level,left:0,first,over:over<1,mode:EX.mode,mods}
  // 裝備：主線每個星印一件、成功再加兩件；快速探險成功一件；背包滿了就掉在腳邊
- let n=bossM?(r.win?1:0):quick?(r.win?1:0):r.seal+(r.win?2:0);if(n&&Math.random()<tstat('loot')/100)n++;let rm=1+tstat('rarity')/100;for(let i=0;i<n;i++){let top=r.win&&(quick||bossM||i>=r.seal),it=bossM?(Math.random()<Math.min(1,(.35+.1*d)*rm)?makeUnique(C.max):makeItem(C.max,2,.2*D0.rw)):top&&Math.random()<Math.min(1,(.25+.12*d)*rm)?makeUnique(L+2):makeItem(L+(top?2:1),top?2:1,(top?.15:.06)*D0.rw);R.items.push(it);if(bag.length<BAG_MAX)bag.push(it);else{R.left++;drops.push({x:x+70+R.left*46,y:688,t:clock,it})}}
- coins+=R.coin;rdSave.badges+=R.badge;exGain(R.xp)
+ let n=bossM?(r.win?1:0):quick?(r.win?1:0):r.seal+(r.win?2:0);if(n&&Math.random()<Math.min(1,(tstat('loot')+petStat('loot'))/100))n++;let rm=1+tstat('rarity')/100;for(let i=0;i<n;i++){let top=r.win&&(quick||bossM||i>=r.seal),it=bossM?(Math.random()<Math.min(1,(.35+.1*d)*rm)?makeUnique(C.max):makeItem(C.max,2,.2*D0.rw)):top&&Math.random()<Math.min(1,(.25+.12*d)*rm)?makeUnique(L+2):makeItem(L+(top?2:1),top?2:1,(top?.15:.06)*D0.rw);R.items.push(it);if(bag.length<BAG_MAX)bag.push(it);else{R.left++;drops.push({x:x+70+R.left*46,y:688,t:clock,it})}}
+ coins+=R.coin;rdSave.badges+=R.badge;exGain(R.xp);petAwardExp(d,r.win)
  if(first){exSave.day=today();exSave.dw++}
  exSave.runs++;exSave.bestLv=Math.max(exSave.bestLv,r.lv);if(bossM&&r.win){exSave.bt=exSave.bt||[0,0,0,0,0];if(!exSave.bt[c]||r.boss<exSave.bt[c]){exSave.bt[c]=r.boss;R.rec=1}}
  exDQAdd(R)

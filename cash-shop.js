@@ -113,13 +113,45 @@ const CASH_ITEMS=[
  {id:'catpack',cat:'便利道具',instant:1,name:'貓掌背包',icon:'🎒',price:350,desc:'背包永久 +8 格，最多買 4 次。'},
  {id:'cans',cat:'便利道具',instant:1,name:'貓罐頭禮盒',icon:'🥫',price:150,desc:'馬上拿到 15 個貓罐頭。'},
 ]
+// 寵物戰力與外觀分離；遊戲內點數直接買可見的初始能力，不接台幣。
+const PET_TIERS=[{n:'普通',c:'#88796d',slots:1,cap:3,min:1,price:0,up:70},{n:'魔法',c:'#478bc6',slots:2,cap:5,min:3,price:500,up:150},{n:'稀有',c:'#d49d2d',slots:3,cap:8,min:4,price:1100,up:280},{n:'傳說',c:'#e17c37',slots:3,cap:10,min:6,price:2400,up:500},{n:'神話',c:'#9b69c3',slots:4,cap:12,min:7,price:4200,up:0}]
+const PET_AFFIX={hpPct:'最大生命',atk:'普通／近戰傷害',spell:'技能傷害',bossDmg:'首領傷害',cast:'施法速度',aoe:'技能範圍',spd:'移動速度',gold:'金幣獲取',loot:'裝備掉落率',xp:'經驗獲取'}
+const PET_PROFILES={
+ kitten:[0,'hpPct'],blackcat:[1,'atk','spd'],tabby:[2,'hpPct','cast','xp'],
+ pet_pearbunny:[0,'xp'],pet_seal:[0,'hpPct'],pet_mushroom:[1,'hpPct','loot'],pet_sheep:[1,'cast','hpPct'],
+ pet_honeybear:[2,'hpPct','gold','atk'],pet_penguin:[2,'aoe','cast','xp'],
+ pet_fox:[3,'loot','gold','spd'],pet_bee:[3,'xp','cast','loot'],
+ pet_ghost:[4,'spell','aoe','cast','bossDmg'],pet_dragon:[4,'spell','bossDmg','atk','hpPct']}
+for(const p of CASH_ITEMS)if(p.slot==='pet'&&PET_PROFILES[p.id]){let t=PET_TIERS[PET_PROFILES[p.id][0]];p.price=t.price;p.desc=p.desc.replace(/，不增加戰鬥數值。/,'。')+'  '+t.n+'初始能力，能升階與洗鍊。'}
+const petInt=(v,a,b)=>Number.isFinite(+v)?Math.max(a,Math.min(b,Math.floor(+v))):a
+function petBase(id){let p=PET_PROFILES[id];if(!p)return null;let t=PET_TIERS[p[0]];return {tier:p[0],lines:p.slice(1,t.slots+1).map((k,i)=>({k,v:Math.max(t.min,t.cap-(i%2)),lock:false})),skin:id}}
+function petRandom(used,t,random=Math.random){let opts=Object.keys(PET_AFFIX).filter(k=>!used.has(k)),k=opts[Math.min(opts.length-1,Math.floor(random()*opts.length))];return {k,v:t.min+Math.min(t.cap-t.min,Math.floor(random()*(t.cap-t.min+1))),lock:false}}
+function petNormalize(id,v,owned){let base=petBase(id);if(!base)return null;let tier=petInt(v?.tier,base.tier,4),t=PET_TIERS[tier],lines=[],used=new Set
+ for(const q of (Array.isArray(v?.lines)?v.lines:[])){if(lines.length>=t.slots||!q||!Object.hasOwn(PET_AFFIX,q.k)||used.has(q.k)||!Number.isFinite(+q.v))continue;used.add(q.k);lines.push({k:q.k,v:petInt(q.v,t.min,t.cap),lock:!!q.lock})}
+ for(const k of [...base.lines.map(q=>q.k),...Object.keys(PET_AFFIX)])if(lines.length<t.slots&&!used.has(k)){lines.push({k,v:t.min,lock:false});used.add(k)}
+ let locks=0;for(const q of lines)if(q.lock&&++locks>Math.min(2,t.slots-1))q.lock=false
+ return {tier,lines,skin:owned.includes(v?.skin)&&PET_PROFILES[v.skin]?v.skin:id}}
+function petLoad(c,v){c.petDust=petInt(v?.petDust,0,9999999);c.petProgress=petInt(v?.petProgress,0,11);c.pets={}
+ for(const id of c.owned)if(PET_PROFILES[id])c.pets[id]=petNormalize(id,v?.pets?.[id]||petBase(id),c.owned)}
+function petGet(id){if(!PET_PROFILES[id]||!cash.owned.includes(id))return null;return cash.pets[id]||(cash.pets[id]=petBase(id))}
+function petStat(k){if(!cash||!cash.on?.pet)return 0;let p=petGet(cash.on.pet);return p?.lines.find(q=>q.k===k)?.v||0}
+function petVisual(id){let v=petGet(id)?.skin;return v&&cash.owned.includes(v)?v:id}
+function petAwardKill(lv,boss=false,elite=false){if(!Number.isFinite(+lv)||lv<Math.max(1,level-15))return;let n=boss?8:elite?2:0;if(!n){cash.petProgress++;if(cash.petProgress>=12){cash.petProgress-=12;n=1}}cash.petDust=Math.min(9999999,cash.petDust+n)}
+function petAwardExp(d,win){if(win)cash.petDust=Math.min(9999999,cash.petDust+6+3*petInt(d,0,2))}
+function petCost(p){return 15+5*p.tier+10*p.lines.filter(q=>q.lock).length}
+function petAction(id,kind,arg){let p=petGet(id);if(kind==='material'){if(cash.pts<80)return '貓掌點不足。';cash.pts-=80;cash.petDust=Math.min(9999999,cash.petDust+20);save();return '取得 20 枚培養晶石。'}if(!p)return '請先取得這隻寵物。';let t=PET_TIERS[p.tier]
+ if(kind==='skin'){if(!PET_PROFILES[arg]||!cash.owned.includes(arg))return '尚未擁有這個外觀。';p.skin=arg;save();return '寵物外觀已切換，能力保持不變。'}
+ if(kind==='lock'){let q=p.lines[+arg];if(!q||!Number.isInteger(+arg))return '無效的詞綴。';if(!q.lock&&p.lines.filter(a=>a.lock).length>=Math.min(2,t.slots-1))return '至少保留一項可洗鍊詞綴，最多鎖定兩項。';q.lock=!q.lock;save();return q.lock?'已鎖定這項能力。':'已解除鎖定。'}
+ if(kind==='reroll'){let cost=petCost(p);if(cash.petDust<cost)return '培養晶石不足。';let kept=p.lines.filter(q=>q.lock).map(q=>({...q})),used=new Set(kept.map(q=>q.k));let lines=p.lines.map(q=>{if(q.lock)return {...q};let a=petRandom(used,t);used.add(a.k);return a});cash.petDust-=cost;p.lines=lines;save();return '洗鍊完成，鎖定詞綴未變動。'}
+ if(kind==='upgrade'){if(p.tier>=4)return '已達神話階級。';if(cash.petDust<t.up)return '培養晶石不足。';let next=PET_TIERS[p.tier+1],used=new Set(p.lines.map(q=>q.k));p.lines.forEach(q=>q.v=Math.min(next.cap,Math.max(next.min,q.v+1)));while(p.lines.length<next.slots){let q=petRandom(used,next);used.add(q.k);p.lines.push(q)}cash.petDust-=t.up;p.tier++;save();return '已升階為'+next.n+'，原能力保留並提升。'}
+ return '無法執行。'}
 const CASH_GACHA={price:120,refund:60,pool:[['gcrown',3],['unicorn',3],['rainbow',4],['tag_gold',5],['xp2',15],['drop2',15],['charm',20],['pts',35]]}
 const CASH_CATS=['推薦','頭飾','背飾','染色','武器外觀','特效','寵物','坐騎','名牌','便利道具','扭蛋','我的物品']
 const CASH_SLOTS={hat:'頭飾',cape:'背飾',dye:'染色',wskin:'武器外觀',aura:'特效',pet:'寵物',mount:'坐騎',tag:'名牌'}
 const CASH_EARN={gift:1000,login:100,level:10,boss:8,rift:15,play:15,playEvery:600,dayCap:500}
 const cashItem=id=>CASH_ITEMS.find(p=>p.id===id)
 let cash=cashNew(),cashCat='推薦',cashSelected='starhood',cashConfirm=false,cashMessage='',cashTry=null,cashFx=[],cashPet=null,cashInited=false,cashT=0,cashHudH=0
-function cashNew(){return {pts:0,owned:[],on:{},items:{},buffs:{},bagLv:0,day:'',dayEarn:0,gift:0,play:0,lastLv:0}}
+function cashNew(){return {pts:0,owned:[],on:{},items:{},buffs:{},pets:{},petDust:0,petProgress:0,bagLv:0,day:'',dayEarn:0,gift:0,play:0,lastLv:0}}
 function cashSave(){return cash}
 function cashLoad(v){
  let c=cashNew()
@@ -131,7 +163,7 @@ function cashLoad(v){
   c.bagLv=Math.max(0,Math.min(4,v.bagLv|0));c.day=String(v.day||'');c.dayEarn=v.dayEarn|0;c.gift=v.gift?1:0;c.play=+v.play||0;c.lastLv=v.lastLv|0}
  else{// 以前小舖測試版買過的東西搬過來
   try{let a=JSON.parse(localStorage.getItem('blue-demo-shop-v1:'+(BS.ukey||'offline'))||'null');if(a&&Array.isArray(a.owned))c.owned=a.owned.filter(id=>cashItem(id)&&cashItem(id).slot)}catch{}}
- cash=c;BAG_MAX=24+cash.bagLv*8}
+ petLoad(c,v);cash=c;BAG_MAX=24+cash.bagLv*8}
 // ---------- 賺點數 ----------
 function cashToday(){let d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function cashEarn(n,why,capped=true){
@@ -149,7 +181,7 @@ function cashInit(){cashInited=true
  if(!cash.lastLv)cash.lastLv=level}
 function cashTick(dt){
  if(!cashInited)cashInit()
- if((cashT+=dt)>5){cashT=0;cashDaily()}
+ if((cashT+=dt)>5){cashT=0;cashDaily();hp=Math.min(hp,maxHP())}
  if(level>cash.lastLv){let n=level-cash.lastLv;cash.lastLv=level;cashEarn(n*CASH_EARN.level,'升級',false)}
  if(!modal){cash.play+=dt;if(cash.play>=CASH_EARN.playEvery){cash.play-=CASH_EARN.playEvery;cashEarn(CASH_EARN.play,'遊玩 10 分鐘')}
   for(let k of ['xp2','drop2'])if(cash.buffs[k]>0){cash.buffs[k]=Math.max(0,cash.buffs[k]-dt);if(!cash.buffs[k])damage.push({x,y:y-160,n:cashItem(k).name+' 效果結束了',t:clock,c:'#bfe8ff'})}}
@@ -195,7 +227,7 @@ function cashNameTag(){if(!BS.charName)return;let g=cash.on.tag,Y=y-163
   txt(BS.charName,x,Y,17,g==='tag_star'?'#ffffff':'#5a3a2a','center',g==='tag_star'?'#2a3a72':'#fff8ec',3)}
  else txt(BS.charName,x,Y,17,'#fff8db','center','#49392b',3)}
 // 3D 寵物
-function cashSync3D(t){let P=cashItem(cash.on.pet)
+function cashSync3D(t){let P=cashItem(petVisual(cash.on.pet))
  if(!P){if(cashPet&&cashPet.rig)drop3D(cashPet.rig);cashPet=null;return}
  if(portrait){if(cashPet&&cashPet.rig)cashPet.rig.root.visible=false;return}
  if(!cashPet||cashPet.id!==P.id){if(cashPet&&cashPet.rig)drop3D(cashPet.rig);let custom=typeof CosPet!=='undefined'&&CosPet.has(P.id),rig=custom?CosPet.build(R3.T,P.id):rig3D({kind:P.pet,job:'novice',npc:true,weapon:'none'});if(custom)R3.scene.add(rig.root);cashPet={id:P.id,x:x-dir*70,y,rig,custom,f:1}}
@@ -247,7 +279,7 @@ function cashBuy(p){
  if(p.slot&&cash.owned.includes(p.id))return '已經有了。'
  if(p.id==='catpack'&&cash.bagLv>=4)return '背包已經擴充到最大了。'
  cash.pts-=p.price
- if(p.slot){cash.owned.push(p.id);cash.on[p.slot]=p.id;cashTry=null;save();return '買好了，已經幫你穿上「'+p.name+'」！'}
+ if(p.slot){cash.owned.push(p.id);cash.on[p.slot]=p.id;if(p.slot==='pet')petGet(p.id);cashTry=null;save();return '買好了，已經幫你穿上「'+p.name+'」！'}
  if(p.id==='catpack'){cash.bagLv++;BAG_MAX=24+cash.bagLv*8;save();return '背包變成 '+BAG_MAX+' 格了！'}
  if(p.id==='cans'){potions+=15;save();return '拿到 15 個貓罐頭！'}
  cash.items[p.id]=(cash.items[p.id]||0)+1;save();return '買好了！'+(p.id==='protect'?'精煉 +11 以上失敗時會自動用掉 1 張，裝備不會碎。':p.id==='charm'?'護符放在身上就會生效。':'在「我的物品」或這裡按「使用」就會開始計時。')}
