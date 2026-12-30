@@ -83,6 +83,16 @@ const CASH_ITEMS=[
  {id:'kitten',cat:'寵物',slot:'pet',name:'漂浮小白貓',icon:'🐈',price:600,pet:'persian',float:1,desc:'飄在身邊的小白貓，會自動幫你撿附近的金幣和裝備。'},
  {id:'blackcat',cat:'寵物',slot:'pet',name:'小黑貓',icon:'🐈‍⬛',price:600,pet:'black',desc:'跟在腳邊的小黑貓，會自動幫你撿附近的金幣和裝備。'},
  {id:'tabby',cat:'寵物',slot:'pet',name:'虎斑小護士',icon:'🩺',price:900,pet:'tabby',potion:1,desc:'會撿東西，血量低於 35% 時還會自動餵你吃貓罐頭。'},
+ {"id":"pet_pearbunny","cat":"寵物","slot":"pet","name":"蜜梨小兔","icon":"✦","price":650,"pet":"pet_pearbunny","desc":"奶油毛色、長長的耳朵，抱著一顆小蜜梨。 可自動拾取附近掉落物，不增加戰鬥數值。"},
+ {"id":"pet_honeybear","cat":"寵物","slot":"pet","name":"蜂蜜小熊","icon":"✦","price":650,"pet":"pet_honeybear","desc":"圓圓的棕熊，胸前掛著蜂蜜罐。 可自動拾取附近掉落物，不增加戰鬥數值。"},
+ {"id":"pet_fox","cat":"寵物","slot":"pet","name":"楓葉小狐狸","icon":"✦","price":650,"pet":"pet_fox","desc":"橘紅毛色和蓬鬆的大尾巴。 可自動拾取附近掉落物，不增加戰鬥數值。"},
+ {"id":"pet_seal","cat":"寵物","slot":"pet","name":"海鹽小海豹","icon":"✦","price":600,"pet":"pet_seal","desc":"藍灰色的小海豹，圓滾滾地滑行。 可自動拾取附近掉落物，不增加戰鬥數值。"},
+ {"id":"pet_mushroom","cat":"寵物","slot":"pet","name":"傘菇小精靈","icon":"✦","price":600,"pet":"pet_mushroom","desc":"莓紅菇傘、奶白斑點與小短腳。 可自動拾取附近掉落物，不增加戰鬥數值。"},
+ {"id":"pet_sheep","cat":"寵物","slot":"pet","name":"棉花糖小羊","icon":"✦","price":650,"pet":"pet_sheep","desc":"像棉花糖的蓬鬆白毛與淡粉耳朵。 可自動拾取附近掉落物，不增加戰鬥數值。"},
+ {"id":"pet_penguin","cat":"寵物","slot":"pet","name":"雪球小企鵝","icon":"✦","price":650,"pet":"pet_penguin","desc":"圓肚皮、淡橘腳掌，走路輕輕搖擺。 可自動拾取附近掉落物，不增加戰鬥數值。"},
+ {"id":"pet_bee","cat":"寵物","slot":"pet","name":"琥珀小蜜蜂","icon":"✦","price":650,"pet":"pet_bee","desc":"蜂蜜色條紋、透明感淺藍小翅膀。 可自動拾取附近掉落物，不增加戰鬥數值。","float":1},
+ {"id":"pet_ghost","cat":"寵物","slot":"pet","name":"月光小幽靈","icon":"✦","price":650,"pet":"pet_ghost","desc":"淡紫半月小幽靈，柔柔地漂浮。 可自動拾取附近掉落物，不增加戰鬥數值。","float":1},
+ {"id":"pet_dragon","cat":"寵物","slot":"pet","name":"翡翠小飛龍","icon":"✦","price":700,"pet":"pet_dragon","desc":"嫩綠幼龍，展開小翅膀跟著主人。 可自動拾取附近掉落物，不增加戰鬥數值。","float":1},
  // 坐騎
  {id:'cloudmount',cat:'坐騎',slot:'mount',name:'雲朵坐騎',icon:'🌤️',price:800,desc:'踩著雲朵移動，移動速度 +15%。'},
  {id:'leafboard',cat:'坐騎',slot:'mount',name:'葉子滑板',icon:'🍃',price:700,desc:'踩著大葉子滑行，移動速度 +15%。'},{id:'carpet',cat:'坐騎',slot:'mount',name:'魔法飛毯',icon:'🧞',price:900,desc:'盤腿坐在會飄的紅色飛毯上，移動速度 +15%。'},{id:'broom',cat:'坐騎',slot:'mount',name:'魔女掃帚',icon:'🧹',price:800,desc:'側坐在掃帚上飛，移動速度 +15%。'},{id:'koi',cat:'坐騎',slot:'mount',name:'大錦鯉',icon:'🐟',price:900,desc:'騎在一條會游空氣的錦鯉上，移動速度 +15%。'},{id:'box',cat:'坐騎',slot:'mount',name:'貓咪紙箱',icon:'📦',price:600,desc:'坐在紙箱裡，只露出上半身，移動速度 +15%。'},{id:'yarnball',cat:'坐騎',slot:'mount',name:'巨大毛線球',icon:'🧶',price:800,desc:'站在一顆會滾動的大毛線球上，移動速度 +15%。'},{id:'rocket',cat:'坐騎',slot:'mount',name:'小火箭',icon:'🚀',price:1000,desc:'騎著會噴火的小火箭，移動速度 +15%。'},{id:'pumpkin',cat:'坐騎',slot:'mount',name:'南瓜車',icon:'🎃',price:900,desc:'坐在有輪子的南瓜上，移動速度 +15%。'},{id:'duck',cat:'坐騎',slot:'mount',name:'大黃鴨',icon:'🦆',price:800,desc:'騎著一隻大黃鴨，移動速度 +15%。'},{id:'starmount',cat:'坐騎',slot:'mount',name:'流星',icon:'🌟',price:1000,desc:'站在一顆旋轉的發光星星上，移動速度 +15%。'},{id:'cauldron',cat:'坐騎',slot:'mount',name:'魔法鍋',icon:'🧪',price:850,desc:'坐在冒泡泡的魔法鍋裡，移動速度 +15%。'},
@@ -186,12 +196,14 @@ function cashNameTag(){if(!BS.charName)return;let g=cash.on.tag,Y=y-163
  else txt(BS.charName,x,Y,17,'#fff8db','center','#49392b',3)}
 // 3D 寵物
 function cashSync3D(t){let P=cashItem(cash.on.pet)
- if(!P||portrait){if(cashPet&&cashPet.rig)cashPet.rig.root.visible=false;return}
- if(!cashPet||cashPet.id!==P.id){if(cashPet&&cashPet.rig)drop3D(cashPet.rig);cashPet={id:P.id,x:x-dir*70,y,rig:rig3D({kind:P.pet,job:'novice',npc:true,weapon:'none'}),f:1}}
- let C=cashPet,tx=x-dir*72,dx=tx-C.x;C.x+=dx*Math.min(1,.06*60*(1/60));C.y+=(y-C.y)*.12
+ if(!P){if(cashPet&&cashPet.rig)drop3D(cashPet.rig);cashPet=null;return}
+ if(portrait){if(cashPet&&cashPet.rig)cashPet.rig.root.visible=false;return}
+ if(!cashPet||cashPet.id!==P.id){if(cashPet&&cashPet.rig)drop3D(cashPet.rig);let custom=typeof CosPet!=='undefined'&&CosPet.has(P.id),rig=custom?CosPet.build(R3.T,P.id):rig3D({kind:P.pet,job:'novice',npc:true,weapon:'none'});if(custom)R3.scene.add(rig.root);cashPet={id:P.id,x:x-dir*70,y,rig,custom,f:1}}
+ let C=cashPet,tx=x-dir*72,dx=tx-C.x;if(Math.abs(dx)>900){C.x=tx;C.y=y;dx=0}C.x+=dx*.06;C.y+=(y-C.y)*.12
  if(Math.abs(dx)>4)C.f=dx>0?1:-1
  let mv=Math.abs(dx)>14,b=P.float?-38+Math.sin(t*2.6)*7:mv?-Math.abs(Math.sin(t*12))*8:0,q=Math.sin(t*12)
  C.rig.root.visible=true
+ if(C.custom){C.rig.root.position.set(C.x-viewOffset,900-C.y,140);C.rig.root.rotation.y=C.f*.82;C.rig.update(t,mv);return}
  poseCat(C.rig,pz(mv&&!P.float?{lR:-q*.8,lL:q*.8,aR:.6*q-.3,aL:-.6*q-.3,y:0,tail:.4}:{y:Math.sin(t*2.4)*.5,aR:P.float?-.9:-.3,aL:P.float?-.9:-.3,tail:Math.sin(t*1.8)*.4}),C.f,C.x-viewOffset,900-C.y+(-b),.5,140,!P.float)
  C.rig.blink((t+1.3)%4.4>4.25)}
 // 畫面左上的增益效果（雙倍卷、護符）
