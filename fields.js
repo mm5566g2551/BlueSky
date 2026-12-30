@@ -21,7 +21,7 @@ function fieldGo(id){if(!maps[id]||!FIELD_ORDER.includes(id)||exFrame)return
  let sk=isleSk()
  window.EXL={pfx:(typeof dgSave!=='undefined'&&dgSave.fx)||'full',name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,gl:fieldGapLv(),health:Math.max(1,Math.min(hp,maxHP())),pow:fieldPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'field',field:id,isl:'',mods:'',party:null,me:String(BS.char),dr:Math.max(.3,1-Math.min(70,stat('def')||0)/100)}
  fieldId=id;mapId=id
- let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-21';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
+ let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-22';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
  fieldConnect()}
 function fieldClose(keep){let f=fieldFrame;if(!f)return;try{let h=f.contentWindow.fieldHealth?.();if(h&&!h.dead&&h.hp>0)hp=Math.min(maxHP(),h.hp)}catch{};try{f.contentWindow.exBye&&f.contentWindow.exBye()}catch{}f.remove();fieldFrame=null;fieldDisconnect();save();if(!keep){window.focus();loadMap(TOWNS.includes(lastTown)?lastTown:7)}}
 function fieldConnect(){FN.want=true;if(FN.ws||BS.offline||!BS.token||FN.timer)return
@@ -142,7 +142,7 @@ window.mpCode=()=>typeof MP!=='undefined'&&MP.code?String(MP.code):''
 // 所有職業技能的 3D 資料（進島時先預熱特效，避免別人第一次放某招時畫面卡住）
 window.isleSkAll=()=>{let L=[];for(let i=0;i<skills.length;i++){try{let o=isleSkOne(i);if(o&&o.d&&o.d.t)L.push(o)}catch{}}return L}
 // 輔助毛球、技能傷害、範圍、吸血帶進 3D（以前只有 2D 有效）
-function isleGems(o){try{let G=new Set((typeof links!=='undefined'?links:[]).filter(g=>typeof gemOK!=='function'||gemOK(g))),d={...o.d},mode=typeof C2_SPEC!=='undefined'?C2_SPEC[o.i]?.[1]:null,proj=['shot','freeze','markshot','homing','poison','burstshot','volley','return','fan','gun','scatter','bomb'].includes(mode),rain=['meteor','barrage','cannonade','icewall','judgment','verdict','swordfall'].includes(mode),t=proj?'proj':rain?'rain':mode==='summon'?'summon':mode==='chain'?'chain':mode?'other':d.t,k=1,cd=1;d.c2BaseN=d.n||1;d.c2Multi=proj?(G.has(0)?4:0)+(G.has(13)?1:0):0;d.c2Rain=rain&&G.has(13)?1:0;d.c2Chain=G.has(3)?3:0
+function isleGems(o){try{let G=new Set((typeof links!=='undefined'?links:[]).filter(g=>typeof gemOK!=='function'||gemOK(g))),d={...o.d},mode=typeof C2_SPEC!=='undefined'?C2_SPEC[o.i]?.[1]:null,proj=['shot','freeze','markshot','homing','poison','burstshot','volley','return','fan','gun','scatter','bomb'].includes(mode),rain=['meteor','barrage','cannonade','icewall','judgment','verdict','swordfall'].includes(mode),t=proj?'proj':rain?'rain':mode==='summon'?'summon':mode==='chain'?'chain':mode?'other':d.t,k=1,cd=1;d.c2BaseN=d.n||1;d.c2BaseBoom=d.boom||0;d.c2Multi=proj?(G.has(0)?4:0)+(G.has(13)?1:0):0;d.c2Rain=rain&&G.has(13)?1:0;d.c2Chain=G.has(3)?3:0
  const many=['proj','rain','orbit','summon'].includes(t)
  if(G.has(0)&&t==='proj'){d.n=(d.n||1)+4;k*=.55}
  if(G.has(1)&&t==='proj')d.pierce=(d.pierce||0)+3
@@ -153,6 +153,6 @@ function isleGems(o){try{let G=new Set((typeof links!=='undefined'?links:[]).fil
  if(G.has(8)&&!d.el)d.el='fire'
  if(G.has(12))k*=1.35
  if(G.has(13)&&many)d.n=(d.n||1)+1
- let aoe=Math.min(.8,(stat('aoe')||0)/100);d.c2Area=(1+aoe)*(G.has(4)?1.6:1);if(aoe>0)for(const q of ['r','rad','spread'])if(d[q])d[q]=Math.round(d[q]*(1+aoe))
+ let aoe=Math.min(.9,Math.max(0,(stat('aoe')||0)/100));d.c2Area=(1+aoe)*(G.has(4)?1.6:1);if(aoe>0)for(const q of ['r','rad','spread'])if(d[q])d[q]=Math.round(d[q]*(1+aoe))
  k*=1+Math.min(3,(stat('spell')||0)/100);if(t==='summon')k*=1+tstat('summonDmg')/100
  return {...o,d,k:+(o.k*k).toFixed(4),cd:+(o.cd*cd).toFixed(3),haste:G.has(5)?.8:0,hc:typeof cs4==='function'&&cs4('heal',o.i)?1:0,crs:typeof cs4==='function'&&cs4('cd',o.i)?1:0,bm:typeof cs4==='function'&&cs4('boom',o.i)?1:0,gx:[...G].filter(g=>[2,6,9,10,11].includes(g)),lch:Math.min(.3,(stat('leech')||0)/100)}}catch(e){return o}}
