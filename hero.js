@@ -63,6 +63,27 @@ function headArt(o,blink){
  }
  if(o.hat)hatArt(o.hat)
 }
+// 無 WebGL 時的背飾插畫；商城等待 3D 縮圖時也共用，不顯示 Emoji。
+const BACK_ART_IDS=['back_feather','back_butterfly','back_crystal','back_explorer','back_hive','back_gear','back_fish','back_potion','back_lantern','back_leaf']
+const BACK_ART_CACHE={}
+function backArt(id){if(!BACK_ART_IDS.includes(id))return null;if(BACK_ART_CACHE[id])return BACK_ART_CACHE[id]
+ const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.translate(64,64);g.lineJoin='round';g.lineCap='round';g.lineWidth=3;g.strokeStyle='#59434a'
+ const E=(x,y,rx,ry,col,a=0)=>{g.beginPath();g.ellipse(x,y,rx,ry,a,0,Math.PI*2);g.fillStyle=col;g.fill();g.stroke()}
+ const P=(pts,col)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=col;g.fill();g.stroke()}
+ const L=(pts,col,w=2)=>{g.save();g.lineWidth=w;g.strokeStyle=col;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.restore()}
+ if(id==='back_feather'){for(let s of [-1,1])for(let i=0;i<5;i++)E(s*(19+i*6),-13+i*6,7,18-i*1.5,i<2?'#fff8e9':'#e4edf8',s*(.6+i*.13));E(0,0,8,9,'#e3b35f')}
+ else if(id==='back_butterfly'){for(let s of [-1,1]){E(s*25,-12,20,13,'#ad83e0',-s*.6);E(s*18,14,14,12,'#f1b5df',s*.3);E(s*31,-19,7,4,'#dfc7fa');E(s*21,15,4,4,'#fff1b2')}E(0,0,5,21,'#78549f')}
+ else if(id==='back_crystal'){for(const [x,y,r,col] of [[-20,8,23,'#aadcfb'],[20,8,23,'#96b3ee'],[0,-9,35,'#78d2ed']]){P([[x,y-r],[x+r*.45,y],[x,y+r*.75],[x-r*.45,y]],col);L([[x,y-r],[x,y+r*.75]],'#e3f9ff')}E(0,24,28,7,'#6e8da7')}
+ else if(id==='back_explorer'){E(0,3,27,29,'#b68252');E(0,-11,26,15,'#e4b97c');E(0,15,18,9,'#98603f');for(let s of [-1,1]){L([[s*13,-19],[s*13,7]],'#785035',6);E(s*13,3,4,4,'#f8ce78')}E(0,-29,22,6,'#e9d2a3')}
+ else if(id==='back_hive'){for(let s of [-1,1])E(s*25,-10,15,9,'#e2eff8',-s*.25);E(0,1,21,28,'#f6c451');for(let y of [-12,4,17])E(0,y,20-Math.abs(y)*.22,4,'#966235')}
+ else if(id==='back_gear'){let pts=[];for(let i=0;i<40;i++){let a=i*Math.PI/20,r=i%4<2?34:28;pts.push([Math.cos(a)*r,Math.sin(a)*r])}P(pts,'#d8b488');E(0,0,22,22,'#7b6358');E(0,0,15,15,'#f6d08c');P([[0,-12],[10,0],[0,12],[-10,0]],'#70cbd2')}
+ else if(id==='back_fish'){P([[13,0],[40,-19],[35,0],[40,19]],'#5ca9ca');E(-8,0,27,19,'#8dcde8');E(-17,5,11,6,'#f1f4df');E(-23,-4,3,3,'#4b5363');E(-14,2,4,3,'#f7abc1');E(0,-9,6,8,'#ffd69e',-.6)}
+ else if(id==='back_potion'){P([[-29,-17],[29,-17],[29,23],[-29,23]],'#835b47');for(let i=-1;i<=1;i++){E(i*16,1,7,13,['#fa9ac7','#9cdacb','#9bb5ed'][i+1]);P([[i*16-4,-17],[i*16+4,-17],[i*16+4,-10],[i*16-4,-10]],'#e9cc9f')}P([[-28,11],[28,11],[28,18],[-28,18]],'#f1d29e')}
+ else if(id==='back_lantern'){E(0,-31,8,8,'#c99b62');P([[-17,-24],[17,-24],[20,20],[-20,20]],'#ffe09a');P([[-21,-17],[-13,-28],[13,-28],[21,-17]],'#ad8662');P([[-23,20],[23,20],[21,27],[-21,27]],'#a87851');for(let x of [-14,0,14])L([[x,-17],[x,20]],'#896343',3)}
+ else{E(0,15,23,17,'#8cba70');for(let s of [-1,1]){E(s*20,-10,12,25,'#66b889',s*.6);L([[s*8,14],[s*24,-9],[s*31,-28]],'#d2e7a1')}E(0,-11,9,26,'#c1da82');L([[0,16],[0,-33]],'#eaf0bd');for(let s of [-1,1])E(s*10,23,6,6,'#e6b5a0')}
+ return BACK_ART_CACHE[id]=c
+}
+
 // 畫一個完整角色（原點在腳底，面向右）
 function drawChibi(o){
  let P=o.P,J=fk(P),L=o.look,skin='#ffe0c8',top=L.top,topD=shade(top,-.28),pants=L.pants,boot=shade(L.pants,-.45),glove=shade(L.trim,-.15)
@@ -72,6 +93,7 @@ function drawChibi(o){
  if(cc){let cp=P.cape??.3
  ctx.save();ctx.translate(J.neck[0]-3,J.neck[1]+4);ctx.rotate(P.tr+cp)
  ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(7,0);ctx.quadraticCurveTo(6,24,-2,36);ctx.quadraticCurveTo(-16,34,-14,6);ctx.closePath();fill(cc,OL,2.2);ctx.restore()}
+ if(!o.npc&&o.cosCape){let art=backArt(o.cosCape);if(art){ctx.save();ctx.translate(J.neck[0]-19,J.neck[1]+17);ctx.rotate(P.tr);ctx.drawImage(art,-19,-19,38,38);ctx.restore()}}
  // 後手、後腳
  seg(J.shB,J.elB,8,topD);seg(J.elB,J.handB,7,skin);ov(J.handB[0],J.handB[1],4.6,4.6,glove,0,OL,1.8)
  seg(J.hpB,J.knB,10,shade(pants,-.25));seg(J.knB,J.ftB,9,shade(boot,-.2))

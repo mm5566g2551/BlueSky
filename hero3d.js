@@ -181,8 +181,9 @@ function poseCat(r,P,face,px,py,s,z,grounded=true){
  if(r.capeTailRing)r.capeTailRing.visible=!P.noCape&&!P.noTail
  if(r.shield)r.shield.visible=!P.noShield
  if(r.tail)r.tail.rotation.set(-.12-P.tail*.32+Math.sin(t*2.1)*.05,Math.sin(t*2.3)*.16,Math.sin(t*1.8)*.1+P.tail*.12)
- if(r.cape)r.cape.rotation.x=P.cape*.75+Math.sin(t*5)*.05*(1+P.cape)
+ if(r.cape&&!r.newBack)r.cape.rotation.x=P.cape*.75+Math.sin(t*5)*.05*(1+P.cape)
  if(r.scarf){if(r.back)r.scarf.rotation.set(0,Math.sin(t*4)*.18,-P.cape*.25+Math.sin(t*5.5)*.14);else r.scarf.rotation.set(-P.cape*.35,0,Math.sin(t*4)*.08)}
+ if(r.newBack&&r.cape.visible)Cat.fitBack(r)
 }
 
 // ---------- 怪物 ----------
