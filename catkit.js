@@ -210,11 +210,19 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
  R.capeCol=C;
  }
 
- // 新背飾：獨立實體模型，共用原 cape 槽；不移動尾巴、不改原生服裝。
+ // 商城背飾：固定肩胛掛點＋實體背板和可折疊鉸鏈；外觀不會和角色分離。
  const BACK_IDS=['back_feather','back_butterfly','back_crystal','back_explorer','back_hive','back_gear','back_fish','back_potion','back_lantern','back_leaf']
  const isNewBack=id=>BACK_IDS.includes(id)
  function newBack(to,id,R){
-  const g=grp(to,0,17,-20);R.cape=g;R.newBack=1
+  const mount=grp(to,0,14,-16),hinge=grp(mount),g=grp(hinge);R.cape=mount;R.newBack=1;R.backArt=g;R.backHinge=hinge;R.backId=id
+  // 所有配件共用緊貼衣服的底座，翅膀也從同一塊肩胛背板展開。
+  const colors={back_feather:'#e3b35f',back_butterfly:'#78549f',back_crystal:'#6e8da7',back_explorer:'#785035',back_hive:'#966235',back_gear:'#8b6652',back_fish:'#5ca9ca',back_potion:'#835b47',back_lantern:'#896343',back_leaf:'#5b9262'}
+  const c=colors[id]
+  ball(mount,c,0,0,-.7,10,8,2.3,.55)
+  // 圓形固定扣與鉸鏈互相咬合，留出可折疊空間而不會看起來漂浮。
+  ball(mount,c,0,0,-3.2,6.2,6.2,4.2,.5)
+  for(let side of [-1,1])ball(mount,'#f4d59d',side*7,1,-2.3,1.55,1.55,1.15,.18)
+  ball(hinge,c,0,0,-3.8,5.9,5.9,4.3,.45)
   const B=(c,x,y,z,a,b=a,d=a,ol=.7,r)=>ball(g,c,x,y,z,a,b,d,ol,r)
   const A=(geo,c,x,y,z,ol=.7,r)=>add(g,geo,c,x,y,z,ol,r?{r}:{})
   const ring=(c,x,y,z,r,w=.9)=>A(tor(r,w,24),c,x,y,z,.4)
@@ -222,10 +230,10 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
   const shape=(c,pts,z=-4,depth=2)=>{let sh=new T.Shape;pts.forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));sh.closePath();return A(new T.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSize:.6,bevelThickness:.5,bevelSegments:1}),c,0,0,z,.55)}
   const jewel=(c,x,y,z,k=1)=>A(new T.OctahedronGeometry(6*k),c,x,y,z,.5,[0,.25,0])
   if(id==='back_feather'){
-   for(let s of [-1,1]){for(let i=0;i<5;i++)B(i<2?'#fff8eb':'#e4edf8',s*(12+i*3.7),7-i*4,-5-i*.3,3.8,11-i*.8,2.6,.6,[0,0,-s*(.77+i*.11)]);B('#fffdf4',s*10,4,-4,7,10,3,.7,[0,0,-s*.55])}
+   for(let s of [-1,1]){for(let i=0;i<6;i++)B(i<3?'#fff8eb':'#e4edf8',s*(13+i*4.5),11-i*4,-5-i*1.4,4.3,13-i*.8,2.6,.6,[0,0,-s*(.76+i*.11)]);B('#fffdf4',s*10,4,-4,8,11,3,.7,[0,0,-s*.55]);B('#f3ddb0',s*13,-1,-9,5,4,1.4,.3)}
    B('#e3b35f',0,1,-5,5,5,3);jewel('#bce5f8',0,1,-8,.55)
   }else if(id==='back_butterfly'){
-   for(let s of [-1,1]){B('#ad83e0',s*17,7,-5,13,8.2,2.3,.75,[0,0,s*.6]);B('#f1b5df',s*13,-7,-5,8.5,7.5,2.5,.65,[0,0,-s*.45]);B('#d6b9fa',s*21,9,-7,5.2,3.4,.9,.3,[0,0,s*.5]);B('#fff1b2',s*14,-7,-7.5,2.5,2.5,1,.2)}
+   for(let s of [-1,1]){B('#ad83e0',s*20,10,-8,17,10,2.8,.75,[0,0,s*.64]);B('#f1b5df',s*16,-7,-7,11,9,2.5,.65,[0,0,-s*.45]);B('#d6b9fa',s*25,12,-11,7,4.2,.9,.3,[0,0,s*.5]);B('#fff1b2',s*18,-7,-10,3.4,3.4,1,.2)}
    B('#78549f',0,1,-4,3.4,13,3);B('#f2d5ff',0,13,-5,4,4,2)
   }else if(id==='back_crystal'){
    for(const [x,y,k,c] of [[0,1,2.3,'#78d2ed'],[-11,-2,1.5,'#aadcfb'],[11,-1,1.5,'#96b3ee'],[-5,9,1.15,'#d6f8ff'],[6,9,1.05,'#d6f8ff']]){let m=jewel(c,x,y,-5,k);m.scale.y=1.3}
@@ -261,40 +269,65 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
    for(let s of [-1,1])B('#e6b5a0',s*6,-11,-10,3.5,3.5,2.4,.45)
   }
  }
- // 僅對新款：用實際烘焙模型的包圍盒算朝背後的淨空。
- // 在軀幹座標內運作，因此轉向、翻滾與全身縮放不會改變相對掛點。
+ // 掛點只在建模時由軀幹表面求出；每幀只轉動鉸鏈，不再把整件背飾往後推。
  function prepareBackFit(r){
-  const g=r.cape,records=[],byGroup=new Map
-  r.to.updateWorldMatrix(true,true);g.updateWorldMatrix(true,true)
-  const inv=new T.Matrix4().copy(g.matrixWorld).invert(),mx=new T.Matrix4,box=new T.Box3,bb=new T.Box3
-  g.traverse(m=>{if(m.isMesh){m.geometry.computeBoundingBox();mx.multiplyMatrices(inv,m.matrixWorld);bb.union(box.copy(m.geometry.boundingBox).applyMatrix4(mx))}})
-  const visit=n=>{if(n===g||!n.visible)return;if(n.isMesh){n.geometry.computeBoundingBox();if(n.geometry.boundingBox.isEmpty())return;const p=n.parent;let b=byGroup.get(p);if(!b){b=new T.Box3;byGroup.set(p,b)}n.updateMatrix();b.union(box.copy(n.geometry.boundingBox).applyMatrix4(n.matrix))}else for(const c of n.children)visit(c)}
-  visit(r.to);for(const l of r.leg)visit(l)
-  for(const [node,b] of byGroup)records.push({node,b})
-  r.backFit={bb,records,inv:new T.Matrix4,mx:new T.Matrix4,box:new T.Box3,restZ:-20}
+  const mount=r.cape,art=r.backArt,hinge=r.backHinge
+  // 合併後的衣服輪廓就是實際背面，用射線取得不同職業／性別的肩胛深度。
+  r.to.updateWorldMatrix(true,true)
+  const ray=new T.Raycaster,origin=new T.Vector3(0,mount.position.y,-80),dir=new T.Vector3(0,0,1)
+  ray.set(r.to.localToWorld(origin),dir.transformDirection(r.to.matrixWorld))
+  const torso=r.to.children.filter(o=>o.isMesh&&o.material===VC)
+  const hit=ray.intersectObjects(torso,false)[0]
+  if(hit)mount.position.z=r.to.worldToLocal(hit.point.clone()).z-.25
+  // 背飾近端與固定扣重疊。翼尖、晶簇高處向後掠，不穿進頭部或肩膀。
+  const big=['back_feather','back_butterfly','back_leaf'].includes(r.backId),sx=big?1.20:1.14,sy=big?1.04:1.10,sz=1.12
+  const bb=new T.Box3,near=new T.Box3
+  for(const m of art.children)if(m.isMesh){m.geometry.computeBoundingBox();bb.union(m.geometry.boundingBox)}
+  const shift=-2.3-bb.max.z*sz
+  for(const m of art.children)if(m.isMesh){const geo=m.geometry,v=geo.attributes.position,normal=geo.attributes.normal
+   for(let i=0;i<v.count;i++){let x=v.getX(i)*sx,y=v.getY(i)*sy,z=v.getZ(i)*sz+shift
+    z-=Math.max(0,y-5)*.48+Math.max(0,Math.abs(x)-12)*.14
+    v.setXYZ(i,x,y,z)
+    if(normal){let nz=normal.getZ(i)/sz,nx=normal.getX(i)/sx+(Math.abs(x)>12?Math.sign(x)*.14*nz:0),ny=normal.getY(i)/sy+(y>5?.48*nz:0),l=Math.hypot(nx,ny,nz)||1;normal.setXYZ(i,nx/l,ny/l,nz/l)}}
+   v.needsUpdate=true;if(normal)normal.needsUpdate=true;geo.computeBoundingBox();geo.computeBoundingSphere()
+   if(m.material===VC)near.union(geo.boundingBox)}
+  // 取實際成品的表面點，而不是拿整件的空白包圍盒當碰撞體（翅膀空隙很大）。
+  const points=[];for(const m of art.children)if(m.isMesh&&m.material===VC){const v=m.geometry.attributes.position,step=Math.max(3,Math.floor(v.count/180/3)*3);for(let i=0;i<v.count;i+=step)points.push(new T.Vector3().fromBufferAttribute(v,i))}
+  // 換裝和戰鬥使用同一個鉸鏈；固定扣與衣服不變。
+  const records=[],byGroup=new Map,box=new T.Box3
+  const visit=n=>{if(n===mount||!n.visible)return;if(n.isMesh){if(n.material===OLM||n.material===OLD)return;n.geometry.computeBoundingBox();if(n.geometry.boundingBox.isEmpty())return;let b=byGroup.get(n.parent);if(!b)byGroup.set(n.parent,b=new T.Box3);n.updateMatrix();b.union(box.copy(n.geometry.boundingBox).applyMatrix4(n.matrix))}else for(const c of n.children)visit(c)}
+  for(const node of [r.hd,...r.arm,...r.leg,r.scarf].filter(Boolean))visit(node)
+  for(const [node,b] of byGroup){const center=b.getCenter(new T.Vector3),size=b.getSize(new T.Vector3).multiplyScalar(.5)
+   // 拳套／兵器採更接近外形的局部空間；頭、手、尾巴用圓角代理。
+   if(size.x<.01||size.y<.01||size.z<.01)continue
+   records.push({node,b,center,size,local:new T.Matrix4,world:new T.Box3})}
+  r.backFit={bb:near,points,records,probe:new T.Vector3,tailInv:new T.Matrix4,tailBox:new T.Box3,inv:new T.Matrix4,mx:new T.Matrix4,box,world:new T.Box3,offset:new T.Matrix4,blocks:[],baseZ:mount.position.z,baseY:mount.position.y}
+  if(r.tail)for(const m of r.tail.children)if(m.isMesh&&m.material===VC){m.geometry.computeBoundingBox();r.backFit.tailBox.union(m.geometry.boundingBox)}
+  r.backFit.tailBox.expandByScalar(1.5)
   fitBack(r)
  }
  function fitBack(r){
   const f=r.backFit;if(!f)return
-  const g=r.cape,{bb,records,inv,mx,box,restZ}=f
+  const mount=r.cape,g=r.backHinge,{bb,points,records,probe,inv,mx,world,offset,blocks}=f
   r.to.updateWorldMatrix(true,true);for(const l of r.leg)l.updateWorldMatrix(true,true)
-  inv.copy(r.to.matrixWorld).invert()
-  let z=restZ,x=g.position.x,y=g.position.y
-  for(const {node,b} of records){let visible=true;for(let a=node;a&&a!==r.to&&a!==r.root;a=a.parent)if(!a.visible){visible=false;break}if(!visible)continue
-   mx.multiplyMatrices(inv,node.matrixWorld);box.copy(b).applyMatrix4(mx)
-   if(box.max.x<x+bb.min.x-1||box.min.x>x+bb.max.x+1||box.max.y<y+bb.min.y-1||box.min.y>y+bb.max.y+1)continue
-   if(box.min.z<z+bb.max.z+1.5&&box.max.z>z+bb.min.z-1.5)z=box.min.z-bb.max.z-1.5
+  inv.copy(r.to.matrixWorld).invert();let n=0,active=[]
+  for(const rec of records){const {node,b}=rec;let visible=true;for(let a=node;a&&a!==r.to&&a!==r.root;a=a.parent)if(!a.visible){visible=false;break}if(!visible)continue
+   mx.multiplyMatrices(inv,node.matrixWorld);rec.world.copy(b).applyMatrix4(mx);rec.local.copy(mx).invert();active.push(rec);(blocks[n]??=new T.Box3).copy(rec.world);n++}
+  blocks.length=n
+  mount.updateMatrix();let best=Infinity,pick=[0,0,0,1],tail=null
+  if(r.tail?.visible&&r.backTailSegments){mx.multiplyMatrices(inv,r.tail.matrixWorld);f.tailInv.copy(mx).invert();tail=r.backTailSegments}
+  // 固定中心不動；只在真正的表面點重疊時折疊。極端姿勢最小仍保留八成外觀尺寸。
+  const candidates=[[0,0,0,1],[-.20,0,0,1],[-.35,0,0,1],[-.50,0,0,1],[-.25,.25,0,1],[-.25,-.25,0,1],[.18,0,0,1],[-.23,.42,0,1],[-.23,-.42,0,1],[-.35,0,.22,1],[-.35,0,-.22,1],[-.48,.19,0,.94],[-.48,-.19,0,.94],[-.58,0,0,.87],[-.64,0,0,.82]]
+  for(let k=0;k<candidates.length;k++){const q=candidates[k];g.rotation.set(q[0],q[1],q[2]);g.scale.setScalar(q[3]);g.updateMatrix()
+   offset.multiplyMatrices(mount.matrix,g.matrix);world.copy(bb).applyMatrix4(offset)
+   const near=active.filter(rec=>world.intersectsBox(rec.world));let cost=0
+   for(const rec of near){mx.multiplyMatrices(rec.local,offset);const {center,size}=rec;for(const p of points){probe.copy(p).applyMatrix4(mx);let x=(probe.x-center.x)/(size.x+.35),y=(probe.y-center.y)/(size.y+.35),z=(probe.z-center.z)/(size.z+.35);if(x*x+y*y+z*z<.85)cost++}}
+   if(tail){mx.multiplyMatrices(f.tailInv,offset);for(const p of points){probe.copy(p).applyMatrix4(mx);if(!f.tailBox.containsPoint(probe))continue;for(const q of tail){let x=probe.x-q.a.x,y=probe.y-q.a.y,z=probe.z-q.a.z,t=Math.max(0,Math.min(1,(x*q.u.x+y*q.u.y+z*q.u.z)/q.len));x-=t*q.u.x;y-=t*q.u.y;z-=t*q.u.z;if(x*x+y*y+z*z<q.rad){cost++;break}}}}
+   if(cost<best){best=cost;pick=q}if(!cost)break
   }
-  // 再掃一次：往後移可能碰到更後面的零件，最多依零件數收斂。
-  for(let k=0;k<records.length;k++){let prev=z
-   for(const {node,b} of records){let visible=true;for(let a=node;a&&a!==r.to&&a!==r.root;a=a.parent)if(!a.visible){visible=false;break}if(!visible)continue
-    mx.multiplyMatrices(inv,node.matrixWorld);box.copy(b).applyMatrix4(mx)
-    if(box.max.x<x+bb.min.x-1||box.min.x>x+bb.max.x+1||box.max.y<y+bb.min.y-1||box.min.y>y+bb.max.y+1)continue
-    if(box.min.z<z+bb.max.z+1.5&&box.max.z>z+bb.min.z-1.5)z=Math.min(z,box.min.z-bb.max.z-1.5)
-   }
-   if(z===prev)break
-  }
-  g.position.z=z
+  g.rotation.set(pick[0],pick[1],pick[2]);g.scale.setScalar(pick[3]);f.lastOverlap=best
+
+  // 背板和固定扣不改變座標，亦不使用任何後移演算法。
  }
 
  function cosCape(to,id,R){
@@ -410,9 +443,11 @@ const PAL={novice:{c:'#4e9bd8',c2:'#e8504a'},
    if(E.boots!=null){add(l,tor(8.6,1.6,20),SC[E.boots][1],0,-8.4,0,.7,{r:[PI/2,0,0]});for(let k of [-1,0,1])ball(l,'#ffb0b8',k*3,-17.2+(k?0:.8),12.6,1.5,1.5,1,.3)}}
   const to=grp(body,0,24,0);R.to=to
   // 尾巴
-  if(!H){const tg=grp(to,0,3,-11);R.tail=tg;const tl=d.fluffy?7:4.6,ts=d.ts||1,tx=d.tx||0,tp=[[0,0,0],[ts*6,-6,-8],[ts*(21+tx),-4,-11],[ts*(35+tx),8,-10],[ts*(34+tx),22,-8],[ts*(42+tx),32,-7]]
+  if(!H){const tg=grp(to,0,3,-11);R.tail=tg;const tl=d.fluffy?7:4.6,ts=d.ts||1,tx=d.tx||0,tp=isNewBack(o.cosCape)?[[0,0,0],[ts*7,-6,-6],[ts*(20+tx),-11,-10],[ts*(34+tx),-10,-12],[ts*(43+tx),-2,-12],[ts*(49+tx),7,-11]]:[[0,0,0],[ts*6,-6,-8],[ts*(21+tx),-4,-11],[ts*(35+tx),8,-10],[ts*(34+tx),22,-8],[ts*(42+tx),32,-7]]
    add(tg,taper(tube(tp,tl,34),t=>d.fluffy?(.45+1.05*Math.sin(PI*Math.min(1,t*.86+.12))):(1-.18*t)),d.tailC||d.fur,0,0,0,1);let e=tp[5];ball(tg,d.tip,...e,d.fluffy?5.5:4.8,d.fluffy?7:5.6,d.fluffy?5.5:4.8,1,[0,0,-.5*ts])
-   const cv=new T.CatmullRomCurve3(tp.map(p=>new T.Vector3(...p))),band=(t,r,w,c,ol)=>{let q=cv.getPointAt(t),n=cv.getTangentAt(t),m=add(tg,tor(r,w,20),c,q.x,q.y,q.z,ol);m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),n);return q}
+   const cv=new T.CatmullRomCurve3(tp.map(p=>new T.Vector3(...p)))
+   if(isNewBack(o.cosCape)){const path=cv.getPoints(13);R.backTailSegments=path.slice(0,-1).map((a,i)=>{let b=path[i+1],u=b.clone().sub(a),t=(i+.5)/13,rad=tl*(d.fluffy?(.45+1.05*Math.sin(PI*Math.min(1,t*.86+.12))):(1-.18*t))+.65;return {a,u,len:u.lengthSq(),rad:rad*rad}})}
+   const band=(t,r,w,c,ol)=>{let q=cv.getPointAt(t),n=cv.getTangentAt(t),m=add(tg,tor(r,w,20),c,q.x,q.y,q.z,ol);m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),n);return q}
    if(id==='warrior')for(let t of [.42,.58,.74,.88])band(t,tl*(1-.18*t)-.3,1.5,d.fur2,0)
    if(E.ring!=null){let q=band(.66,tl*(d.fluffy?1.42:.95),1.9,SC[E.ring][0],.9);charm(tg,E.ring,.7,q.x+ts*2,q.y,q.z+(d.fluffy?12:8))}}
   ball(to,d.fur,0,10,0,15.5,17,13.5);if(!H)ball(to,d.belly,0,9,2.6,11.5,13.5,11.6,0)
