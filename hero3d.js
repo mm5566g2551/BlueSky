@@ -246,7 +246,14 @@ function ptScene(){const T=R3.T;let o=heroOpt(true);if(PTM[ptMK()]&&o.cos&&o.cos
  let mh=o.cos&&o.cos.mount&&typeof Cos3D!=='undefined'&&Cos3D.RIDE&&Cos3D.RIDE[o.cos.mount]?Cos3D.RIDE[o.cos.mount].h:0;G.position.y=-Math.min(60,mh)*.5
  let cos=null;if(o.cos&&typeof Cos3D!=='undefined'){cos=Cos3D.build(T,{...o.cos,name:BS.charName||''});G.add(cos.root);cos.root.children.forEach(c=>{if(c.isSprite){if(ptMK()==='bag')c.visible=false;else c.position.y=(150+(o.cosHat?8:0)-G.position.y)/G.scale.y;}if(c.userData&&c.userData.cat){c.position.set(-46,0,-26);c.scale.setScalar(.44)}})}
  // 角色大小固定：不論有沒有寵物、名牌、特效，鏡頭都一樣，換裝試穿不會忽大忽小
- const cam=new T.OrthographicCamera(-98,98,208,-42,1,4000);cam.position.z=1500;return ptLive={k,sc,G,r,cam,cos}}
+ let halfW=98,top=208,bottom=-42
+ if(ptMK()==='bag'&&!mh){ // 裝備欄拉近鏡頭；保留大型頭飾、武器和背飾所需的安全空間。
+  G.updateMatrixWorld(true);let box=new T.Box3().setFromObject(r.root),aspect=440/560
+  let radius=Math.hypot(Math.max(Math.abs(box.min.x),Math.abs(box.max.x)),Math.max(Math.abs(box.min.z),Math.abs(box.max.z)))
+  let floor=Math.min(-12,box.min.y-8),height=Math.max(174,box.max.y+10-floor,2*(radius+6)/aspect)
+  if(Number.isFinite(height)){halfW=height*aspect/2;bottom=floor;top=floor+height}
+ }
+ const cam=new T.OrthographicCamera(-halfW,halfW,top,bottom,1,4000);cam.position.z=1500;return ptLive={k,sc,G,r,cam,cos}}
 function ptDraw(){if(!R3)return;let L=ptScene();L.G.rotation.y=ptA;if(L.cos){L.cos.update(performance.now()/1000);if(L.cos.mountDy&&L.r&&L.r.root){if(L.ry0==null)L.ry0=L.r.root.position.y;L.r.root.position.y=L.ry0+L.cos.mountDy()}}prR.render(L.sc,L.cam)}
 // 有寵物、特效時，預覽會一直動（只有角色欄或商城開著的時候）
 {let last=0;const loop=now=>{requestAnimationFrame(loop);if(now-last<33)return;last=now;if(ptLive&&ptLive.cos&&modal&&prR&&prR.domElement.isConnected&&!ptDrag)ptDraw()};requestAnimationFrame(loop)}

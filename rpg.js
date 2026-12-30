@@ -203,7 +203,7 @@ function say(lines){talk={lines,i:0};openPanel('talk')}
 function openPanel(name){
  if(portrait)return
  let was=panel
- if(was==='bag'&&name!=='bag')resetBatchSell()
+ if(was==='bag'&&name!=='bag'){resetBatchSell();bagPetConfirm=false;bagPetMessage=''}
  if(was==='tree'&&name!=='tree')talClose()
  if(name)Ink.cancel()
  modal=!!name;panel=name;
@@ -253,8 +253,9 @@ function setDetail(i){let S=SETS[i],n=setCount()[i]
  return '<div class="idet"><button class="x sm" data-sel="s'+i+'" aria-label="關閉">✕</button><b class=nm style="color:'+S.c+'">'+S.n+'套裝　'+n+' / 6</b><ul>'+S.b.map(([t],j)=>'<li class="'+(n>=(j+1)*2?'gd':'')+'"><span>'+(j+1)*2+' 件</span><b>'+t+'</b></li>').join('')+'</ul><p class=note>裝備等級 '+SET_BAND[i][0]+(i<7?'–'+SET_BAND[i][1]:' 以上')+' 屬於這一套。</p></div>'}
 // 裝備欄裡的商城時裝：直接點就能脫下
 function cosRow(){if(typeof cash==='undefined'||!cash.on||typeof cashItem!=='function')return ''
- let on=Object.entries(cash.on).filter(([s,id])=>id&&cashItem(id))
- return '<div class="cosrow"><span class=cl>時裝</span>'+(on.length?on.map(([s,id])=>{let p=cashItem(id);return '<button class="cosoff" data-cosoff="'+s+'" title="脫下'+esc(p.name)+'">'+fashionIcon(p)+'<b>'+(typeof CASH_SLOTS!=='undefined'?CASH_SLOTS[s]:'')+'</b><em>'+esc(p.name)+'</em><u>脫下</u></button>'}).join('')+(on.length>1?'<button class="cosoff all" data-cosoff="*">全部脫下</button>':''):'<small>目前沒有穿商城時裝</small>')+'</div>'}
+ let on=Object.entries(cash.on).filter(([s,id])=>s!=='pet'&&id&&cashItem(id))
+ let pet=cashItem(cash.on.pet),shortcut='<button class="cosoff bag-pet-shortcut" data-itab="pet">'+(pet?fashionIcon(pet)+'<b>寵物</b><em>'+esc(pet.name)+'</em>':'<b>寵物</b><em>未出戰</em>')+'<u>管理</u></button>'
+ return '<div class="cosrow"><span class=cl>時裝</span>'+(on.length?on.map(([s,id])=>{let p=cashItem(id);return '<button class="cosoff" data-cosoff="'+s+'" title="脫下'+esc(p.name)+'">'+fashionIcon(p)+'<b>'+(typeof CASH_SLOTS!=='undefined'?CASH_SLOTS[s]:'')+'</b><em>'+esc(p.name)+'</em><u>脫下</u></button>'}).join('')+(on.length>1?'<button class="cosoff all" data-cosoff="*">全部脫下</button>':''):'<small>目前沒有穿商城時裝</small>')+shortcut+'</div>'}
 // 裝備欄 ID 用獨立 UI，不跟模型旋轉，也不與等級或套裝徽章疊在一起。
 let bagNameCache={key:'',src:''}
 function bagNameHTML(){let name=BS.charName||'',tag=typeof cash!=='undefined'&&cash.on.tag;if(!name)return '';
@@ -265,10 +266,34 @@ function fashionIcon(p){let u=typeof cashThumb==='function'?cashThumb(p):'',fall
 const fashionWK=()=>{let p=jobPath();return {brawler:'glove',dragoon:'spear',chrono:'hourglass',engineer:'xbow',blademaster:'blades'}[p[2]]||{warrior:'sword',mage:'staff',archer:'bow',thief:'claw',pirate:'gun',priest:'holy',ninja:'kunai',summoner:'orb',necro:'scythe'}[p[1]]||'wood'}
 const fashionFits=p=>p.slot!=='wskin'||!!(Cat.wskinFits&&Cat.wskinFits(p.id,fashionWK()))
 function fashionWeapon(p){if(p.slot!=='wskin')return '';let g=Cat.WSK_GRP?.[p.id],n={melee:'近戰武器（劍、刀、爪、長槍）',magic:'法杖類（法杖、聖杖、法球、沙漏）',bow:'弓',gun:'槍',glove:'拳套'}[g]||'未知武器類型';return '<small class="fashion-wtype '+(fashionFits(p)?'yes':'no')+'">'+esc(n)+' · '+(fashionFits(p)?'可穿戴':'不適用目前武器')+'</small>'}
-function fashionOwned(){if(typeof cash==='undefined'||!Array.isArray(cash.owned))return [];return [...new Set(cash.owned)].map(cashItem).filter(p=>p&&p.slot&&CASH_SLOTS[p.slot])}
+function fashionOwned(){if(typeof cash==='undefined'||!Array.isArray(cash.owned))return [];return [...new Set(cash.owned)].map(cashItem).filter(p=>p&&p.slot&&p.slot!=='pet'&&CASH_SLOTS[p.slot])}
 function fashionHTML(){let all=fashionOwned();if(!all.length)return '<div class="fashion-empty">目前還沒有時裝，可前往商城取得。</div>';
  return Object.entries(CASH_SLOTS).map(([slot,name])=>{let L=all.filter(p=>p.slot===slot);if(!L.length)return '';return '<section class="fashion-group"><h4>'+esc(name)+'</h4><div class="fashion-grid">'+L.map(p=>{let on=cash.on[slot]===p.id;return '<div class="fashion-card'+(on?' on':'')+'">'+fashionIcon(p)+'<div class="fashion-info"><b>'+esc(p.name)+'</b><small>'+(on?(fashionFits(p)?'穿戴中':'已穿戴・未顯示'):'已擁有')+'</small>'+fashionWeapon(p)+'</div><button class="'+(on?'ghost':'cta')+'" data-fashion="'+esc(p.id)+'" aria-pressed="'+on+'" '+(!on&&!fashionFits(p)?'disabled title="不適用目前武器"':'')+'>'+(on?'脫下':fashionFits(p)?'穿戴':'不適用')+'</button></div>'}).join('')+'</div></section>'}).join('')}
 function fashionToggle(id){let p=fashionOwned().find(p=>p.id===id);if(!p)return false;if(cash.on[p.slot]===p.id)delete cash.on[p.slot];else{if(!fashionFits(p))return false;cash.on[p.slot]=p.id}save();return true}
+// 寵物是獨立的戰力裝備，不混在純時裝或裝備販售中。
+let bagPetSelected='',bagPetConfirm=false,bagPetMessage=''
+function bagPets(){return [...new Set(cash.owned)].map(cashItem).filter(p=>p&&p.slot==='pet'&&PET_PROFILES[p.id])}
+function bagPetHTML(){
+ let owned=bagPets(),active=cash.on.pet
+ if(!owned.length)return '<div class="fashion-empty"><p>目前沒有寵物，前往商城免費領取第一隻寵物。</p><button class="cta" data-bag-pet-shop>前往商城</button></div>'
+ if(!owned.some(p=>p.id===bagPetSelected))bagPetSelected=owned.find(p=>p.id===active)?.id||owned[0].id
+ let item=cashItem(bagPetSelected),isActive=active===item.id
+ let list=owned.slice().sort((a,b)=>(b.id===active)-(a.id===active)).map(p=>{let q=petGet(p.id),t=PET_TIERS[q.tier],selected=p.id===item.id;return '<button class="bag-pet-card'+(selected?' selected':'')+'" style="--pet-c:'+t.c+'" data-bag-pet="'+esc(p.id)+'" aria-pressed="'+selected+'">'+fashionIcon(p)+'<span class="bag-pet-info"><b>'+esc(p.name)+'</b><small style="color:'+t.c+'">'+t.n+' · '+q.lines.length+' 項能力</small></span>'+(active===p.id?'<span class="bag-pet-live">出戰中</span>':'')+'</button>'}).join('')
+ return '<div class="bag-pets"><div class="bag-pet-list">'+list+'</div><div class="bag-pet-controls"><button class="'+(isActive?'ghost':'cta')+'" data-bag-pet-toggle="'+esc(item.id)+'">'+(isActive?'收回寵物':'出戰此寵物')+'</button><button class="ghost" data-bag-pet-shop>寵物商城</button></div>'+petPanel(item,bagPetConfirm)+(bagPetMessage?'<p class="inote" role="status">'+esc(bagPetMessage)+'</p>':'')+'</div>'
+}
+function bagPetClick(b){
+ let d=b.dataset;if(panel!=='bag'||invTab!=='pet'||sellMode)return false
+ if(d.bagPetShop!=null){cashCat='寵物';cashSelected=bagPetSelected&&PET_PROFILES[bagPetSelected]?bagPetSelected:'kitten';cashConfirm=false;cashMessage='';bagPetConfirm=false;openPanel('cash');return true}
+ if(d.bagPet!=null){if(petGet(d.bagPet)){bagPetSelected=d.bagPet;bagPetConfirm=false;bagPetMessage=''}display();return true}
+ if(d.bagPetToggle!=null){let id=d.bagPetToggle;if(petGet(id)){if(cash.on.pet===id){delete cash.on.pet;bagPetMessage='寵物已收回，能力不再生效。'}else{cash.on.pet=id;bagPetMessage='寵物已出戰，能力生效中。'}hp=Math.min(hp,maxHP());bagPetConfirm=false;save();sfx('ok')}display();return true}
+ let id=bagPetSelected,p=petGet(id);if(!p)return false
+ if(d.petLock!=null){bagPetConfirm=false;bagPetMessage=petAction(id,'lock',d.petLock);display();return true}
+ if(d.petAct){let k=d.petAct;if(k==='skin'){bagPetConfirm=false;bagPetMessage=petAction(id,k,document.querySelector('#petskin-sel')?.value);display();return true}
+  if(!['reroll','upgrade','material'].includes(k))return true
+  let token='pet:'+k+':'+id;if(bagPetConfirm!==token){bagPetConfirm=token;bagPetMessage='請再確認一次操作與消耗。';display();return true}
+  bagPetConfirm=false;bagPetMessage=petAction(id,k);let h=Math.min(hp,maxHP());if(h!==hp){hp=h;save()}display();return true}
+ return false
+}
 function bagHTML(){
  let sel=sellMode?null:invSel,det=''
  if(sel){let k=sel[0],v=sel.slice(1)
@@ -285,7 +310,7 @@ function bagHTML(){
  let cons=invTab==='gear'||invTab==='stash'?[]:[['pot',artURL('can',0),potions],['chaos',orbArt('chaos'),orbs.chaos],['exalt',orbArt('exalt'),orbs.exalt]].map(([k,src,n])=>'<button class="tile cons'+(invSel==='o'+k?' on':'')+'" data-sel="o'+k+'"><img src="'+src+'" alt=""><i class=cnt>'+n+'</i></button>')
  let cells=[...cons,...gearT],cap=Math.ceil(Math.max(invTab==='stash'?STASH_MAX:invTab==='all'?BAG_MAX+cons.length:invTab==='item'?8:BAG_MAX,cells.length)/8)*8
  while(cells.length<cap)cells.push('<span class="tile empty"></span>')
- let inv='<div class="inv">'+loHTML()+'<div class="ihd"><nav class="itabs">'+[['all','全部'],['gear','裝備'],['item','道具'],['stash','倉庫'],['fashion','時裝']].map(([k,n])=>'<button data-itab="'+k+'" class="'+(invTab===k?'on':'')+'">'+n+'</button>').join('')+'</nav><small>'+(invTab==='fashion'?'已擁有 '+fashionOwned().length+' 件':invTab==='stash'?'倉庫 '+BS.stash.length+' / '+STASH_MAX+(inTown()?'':'　回城才能存取'):bag.length+' / '+BAG_MAX)+'</small></div>'+(note?'<p class=inote>'+note+'</p>':'')+(invTab==='fashion'?'<div class="fashion-list">'+fashionHTML()+'</div>':'<div class="igrid'+(sellMode?' selling':'')+'">'+cells.join('')+'</div>'+batchSellBar()+'<div class=rlegend>'+RARITY.map(r=>'<span><i style="background:'+r.c+'"></i>'+r.n+'</span>').join('')+'</div>')+'</div>'
+ let inv='<div class="inv">'+loHTML()+'<div class="ihd"><nav class="itabs">'+[['all','全部'],['gear','裝備'],['item','道具'],['stash','倉庫'],['fashion','時裝'],['pet','寵物']].map(([k,n])=>'<button data-itab="'+k+'" class="'+(invTab===k?'on':'')+'">'+n+'</button>').join('')+'</nav><small>'+(invTab==='pet'?'已擁有 '+bagPets().length+' 隻':invTab==='fashion'?'已擁有 '+fashionOwned().length+' 件':invTab==='stash'?'倉庫 '+BS.stash.length+' / '+STASH_MAX+(inTown()?'':'　回城才能存取'):bag.length+' / '+BAG_MAX)+'</small></div>'+(note?'<p class=inote>'+note+'</p>':'')+(invTab==='pet'?bagPetHTML():invTab==='fashion'?'<div class="fashion-list">'+fashionHTML()+'</div>':'<div class="igrid'+(sellMode?' selling':'')+'">'+cells.join('')+'</div>'+batchSellBar()+'<div class=rlegend>'+RARITY.map(r=>'<span><i style="background:'+r.c+'"></i>'+r.n+'</span>').join('')+'</div>')+'</div>'
  return win('角色','金幣 <b>'+coins.toLocaleString()+'</b>',' <div class="eqv">'+doll+inv+'</div>','<span class="keys">點裝備看詳細資料　I 背包　K 技能　P 天賦　J 職業　M 世界地圖</span>',CHAR_TABS)
 }
 const ilvlNew=it=>{let c=gear[it.slot];return !c||baseOf(it)+Object.values(it.mods).reduce((a,b)=>a+b,0)>baseOf(c)+Object.values(c.mods).reduce((a,b)=>a+b,0)?'<i class=better>▲</i>':''}
@@ -418,7 +443,8 @@ function rpgClick(b){
  }
  if(sellMode&&d.sel!=null)return true
  if(d.sel!=null){invSel=invSel===d.sel?null:d.sel;note='';sfx('ok');display();return true}
- if(d.itab){resetBatchSell();invTab=d.itab;invSel=null;display();return true}
+ if(d.itab){resetBatchSell();invTab=d.itab;invSel=null;bagPetConfirm=false;bagPetMessage='';if(invTab==='pet')bagPetSelected=cash.on.pet||bagPetSelected;display();return true}
+ if(bagPetClick(b))return true
  if(d.fashion!=null){if(invTab==='fashion'&&!sellMode&&fashionToggle(d.fashion))sfx('ok');display();return true}
  if(d.lo!=null){resetBatchSell();loUse(+d.lo);invSel=null;display();return true}
  if(d.los!=null){loSave(+d.los);display();return true}
@@ -434,7 +460,7 @@ function rpgClick(b){
   display();return true}
  if(d.orb){let k=d.orb,c=k==='chaos'?300:1200;if(coins<c){note='金幣不夠';sfx('fail')}else{coins-=c;orbs[k]++;note='買了 1 顆'+ORB[k].n;sfx('coin')}save();display();return true}
  if(d.equip!=null){let i=+d.equip,it=bag[i];if(it){invSel=null;let old=gear[it.slot];gear[it.slot]=it;bag.splice(i,1);if(old)bag.push(old);hp=Math.min(hp,maxHP());sfx('ok');save()}display();return true}
- if(d.cosoff!=null){if(typeof cash!=='undefined'&&cash.on){if(d.cosoff==='*')for(const k in cash.on)delete cash.on[k];else delete cash.on[d.cosoff];sfx('ok');save()}display();return true}
+ if(d.cosoff!=null){if(typeof cash!=='undefined'&&cash.on){if(d.cosoff==='*'){for(const k in cash.on)if(k!=='pet')delete cash.on[k]}else if(d.cosoff!=='pet')delete cash.on[d.cosoff];sfx('ok');save()}display();return true}
  if(d.unequip){if(bag.length>=BAG_MAX)note='背包已滿';else{bag.push(gear[d.unequip]);gear[d.unequip]=null;invSel=null;hp=Math.min(hp,maxHP());save()}display();return true}
  if(d.sell!=null){let i=+d.sell,it=bag[i];if(it){invSel=null;coins+=sellPrice(it);bag.splice(i,1);sfx('coin');save()}display();return true}
  if(d.sellall!=null){invSel=null;let g=0;bag=bag.filter(it=>{if(it.r===0){g+=sellPrice(it);return false}return true});coins+=g;note=g?'賣出得到 '+g+' 金幣':'沒有普通裝備可以賣';if(g)sfx('coin');save();display();return true}
