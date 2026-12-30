@@ -2,12 +2,12 @@
 // 登入成功才依序載入遊戲程式；沒網路時可以先離線玩，進度只存在這台裝置。
 const BS={user:null,ukey:null,token:null,gm:false,offline:false,char:null,charName:'',chars:[],stash:[]}
 const SB_URL='https://loppsqagbgtclziidpnw.supabase.co',SB_KEY='sb_publishable_7WDQ1q0u53a3yMnF0wcxNw_gDmdr2_i'
-const GAME_JS=['vendor/three.min.js','ui.js','keys.js','world.js','talents.js','rpg.js','music.js','cash-shop.js','jobs.js','union.js','diff.js','endgame.js','builds.js','rift.js','fx.js','hero.js','catkit.js','cos3d.js','hero3d.js','move.js','towns.js','world2.js','world3.js','dungeon.js','skills2.js','assassin.js','garden.js','rooms.js','expedition.js','dmode.js','gm.js','ink.js','game.js','mp.js','exsimple.js','glowfx.js','hub.js','trade.js','shop.js','fields.js','shopui.js','merchants.js','cashui.js','friends.js','chat.js','bgm2.js']
+const GAME_JS=['vendor/three.min.js','ui.js','keys.js','world.js','talents.js','combat-spec.js','rpg.js','music.js','cash-shop.js','jobs.js','union.js','diff.js','endgame.js','builds.js','rift.js','fx.js','hero.js','catkit.js','cos3d.js','hero3d.js','move.js','towns.js','world2.js','world3.js','dungeon.js','skills2.js','assassin.js','garden.js','rooms.js','expedition.js','dmode.js','gm.js','ink.js','game.js','mp.js','exsimple.js','glowfx.js','hub.js','trade.js','shop.js','fields.js','shopui.js','merchants.js','cashui.js','friends.js','chat.js','bgm2.js']
 // 選角預先載入模型模組，進入遊戲時重用，避免重複宣告全域物件。
 const menuScripts=new Map()
 function menuLoadScript(path){
  if(menuScripts.has(path))return menuScripts.get(path)
- let promise=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=path+(['hero3d.js','catkit.js','cash-shop.js','hero.js','rpg.js','union.js','chat.js','jobs.js','talents.js','game.js','music.js','bgm2.js','gm.js','move.js','skills2.js','fields.js','hub.js','expedition.js','cashui.js','cos3d.js'].includes(path)?'?v=20261230-11':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('無法載入 '+path))};document.body.appendChild(s)})
+ let promise=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=path+(['combat-spec.js','hero3d.js','catkit.js','cash-shop.js','hero.js','rpg.js','union.js','chat.js','jobs.js','talents.js','game.js','music.js','bgm2.js','gm.js','move.js','skills2.js','fields.js','hub.js','expedition.js','cashui.js','cos3d.js'].includes(path)?'?v=20261230-12':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('無法載入 '+path))};document.body.appendChild(s)})
  menuScripts.set(path,promise);promise.catch(()=>{if(menuScripts.get(path)===promise)menuScripts.delete(path)});return promise
 }
 let selectionStop=null,selectionEpoch=0

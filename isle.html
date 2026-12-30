@@ -42,7 +42,7 @@ h1{margin:0 0 .35em;font-size:calc(2.2*var(--u));color:#c8602a}.over p{margin:0 
 .cta{background:#ff9a4a;color:#fff;border:calc(.22*var(--u)) solid var(--line);border-radius:9em;padding:.5em 2.2em;font-size:calc(1.5*var(--u));box-shadow:0 calc(.3*var(--u)) 0 #b8602a}
 #cards{display:flex;gap:calc(1*var(--u));justify-content:center;flex-wrap:wrap}#cards button{width:calc(15*var(--u));background:#fffaf0;border:calc(.2*var(--u)) solid #ecc898;border-radius:calc(1.2*var(--u));padding:calc(1.2*var(--u)) calc(.8*var(--u));display:grid;gap:.5em}#cards button:hover,#cards button:focus-visible{border-color:#ff9a4a;background:#fff2dc}#cards b{font-size:calc(1.5*var(--u));color:#8a3a9a}#cards span{font-size:calc(1.05*var(--u))}
 @media(orientation:portrait){:root{--u:clamp(10px,2.5vw,16px)}#me{width:calc(17*var(--u))}#room{top:calc(8.6*var(--u))}#bossbar{top:calc(12.4*var(--u));width:80vw}.touch #acts,.touch #pad{margin-bottom:4vmin}}
-</style><style>/* ===== 戰鬥畫面 v2：奶油色、圓角、貓咪風；電腦／手機直向／手機橫向 ===== */
+#combat-core[hidden]{display:none!important}#combat-core{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin-left:0!important;line-height:1.1}</style><style>/* ===== 戰鬥畫面 v2：奶油色、圓角、貓咪風；電腦／手機直向／手機橫向 ===== */
 :root{--cream:#fff8ec;--ink:#4a2e28;--line:#8a5a42;--soft:#f3e3cf;--or:#f08a3a;--pk:#ff7a96;--gd:#ffc84a;
  --SL:max(max(env(safe-area-inset-left),var(--sl,0px)),var(--sl,0px));--SR:max(max(env(safe-area-inset-right),var(--sr,0px)),var(--sr,0px));--ST:max(max(env(safe-area-inset-top),var(--st,0px)),var(--st,0px));--SB:max(max(env(safe-area-inset-bottom),var(--sb,0px)),var(--sb,0px))}
 /* 角色卡 */
@@ -203,7 +203,7 @@ window.loadDone=()=>{let e=document.getElementById('load');if(!e||e.classList.co
 
 <canvas id="world"></canvas><canvas id="hud"></canvas><div id="flash"></div>
 <div id="hudui">
-<div class="panel" id="me"><b id="who">月影貓刺客</b><small id="job">試玩角色</small><div class="bar"><i id="hpb"></i><span id="hpt"></span></div><div class="bar xp"><i id="xpb"></i></div><div class="st"><span id="lv"></span><span id="sh"></span></div><div id="blist"></div></div>
+<div class="panel" id="me"><b id="who">月影貓刺客</b><small id="job">試玩角色</small><div class="bar"><i id="hpb"></i><span id="hpt"></span></div><div class="bar xp"><i id="xpb"></i></div><div class="st"><span id="lv"></span><span id="sh"></span></div><div id="blist"></div><small id="combat-core" hidden style="font-weight:800;color:#fff1bf;background:#44382ccc;border-radius:7px;padding:3px 7px;margin-top:3px;font-size:11px"></small></div>
 <div class="panel" id="room"><b id="tm">8:00</b><span id="zone"></span></div><div class="panel" id="rel" hidden></div><canvas id="mini" width="680" height="600"></canvas><div class="panel" id="bossbar" hidden><b id="bname">星落貓王</b><div class="bar"><i id="bb"></i></div></div>
 <div class="top"><button class="pill" id="snd">音效 開</button><button class="pill" id="pause">暫停</button></div>
 <div id="pad"><i></i></div>
@@ -218,5 +218,5 @@ window.loadDone=()=>{let e=document.getElementById('load');if(!e||e.classList.co
 <div id="fade"></div>
 <section class="over" id="bless" hidden><article><h1 id="ctitle"></h1><p id="csub"></p><div id="cards"></div></article></section>
 <section class="over" id="sheet"><article><h1 id="title">貓咪大遠征</h1><script>try{let L=parent.EXL||{},F={};try{F.n=parent.eval('maps['+(+L.field)+'].name')}catch(e){}let n=L.mode==='town'?'霓虹貓街':L.mode==='field'?(F.n||'野外島'):L.mode==='boss'?'王者挑戰':'貓咪大遠征';document.getElementById('title').textContent=n;document.title=n}catch(e){}</script><p id="info">載入中…</p><button class="cta" id="go" disabled>載入中</button> <button class="pill" id="quit" hidden>回主城</button></article></section>
-<script src="vendor/three.min.js"></script><script src="jobs.js"></script><script src="hero.js?v=20261230-10"></script><script src="catkit.js?v=20261230-10"></script><script src="cos3d.js?v=20261230-10"></script><script src="hero3d.js?v=20261230-10"></script>
-<script>const POS={},kinds={},kindName={},kindCol={},speeds={},HUNT=[],STORY=[]</script><script src="world2.js"></script><script src="world3.js"></script><script src="isle.js?v=20261230-10"></script></body></html>
+<script src="vendor/three.min.js"></script><script src="jobs.js"></script><script src="hero.js?v=20261230-12"></script><script src="catkit.js?v=20261230-12"></script><script src="cos3d.js?v=20261230-12"></script><script src="hero3d.js?v=20261230-12"></script>
+<script>const POS={},kinds={},kindName={},kindCol={},speeds={},HUNT=[],STORY=[]</script><script src="world2.js"></script><script src="world3.js"></script><script src="combat-spec.js?v=20261230-12"></script><script src="isle.js?v=20261230-12"></script></body></html>

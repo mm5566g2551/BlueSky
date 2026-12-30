@@ -21,7 +21,7 @@ function fieldGo(id){if(!maps[id]||!FIELD_ORDER.includes(id)||exFrame)return
  let sk=isleSk()
  window.EXL={pfx:(typeof dgSave!=='undefined'&&dgSave.fx)||'full',name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,gl:fieldGapLv(),health:Math.max(1,Math.min(hp,maxHP())),pow:fieldPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'field',field:id,isl:'',mods:'',party:null,me:String(BS.char),dr:Math.max(.3,1-Math.min(70,stat('def')||0)/100)}
  fieldId=id;mapId=id
- let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-10';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
+ let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-12';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
  fieldConnect()}
 function fieldClose(keep){let f=fieldFrame;if(!f)return;try{let h=f.contentWindow.fieldHealth?.();if(h&&!h.dead&&h.hp>0)hp=Math.min(maxHP(),h.hp)}catch{};try{f.contentWindow.exBye&&f.contentWindow.exBye()}catch{}f.remove();fieldFrame=null;fieldDisconnect();save();if(!keep){window.focus();loadMap(TOWNS.includes(lastTown)?lastTown:7)}}
 function fieldConnect(){FN.want=true;if(FN.ws||BS.offline||!BS.token||FN.timer)return
@@ -76,7 +76,7 @@ const ISLE_PET={'影分身之術':'ninja','萬影亂舞':'ninja','靈貓召喚':
 function isleSk(){return exSel().map(isleSkOne)}
 function isleSkOne(i){return isleGems((i=>{let n=skills[i][0],d={...(i>=14?SK2[i-14][5]:EX_OLD[i])};if(ISLE_G[n])d.g=ISLE_G[n];if(ISLE_PET[n])d.pet=ISLE_PET[n];if(d.t==='summon'&&typeof cs4==='function'&&cs4('pet',i))d.n=(d.n||1)+2;return {i,n,col:skills[i][2],p:skills[i][3],cd:skills[i][4],d,lv:Math.max(1,gemLv[i]|0),lvm:typeof skLvMul==='function'?skLvMul(i,gemLv[i]|0):0,k:(EX_K[i]||1)*(typeof csIsleMul==='function'?csIsleMul(i):1)}})(i))}
 // 在主城、野外換技能或升級，馬上套用到島上
-setInterval(()=>{let f=fieldFrame||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);if(!f)return;let sk=isleSk(),k=JSON.stringify(sk.map(s=>[s.i,s.lv,+s.k.toFixed(3),s.d.n||0,s.cd,s.gx,s.d.el,s.d.r]))+job;try{let w=f.contentWindow;if(w.skSet&&w.__sk!==k){if(w.__sk!=null||JSON.stringify((w.LINK_sk||[]).map(s=>[s.i,s.lv,+(s.k||1).toFixed(3),(s.d&&s.d.n)||0]))+job!==k)w.skSet(sk);w.__sk=k}}catch{}},700)
+setInterval(()=>{let f=fieldFrame||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);if(!f)return;let sk=isleSk(),k=JSON.stringify(sk.map(s=>[s.i,s.lv,+s.k.toFixed(3),s.d.n||0,s.cd,s.gx,s.d.el,s.d.r,s.d.c2Area,s.d.c2Multi,s.d.c2Rain,s.d.c2Chain]))+job;try{let w=f.contentWindow;if(w.skSet&&w.__sk!==k){if(w.__sk!=null||JSON.stringify((w.LINK_sk||[]).map(s=>[s.i,s.lv,+(s.k||1).toFixed(3),(s.d&&s.d.n)||0]))+job!==k)w.skSet(sk);w.__sk=k}}catch{}},700)
 // 寵物能力或裝備變更時，立即同步當前 3D 場景（只夾限現有血量，不能藉穿脫回血）。
 setInterval(()=>{let f=fieldFrame||(typeof exFrame!=='undefined'&&exFrame)||(typeof hubFrame!=='undefined'&&hubFrame&&hubFrame.style.display!=='none'?hubFrame:null);if(!f)return;try{let w=f.contentWindow,p=typeof exFrame!=='undefined'&&f===exFrame?exPower():fieldPowNow(),k=JSON.stringify(p);if(w.fieldPow&&w.__petPow!==k){w.fieldPow(p);w.__petPow=k}}catch{}},700)
 // 換職業、換外觀（GM 換職業、轉職、換裝）也馬上套到島上的角色
@@ -142,7 +142,7 @@ window.mpCode=()=>typeof MP!=='undefined'&&MP.code?String(MP.code):''
 // 所有職業技能的 3D 資料（進島時先預熱特效，避免別人第一次放某招時畫面卡住）
 window.isleSkAll=()=>{let L=[];for(let i=0;i<skills.length;i++){try{let o=isleSkOne(i);if(o&&o.d&&o.d.t)L.push(o)}catch{}}return L}
 // 輔助毛球、技能傷害、範圍、吸血帶進 3D（以前只有 2D 有效）
-function isleGems(o){try{let G=new Set((typeof links!=='undefined'?links:[]).filter(g=>typeof gemOK!=='function'||gemOK(g))),d={...o.d},t=d.t,k=1,cd=1
+function isleGems(o){try{let G=new Set((typeof links!=='undefined'?links:[]).filter(g=>typeof gemOK!=='function'||gemOK(g))),d={...o.d},mode=C2_SPEC[o.i]?.[1],proj=['shot','freeze','markshot','homing','poison','burstshot','volley','return','fan','gun','scatter','bomb'].includes(mode),rain=['meteor','barrage','cannonade','icewall','judgment','verdict','swordfall'].includes(mode),t=proj?'proj':rain?'rain':mode==='summon'?'summon':mode==='chain'?'chain':mode?'other':d.t,k=1,cd=1;d.c2BaseN=d.n||1;d.c2Multi=proj?(G.has(0)?4:0)+(G.has(13)?1:0):0;d.c2Rain=rain&&G.has(13)?1:0;d.c2Chain=G.has(3)?3:0
  const many=['proj','rain','orbit','summon'].includes(t)
  if(G.has(0)&&t==='proj'){d.n=(d.n||1)+4;k*=.55}
  if(G.has(1)&&t==='proj')d.pierce=(d.pierce||0)+3
@@ -153,6 +153,6 @@ function isleGems(o){try{let G=new Set((typeof links!=='undefined'?links:[]).fil
  if(G.has(8)&&!d.el)d.el='fire'
  if(G.has(12))k*=1.35
  if(G.has(13)&&many)d.n=(d.n||1)+1
- let aoe=Math.min(.8,(stat('aoe')||0)/100);if(aoe>0)for(const q of ['r','rad','spread'])if(d[q])d[q]=Math.round(d[q]*(1+aoe))
+ let aoe=Math.min(.8,(stat('aoe')||0)/100);d.c2Area=(1+aoe)*(G.has(4)?1.6:1);if(aoe>0)for(const q of ['r','rad','spread'])if(d[q])d[q]=Math.round(d[q]*(1+aoe))
  k*=1+Math.min(3,(stat('spell')||0)/100);if(t==='summon')k*=1+tstat('summonDmg')/100
  return {...o,d,k:+(o.k*k).toFixed(4),cd:+(o.cd*cd).toFixed(3),hc:typeof cs4==='function'&&cs4('heal',o.i)?1:0,crs:typeof cs4==='function'&&cs4('cd',o.i)?1:0,bm:typeof cs4==='function'&&cs4('boom',o.i)?1:0,gx:[...G].filter(g=>[2,6,9,10,11].includes(g)),lch:Math.min(.3,(stat('leech')||0)/100)}}catch(e){return o}}
