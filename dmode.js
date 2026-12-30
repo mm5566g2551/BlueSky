@@ -4,8 +4,8 @@
 const FIELDS_OFF=true
 // 其他 2D 副本（星落聖殿、房間副本、時光貓洞）也先關掉：大遠征是大家主要的玩法。改成 false 就回來。
 const D2_OFF=true
-// 野外地圖：貓咪島（R1）和雲海大陸（HUNT2）的狩獵地圖；主城、時光貓洞、副本不算
-const dmField=id=>FIELDS_OFF&&(R1.includes(id)||HUNT2.includes(id))||D2_OFF&&(id===2||id===DG_ID||id===RD_ID)
+// 野外地圖：HUNT 包含三批狩獵地圖（包含 MAP3 31–38）；登入時一律回到主城。
+const dmField=id=>FIELDS_OFF&&(HUNT.includes(id))||D2_OFF&&(id===2||id===DG_ID||id===RD_ID)
 // 主城通往野外的傳送門收起來（放到 portalsOff，不刪）
 function dmPrune(M){if(!FIELDS_OFF||!M||!M.portals||M.portalsOff)return;M.portalsOff=M.portals.filter(p=>dmField(p.to));M.portals=M.portals.filter(p=>!dmField(p.to))}
 // 換地圖前呼叫：要去野外就改回主城

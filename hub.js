@@ -15,7 +15,7 @@ function hubPowNow(){let B=(68+level*4+flatAtk())*(1+stat('atk')/100)*Math.min(1
 function hubOpenFrame(){if(hubFrame)return
  let p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(p);let S=getComputedStyle(p),safe=[S.paddingTop,S.paddingRight,S.paddingBottom,S.paddingLeft];p.remove()
  window.EXL={pfx:(typeof dgSave!=='undefined'&&dgSave.fx)||'full',name:BS.charName||'貓咪',job:JOBS[job].n,sk:typeof isleSk==='function'?isleSk():[],shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,health:Math.max(1,Math.min(hp,maxHP())),pow:hubPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'town',isl:'',mods:'',party:null,me:String(BS.char),npcs:hubList().map(n=>({id:n.id,name:n.name,role:n.role,job:n.job,tag:n.tag,look:n.look}))}
- let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-14';f.title='霓虹貓街';f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#120c22';f.onload=()=>f.contentWindow&&f.contentWindow.focus();document.body.append(f);hubFrame=f}
+ let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-15';f.title='霓虹貓街';f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#120c22';f.onload=()=>f.contentWindow&&f.contentWindow.focus();document.body.append(f);hubFrame=f;document.getElementById('boot')?.remove()}
 function hubShow(){if(!HUB_ON)return;if(portrait)toggle();let enter=!hubOn();if(!hubFrame)hubOpenFrame();hubFrame.style.display='';hubConnect();hold={};try{let w=hubFrame.contentWindow;w.fieldPow?.(hubPowNow());if(enter)w.fieldSetHealth?.(Math.max(1,Math.min(hp,maxHP())));w.focus()}catch{}}
 function hubHide(){if(hubFrame)hubFrame.style.display='none';hubDisconnect();if(typeof hubLayer==='function')hubLayer()}
 // 主城連線：看得到其他在霓虹貓街的玩家（離開主城就斷線）
@@ -47,9 +47,11 @@ if(HUB_ON){
  {const _op=openPanel;openPanel=function(name){let r=_op(name);if(!name)setTimeout(()=>{let f=(typeof fieldFrame!=='undefined'&&fieldFrame)||exFrame||(hubOn()?hubFrame:null);try{f&&f.contentWindow.focus()}catch{}},0);return r}}
  // 3D 主城開著時，2D 主城不用跑（省電）
  {const _fr=frame;frame=function(now){if(hubOn()&&!modal){last=now;requestAnimationFrame(frame);return}return _fr(now)}}
+ // 舊存檔可能停在第三批野外或其他非主城圖；3D 模式一定要建立主城 iframe。
  if(TOWNS.includes(mapId))hubShow()
+ else if(D2_OFF&&FIELDS_OFF)loadMap(TOWNS.includes(lastTown)?lastTown:7)
 }
-if(typeof D2_OFF!=='undefined'&&!D2_OFF){let b=document.getElementById('boot');if(b)b.remove()}
+if(typeof D2_OFF!=='undefined'&&!D2_OFF)document.getElementById('boot')?.remove()
 
 
 // ---------- 點其他玩家：角色資訊＋組隊邀請 ----------
