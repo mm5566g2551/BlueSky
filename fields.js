@@ -21,7 +21,7 @@ function fieldGo(id){if(!maps[id]||!FIELD_ORDER.includes(id)||exFrame)return
  let sk=isleSk()
  window.EXL={pfx:(typeof dgSave!=='undefined'&&dgSave.fx)||'full',name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,gl:fieldGapLv(),health:Math.max(1,Math.min(hp,maxHP())),pow:fieldPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'field',field:id,isl:'',mods:'',party:null,me:String(BS.char),dr:Math.max(.3,1-Math.min(70,stat('def')||0)/100)}
  fieldId=id;mapId=id
- let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-12';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
+ let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-13';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
  fieldConnect()}
 function fieldClose(keep){let f=fieldFrame;if(!f)return;try{let h=f.contentWindow.fieldHealth?.();if(h&&!h.dead&&h.hp>0)hp=Math.min(maxHP(),h.hp)}catch{};try{f.contentWindow.exBye&&f.contentWindow.exBye()}catch{}f.remove();fieldFrame=null;fieldDisconnect();save();if(!keep){window.focus();loadMap(TOWNS.includes(lastTown)?lastTown:7)}}
 function fieldConnect(){FN.want=true;if(FN.ws||BS.offline||!BS.token||FN.timer)return
@@ -72,7 +72,7 @@ const ISLE_G={'磨爪地裂':'greatsword','飛撲突擊':'greatsword','貓掌震
  '追蹤逗貓球':'arrow','三連小魚箭':'arrow','靜電毛球':'arrow','小魚乾雨':'arrow','穿雲小魚箭':'arrow','爆裂魚骨箭':'arrow','風暴小魚雨':'arrow','神射貫星':'arrow','回旋貓爪鏢':'boomerang','十字弓連射':'bolt',
  '貓草毒魚骨':'dagger','千爪亂舞':'dagger','毒牙飛鏢雨':'dagger','毛線陷阱':'web','偷襲貓拳':'moon','虛影爪痕':'moon','虛空之門':'void',
  '治癒肉球':'halo','瞬身斬':'kunai','疾風連斬':'kunai','修羅一閃':'kunai','靈獸撲擊':'spirit','火元素':'element','冰元素':'element','元素風暴':'element','鐮刀橫掃':'scythe','龍息':'dragon'}
-const ISLE_PET={'影分身之術':'ninja','萬影亂舞':'ninja','靈貓召喚':'spirit','靈獸夥伴':'spirit','靈獸大軍':'spirit','靈獸王降臨':'spirit','骷髏貓召喚':'skull','骷髏衛兵':'skull','亡靈軍團':'skull','機械貓砲台':'mech'}
+const ISLE_PET={'招財貓砲台':'cannon','雙子招財砲':'cannon','影分身之術':'ninja','萬影亂舞':'ninja','靈貓召喚':'spirit','靈獸夥伴':'spirit','靈獸大軍':'spirit','靈獸王降臨':'spirit','骷髏貓召喚':'skull','骷髏衛兵':'skull','亡靈軍團':'skull','機械貓砲台':'mech'}
 function isleSk(){return exSel().map(isleSkOne)}
 function isleSkOne(i){return isleGems((i=>{let n=skills[i][0],d={...(i>=14?SK2[i-14][5]:EX_OLD[i])};if(ISLE_G[n])d.g=ISLE_G[n];if(ISLE_PET[n])d.pet=ISLE_PET[n];if(d.t==='summon'&&typeof cs4==='function'&&cs4('pet',i))d.n=(d.n||1)+2;return {i,n,col:skills[i][2],p:skills[i][3],cd:skills[i][4],d,lv:Math.max(1,gemLv[i]|0),lvm:typeof skLvMul==='function'?skLvMul(i,gemLv[i]|0):0,k:(EX_K[i]||1)*(typeof csIsleMul==='function'?csIsleMul(i):1)}})(i))}
 // 在主城、野外換技能或升級，馬上套用到島上

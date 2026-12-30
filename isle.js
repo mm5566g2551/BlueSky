@@ -864,7 +864,7 @@ const h0=(x,z)=>gy(x,z)
  for(const z of gZone)if(z.dec){z.dec.rotation.z+=dt*(z.g==='clock'?-1.2:.8);z.dec.material.opacity=.75*min(1,(z.end-clock)*2,(clock-z.t0)*4);if(z.el&&rnd()<.35)skillFXScope(z.s,()=>elBurst(z.el,z.x+(rnd()-.5)*z.r*1.4,8,z.z+(rnd()-.5)*z.r*1.4,1,60))}
  for(const p of gPet)if(p.kind){p.g.rotation.y+=0;if(p.kind==='spirit'||p.kind==='angel')p.g.position.y+=sin(clock*6+p.i)*4}}}
 // ---- 施放：依技能種類再加上自己的外型 ----
-{const _cast=castG;castG=function(s){const d=s.d,c=s.col,g=d.g,el=d.el,o0=gOrb.length,z0=gZone.length,p0=gPet.length;_cast(s);if(!g)return
+{const _cast=castG;castG=function(s){const d=s.d,c=s.col,g=d.g,el=d.el,o0=gOrb.length,z0=gZone.length,p0=gPet.length;_cast(s);if(!g||C2_SPEC[s?.i]&&C2_SPEC[s.i][1]!=='summon')return
  if(d.t==='orbit')for(const o of gOrb.slice(o0)){o.ms.slice(1).forEach(kill);o.ms[0].scale.setScalar(12);let G=glyph(g,c);G.scale.setScalar(34);o.ms=[o.ms[0],G];o.gl=G;o.g=g}
  else if(d.t==='field')for(const z of gZone.slice(z0)){z.ms[2].material.opacity=.5;let D=decal(g,c,z.x,z.z,z.r,0);z.ms.push(D);z.dec=D;z.g=g;z.el=el;z.t0=clock}
  else if(d.t==='summon')for(const p of gPet.slice(p0)){let k=d.pet||(g==='spirit'?'spirit':g==='skull'?'skull':'cat');if(k==='cat'&&!d.dark)continue;kill(p.g);let G=new T.Group;scene.add(G)
