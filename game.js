@@ -470,7 +470,7 @@ function press(k){
   let P=(M.portals||[]).find(P=>Math.abs(P.x-x)<80&&Math.abs(688-y)<40)
   if(P){let lk=P.lock&&P.lock();if(lk){damage.push({x,y:y-140,n:lk,t:clock,c:'#c9a4ff'});sfx('fail');return}sfx('portal');flash('#bfefff',.3);loadMap(P.to,P.at);return}
   let N=(M.npcs||[]).find(n=>Math.abs(n.x-x)<80&&Math.abs(688-y)<40)
-  if(N){shopNpc=N;if(N.role==='talk')say(N.lines);else if(N.role==='dg')openPanel('dg');else openPanel(N.role==='job'?'job':N.role==='rd'?'rd':N.role==='ex'?'ex':'shop');return}}
+  if(N){shopNpc=N;if(N.role==='talk')say(N.lines);else if(N.role==='dg')openPanel('dg');else if(N.role==='job')openJobTeacher(N);else openPanel(N.role==='rd'?'rd':N.role==='ex'?'ex':'shop');return}}
  if(k==='U'){let l=ladders.find(([a,b,c=688])=>Math.abs(a-x)<72&&y>b+2&&y<=c+2);if(l){x=l[0];climb=l;vel=0;vx=0;jumps=0;plunge=false;return}else k='J'}
  if(k==='B'&&!jumps){let l=ladders.find(([a,b])=>Math.abs(a-x)<60&&Math.abs(y-b)<4);if(l){x=l[0];climb=l;y+=6;vel=0;vx=0;return}if(y<688){climb=null;y+=8;vel=250;jumps=1;lastGround=-9;return}}
  if(k==='J')tryJump()

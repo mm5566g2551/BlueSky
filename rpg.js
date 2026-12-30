@@ -203,6 +203,7 @@ function say(lines){talk={lines,i:0};openPanel('talk')}
 function openPanel(name){
  if(portrait)return
  let was=panel
+ if(typeof jobPanelOpening==='function')jobPanelOpening(name)
  if(was==='bag'&&name!=='bag'){resetBatchSell();bagPetConfirm=false;bagPetMessage=''}
  if(was==='tree'&&name!=='tree')talClose()
  if(name)Ink.cancel()

@@ -15,7 +15,7 @@ function hubPowNow(){let B=(68+level*4+flatAtk())*(1+stat('atk')/100)*Math.min(1
 function hubOpenFrame(){if(hubFrame)return
  let p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(p);let S=getComputedStyle(p),safe=[S.paddingTop,S.paddingRight,S.paddingBottom,S.paddingLeft];p.remove()
  window.EXL={pfx:(typeof dgSave!=='undefined'&&dgSave.fx)||'full',name:BS.charName||'貓咪',job:JOBS[job].n,sk:typeof isleSk==='function'?isleSk():[],shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,health:Math.max(1,Math.min(hp,maxHP())),pow:hubPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'town',isl:'',mods:'',party:null,me:String(BS.char),npcs:hubList().map(n=>({id:n.id,name:n.name,role:n.role,job:n.job,tag:n.tag,look:n.look}))}
- let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-17';f.title='霓虹貓街';f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#120c22';f.onload=()=>f.contentWindow&&f.contentWindow.focus();document.body.append(f);hubFrame=f;document.getElementById('boot')?.remove()}
+ let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-18';f.title='霓虹貓街';f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#120c22';f.onload=()=>f.contentWindow&&f.contentWindow.focus();document.body.append(f);hubFrame=f;document.getElementById('boot')?.remove()}
 function hubShow(){if(!HUB_ON)return;if(portrait)toggle();let enter=!hubOn();if(!hubFrame)hubOpenFrame();hubFrame.style.display='';hubConnect();hold={};try{let w=hubFrame.contentWindow;w.fieldPow?.(hubPowNow());if(enter)w.fieldSetHealth?.(Math.max(1,Math.min(hp,maxHP())));w.focus()}catch{}}
 function hubHide(){if(hubFrame)hubFrame.style.display='none';hubDisconnect();if(typeof hubLayer==='function')hubLayer()}
 // 主城連線：看得到其他在霓虹貓街的玩家（離開主城就斷線）
@@ -33,7 +33,7 @@ setInterval(()=>{if(!hubOn())return;for(const o of damage)if(o&&!o._hub&&typeof 
 window.hubAct=id=>setTimeout(()=>{let n=hubNpcs.find(q=>q.id===id);if(!n)return;window.focus()
  if(n.role==='field'){openPanel('field');return}if(n.role==='rift'){openPanel('rift');return}if(n.id==='dg'){openPanel('dg');return}if(n.role==='party'){openPanel('party');mpRefreshList();return}
  let N=maps[n.t].npcs[n.i];if(!N)return;if(TOWNS.includes(n.t)&&mapId!==n.t){mapId=n.t;lastTown=n.t}shopNpc=N
- if(N.role==='talk')say(N.lines);else if(N.role==='dg')openPanel('dg');else openPanel(N.role==='job'?'job':N.role==='rd'?'rd':N.role==='ex'?'ex':'shop')},0)
+ if(N.role==='talk')say(N.lines);else if(N.role==='dg')openPanel('dg');else if(N.role==='job')openJobTeacher(N);else openPanel(N.role==='rd'?'rd':N.role==='ex'?'ex':'shop')},0)
 window.hubOpen=k=>setTimeout(()=>{window.focus();if(k==='party'){openPanel('party');mpRefreshList();return}openPanel({shop2:'cash',set:'settings'}[k]||k)},0)
 if(HUB_ON){
  // 面板要蓋在 3D 主城上面：開面板時把整個 2D 畫面層提到最上面，但 2D 畫面本身隱藏、背景透明

@@ -103,8 +103,23 @@ function fixLoadout(){
  if(!skillOK(active))active=JOBS[job].skills[0]
  links=links.filter(gemOK).slice(0,gemSlots())
 }
+// 轉職面板綁定實際對話的教官；角色頁只供瀏覽，不會沿用上次的教官。
+let jobTeacher=null,jobTeacherPending=null
+function openJobTeacher(n){
+ if(!n||n.role!=='job'||JOBS[n.job]?.tier!==1)return
+ jobTeacherPending={base:n.job,name:n.name}
+ try{openPanel('job')}finally{jobTeacherPending=null}
+}
+function jobPanelOpening(name){
+ jobTeacher=name==='job'?jobTeacherPending:null;jobSure=''
+ if(jobTeacher)jobView=jobTeacher.base
+}
+function jobCanAdvance(k){
+ let J=JOBS[k],base=J&&jobPath(k)[1]
+ return !!(J&&jobTeacher&&base===jobTeacher.base&&J.from===job&&level>=J.lv&&mapId===TOWN_OF[base])
+}
 function advance(k){
- let J=JOBS[k];if(!J||J.from!==job||level<J.lv||mapId!==TOWN_OF[jobPath(k)[1]]&&!(typeof HUB_ON!=='undefined'&&HUB_ON))return
+ let J=JOBS[k];if(!jobCanAdvance(k))return
  job=k;active=J.skills[0];fixLoadout();renameAll();hp=maxHP()
  sfx('level');flash('#fff3b0',.5);shake=10;burst(x,y-60,60,'#ffe27a',480,1,7,100);rings.push({x,y:y-60,t:clock,r:220,c:'#ffe27a'})
  damage.push({x,y:y-170,n:(J.tier===1?'變成'+BREED[k]+J.n+'了！':['','','二轉','三轉','四轉'][J.tier]+'成功：'+J.n),t:clock,c:'#ffe27a'})
@@ -112,23 +127,24 @@ function advance(k){
  save();openPanel('')
 }
 function jobCard(k){
- let J=JOBS[k],path=jobPath(),on=path.includes(k),cur=k===job,avail=J.from===job,base=jobPath(k)[1],town=TOWN_OF[base],here=mapId===town||typeof HUB_ON!=='undefined'&&HUB_ON,ready=avail&&level>=J.lv&&here,need=avail&&level>=J.lv&&!here
+ let J=JOBS[k],path=jobPath(),on=path.includes(k),cur=k===job,avail=J.from===job,base=jobPath(k)[1],town=TOWN_OF[base],ready=jobCanAdvance(k),need=avail&&level>=J.lv&&!ready
  let unl=J.skills.map(i=>'<span class="job-unlock-skill" style="--c:'+skills[i][2]+'"><img src="'+artURL('s',i)+'" alt="">'+skills[i][0]+'</span>').join('')+J.gems.map(i=>'<span class="job-unlock-gem" style="--c:'+gems[i][2]+'"><img src="'+artURL('g',i)+'" alt="">'+gems[i][0]+'</span>').join('')
- let btn=cur?'<b class=cur>目前職業</b>':ready?'<button class="cta" data-job="'+k+'">'+(jobSure===k?'確定轉職？再按一次':'轉職')+'</button>':need?'<small class=lock>前往 '+maps[town].name+' 找貓師父</small>':avail?'<small class=lock>Lv.'+J.lv+' 可轉職</small>':on?'<b class=done>已完成</b>':''
+ let btn=cur?'<b class=cur>目前職業</b>':ready?'<button class="cta" data-job="'+k+'">'+(jobSure===k?'確定轉職？再按一次':'轉職')+'</button>':need?'<small class=lock>請找'+JOBS[base].n+'轉職教官</small>':avail?'<small class=lock>Lv.'+J.lv+' 可轉職</small>':on?'<b class=done>已完成</b>':''
  return '<div class="jcard t'+J.tier+(on?' on':'')+(cur?' cur':'')+(ready?' ready':'')+'" style="--jc:'+J.style.top+'"><div class=jh><b>'+J.n+'</b><small>'+(J.tier?J.tier+' 轉・Lv.'+J.lv:'起點')+'</small></div><small class=jd>'+J.d+'</small><div class=unl>'+unl+'</div><small class=slots>輔助欄位 '+gemSlotsOf(k)+'</small>'+btn+'</div>'
 }
 let jobView=null
 function jobHTML(){
- let b=jobView||jobPath()[1]||'warrior',T1=nextJobsOf('novice')
- let tabs='<div class="jtabs">'+T1.map(k=>'<button data-jview="'+k+'" class="'+(k===b?'on':'')+'">'+JOBS[k].n+'<small>'+BREED[k]+'</small></button>').join('')+'</div>'
+ let b=jobTeacher?.base||jobView||jobPath()[1]||'warrior',T1=nextJobsOf('novice')
+ let tabs=jobTeacher?'':'<div class="jtabs">'+T1.map(k=>'<button data-jview="'+k+'" class="'+(k===b?'on':'')+'">'+JOBS[k].n+'<small>'+BREED[k]+'</small></button>').join('')+'</div>'
  const col=k=>{let c=[],j=k;while(j){c.push(jobCard(j));j=nextJobsOf(j)[0]}return '<div class="jcol">'+c.join('<i class=jarr>▼</i>')+'</div>'}
- let body='<div class="jtree2">'+jobCard('novice')+tabs+'<div class="jtop">'+jobCard(b)+'</div><div class="jcols'+(nextJobsOf(b).length>2?' c3':'')+'">'+nextJobsOf(b).map(col).join('')+'</div></div>'
- return win('角色','職業　目前 <b>'+JOBS[job].n+'</b>'+(canAdvance()?'　<em>可以轉職了！</em>':''),body,'<span class="keys">一轉 Lv.10・二轉 Lv.30・三轉 Lv.70・四轉 Lv.120。'+(typeof HUB_ON!=='undefined'&&HUB_ON?'九位貓師父都在霓虹貓街，等級到了在這裡直接轉職。</span>':'貓師父在：鋼岩要塞（劍士）・星語之森（法師、牧師、召喚師、死靈法師）・風語原（弓箭手、海盜）・霓影巷（盜賊、忍者）</span>'),CHAR_TABS)
+ let hint=jobTeacher?'<div class="statline"><b>'+esc(jobTeacher.name)+' · '+JOBS[b].n+'系轉職</b><span>'+(job!=='novice'&&jobPath()[1]!==b?'你目前屬於'+JOBS[jobPath()[1]].n+'系，請找該系教官。':'僅能轉職為此教官所屬職業，選擇符合等級的下一階分支。')+'</span></div>':''
+ let body=hint+'<div class="jtree2">'+jobCard('novice')+tabs+'<div class="jtop">'+jobCard(b)+'</div><div class="jcols'+(nextJobsOf(b).length>2?' c3':'')+'">'+nextJobsOf(b).map(col).join('')+'</div></div>'
+ return win('角色','職業　目前 <b>'+JOBS[job].n+'</b>'+(canAdvance()?'　<em>可以轉職了！</em>':''),body,'<span class="keys">一轉 Lv.10・二轉 Lv.30・三轉 Lv.70・四轉 Lv.120。'+(typeof HUB_ON!=='undefined'&&HUB_ON?'九位貓師父都在霓虹貓街，請與對應的教官對話轉職。</span>':'貓師父在：鋼岩要塞（劍士）・星語之森（法師、牧師、召喚師、死靈法師）・風語原（弓箭手、海盜）・霓影巷（盜賊、忍者）</span>'),CHAR_TABS)
 }
 const nextJobsOf=p=>Object.keys(JOBS).filter(k=>JOBS[k].from===p)
 function jobClick(b){
- if(b.dataset.jview){jobView=b.dataset.jview;display();return true}
- let k=b.dataset.job;if(!k)return false
+ if(b.dataset.jview){if(!jobTeacher&&JOBS[b.dataset.jview]?.tier===1){jobView=b.dataset.jview;jobSure='';display()}return true}
+ let k=b.dataset.job;if(!k)return false;if(!jobCanAdvance(k)){jobSure='';return true}
  if(jobSure===k){jobSure='';advance(k)}else{jobSure=k;display()}
  return true
 }
