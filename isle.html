@@ -199,7 +199,10 @@ document.getElementById('lt').textContent=nm;document.getElementById('ls').textC
 const T=['翻滾的時候不會受傷，看到紅圈就翻過去','在角色面板換技能，島上會馬上跟著換','野外的王每次出現的地方都不一樣，留意島上的提示','組隊一起打怪，大家都拿得到經驗','鐵匠可以強化裝備，失敗只會扣金幣','按 M 可以放大小地圖','九位轉職貓師父都在主城西南邊的轉職教官區'];
 document.getElementById('ltip').innerHTML='<b>小提示</b>'+T[Math.floor(Math.random()*T.length)];
 }catch(e){}
-window.loadDone=()=>{let e=document.getElementById('load');if(!e||e.classList.contains('done'))return;e.classList.add('done');setTimeout(()=>e.classList.add('out'),350);setTimeout(()=>e.remove(),1100)}</script>
+let loadWatch=setTimeout(()=>window.loadFailed('場景載入時間較長，請重試。'),35000);
+window.loadFailed=msg=>{let e=document.getElementById('load');if(!e||e.classList.contains('done'))return;clearTimeout(loadWatch);document.getElementById('lt').textContent='載入未完成';document.getElementById('ls').textContent=msg||'遊戲無法完成初始化，請重試。';e.querySelector('.bar').hidden=true;if(e.querySelector('#load-retry'))return;let a=document.createElement('div');a.style.cssText='position:relative;display:flex;gap:12px;z-index:2';a.innerHTML='<button class="pill" id="load-retry">重新載入</button><button class="pill" id="load-back">回選角</button>';e.append(a);a.querySelector('#load-retry').onclick=()=>{let u=new URL(location.href);u.searchParams.set('retry',Date.now());location.replace(u.href)};a.querySelector('#load-back').onclick=()=>{try{if(parent!==window){parent.location.reload();return}}catch{}location.href='/'}};
+addEventListener('error',e=>{if(e.target?.tagName==='SCRIPT'||e.error){console.error('場景載入錯誤',e.message||e.target?.src);window.loadFailed('遊戲程式載入失敗，請重新載入。')}},true);
+window.loadDone=()=>{clearTimeout(loadWatch);let e=document.getElementById('load');if(!e||e.classList.contains('done'))return;e.classList.add('done');setTimeout(()=>e.classList.add('out'),350);setTimeout(()=>e.remove(),1100)}</script>
 
 <canvas id="world"></canvas><canvas id="hud"></canvas><div id="flash"></div>
 <div id="hudui">
@@ -218,5 +221,5 @@ window.loadDone=()=>{let e=document.getElementById('load');if(!e||e.classList.co
 <div id="fade"></div>
 <section class="over" id="bless" hidden><article><h1 id="ctitle"></h1><p id="csub"></p><div id="cards"></div></article></section>
 <section class="over" id="sheet"><article><h1 id="title">貓咪大遠征</h1><script>try{let L=parent.EXL||{},F={};try{F.n=parent.eval('maps['+(+L.field)+'].name')}catch(e){}let n=L.mode==='town'?'霓虹貓街':L.mode==='field'?(F.n||'野外島'):L.mode==='boss'?'王者挑戰':'貓咪大遠征';document.getElementById('title').textContent=n;document.title=n}catch(e){}</script><p id="info">載入中…</p><button class="cta" id="go" disabled>載入中</button> <button class="pill" id="quit" hidden>回主城</button></article></section>
-<script src="vendor/three.min.js"></script><script src="jobs.js"></script><script src="hero.js?v=20261230-13"></script><script src="catkit.js?v=20261230-13"></script><script src="cos3d.js?v=20261230-13"></script><script src="hero3d.js?v=20261230-13"></script>
-<script>const POS={},kinds={},kindName={},kindCol={},speeds={},HUNT=[],STORY=[]</script><script src="world2.js"></script><script src="world3.js"></script><script src="combat-spec.js?v=20261230-13"></script><script src="isle.js?v=20261230-13"></script></body></html>
+<script src="vendor/three.min.js"></script><script src="jobs.js"></script><script src="hero.js?v=20261230-14"></script><script src="catkit.js?v=20261230-14"></script><script src="cos3d.js?v=20261230-14"></script><script src="hero3d.js?v=20261230-14"></script>
+<script>const POS={},kinds={},kindName={},kindCol={},speeds={},HUNT=[],STORY=[]</script><script src="world2.js"></script><script src="world3.js"></script><script src="isle.js?v=20261230-14"></script></body></html>
