@@ -1,5 +1,5 @@
 // 刺客戰鬥原型：只影響刺客系列（刺客 → 月影貓刺客 → 冥夜貓皇），其他職業照舊。
-// 1. 三個主動技能欄：欄位 1 = 原本的「裝備技能」（V），欄位 2、3 用 Q、E；欄位 2、3 有冷卻。
+// 1. 三個主動技能欄：欄位 1 = 原本的「裝備技能」（V），欄位 2、3 用 Q、E；各欄位皆有技能冷卻。
 //    三個欄位各自有輔助毛球，技能等級共用。
 // 2. 新爆發技能「影牙斷首」；偷襲貓拳、月蝕連斬、冥夜千斬放在欄位 2／3 時有冷卻。
 // 3. 手感：翻滾時的按鍵預輸入保留、翻滾後 0.12 秒仍無敵、欄位技能可取消普攻後搖。
@@ -115,8 +115,8 @@ function asnTick(dt){
  shadowQ=shadowQ.filter(s=>clock<s.t).slice(-4)}
 // ---------- 技能面板：欄位設定 ----------
 function asnSlotsHTML(insp){if(!asnLine())return ''
- const cell=(lab,key,id,i)=>'<div class="aslot'+(id==null?' empty':'')+'"><small>'+lab+'・'+key+'</small>'+(id!=null&&skills[id]?'<img src="'+artURL('s',id)+'" alt=""><b>'+esc(skills[id][0])+'</b><em>'+(i==null?'無冷卻（按住連續施放）':'冷卻 '+asnCdOf(id)+' 秒')+'</em>'+(i!=null?'<button class="ghost" data-aslot-clear="'+i+'">清空</button>':''):'<b>空</b><em>選技能後按「放到欄位」</em>')+'</div>'
- return '<div class="aslots"><h4>刺客技能欄 <small>每格可以裝不同的輔助毛球（在下方切換）；欄位 2、3 有冷卻</small></h4><div class="aslot-row">'+cell('欄位 1','V',active,null)+cell('欄位 2','Q',aslots[0],0)+cell('欄位 3','E',aslots[1],1)+'</div></div>'}
+ const cell=(lab,key,id,i)=>'<div class="aslot'+(id==null?' empty':'')+'"><small>'+lab+'・'+key+'</small>'+(id!=null&&skills[id]?'<img src="'+artURL('s',id)+'" alt=""><b>'+esc(skills[id][0])+'</b><em>'+(typeof isleSkOne==='function'?'冷卻 '+CombatTempo.skill(isleSkOne(id),C2_SPEC[id]?.[1],combatTempoPower()).cd.toFixed(2)+' 秒':i==null?'連續施放':'冷卻 '+asnCdOf(id)+' 秒')+'</em>'+(i!=null?'<button class="ghost" data-aslot-clear="'+i+'">清空</button>':''):'<b>空</b><em>選技能後按「放到欄位」</em>')+'</div>'
+ return '<div class="aslots"><h4>刺客技能欄 <small>每格可以裝不同的輔助毛球（在下方切換）；各欄位皆有技能冷卻</small></h4><div class="aslot-row">'+cell('欄位 1','V',active,null)+cell('欄位 2','Q',aslots[0],0)+cell('欄位 3','E',aslots[1],1)+'</div></div>'}
 function asnSlotBtns(i){if(!asnLine())return '';return '<button class="ghost" data-aslot="0" data-sk="'+i+'"'+(aslots[0]===i?' disabled':'')+'>'+(aslots[0]===i?'在欄位 2':'放到欄位 2（Q）')+'</button><button class="ghost" data-aslot="1" data-sk="'+i+'"'+(aslots[1]===i?' disabled':'')+'>'+(aslots[1]===i?'在欄位 3':'放到欄位 3（E）')+'</button>'}
 function asnClick(b){let d=b.dataset
  if(d.aslot!=null&&d.sk!=null){let i=+d.aslot,id=+d.sk;if((i===0||i===1)&&skills[id]&&skillOK(id)&&asnLine()){if(aslots[1-i]===id)aslots[1-i]=null;aslots[i]=id;aslotCd[i]=0;save()}display();return true}

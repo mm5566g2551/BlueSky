@@ -811,7 +811,7 @@ function bossRush(){run.lv=17;run.bl={dmg:4,cast:3,crit:3,hp:3,cd:2,leech:1,spd:
 // proj 投射物、nova 範圍衝擊、rain 從天而降、orbit 環繞、dash 突進、chain 連鎖、summon 召喚、field 地面區域、beam 光束
 let SL=null,SHOOT=LINK&&LINK.shoot||'';const BESPOKE={},SK0={V:{...SK.V},Q:{...SK.Q},E:{...SK.E}}
 // 技能可以在遊戲中途換（主城、野外換技能時主遊戲會呼叫 skSet）
-function skBuild(sk){SL=sk&&sk.length?{}:null;for(const k of 'VQE')SK[k]={...SK0[k]};if(SL)sk.forEach((s,n)=>{let k='VQE'[n],tk=[1,1,1,1.1,1.25][s.d.tier|0]||1;SL[k]={...s,b:BESPOKE[s.i]===k,mul:s.p/34*tk*(s.k||1)*(s.lvm||1+.08*min(19,s.lv-1)),cd:clamp(s.cd*1.8,.55,6)};if(!SL[k].b)SK[k]={n:s.n,cd:SL[k].cd}})}
+function skBuild(sk){SL=sk&&sk.length?{}:null;for(const k of 'VQE')SK[k]={...SK0[k]};if(SL)sk.forEach((s,n)=>{let k='VQE'[n],tk=[1,1,1,1.1,1.25][s.d.tier|0]||1;SL[k]={...s,b:BESPOKE[s.i]===k,mul:s.p/34*tk*(s.k||1)*(s.lvm||1+.08*min(19,s.lv-1))};if(!SL[k].b)SK[k]={n:s.n,cd:CombatTempo.skill(s,c2Spec(s)?.[1]).base}})}
 skBuild(LINK&&LINK.sk)
 function skBtns(){for(const k of 'VQE'){let b=document.getElementById('b'+k);if(!b)continue;if(b.dataset.o==null)b.dataset.o=b.innerHTML;let s=SL&&SL[k];if(SL&&!s){b.hidden=true;continue}b.hidden=false;b.innerHTML=b.dataset.o;if(!s||s.b)continue;b.querySelector('u').textContent=s.n;b.querySelector('svg').outerHTML='<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="'+s.col+'" stroke="#5a3a2a" stroke-width="2.4"/><text x="20" y="26.5" text-anchor="middle" font-size="18" font-weight="900" fill="#fff" stroke="#5a3a2a" stroke-width="3" paint-order="stroke">'+s.n[0]+'</text></svg>'}}
 window.skSet=sk=>{skBuild(sk);skBtns()};window.SK_=()=>({SK,SL})
@@ -828,11 +828,29 @@ function gHit(m,mul,s,o={}){if(s.fake)return false;let c=o.cast;if(c){let n=(c.g
 const inRange=(m,y)=>m.hp>0&&abs(m.y-y)<75
 // 地面上的一點：朝面向 d 距離，走不過去就停在路上
 const fwd=(d,h=P.h)=>reach(P.x,P.z,P.x+sin(h)*d,P.z+cos(h)*d)
-function startG(k,s,byMouse){let d=s.d,c=1-.12*BL0('cd'),A={k:'G',s,t0:clock,len:.36,at:.12,free:clock+.26}
- if(clock<P.cd[k])return;P.cd[k]=clock+s.cd*c
- P.h=aim(d.t==='proj'||d.t==='beam'||d.t==='chain'?720:d.t==='dash'?520:460,byMouse)
- if(d.t==='dash'){A.len=.3;A.at=.02;A.free=clock+.22}
- P.act=A;sfx(d.t==='dash'?'dash':'swing')}
+// 冷卻同時記在技能 ID 與快捷欄；調換技能、套裝觸發或時間法術都不能繞過最低冷卻。
+const tempoSkillKey=(k,s=SL?.[k])=>Number.isInteger(s?.i)?'s'+s.i:k
+function tempoProfile(k,s=SL?.[k]){
+ if(s)return CombatTempo.skill(s,c2Spec(s)?.[1],PW,.12*BL0('cd'))
+ return CombatTempo.skill({cd:SK[k].cd/1.8,tier:k==='E'?4:0},k==='Q'?'charge':k==='E'?'execute':'fan',PW,.12*BL0('cd'))
+}
+const rollTempo=()=>Math.max(.48,SK.X.cd*(1-(PW.roll||0)))
+function skillReadyAt(k){return Math.max(P.cd[k]||0,P.skillCD?.[tempoSkillKey(k)]?.end||0)}
+function beginSkillCD(k,s,p=tempoProfile(k,s)){
+ let id=tempoSkillKey(k,s);P.skillCD??={};P.slotCD??={};let r={end:clock+p.cd,hard:clock+p.floor,total:p.cd};P.skillCD[id]=r;P.slotCD[k]=id;P.cd[k]=r.end;return p
+}
+function reduceSkillCD(k,amount,expected){
+ let id=tempoSkillKey(k,expected??SL?.[k]),r=P.skillCD?.[id];if(!r)return
+ r.end=Math.max(r.hard,clock,r.end-amount)
+ if(P.slotCD?.[k]===id)P.cd[k]=r.end
+}
+function startG(k,s,byMouse){
+ if(clock<skillReadyAt(k))return
+ let d=s.d,sp=c2Spec(s),mode=sp?.[1],p=beginSkillCD(k,s)
+ let A={k:'G',s,t0:clock,len:p.len,at:p.at,free:clock+p.free}
+ P.h=aim(sp?(C2_MELEE.has(mode)?480:720):d.t==='proj'||d.t==='beam'||d.t==='chain'?720:d.t==='dash'?520:460,byMouse)
+ P.act=A;sfx(d.t==='dash'?'dash':'swing')
+}
 function castG(s){if(c2Cast(s))return;const d=s.d,c=s.col,m0=s.mul,more=BL0('multi'),y0=P.y,cast=new Map
  window.roSkill&&roSkill(d)
  lit(P.x,P.z,c,700,.3)
@@ -849,8 +867,8 @@ function castG(s){if(c2Cast(s))return;const d=s.d,c=s.col,m0=s.mul,more=BL0('mul
   for(const q of [-30,0,30])bolt(x0-uz*q,z0+ux*q,tx-uz*q,tz+ux*q,q?c:'#ffffff',.4,q?8:5,y0+44);shake=max(shake,6)}
  else if(d.t==='chain'){let n=(d.n||5)+more*3,seen=new Set,fx0=P.x,fz0=P.z,cur=nearestLos(480,P.h,1.1)||nearestLos(200,P.h,1.6);if(!cur)bolt(P.x,P.z,P.x+sin(P.h)*420,P.z+cos(P.h)*420,c,.35,9,P.y+50)
   while(cur&&n-->0){seen.add(cur);bolt(fx0,fz0,cur.x,cur.z,c,.38,10,gy(fx0,fz0)+50);gHit(cur,m0,s,{k:60,nc:1});impact(cur.x,52,cur.z,c,62);fx0=cur.x;fz0=cur.z;let nx=null,nd=420;for(const q of mobs)if(inRange(q,gy(fx0,fz0))&&!seen.has(q)){let e=hypot(q.x-fx0,q.z-fz0);if(e<nd){nd=e;nx=q}}cur=nx}sfx('hit')}
- else if(d.t==='summon'){for(const p of gPet.filter(p=>p.s===s))p.end=0;let n=(d.n||1)+more;for(let i=0;i<n;i++){let g=new T.Group,col=d.dark?'#4a3a6a':c;Cat.ball(g,col,0,0,0,15,14,15,0);Cat.ball(g,col,0,18,4,12,11,11,0);for(const q of [-1,1])Cat.add(g,new T.ConeGeometry(5,10,4),col,q*7,30,4,0);Cat.ball(g,'#ffffff',-4,20,14,2.4,2.4,2,0);Cat.ball(g,'#ffffff',4,20,14,2.4,2.4,2,0);Cat.bake(g);solid(g);scene.add(g);let h=gMesh('s',c,1,.55);h.scale.setScalar(26)
-   gPet.push({ms:[g,h],g,h,i,n,end:clock+(d.dur||8)*1.1,next:clock+.3+i*.15,rate:(d.rate||.5)*1.1,s,mul:m0*.7,boom:d.boom||0,x:P.x,z:P.z})}if(gPet.length>8)for(const p of gPet.slice(0,gPet.length-8))p.end=0;sfx('heal')}
+ else if(d.t==='summon'){if(!s.fake)for(const p of gPet.filter(p=>!p.s.fake&&(p.s===s||Number.isInteger(s.i)&&p.s.i===s.i)))p.end=0;let n=Math.min(8,(d.n||1)+more);for(let i=0;i<n;i++){let g=new T.Group,col=d.dark?'#4a3a6a':c;Cat.ball(g,col,0,0,0,15,14,15,0);Cat.ball(g,col,0,18,4,12,11,11,0);for(const q of [-1,1])Cat.add(g,new T.ConeGeometry(5,10,4),col,q*7,30,4,0);Cat.ball(g,'#ffffff',-4,20,14,2.4,2.4,2,0);Cat.ball(g,'#ffffff',4,20,14,2.4,2.4,2,0);Cat.bake(g);solid(g);scene.add(g);let h=gMesh('s',c,1,.55);h.scale.setScalar(26)
+   gPet.push({ms:[g,h],g,h,i,n,end:clock+(d.dur||8)*1.1,next:clock+.3+i*.15,rate:(d.rate||.5)*1.1,s,mul:m0*.7,boom:d.boom||0,x:P.x,z:P.z})}if(!s.fake){let own=gPet.filter(p=>!p.s.fake&&p.end>clock);for(const p of own.slice(0,Math.max(0,own.length-8)))p.end=0};sfx('heal')}
  else if(d.t==='field'){let [x,z]=d.self?[P.x,P.z]:fwd((d.fwd||220)*1.1),r=d.r*1.05,ms=[gTint('c',dk(c),.32,2),gMesh('c',c,.45,.5,3),gMesh('r',c,1.2,.95,3)];for(const m of ms){m.rotation.x=-PI/2;m.position.set(x,gy(x,z)+2.5,z);m.scale.setScalar(r)}
   gZone.push({ms,x,z,r,end:clock+(d.dur||3),next:clock,tick:d.tick||.4,pull:d.pull,s,mul:m0*.55,c});if(gZone.length>6)gZone[0].end=0;sfx('door')}
  else if(d.t==='beam'){let L=d.len*.9,w=(d.h||70)*1.15,[tx,tz]=[P.x+sin(P.h)*L,P.z+cos(P.h)*L],ux=sin(P.h),uz=cos(P.h)
@@ -892,11 +910,11 @@ function gTick(dt){
   if(clock>=z.next){z.next=clock+z.tick;for(const m of [...mobs])if(inRange(m,gy(z.x,z.z))&&hypot(m.x-z.x,m.z-z.z)<z.r+m.r*.4){gHit(m,z.mul,z.s,{k:0,nc:1});if(z.pull&&!m.boss){let dx=z.x-m.x,dz=z.z-m.z,d=hypot(dx,dz)||1;m.kx+=dx/d*240;m.kz+=dz/d*240}}}}
  gZone=gZone.filter(z=>{if(clock<z.end)return true;z.ms.forEach(kill);return false})
  // 召喚物：跟在身邊，自動朝怪射
- for(const p of gPet){let __sp=P;if(p.own){let q=typeof NET!=='undefined'&&NET&&NET.peers[p.own];if(!q){p.end=0;continue}P=ownP(q)}if(skillFXScope(p.s,()=>c2PetTick(p,dt))){P=__sp;continue}let a=P.h+PI+(p.i-(p.n-1)/2)*.9,tx=P.x+sin(a)*90,tz=P.z+cos(a)*90;p.x+=(tx-p.x)*min(1,dt*5);p.z+=(tz-p.z)*min(1,dt*5);let y=P.y+70+sin(clock*4+p.i)*8;p.g.position.set(p.x,y,p.z);p.h.position.set(p.x,y+8,p.z)
+ for(const p of gPet){if(p.end<=clock)continue;let __sp=P;if(p.own){let q=typeof NET!=='undefined'&&NET&&NET.peers[p.own];if(!q){p.end=0;continue}P=ownP(q)}if(skillFXScope(p.s,()=>c2PetTick(p,dt))){P=__sp;continue}let a=P.h+PI+(p.i-(p.n-1)/2)*.9,tx=P.x+sin(a)*90,tz=P.z+cos(a)*90;p.x+=(tx-p.x)*min(1,dt*5);p.z+=(tz-p.z)*min(1,dt*5);let y=P.y+70+sin(clock*4+p.i)*8;p.g.position.set(p.x,y,p.z);p.h.position.set(p.x,y+8,p.z)
   if(clock>=p.next){let T0=null,bd=400;for(const m of mobs)if(inRange(m,P.y)&&abs(angd(atan2(m.x-P.x,m.z-P.z),P.h))<1.2){let e=hypot(m.x-p.x,m.z-p.z);if(e<bd&&losOk(p.x,p.z,m.x,m.z,P.y)){bd=e;T0=m}}if(T0){p.next=clock+p.rate;let a2=atan2(T0.x-p.x,T0.z-p.z);p.g.rotation.y=a2;gShot({x:p.x,z:p.z,y:P.y,a:a2,v:900,life:.9,pierce:0,boom:p.boom,sz:.75,c:p.s.col,mul:p.mul,s:p.s})}else p.next=clock+.2}P=__sp}
  gPet=gPet.filter(p=>{if(clock<p.end&&!P.dead)return true;skillFXScope(p.s,()=>puff(p.x,70,p.z,p.s.col,10,160));p.ms.forEach(kill);return false})}
 // 遠程普攻：弓、弩射箭，槍開槍，法杖、靈珠丟魔法彈
-function shootZ(i,byMouse){let wk=SHOOT,a=P.h,c=LINK.col||'#ffd27a',n=i===3?3:1,mul=[.95,1.05,.9,.62][i],v=wk==='gun'?1350:wk==='bow'||wk==='xbow'?1150:820
+function shootZ(i,byMouse){let wk=SHOOT,a=P.h,c=LINK.col||'#ffd27a',n=i===3?3:1,mul=[.95,1.05,.9,.62][i]*(P.act?.mul||1),v=wk==='gun'?1350:wk==='bow'||wk==='xbow'?1150:820
  for(let q=0;q<n;q++){gShot({x:P.x+sin(a)*36,z:P.z+cos(a)*36,y:P.y,a:a+(q-(n-1)/2)*.16,v,life:.62,pierce:i===3?1:0,sz:wk==='gun'?.6:wk==='bow'||wk==='xbow'?.7:1,c,mul,s:{col:c,d:{},fake:P.ghost?1:0}})
   // 弓、弩射出真正的箭
   if((wk==='bow'||wk==='xbow')&&typeof glyph==='function'){let o=gObj[gObj.length-1];o.ms.forEach(kill);let G=glyph('arrow',c);G.scale.setScalar(wk==='xbow'?30:36);o.ms=[G];o.gl=G;o.g='arrow'}}
@@ -1603,7 +1621,7 @@ window.__allyHeal=(d)=>{try{let h=d.s&&d.s.d&&d.s.d.heal;if(!h||P.dead)return;le
    if(!o.sub){if(G.includes(11)&&rnd()<.55){let n=0;for(const q of [...mobs])if(q!==m&&q.hp>0&&n<4&&hypot(q.x-m.x,q.z-m.z)<120){n++;_gh(q,mul*.4,s,{...o,sub:1,k:60})}try{artMotion(s,'meteor',m,m,31,.33,58,12)}catch(e){}}
     if(G.includes(2)&&!(o.cast&&o.cast.__split)){if(o.cast)o.cast.__split=1;let n=0;for(const q of [...mobs])if(q!==m&&q.hp>0&&n<2&&hypot(q.x-m.x,q.z-m.z)<260){n++;_gh(q,mul*.5,s,{...o,sub:1})}}}}
   return r}}
-{const _cg=castG;castG=function(s){let r=_cg(s);try{if(!s.fake&&s.hc&&!P.dead)P.hp=min(DEF.hp,P.hp+DEF.hp*.04);if(!s.fake&&s.crs&&rnd()<.35){for(const k in SL||{})if(SL[k]===s||SL[k].i===s.i)setT(.02,()=>{P.cd[k]=0})}}catch(e){}try{if(!s.fake&&!s.echo&&s.d&&!s.d.heal&&s.d.t!=='dash'&&s.d.t!=='summon'&&(s.gx&&s.gx.includes(10)||PW.echoChance&&rnd()<PW.echoChance))setT(.35,()=>{try{castG({...s,mul:s.mul*.6,echo:1})}catch(e){}})}catch(e){}return r}}
+{const _cg=castG;castG=function(s){let r=_cg(s);try{if(!s.fake&&s.hc&&!P.dead)P.hp=min(DEF.hp,P.hp+DEF.hp*.04);if(!s.fake&&s.crs&&rnd()<.35){for(const k in SL||{})if(SL[k]===s||SL[k].i===s.i)setT(.02,()=>reduceSkillCD(k,Infinity,s))}}catch(e){}try{if(!s.fake&&!s.echo&&s.d&&!s.d.heal&&s.d.t!=='dash'&&s.d.t!=='summon'&&(s.gx&&s.gx.includes(10)||PW.echoChance&&rnd()<PW.echoChance))setT(.35,()=>{try{castG({...s,mul:s.mul*.6,echo:1})}catch(e){}})}catch(e){}return r}}
 window.fieldPow=o=>{try{Object.assign(PW,o);DEF.atk=62*PW.atk;DEF.crit=.15+PW.crit;let speed=345*PW.spd;if(typeof RIDE!=='undefined'&&RIDE){RIDE.base=speed;DEF.speed=speed*(RIDE.on&&LINK.opt?.cos?.mount?1.15:1)}else DEF.speed=speed;if(P&&!P.dead)P.hp=Math.min(P.hp,DEF.hp)}catch(e){}}
 window.fieldHealth=()=>P?{hp:P.hp,max:DEF.hp,dead:!!P.dead}:null
 window.fieldSetHealth=h=>{if(P&&!P.dead&&Number.isFinite(h))P.hp=Math.max(1,Math.min(DEF.hp,h))}
@@ -1675,19 +1693,18 @@ function aim(r,byMouse){if(byMouse&&mouse.on){let q=ground(mouse.x,mouse.y);if(q
 const ray=new T.Raycaster,plane=new T.Plane(new T.Vector3(0,1,0),0)
 function ground(sx,sy){plane.constant=-P.y-40;ray.setFromCamera({x:sx/W*2-1,y:1-sy/H*2},cam);let v=new T.Vector3;return ray.ray.intersectPlane(plane,v)}
 function act(k,byMouse){if(!running||P.dead)return
- if(k==='X'){if(clock<P.cd.X||P.dash>0)return;let [x,z]=moveDir(),h=hypot(x,z)>.2?atan2(x,z):P.h;P.dash=.27;P.dx=sin(h)*980;P.dz=cos(h)*980;P.h=h;P.act=null;P.cd.X=clock+SK.X.cd*(1-(PW.roll||0));P.talRollT=clock+2.27;P.inv=max(P.inv,clock+.4);puff(P.x,12,P.z,'#ffffff',7,120);sfx('dash');return}
+ if(k==='X'){if(clock<P.cd.X||P.dash>0)return;let [x,z]=moveDir(),h=hypot(x,z)>.2?atan2(x,z):P.h;P.dash=.27;P.dx=sin(h)*980;P.dz=cos(h)*980;P.h=h;P.act=null;P.cd.X=clock+rollTempo();P.talRollT=clock+2.27;P.inv=max(P.inv,clock+.4);puff(P.x,12,P.z,'#ffffff',7,120);sfx('dash');return}
  if(k==='H'){if(run.pots>0&&clock>=P.cd.H&&P.hp<DEF.hp){run.pots--;P.cd.H=clock+1;P.hp=min(DEF.hp,P.hp+400);nums.push({x:P.x,y:140,z:P.z,n:'+400',t:clock,heal:1});puff(P.x,50,P.z,'#8affb0',12,130);sfx('heal')}return}
  if(k==='U')return use()
  // 動作中或翻滾中：先記住，接得上時馬上出手
- if(P.dash>0||(P.act&&clock<P.act.free)){P.queue={k,t:clock+.3,byMouse};return}
+ if(P.dash>0||(P.act&&clock<P.act.free)||(k==='Z'&&clock<(P.normalReady||0)&&P.normalReady-clock<.3)){P.queue={k,t:clock+.3,byMouse};return}
  start(k,byMouse)}
-function start(k,byMouse){P.queue=null;if(SL&&k!=='Z'){let s=SL[k];if(!s)return;if(!s.b)return startG(k,s,byMouse)}
- if(k!=='Z'&&clock<P.cd[k])return
- let c=1-.12*BL0('cd'),as=1+.12*BL0('cast')
- if(k==='Z'){P.combo=clock<P.comboT?(P.combo+1)%4:0;let i=P.combo,len=[.34,.34,.38,.54][i]/as/Math.min(1.35,PW.as||1);P.h=aim(SHOOT?720:230,byMouse);P.act={k,i,t0:clock,len,at:len*.36,free:clock+len*.62,byMouse};P.comboT=clock+len+.35;let v=SHOOT?25:[150,150,210,300][i];P.vx=sin(P.h)*v;P.vz=cos(P.h)*v;sfx('swing')}
- else if(k==='V'){P.h=aim(640,byMouse);P.cd.V=clock+SK.V.cd*c;P.act={k,t0:clock,len:.36,at:.12,free:clock+.24};sfx('swing')}
- else if(k==='Q'){P.h=aim(420,byMouse);P.cd.Q=clock+SK.Q.cd*c;P.act={k,t0:clock,len:.42,at:.05,free:clock+.34,x0:P.x,z0:P.z,seen:new Set,sk:streak(P.x,P.z,'#a05aff')};P.inv=max(P.inv,clock+.34);P.vx=sin(P.h)*1150;P.vz=cos(P.h)*1150;sfx('dash')}
- else if(k==='E'){let m=nearest(460,P.h,1.4)||nearest(460,P.h);P.cd.E=clock+SK.E.cd*c;if(m){let h=atan2(m.x-P.x,m.z-P.z);puff(P.x,50,P.z,'#6a3a9a',14,150);[P.x,P.z]=reach(m.x,m.z,m.x+sin(h)*(m.r+44),m.z+cos(h)*(m.r+44));P.warp=1;P.h=atan2(m.x-P.x,m.z-P.z);puff(P.x,50,P.z,'#ff5a8a',14,150)}P.vx=P.vz=0;P.act={k,t0:clock,len:.72,at:.08,free:clock+.6,n:0,m};P.inv=max(P.inv,clock+.65);sfx('dash')}}
+function start(k,byMouse){if(k==='Z'&&clock<(P.normalReady||0))return;P.queue=null;if(SL&&k!=='Z'){let s=SL[k];if(!s)return;if(!s.b)return startG(k,s,byMouse)}
+ if(k!=='Z'&&clock<skillReadyAt(k))return
+ if(k==='Z'){P.combo=clock<P.comboT?(P.combo+1)%4:0;let i=P.combo,p=CombatTempo.normal(i,PW.basicRate||CombatTempo.rates.thief,(PW.atkSpeed||0)+.12*BL0('cast'));P.h=aim(SHOOT?720:230,byMouse);P.act={k,i,t0:clock,len:p.len,at:p.at,free:clock+p.free,mul:p.mul,byMouse};P.normalReady=clock+p.gap;P.comboT=P.normalReady+.45;let v=SHOOT?25:[150,150,210,300][i];P.vx=sin(P.h)*v;P.vz=cos(P.h)*v;sfx('swing')}
+ else if(k==='V'){P.h=aim(640,byMouse);beginSkillCD('V');P.act={k,t0:clock,len:.36,at:.12,free:clock+.24};sfx('swing')}
+ else if(k==='Q'){P.h=aim(420,byMouse);beginSkillCD('Q');P.act={k,t0:clock,len:.42,at:.05,free:clock+.34,x0:P.x,z0:P.z,seen:new Set,sk:streak(P.x,P.z,'#a05aff')};P.inv=max(P.inv,clock+.34);P.vx=sin(P.h)*1150;P.vz=cos(P.h)*1150;sfx('dash')}
+ else if(k==='E'){let m=nearest(460,P.h,1.4)||nearest(460,P.h);beginSkillCD('E');if(m){let h=atan2(m.x-P.x,m.z-P.z);puff(P.x,50,P.z,'#6a3a9a',14,150);[P.x,P.z]=reach(m.x,m.z,m.x+sin(h)*(m.r+44),m.z+cos(h)*(m.r+44));P.warp=1;P.h=atan2(m.x-P.x,m.z-P.z);puff(P.x,50,P.z,'#ff5a8a',14,150)}P.vx=P.vz=0;P.act={k,t0:clock,len:.72,at:.08,free:clock+.6,n:0,m};P.inv=max(P.inv,clock+.65);sfx('dash')}}
 function hitArc(r,half,mul,o={}){let n=0;for(const m of [...mobs])if(m.hp>0&&abs(m.y-P.y)<70){let dx=m.x-P.x,dz=m.z-P.z,d=hypot(dx,dz);if(d-m.r<r&&(d<m.r+20||abs(angd(atan2(dx,dz),P.h))<half))if(hurtMob(m,DEF.atk*mul,o))n++}if(n){stopT=max(stopT,o.stop??.03);shake=max(shake,o.shake??0)}return n}
 function player(dt){
  if(P.dead)return
@@ -1700,14 +1717,14 @@ function player(dt){
  if(A){let u=clock-A.t0
   if(A.k==='G'&&!A.done&&u>=A.at){A.done=1;castG(A.s)}
   else if(A.k==='Z'&&!A.done&&u>=A.at&&SHOOT){A.done=1;shootZ(A.i)}
-  else if(A.k==='Z'&&!A.done&&u>=A.at){A.done=1;let i=A.i,r=[118,118,140,175][i],a=dirA(sin(P.h),cos(P.h));slash(P.x,P.z,a,r+26,(LINK&&LINK.col?[LINK.col,LINK.col,LINK.col,LINK.col]:['#ff8ac0','#c88aff','#ff8ac0','#ff5a8a'])[i],i===3?.28:.18,i===3?1.7:1.1);hitArc(r,i===3?1.75:1.15,[1,1,1.2,2.1][i],{k:i===3?620:220,stop:i===3?.05:.03,shake:0})}
+  else if(A.k==='Z'&&!A.done&&u>=A.at){A.done=1;let i=A.i,r=[118,118,140,175][i],a=dirA(sin(P.h),cos(P.h));slash(P.x,P.z,a,r+26,(LINK&&LINK.col?[LINK.col,LINK.col,LINK.col,LINK.col]:['#ff8ac0','#c88aff','#ff8ac0','#ff5a8a'])[i],i===3?.28:.18,i===3?1.7:1.1);hitArc(r,i===3?1.75:1.15,[1,1,1.2,2.1][i]*(A.mul||1),{k:i===3?620:220,stop:i===3?.05:.03,shake:0})}
   else if(A.k==='V'&&!A.done&&u>=A.at){A.done=1;let n=5+BL0('multi');for(let i=0;i<n;i++)moon(P.h+(i-(n-1)/2)*.17,.85)}
   else if(A.k==='Q'&&u<.3){for(const m of [...mobs])if(abs(m.y-P.y)<70&&m.hp>0&&!A.seen.has(m)&&hypot(m.x-P.x,m.z-P.z)<m.r+72){A.seen.add(m);if(hurtMob(m,DEF.atk*2.3,{k:120}))stopT=max(stopT,.035)}if(!A.tr||clock-A.tr>.05){A.tr=clock;lit(P.x,P.z,'#a05aff',1000,.3)}}
   else if(A.k==='Q'&&!A.done){A.done=1;A.sk.live=0;let nx=cos(P.h),nz=-sin(P.h);slash(P.x,P.z,dirA(sin(P.h),cos(P.h)),150,'#a05aff',.24,1.7);for(const s of [-1,0,1])bolt(A.x0+nx*s*34,A.z0+nz*s*34,P.x+nx*s*34,P.z+nz*s*34,s?'#a86aff':'#ffffff',.42+rnd()*.25,s?9:6);let L=hypot(P.x-A.x0,P.z-A.z0);for(let i=0;i<L/9;i++){let k=rnd();spark(A.x0+(P.x-A.x0)*k+nx*(rnd()-.5)*80,30+rnd()*30,A.z0+(P.z-A.z0)*k+nz*(rnd()-.5)*80,rnd()<.4?'#ffffff':'#b07aff',0,0)}}
   else if(A.k==='E'&&A.n<4&&u>=A.at+A.n*.12){let i=A.n++;slash(P.x+sin(P.h)*50,P.z+cos(P.h)*50,dirA(sin(P.h),cos(P.h))+(i%2?.7:-.7),170,i===3?'#ff3a6a':'#c86aff',.24,1.5);hitArc(165,1.6,i===3?4:1.9,{k:i===3?500:0,crit:.25,stop:i===3?.11:.045,shake:i===3?16:6});let q=P.h+(i%2?.8:-.8);bolt(P.x+sin(q)*-40,P.z+cos(q)*-40,P.x+sin(q)*260,P.z+cos(q)*260,i===3?'#ff3a6a':'#c86aff',.3,i===3?16:9);if(i===3){wflash=.14;punch=1;fxRing(P.x+sin(P.h)*80,P.z+cos(P.h)*80,230,'#ff3a6a',.4)}}
   if(u>=A.len)P.act=null}
  let Q=P.queue;if(Q){if(clock>Q.t)P.queue=null;else if(P.dash<=0&&(!P.act||clock>=P.act.free))start(Q.k,Q.byMouse)}
- if(!P.queue&&P.dash<=0&&(!P.act||clock>=P.act.free)){if(hold.V&&clock>=P.cd.V)start('V');else if(hold.Z)start('Z',hold.Z==='m')}
+ if(!P.queue&&P.dash<=0&&(!P.act||clock>=P.act.free)){if(hold.V&&clock>=skillReadyAt('V'))start('V');else if(hold.Z&&clock>=(P.normalReady||0))start('Z',hold.Z==='m')}
  push(P,20);{let nx=P.x,nz=P.z;if(P.warp)P.warp=0;else{P.x=ox;P.z=oz;tryMove(P,nx,nz,P.dash>0?2:1);if(gy(P.x,P.z)>gy(ox,oz)+40){P.y=max(P.y,gy(P.x,P.z)-20);puff(P.x,6,P.z,'#ffffff',8,140)}}let h=gy(P.x,P.z);if(P.y>h+3){P.vy-=1500*dt;P.y=max(h,P.y+P.vy*dt);if(P.y===h){if(P.vy<-300){puff(P.x,8,P.z,'#ffffff',8,150);sfx('thud')}P.vy=0}}else{P.y+=(h-P.y)*min(1,dt*22);P.vy=0}}
  for(let i=orbs.length-1;i>=0;i--){let o=orbs[i],d=hypot(o.x-P.x,o.z-P.z);if(d<170){o.x+=(P.x-o.x)*min(1,dt*7);o.z+=(P.z-o.z)*min(1,dt*7)}o.m.position.set(o.x,22+gy(o.x,o.z)+sin(clock*5+i)*5,o.z);if(d<44){P.hp=min(DEF.hp,P.hp+80);nums.push({x:P.x,y:140,z:P.z,n:'+80',t:clock,heal:1});kill(o.m);orbs.splice(i,1);sfx('heal')}else if(clock-o.t>12){kill(o.m);orbs.splice(i,1)}}}
 function push(o,r){for(const b of blocks){let dx=o.x-b.x,dz=o.z-b.z,d=hypot(dx,dz)||1,q=b.r+r-d;if(q>0){o.x+=dx/d*q;o.z+=dz/d*q}}}
@@ -1812,7 +1829,7 @@ function overlay(t){g2.clearRect(0,0,W,H);let U=max(.6,min(W,H*1.78)/1280)
  $('xpb').style.width=clamp(run.xp/need())*100+'%';$('lv').textContent='遠征 Lv.'+run.lv;$('sh').textContent='星屑 '+run.shards+(CF.mode==='quick'?'':'　星印 '+run.seal.length+'/'+CF.n)+'　羽毛 '+run.lives
  $('bU').hidden=!(TOUCH&&near());if(near()&&TOUCH)$('bU').textContent=near().t
  minimap(t)
- for(const k of ['V','Q','E','X','H']){let b=$('b'+k),L=P.cd[k]-clock,full=SK[k].cd*(k!=='X'&&k!=='H'?1-.12*BL0('cd'):1);b.style.setProperty('--c',L>0?clamp(L/full)*360+'deg':'0deg');b.querySelector('em').textContent=k==='H'?run.pots:L>.05&&full>1?L.toFixed(L<1?1:0):''}}
+ for(const k of ['V','Q','E','X','H']){let b=$('b'+k),skill='VQE'.includes(k),L=(skill?skillReadyAt(k):P.cd[k])-clock,full=skill?Math.max(.3,P.skillCD?.[tempoSkillKey(k)]?.total||SK[k].cd||.3):k==='X'?rollTempo():SK.H.cd;b.style.setProperty('--c',L>0?clamp(L/full)*360+'deg':'0deg');b.querySelector('em').textContent=k==='H'?run.pots:L>.05?L.toFixed(L<1?1:0):''}}
 function ui(){$('blist').textContent=BLESS.filter(b=>BL0(b.k)).map(b=>b.n+(BL0(b.k)>1?BL0(b.k):'')).join('・');$('rel').textContent=run.rl.map(k=>RELIC.find(r=>r.k===k).ic).join(' ');$('rel').hidden=!run.rl.length}
 const mini=$('mini'),mg=mini.getContext('2d');let mT=0
 function minimap(t){if(t-mT<.1&&t>mT)return;mT=t;mg.drawImage(WORLD.map,0,0);const dot=(x,z,r)=>{if(!Number.isFinite(x)||!Number.isFinite(z))return;let [a,b]=mp(x,z);mg.fillStyle='#fff';mg.beginPath();mg.arc(a,b,r+2,0,TAU);mg.fill();mg.fillStyle='#e8283a';mg.beginPath();mg.arc(a,b,r,0,TAU);mg.fill()}
@@ -2299,7 +2316,7 @@ function c2Cast(s){
  if(mode==='breath'){for(let i=0;i<3;i++)later(i*.13,()=>arc(c2At(o,50+i*25),c2Size(s,270),.58,b*.6));return true}
  if(mode==='heal'){circle(o,c2Size(s,125),b*.72);let n=st?c2Spend('priest'):0;if(st&&n)P.hp=min(DEF.hp,P.hp+DEF.hp*.006*n);c2Guard(s,.05+.015*n);paint(o,80);return true}
  if(mode==='command'){if(st&&target)st.command={target,end:clock+6};let pets=gPet.filter(p=>!p.s.fake&&c2Family(c2Spec(p.s)?.[0])==='summoner'&&p.end>clock);if(pets.length&&target){for(const p of pets.slice(0,6)){p.next=clock+.04;p.command=target;c2Trace(s,{x:p.x,z:p.z,y:o.y},point,4)}}circle(point,c2Size(s,115),b*(pets.length?1.2:.7));paint(point,85);return true}
- if(mode==='anchor'||mode==='rewind'){let a=st?.anchor&&st.anchor.end>clock?st.anchor:null;if(st){for(const k of 'VQE')if(SL?.[k]?.i!==s.i)P.cd[k]=Math.max(clock,P.cd[k]-(mode==='rewind'?1:.55));if(mode==='rewind'&&a){c2Warp(s,a,.18);P.hp=Math.min(DEF.hp,Math.max(P.hp,Math.min(a.hp||P.hp,P.hp+DEF.hp*.08)));st.anchor=null}else st.anchor={...o,hp:P.hp,end:clock+8}}circle(a||point,r,b*1.3);paint(a||point,105);return true}
+ if(mode==='anchor'||mode==='rewind'){let a=st?.anchor&&st.anchor.end>clock?st.anchor:null;if(st){for(const k of 'VQE')if(SL?.[k]?.i!==s.i)reduceSkillCD(k,mode==='rewind'?1:.55);if(mode==='rewind'&&a){c2Warp(s,a,.18);P.hp=Math.min(DEF.hp,Math.max(P.hp,Math.min(a.hp||P.hp,P.hp+DEF.hp*.08)));st.anchor=null}else st.anchor={...o,hp:P.hp,end:clock+8}}circle(a||point,r,b*1.3);paint(a||point,105);return true}
  if(mode==='reap'){let L=arc(o,c2Size(s,175),1.1,b*1.3);if(st&&L.length){P.hp=min(DEF.hp,P.hp+DEF.hp*.025);c2Gain('necro')}return true}
  if(mode==='curse'){let L=c2Targets(point,235),first=target||L[0];if(first){let a={x:first.x,z:first.z,y:first.y,h:o.h};for(const m of L.slice(0,6)){c2Trace(s,a,m,4);c2Hit(m,s,b*.7,cast);if(!fake)c2Tag(m,'curse')}c2Entity(s,'curse',a,c2Size(s,95),b*.30,cast,2.8)}else circle(point,r,b*.6);return true}
  if(mode==='corpse'||mode==='plague'){let n=fake?0:c2CorpseUse(s,o,mode==='plague'?5:3,b*.92,cast);let L=c2Targets(o,530).filter(m=>c2Mark(m,'curse')>0);for(const m of L.slice(0,6)){c2Hit(m,s,b*.73,cast);paint(m,52)}if(!n&&!L.length){circle(point,r,b*.75);paint(point,96)}return true}
@@ -2328,7 +2345,7 @@ function c2PetTick(p,dt){let spec=c2Spec(p.s);if(!spec||spec[1]!=='summon')retur
 {const old=gClear;gClear=function(){for(const e of [...c2Entities,...c2Corpses])e.ms.forEach(kill);c2Entities=[];c2Corpses=[];c2HudTime=0;return old()}}
 {const old=gTick;gTick=function(dt){old(dt);c2Tick(dt)}}
 // Distinct wind-up and recovery. This uses the existing procedural rig and controller.
-{const old=startG;startG=function(k,s,byMouse){let before=P.act;old(k,s,byMouse);let A=P.act,sp=c2Spec(s);if(!sp||A===before||A?.s!==s)return;let mode=sp[1],heavy=['aimed','draw','fury','dragon','cannonade','verdict','swordfall','slam','leap'].includes(mode),quick=['blink','backstab','execute','charge','gun','scatter','volley','double'].includes(mode),shield=['guard','counter','heal','sanctuary'].includes(mode),as=clamp(PW.as||1,1,1.5),len=(heavy?.66:quick?.29:shield?.40:.43)/as;A.len=len;A.at=len*(heavy?.56:quick?.25:.38);A.free=clock+len*(heavy?.88:.70);P.h=aim(C2_MELEE.has(mode)?480:720,byMouse)}}
+
 {const old=heroPose;heroPose=function(t){let B=old(t),A=P.act,sp=A?.k==='G'&&c2Spec(A.s);if(!sp||P.dead)return B;let mode=sp[1],u=clamp((clock-A.t0)/A.len),w=sin(u*PI),release=u<A.at/A.len?0:sin(PI*clamp((u-A.at/A.len)/(1-A.at/A.len)));
  let z={...B};if(['charge','blink','backstab','execute','leap','dragon'].includes(mode)){z.lean=.67*w;z.lR=-.65*w;z.lL=.65*w;z.aR=-1.5*w;z.aL=-1.2*w}
  else if(['guard','counter','heal','sanctuary','blessing'].includes(mode)){z.aR=-1.45*w;z.aL=-1.2*w;z.zR=.45;z.zL=.45;z.lean=-.18*w}

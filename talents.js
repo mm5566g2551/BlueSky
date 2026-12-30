@@ -1,15 +1,15 @@
 // BlueSky 天賦樹 v2：八系、192 個普通節點、8 個核心。ID 與存檔版本固定。
 const TAL_BRANCHES=[
  ['str','利爪','#d95b4b','claw',[['猛擊','atk',3],['厚毛','hp',22],['血爪','leech',.25]],'野性大貓',{atk:15,lowHpDmg:18},'生命低於 30% 時傷害 +18%；近戰傷害 +15%。'],
- ['dex','貓步','#429a59','boot',[['疾行','spd',1.5],['靈巧','roll',2],['精準','crit',.7]],'幻影貓步',{roll:8,postRollDmg:20},'翻滾冷卻 −8%；翻滾後 2 秒內傷害 +20%。'],
- ['int','靈性','#408bd7','wand',[['法術','spell',3],['專注','cast',2],['擴散','aoe',2]],'法術共鳴',{echoChance:15},'非治療、位移、召喚的通用攻擊技能，15% 機率額外施放一次（60% 威力，不連鎖）。'],
+ ['dex','貓步','#429a59','boot',[['疾行','spd',1.5],['靈巧','roll',2],['精準','crit',.7,'atkSpeed',3]],'幻影貓步',{roll:8,postRollDmg:20},'翻滾冷卻 −8%；翻滾後 2 秒內傷害 +20%。'],
+ ['int','靈性','#408bd7','wand',[['法術','spell',3],['專注','cast',2,'windup',4],['擴散','aoe',2]],'法術共鳴',{echoChance:15},'非治療、位移、召喚的通用攻擊技能，15% 機率額外施放一次（60% 威力，不連鎖）。'],
  ['guard','守護','#c78d32','shield',[['堅韌','hp',30],['體魄','hpPct',1.2],['護甲','dr',.65]],'不死之貓',{guardSave:1},'受到致命傷害時，回復 25% 最大生命並短暫無敵；90 秒冷卻。'],
  ['shadow','暗影','#8d65b9','moon',[['貓眼','crit',.9],['致命','critDmg',3],['獵王','bossDmg',2]],'暗夜獵手',{critDmg:20,bossDmg:10},'暴擊傷害倍率額外 +0.20；對首領傷害 +10%。'],
- ['element','元素','#e77c35','flame',[['元素','elemDmg',2.5],['魔力','spell',2],['擴張','aoe',1.5]],'元素風暴',{afflictedDmg:15,elemDmg:8},'元素攻擊傷害 +8%；對燃燒、中毒或冰凍的敵人傷害 +15%。'],
+ ['element','元素','#e77c35','flame',[['元素','elemDmg',2.5],['魔力','spell',2,'cdr',1.5],['擴張','aoe',1.5]],'元素風暴',{afflictedDmg:15,elemDmg:8},'元素攻擊傷害 +8%；對燃燒、中毒或冰凍的敵人傷害 +15%。'],
  ['soul','靈魂','#d65a8f','heart',[['靈獸','summonDmg',3],['生命','hpPct',1],['回流','leech',.3]],'靈魂回流',{recoverKill:1.5,leech:2},'親自擊倒敵人回復 1.5% 最大生命；吸血 +2%。'],
  ['loot','尋寶','#a4714a','chest',[['金幣','gold',4],['尋寶','loot',2],['幸運','rarity',2]],'尋寶貓王',{loot:10,rarity:10,gold:15},'金幣 +15%；額外裝備掉落機率相對 +10%；珍藏裝備機率相對 +10%。']
 ]
-const TAL_LABEL={atk:'近戰傷害',hp:'最大生命',leech:'吸血',spd:'移動速度',roll:'翻滾冷卻',crit:'暴擊率',spell:'技能傷害',cast:'施法速度',aoe:'技能範圍',hpPct:'最大生命倍率',dr:'減傷',critDmg:'暴擊傷害倍率',bossDmg:'首領傷害',elemDmg:'元素攻擊傷害',summonDmg:'召喚技能傷害',gold:'金幣掉落',loot:'額外裝備掉落機率（相對）',rarity:'珍藏裝備機率（相對）'}
+const TAL_LABEL={atk:'近戰傷害',hp:'最大生命',leech:'吸血',spd:'移動速度',roll:'翻滾冷卻',crit:'暴擊率',spell:'技能傷害',cast:'施法速度',atkSpeed:'普通攻速',cdr:'冷卻縮減',windup:'詠唱縮減',aoe:'技能範圍',hpPct:'最大生命倍率',dr:'減傷',critDmg:'暴擊傷害倍率',bossDmg:'首領傷害',elemDmg:'元素攻擊傷害',summonDmg:'召喚技能傷害',gold:'金幣掉落',loot:'額外裝備掉落機率（相對）',rarity:'珍藏裝備機率（相對）'}
 const TAL_IC={
  claw:'<path d="M-6 7 0-9M0 9 6-7M-10 2-5-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
  boot:'<path d="M-5-9H4V1L10 4V9H-8V4L-5 1Z" fill="currentColor"/><path d="M-5-3H3" stroke="#fff" stroke-width="1.5"/>',
@@ -26,12 +26,12 @@ const talPolar=(a,r)=>[560+Math.cos(a)*r,560+Math.sin(a)*r]
 for(let b=0;b<TAL_BRANCHES.length;b++){
  const [id,n,c,ic,paths,cn,eff,desc]=TAL_BRANCHES[b],a=(-135+b*45)*Math.PI/180
  for(let l=0;l<3;l++)for(let j=0;j<8;j++){
-  let key=id+'-'+l+'-'+j,[title,k,v]=paths[l],r=l===0&&j===0?91:146+j*40,ang=a+(l===1?-1:l===2?1:0)*Math.PI/180*14
+  let key=id+'-'+l+'-'+j,[title,k,v,k2,v2]=paths[l],r=l===0&&j===0?91:146+j*40,ang=a+(l===1?-1:l===2?1:0)*Math.PI/180*14
   if(l===0&&j===0)ang=a
   let [x,y]=talPolar(ang,r),req=j?[id+'-'+l+'-'+(j-1)]:l?[id+'-0-0']:[]
-  let value=+(v*(j===7?1.5:1)).toFixed(2),text=TAL_LABEL[k]+' '+(k==='roll'?'−':'+')+value+(k==='hp'?'':'%')
+  let value=+(v*(j===7?1.5:1)).toFixed(2),extra=k2?+(v2*(j===7?1.5:1)).toFixed(2):0,text=TAL_LABEL[k]+' '+(k==='roll'?'−':'+')+value+(k==='hp'?'':'%')+(k2?'、'+TAL_LABEL[k2]+' +'+extra+'%':'')
   let nodeIcon={atk:'claw',hp:'heart',leech:'heart',spd:'boot',roll:'boot',crit:'wand',spell:'wand',cast:'wand',aoe:'flame',hpPct:'heart',dr:'shield',critDmg:'moon',bossDmg:'claw',elemDmg:'flame',summonDmg:'paw',gold:'chest',loot:'chest',rarity:'wand'}[k]||ic
-  TAL[key]={id:key,b,n:title+' '+['I','II','III','IV','V','VI','VII','VIII'][j],d:text,e:{[k]:value},req,x,y,ic:nodeIcon,core:false};TAL_ORDER.push(key)
+  TAL[key]={id:key,b,n:title+' '+['I','II','III','IV','V','VI','VII','VIII'][j],d:text,e:{[k]:value,...(k2?{[k2]:extra}:{})},req,x,y,ic:nodeIcon,core:false};TAL_ORDER.push(key)
  }
  let [x,y]=talPolar(a,478),key=id+'-core';TAL[key]={id:key,b,n:cn,d:desc,e:eff,req:[],x,y,ic,core:true};TAL_ORDER.push(key)
 }
@@ -87,11 +87,11 @@ function talRankSet(S,b,l,r){
  return {next:[...next],change:r-old}
 }
 function talRankRow(S,b,l){
- let [id,,c,,paths]=TAL_BRANCHES[b],[n,k]=paths[l],r=talRank(S,b,l),total=0,free=talBudget()-S.size,locked=l&&!S.has(id+'-0-0')
- for(let j=0;j<r;j++)total+=TAL[id+'-'+l+'-'+j].e[k]
+ let [id,,c,,paths]=TAL_BRANCHES[b],[n,k,,k2]=paths[l],r=talRank(S,b,l),total=0,extra=0,free=talBudget()-S.size,locked=l&&!S.has(id+'-0-0')
+ for(let j=0;j<r;j++){let e=TAL[id+'-'+l+'-'+j].e;total+=e[k];extra+=e[k2]||0}
  let next=r<8?TAL[id+'-'+l+'-'+r].e[k]:0
  let buttons=Array.from({length:9},(_,j)=>{let on=j>0&&j<=r,at=j===r,disabled=j>r&&(locked||j-r>free);return '<button type="button" class="tal-rank'+(on?' filled':'')+(at?' current':'')+'" data-tal-rank="'+b+':'+l+':'+j+'" aria-label="'+esc(n+' 設為 '+j+' 級')+'" aria-pressed="'+at+'" title="'+(j===r?'目前等級':j>r?'投入 '+(j-r)+' 點':'退回 '+(r-j)+' 點')+'" '+(disabled?'disabled':'')+'>'+j+'</button>'}).join('')
- return '<div class="tal-row"><div class="tal-rowhead"><b>'+esc(n)+' <span>'+esc(TAL_LABEL[k])+'</span></b><strong>Lv.'+r+' / 8</strong></div><div class="tal-roweffect"><span>目前 '+talValue(k,total)+'</span><small>'+(locked?'先配置 '+esc(paths[0][0])+' 1 級':r===8?'已滿級':'下一級 '+talValue(k,next))+'</small></div><div class="tal-ranks">'+buttons+'</div></div>'
+ return '<div class="tal-row"><div class="tal-rowhead"><b>'+esc(n)+' <span>'+esc(TAL_LABEL[k]+(k2?'／'+TAL_LABEL[k2]:''))+'</span></b><strong>Lv.'+r+' / 8</strong></div><div class="tal-roweffect"><span>目前 '+talValue(k,total)+(k2?' ／ '+talValue(k2,extra):'')+'</span><small>'+(locked?'先配置 '+esc(paths[0][0])+' 1 級':r===8?'已滿級':'下一級 '+talValue(k,next)+(k2?' ／ '+talValue(k2,TAL[id+'-'+l+'-'+r].e[k2]):''))+'</small></div><div class="tal-ranks">'+buttons+'</div></div>'
 }
 function talBranchCard(S,b){
  let [id,n,c,ic,paths,cn,,desc]=TAL_BRANCHES[b],count=talCount([...S],b),core=TAL[id+'-core'],on=S.has(core.id),can=talCanSelect(core,S),old=talCurrentCore(S),other=old&&old!==core.id

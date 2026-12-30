@@ -148,3 +148,32 @@ function jobClick(b){
  if(jobSure===k){jobSure='';advance(k)}else{jobSure=k;display()}
  return true
 }
+
+// 戰鬥節奏：主程式、技能資訊與 3D 場景共用同一套公式。
+const CombatTempo=(()=>{
+ const rates=Object.freeze({novice:1.8,warrior:1.5,mage:1.2,archer:2.2,thief:2.8,pirate:1.8,priest:1.3,ninja:3,summoner:1.2,necro:1})
+ const cap=(v,m)=>Math.max(0,Math.min(m,Number(v)||0))
+ const rate=j=>rates[jobPath(JOBS[j]?j:'novice')[1]||'novice']
+ const tierOf=i=>Object.values(JOBS).find(j=>j.skills.includes(i))?.tier||0
+ const normal=(i,base,speed)=>{base=Number.isFinite(base)&&base>0?base:rates.novice;let gap=[.85,.85,.95,1.35][i%4]/(base*(1+cap(speed,1))),len=Math.min(.76,gap/.78);return {gap,len,at:len*.36,free:Math.min(gap,len*.78),mul:(1/(.4*.62))/base}}
+ const modes={
+  heavy:['aimed','draw','fury','dragon','cannonade','verdict','swordfall','slam','leap'],
+  quick:['blink','backstab','execute','charge','gun','scatter','volley','double'],
+  guard:['guard','counter','heal','sanctuary','blessing'],
+  mobility:['blink','charge','leap','backstab','execute','recall','rewind','mirror'],
+  pet:['summon','command','detonate'],
+  area:['quake','roar','slam','meteor','frostzone','trap','fireline','judgment','icewall','barrage','shadowline','fury','inferno','shatter','cannonade','sanctuary','verdict','smoke','bind','elements','plague','dragon','timezone','singularity','swordfall','bomb']
+ }
+ const skill=(s,mode,pw={},bless=0)=>{
+  let tier=Number.isInteger(s.i)?tierOf(s.i):s.tier||0
+  let guard=modes.guard.includes(mode)||s.d?.heal,move=modes.mobility.includes(mode)||!mode&&s.d?.t==='dash',pet=modes.pet.includes(mode)||!mode&&s.d?.t==='summon',area=modes.area.includes(mode)||!mode&&['nova','rain','orbit','field'].includes(s.d?.t)
+  let low=Math.max(.30,guard?2:0,move?1.1:0,pet?2.5:0,area?(tier>=2?1.1:.65):0,tier>=4?3.0:0)
+  let base=Math.max(low*(low>.3?1.25:1),Math.max(.55,Math.min(6,(Number(s.cd)||.55)*1.8)))
+  let cdr=cap(cap(pw.cdr,1)+cap(bless,1),.5),floor=Math.max(low,base*.5),cd=Math.max(floor,base*(1-cdr))
+  let heavy=modes.heavy.includes(mode),quick=modes.quick.includes(mode),as=1+cap(cap(pw.castSpeed,1)+cap(s.haste,1),1),duration=(heavy?.66:quick?.29:guard?.40:.43)/as,ratio=heavy?.56:quick?.25:.38
+  let protectedCast=!!(guard||move||pet||area||tier>=4||heavy),reduction=cap(pw.windup,protectedCast?.55:1)
+  let at=Math.max(protectedCast?Math.min(.12,duration*ratio):0,duration*ratio*(1-reduction)),recovery=Math.max(.13,duration*(1-ratio)),len=at+recovery,free=at+Math.max(.10,recovery*(heavy?.88:.70))
+  return {base,cd,floor,at,len,free,protectedCast,cdr}
+ }
+ return Object.freeze({rates,rate,normal,skill,tierOf,cap})
+})()

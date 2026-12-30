@@ -38,7 +38,7 @@ const exCur=()=>{let c=exSave.c;if(c<0||!exChOk(c)){c=0;for(let i=0;i<EX_CH.leng
 const exDaily=()=>exSave.day!==today()
 // 等級和裝備換算成遠征加成：有感，但不會強到讓遠征沒得打（攻擊最多 +90%、生命最多 +80%）
 function exPower(){let base=68+level*4,g=(base+flatAtk())/base*(1+stat('atk')/100)-1,h=maxHP()/(300+level*20)-1,l=Math.min(1,level/120)*.3,c=(v,m)=>Math.max(0,Math.min(m,v))
- return {atk:1+l+c(g*.25,.6),hp:1+l+c(h*.4,.5),crit:c(stat('crit')*.003,.15),spd:1+c(stat('spd')*.003,.12),as:1+c(stat('cast')*.004,.3),dr:Math.min(.6,tstat('dr')/100),leech:stat('leech')/100,...talPower()}}
+ return {atk:1+l+c(g*.25,.6),hp:1+l+c(h*.4,.5),crit:c(stat('crit')*.003,.15),spd:1+c(stat('spd')*.003,.12),...combatTempoPower(),dr:Math.min(.6,tstat('dr')/100),leech:stat('leech')/100,...talPower()}}
 // pt：組隊出發（隊長選的章節、難度、詞綴；章節只看等級，難度由隊長決定）
 function exGo(d,isl,boss,pt){let c=pt?pt.ch:exCur();if(exFrame)return
  if(pt){if(!EX_CH[c]||level<EX_CH[c].lv||!(d>=0&&d<=2))return}else if(!exChOk(c)||!(d>=0&&d<=Math.min(2,exSave.st[c])))return
@@ -50,7 +50,7 @@ function exGo(d,isl,boss,pt){let c=pt?pt.ch:exCur();if(exFrame)return
  let p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(p);let S=getComputedStyle(p),safe=[S.paddingTop,S.paddingRight,S.paddingBottom,S.paddingLeft];p.remove()
  let sk=typeof isleSk==='function'?isleSk():exSel().map(i=>({i,n:skills[i][0],col:skills[i][2],p:skills[i][3],cd:skills[i][4],d:i>=14?SK2[i-14][5]:EX_OLD[i],lv:Math.max(1,gemLv[i]|0),k:EX_K[i]||1}))
  window.EXL={name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:J?J.c:'',borrow:!asnLine(),level,pow:exPower(),diff:{n:D0.n,hp:D0.hp,dmg:D0.dmg},safe,vol:muted?0:gameVolume/100,d,ch:c,mode,isl:isl||'',mods:mods.join(),party:pt?{me:pt.me,host:pt.host,n:pt.n}:null}
- openPanel('');hold={};let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-18';f.title='貓咪大遠征';f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#1f9cb4';f.onload=()=>f.contentWindow&&f.contentWindow.focus();document.body.append(f);exFrame=f}
+ openPanel('');hold={};let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-19';f.title='貓咪大遠征';f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#1f9cb4';f.onload=()=>f.contentWindow&&f.contentWindow.focus();document.body.append(f);exFrame=f}
 function exClose(){let f=exFrame;if(!f)return;try{f.contentWindow.exBye&&f.contentWindow.exBye()}catch{}f.remove();exFrame=null;hold={};window.focus();if(typeof exPartyDone==='function')exPartyDone()}
 // 大地圖的連線訊息交給主城的組隊連線
 window.exNet={send:o=>{if(window.EXL&&EXL.party&&typeof mpSend==='function')mpSend(o)}}

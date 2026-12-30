@@ -28,7 +28,7 @@ function renameAll(){for(let it of [...Object.values(gear),...bag])if(it)it.name
 // 每個欄位的基礎屬性：[代碼, 名稱, 單位]
 const BASESTAT={weapon:['flat','攻擊',''],hat:['hp','生命',''],armor:['hp','生命',''],boots:['spd','移動速度','%'],ring:['spell','技能傷害','%'],amulet:['atk','近戰傷害','%']}
 // [代碼, 名稱, 最小值, 最大值, 單位]
-const AFFIX=[['atk','近戰傷害',4,12,'%'],['spell','技能傷害',5,14,'%'],['hp','最大生命',15,45,''],['spd','移動速度',3,8,'%'],['crit','暴擊率',2,6,'%'],['gold','金幣掉落',8,25,'%'],['leech','吸血',1,3,'%'],['aoe','技能範圍',5,12,'%'],['cast','施法速度',4,10,'%']]
+const AFFIX=[['atk','近戰傷害',4,12,'%'],['spell','技能傷害',5,14,'%'],['hp','最大生命',15,45,''],['spd','移動速度',3,8,'%'],['crit','暴擊率',2,6,'%'],['gold','金幣掉落',8,25,'%'],['leech','吸血',1,3,'%'],['aoe','技能範圍',5,12,'%'],['cast','施法速度',4,10,'%'],['atkSpeed','普通攻速',4,9,'%'],['cdr','冷卻縮減',2,5,'%'],['windup','詠唱縮減',5,12,'%']]
 const ORB={chaos:{n:'混沌毛線球',c:'#ff8a5a',d:'重洗魔法以上裝備的所有詞綴'},exalt:{n:'金色鈴鐺',c:'#ffc52e',d:'加 1 條詞綴（魔法會升為稀有，最多 5 條）'}}
 // 珍藏裝：會改變技能玩法的 build 核心
 const UNIQUES=[
@@ -57,10 +57,12 @@ let BAG_MAX=24
 let gear={weapon:null,hat:null,armor:null,boots:null,ring:null,amulet:null},orbs={chaos:0,exalt:0},tree={v:2,n:[],guardUntil:0},gemLv=Array(200).fill(1),gemXp=Array(200).fill(0),dashBuff=0,bag=[],potions=3,story=0,muted=false,potCd=0
 let panel='',note='',talk=null,shake=0,stop=0,drops=[],chests=[]
 
+const TEMPO_AFFIX_MAX={atkSpeed:26,cdr:10,windup:24}
+function rollAffix(it,k,lo,hi){return Math.min(TEMPO_AFFIX_MAX[k]||Infinity,Math.round((lo+Math.random()*(hi-lo))*(1+it.ilvl*(k==='hp'?.07:.022))*(it.r===3?1.5:1)*(it.anc?ANC:1)))}
 function rollMods(it){
  let n=[0,1+(Math.random()<.5?1:0),3+(Math.random()<.4?1:0),4,0,3][it.r];it.mods={}
  for(let [k,,lo,hi] of AFFIX.slice().sort(()=>Math.random()-.5).slice(0,n))
-  it.mods[k]=Math.round((lo+Math.random()*(hi-lo))*(1+it.ilvl*(k==='hp'?.07:.022))*(it.r===3?1.5:1)*(it.anc?ANC:1))
+  it.mods[k]=rollAffix(it,k,lo,hi)
 }
 function makeItem(ilvl,minR=0,legend=.01){
  let roll=Math.random(),r=roll<legend?3:roll<legend+.09?2:roll<legend+.39?1:0
@@ -84,8 +86,9 @@ function gearStat(k){
  for(let [slot] of SLOTS){let it=gear[slot];if(!it)continue;if(it.mods[k])s+=it.mods[k];if(BASESTAT[slot][0]===k&&BASESTAT[slot][2]==='%')s+=baseOf(it)}
  return s}
 // 裝備 + 天賦 + 天賦核心
-const CAP={spd:60,crit:75,leech:12,aoe:90,cast:100}
+const CAP={spd:60,crit:75,leech:12,aoe:90,cast:100,atkSpeed:100,cdr:50,windup:100}
 function stat(k){let v=statRaw(k)+unionStat(k)+paraStat(k)+aspStat(k)+(typeof psvStat==='function'?psvStat(k):0)+(typeof petStat==='function'?petStat(k):0);return CAP[k]?Math.min(CAP[k],v):v}
+function combatTempoPower(){return {basicRate:CombatTempo.rate(job),atkSpeed:stat('atkSpeed')/100,castSpeed:stat('cast')/100,cdr:stat('cdr')/100,windup:stat('windup')/100}}
 function statRaw(k){return gearStat(k)+setStat(k)+tstat(k)+jstat(k)}
 function flatAtk(){return gear.weapon?baseOf(gear.weapon):0}
 function maxHP(){return Math.round((300+level*20+unionStat('hp')+paraStat('hp')+gearStat('hp')+tstat('hp')+jstat('hp')+setStat('hp')+(gear.hat?baseOf(gear.hat):0)+(gear.armor?baseOf(gear.armor):0))*(1+((typeof psvStat==='function'?psvStat('hpPct'):0)+tstat('hpPct')+(typeof petStat==='function'?petStat('hpPct'):0))/100))}
@@ -226,9 +229,9 @@ function batchSellBar(){
 }
 const SLOT_L=['weapon','hat','armor'],SLOT_R=['boots','ring','amulet']
 function itemStats(it){let o={},B=BASESTAT[it.slot];if(it)o[B[0]]=baseOf(it);for(let [k,v] of Object.entries(it.mods))o[k]=(o[k]||0)+v;return o}
-const STATN={flat:['攻擊',''],hp:['生命',''],atk:['近戰傷害','%'],spell:['技能傷害','%'],crit:['暴擊率','%'],spd:['移動速度','%'],aoe:['技能範圍','%'],cast:['施法速度','%'],leech:['吸血','%'],gold:['金幣掉落','%']}
+const STATN={flat:['攻擊',''],hp:['生命',''],atk:['近戰傷害','%'],spell:['技能傷害','%'],crit:['暴擊率','%'],spd:['移動速度','%'],aoe:['技能範圍','%'],cast:['施法速度','%'],atkSpeed:['普通攻速','%'],cdr:['冷卻縮減','%'],windup:['詠唱縮減','%'],leech:['吸血','%'],gold:['金幣掉落','%']}
 function power(){let a=(flatAtk()+level*3+40)*(1+(stat('atk')+stat('spell'))/200)*(1+stat('crit')/100)
- return Math.round(a*22+maxHP()*1.6+(stat('spd')+stat('aoe')+stat('cast')+stat('leech')*4+stat('gold')*.3)*18+level*40)}
+ return Math.round(a*22+maxHP()*1.6+(stat('spd')+stat('aoe')+stat('cast')+stat('atkSpeed')+stat('cdr')*1.5+stat('windup')*.5+stat('leech')*4+stat('gold')*.3)*18+level*40)}
 function orbArt(k){let id='orb'+k;if(artC[id])return artC[id];let c=document.createElement('canvas');c.width=c.height=96
  paintOn(c,()=>{ctx.translate(48,50);if(k==='chaos')yarnBall(0,0,32,'#ff8a5a');else{oval(0,0,30,30,'#ffc52e',0,'#8a5a14',4);box(-32,-4,64,8,4,'#fff0b0','#8a5a14',3);oval(0,13,5,5,'#6b4426');oval(-10,-14,7,5,'#fff6d0')}})
  return artC[id]=c.toDataURL()}
@@ -301,9 +304,9 @@ function bagHTML(){
   if(sel.startsWith('s_')&&BS.stash[+sel.slice(2)])det=itemDetail(BS.stash[+sel.slice(2)],sel);else if(k==='e'&&gear[v])det=itemDetail(gear[v],sel);else if(k==='b'&&bag[+v])det=itemDetail(bag[+v],sel);else if(k==='o')det=consDetail(v);else if(k==='s')det=setDetail(+v);else if(k==='k'&&CSETS[+v])det='<div class=idet><button class="x sm" data-sel="'+sel+'" aria-label="關閉">✕</button>'+csDetail({cs:+v})+'</div>';else invSel=null}
  let cc=csCount(),chips2=Object.entries(cc).map(([id,n])=>'<button class="chip'+(invSel==='k'+id?' on':'')+'" data-sel="k'+id+'" style="--c:'+CSETS[id][2]+'">'+CSETS[id][0]+' '+n+'/6</button>').join('')
  let sc=setCount(),chips=chips2+sc.map((n,i)=>n?'<button class="chip'+(invSel==='s'+i?' on':'')+'" data-sel="s'+i+'" style="--c:'+SETS[i].c+'">'+SETS[i].n+' '+n+'/6</button>':'').join('')
- let st=[['⚔️','攻擊',flatAtk()+level*3,'','普攻和技能的基礎傷害'],['❤️','生命',maxHP(),'','最大血量'],['🗡️','近戰',stat('atk'),'%','近身攻擊的傷害加成'],['✨','技能',stat('spell'),'%','技能的傷害加成'],['💥','暴擊',stat('crit'),'%','打出暴擊的機率'],['👟','移速',stat('spd'),'%','走路速度'],['🌀','範圍',stat('aoe'),'%','技能範圍變大'],['⏱️','施法',stat('cast'),'%','攻擊與施法速度'],['🩸','吸血',stat('leech'),'%','打到敵人時回血'],['🪙','金幣',stat('gold'),'%','打怪多拿金幣']]
+ let st=[['⚔️','攻擊',flatAtk()+level*3,'','普攻和技能的基礎傷害'],['❤️','生命',maxHP(),'','最大血量'],['🗡️','近戰',stat('atk'),'%','近身攻擊的傷害加成'],['✨','技能',stat('spell'),'%','技能的傷害加成'],['💥','暴擊',stat('crit'),'%','打出暴擊的機率'],['👟','移速',stat('spd'),'%','走路速度'],['🌀','範圍',stat('aoe'),'%','技能範圍變大'],['⏱️','施法',stat('cast'),'%','只縮短技能動作時間（上限100%）'],['⚔️','攻速',stat('atkSpeed'),'%','普攻速度加成（上限100%）'],['⚔️','普攻',(CombatTempo.rate(job)*(1+stat('atkSpeed')/100)).toFixed(2),'次/秒','職業基礎攻速 '+CombatTempo.rate(job)+' 次/秒'],['⏳','冷卻',stat('cdr'),'%','縮短技能冷卻（上限50%，特殊技能另有最低冷卻）'],['✨','詠唱',stat('windup'),'%','一般技能可無詠唱，特殊技能保留前搖'],['🩸','吸血',stat('leech'),'%','打到敵人時回血'],['🪙','金幣',stat('gold'),'%','打怪多拿金幣']]
  let doll='<div class="doll"><div class="scol">'+SLOT_L.map(slotTile).join('')+'</div><div class="stage bag-stage"><div class="bag-stage-head"><div class=lvtag>Lv.'+level+'　'+JOBS[job].n+'</div><small class=rothint>⟲ 左右拖曳 360° 旋轉</small></div><div class="bag-portrait"><img class=pt src="'+portraitURL()+'" alt="角色"></div>'+bagNameHTML()+'<div class=chips>'+chips+'</div></div><div class="scol">'+SLOT_R.map(slotTile).join('')+'</div>'
-  +cosRow()+'<div class="pow"><span>戰力</span><b>'+power().toLocaleString()+'</b></div><dl class="stats st2">'+st.map(([ic,n,v,u,tip])=>'<div title="'+tip+'"><dt><i>'+ic+'</i>'+n+'</dt><dd>'+(u?'+':'')+v+u+'</dd></div>').join('')+'</dl>'+(det?'<div class=detw>'+det+'</div>':'')+'</div>'
+  +cosRow()+'<div class="pow"><span>戰力</span><b>'+power().toLocaleString()+'</b></div><dl class="stats st2">'+st.map(([ic,n,v,u,tip])=>'<div title="'+tip+'"><dt><i>'+ic+'</i>'+n+'</dt><dd>'+(u==='%'?'+':'')+v+u+'</dd></div>').join('')+'</dl>'+(det?'<div class=detw>'+det+'</div>':'')+'</div>'
  let gearT=invTab==='stash'?BS.stash.map((it,i)=>tile(it,'s_'+i)):bag.map((it,i)=>({it,i})).filter(()=>invTab!=='item').map(({it,i})=>{
   let h=tile(it,'b'+i,ilvlNew(it)+(sellMode?'<span class="sellcheck">'+(sellChecked.has(it)?'✓':'')+'</span>':''))
   return sellMode?h.replace('data-sel="b'+i+'"','data-sell-pick="'+i+'" role="checkbox" aria-checked="'+sellChecked.has(it)+'"'):h
@@ -367,9 +370,11 @@ function skillsHTML(){
  let lv=gemLv[skillInspect],now=stats(skillInspect,lv),next=max?null:stats(skillInspect,lv+1)
  let mult=n=>Math.round(skLvMul(skillInspect,n)*100)
  let compare='<div class="skill-compare"><b>升級效果</b><span>技能等級 <strong>Lv.'+lv+(max?'（已滿級）':' → Lv.'+(lv+1))+'</strong></span><span>技能威力倍率 <strong>'+mult(lv)+'%'+(max?'':' → '+mult(lv+1)+'% <i>（＋'+(mult(lv+1)-mult(lv))+' 百分點）</i>')+'</strong></span>'+(max?'':'<span>技能威力估算 <strong>'+now.power.toLocaleString()+' → '+next.power.toLocaleString()+' <i>（＋'+(next.power-now.power).toLocaleString()+'）</i></strong></span>')+'<small>依目前裝備、輔助毛球與角色屬性估算；實際傷害依技能段數、暴擊及戰鬥效果而異。範圍與技能機制不因這次升級改變。</small></div>'
- let detail='<div class="skill-detail"><img src="'+artURL('s',skillInspect)+'" alt=""><div><b>'+esc(cur[0])+' · Lv.'+gemLv[skillInspect]+'</b><small>'+esc((typeof C2_SPEC!=='undefined'?C2_SPEC[skillInspect]?.[2]:null)||cur[1])+'</small><small>3D 戰鬥機制：'+esc((typeof C2_LABEL!=='undefined'&&typeof C2_SPEC!=='undefined'?C2_LABEL[C2_SPEC[skillInspect]?.[0]]:null)||'基礎技能')+'</small></div><div class="skill-actions">'+skSlotBtns(skillInspect)+((skPend[skillInspect]|0)?'<button class="ghost" data-skill-down="'+skillInspect+'">－1</button>':'')+'<button class="cta" data-skill-up="'+skillInspect+'" '+(skLvP(skillInspect)>=skillMax(skillInspect)||skFree()<=0||skLocked(skillInspect)?'disabled':'')+'>'+(skLvP(skillInspect)>=skillMax(skillInspect)?'已滿級':skLocked(skillInspect)?'🔒 先點滿初心者':'＋1')+'</button></div></div>'+compare
+ let tempo=typeof isleSkOne==='function'?CombatTempo.skill(isleSkOne(skillInspect),typeof C2_SPEC!=='undefined'?C2_SPEC[skillInspect]?.[1]:null,combatTempoPower()):null
+ let timing=tempo?'<div class="skill-compare"><b>戰鬥節奏</b><span>冷卻 <strong>'+tempo.cd.toFixed(2)+' 秒</strong></span><span>詠唱 <strong>'+(tempo.at<.001?'無詠唱':tempo.at.toFixed(2)+' 秒')+'</strong></span><small>最低冷卻 '+tempo.floor.toFixed(2)+' 秒；'+(tempo.protectedCast?'此技能保留施放前搖':'可透過詠唱縮減達到瞬發')+'，出招後搖仍保留。</small></div>':''
+ let detail='<div class="skill-detail"><img src="'+artURL('s',skillInspect)+'" alt=""><div><b>'+esc(cur[0])+' · Lv.'+gemLv[skillInspect]+'</b><small>'+esc((typeof C2_SPEC!=='undefined'?C2_SPEC[skillInspect]?.[2]:null)||cur[1])+'</small><small>3D 戰鬥機制：'+esc((typeof C2_LABEL!=='undefined'&&typeof C2_SPEC!=='undefined'?C2_LABEL[C2_SPEC[skillInspect]?.[0]]:null)||'基礎技能')+'</small></div><div class="skill-actions">'+skSlotBtns(skillInspect)+((skPend[skillInspect]|0)?'<button class="ghost" data-skill-down="'+skillInspect+'">－1</button>':'')+'<button class="cta" data-skill-up="'+skillInspect+'" '+(skLvP(skillInspect)>=skillMax(skillInspect)||skFree()<=0||skLocked(skillInspect)?'disabled':'')+'>'+(skLvP(skillInspect)>=skillMax(skillInspect)?'已滿級':skLocked(skillInspect)?'🔒 先點滿初心者':'＋1')+'</button></div></div>'+compare+timing
  let gm=gems.map((v,i)=>({v,i})).filter(o=>gemOK(o.i)).map(({v,i})=>'<button class="gemc'+(on(i)?' on':'')+'" data-gem="'+i+'" aria-pressed="'+on(i)+'"><img src="'+artURL('g',i)+'" alt=""><div><span class="gh"><b>'+esc(v[0])+'</b>'+(on(i)?'<em>已裝備</em>':'')+'</span><small>'+esc(v[1])+'</small></div></button>').join('')
- let body='<div class="statline"><span>職業 <b>'+JOBS[job].n+'</b></span><span>單次傷害 <b>'+q.power+'</b></span><span>每秒 <b>'+(1/q.delay).toFixed(1)+'</b> 次</span><span>範圍 <b>×'+q.aoe.toFixed(2)+'</b></span></div>'+Ink.guide()+asnSlotsHTML()+skBarHTML()+'<div class="skill-heading"><h4>主動技能 <small>選擇技能查看，再放到'+skKey(0)+'／'+skKey(1)+'／'+skKey(2)+' 技能欄或升級</small></h4><span class="skill-pts-row"><b class="skill-points">技能點數 '+skFree()+(skPendN()?'<small>（待確認 '+skPendN()+'）</small>':'')+'</b>'+(skillSpent()>0?'<button class="ghost sm sk-reset'+(skResetArm?' arm':'')+'" data-skill-reset>'+(skResetArm?'確定重置？再按一次':'重置技能點 '+skResetCost().toLocaleString()+' 金')+'</button>':'')+'</span></div><div class="sk-tiers">'+sk+'</div>'+(skPendN()?'<div class="sk-confirm"><span>這次要分配 <b>'+skPendN()+'</b> 點，按確認才會生效</span><button class="ghost" data-skill-cancel>取消</button><button class="cta" data-skill-ok>確認分配</button></div>':'')+detail+''+asnEditTabs()+'<h4>輔助毛球'+asnEditName()+' <small>'+EL.length+' / '+gemSlots()+'　'+(note?'<em>'+esc(note)+'</em>':'再點一次可卸下，轉職會增加欄位')+'</small></h4><div class="grid g4">'+gm+'</div>'
+ let body='<div class="statline"><span>職業 <b>'+JOBS[job].n+'</b></span><span>單次傷害 <b>'+q.power+'</b></span><span>普攻 <b>'+(CombatTempo.rate(job)*(1+stat('atkSpeed')/100)).toFixed(2)+'</b> 次/秒</span><span>範圍 <b>×'+q.aoe.toFixed(2)+'</b></span></div>'+Ink.guide()+asnSlotsHTML()+skBarHTML()+'<div class="skill-heading"><h4>主動技能 <small>選擇技能查看，再放到'+skKey(0)+'／'+skKey(1)+'／'+skKey(2)+' 技能欄或升級</small></h4><span class="skill-pts-row"><b class="skill-points">技能點數 '+skFree()+(skPendN()?'<small>（待確認 '+skPendN()+'）</small>':'')+'</b>'+(skillSpent()>0?'<button class="ghost sm sk-reset'+(skResetArm?' arm':'')+'" data-skill-reset>'+(skResetArm?'確定重置？再按一次':'重置技能點 '+skResetCost().toLocaleString()+' 金')+'</button>':'')+'</span></div><div class="sk-tiers">'+sk+'</div>'+(skPendN()?'<div class="sk-confirm"><span>這次要分配 <b>'+skPendN()+'</b> 點，按確認才會生效</span><button class="ghost" data-skill-cancel>取消</button><button class="cta" data-skill-ok>確認分配</button></div>':'')+detail+''+asnEditTabs()+'<h4>輔助毛球'+asnEditName()+' <small>'+EL.length+' / '+gemSlots()+'　'+(note?'<em>'+esc(note)+'</em>':'再點一次可卸下，轉職會增加欄位')+'</small></h4><div class="grid g4">'+gm+'</div>'
  return win('角色','技能連結',body,'<span class="keys">'+(typeof KEYS!=='undefined'?keyName(KEYS.atk)+' 普攻　'+keyName(KEYS.roll)+' 翻滾　'+keyName(KEYS.sk1)+'／'+keyName(KEYS.sk2)+'／'+keyName(KEYS.sk3)+' 施放技能欄　'+keyName(KEYS.map)+' 世界地圖':'Z 普攻　X 翻滾　V／Q／E 施放技能欄　M 世界地圖')+'</span>',CHAR_TABS)
 }
 function orbBtns(it,ref){
@@ -457,7 +462,7 @@ function rpgClick(b){
  if(talClick(b))return true
  if(d.chaos){let it=byRef(d.chaos);if(it&&orbs.chaos>0&&it.r>=1&&it.r!==4){orbs.chaos--;rollMods(it);hp=Math.min(hp,maxHP());note='混沌毛線球：'+esc(it.name)+' 詞綴已重洗';sfx('drop',it.r);save()}display();return true}
  if(d.exalt){let it=byRef(d.exalt);if(it&&orbs.exalt>0&&it.r>=1&&it.r!==4){let have=Object.keys(it.mods),pool=AFFIX.filter(a=>!have.includes(a[0]))
-   if(have.length<5&&pool.length){orbs.exalt--;if(it.r===1)it.r=2;let [k,,lo,hi]=pool[Math.floor(Math.random()*pool.length)];it.mods[k]=Math.round((lo+Math.random()*(hi-lo))*(1+it.ilvl*(k==='hp'?.07:.022))*(it.r===3?1.5:1)*(it.anc?ANC:1));note='金色鈴鐺：'+esc(it.name)+' 多了一條詞綴';sfx('drop',3);save()}}
+   if(have.length<5&&pool.length){orbs.exalt--;if(it.r===1)it.r=2;let [k,,lo,hi]=pool[Math.floor(Math.random()*pool.length)];it.mods[k]=rollAffix(it,k,lo,hi);note='金色鈴鐺：'+esc(it.name)+' 多了一條詞綴';sfx('drop',3);save()}}
   display();return true}
  if(d.orb){let k=d.orb,c=k==='chaos'?300:1200;if(coins<c){note='金幣不夠';sfx('fail')}else{coins-=c;orbs[k]++;note='買了 1 顆'+ORB[k].n;sfx('coin')}save();display();return true}
  if(d.equip!=null){let i=+d.equip,it=bag[i];if(it){invSel=null;let old=gear[it.slot];gear[it.slot]=it;bag.splice(i,1);if(old)bag.push(old);hp=Math.min(hp,maxHP());sfx('ok');save()}display();return true}
