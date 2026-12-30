@@ -1534,8 +1534,8 @@ if(CF.mode==='town'||CF.mode==='field')pause=function(){}
   dark:t=>{tone(t,{f:110,f2:55,w:'sawtooth',v:.12,d:.45});noise(t,{f:500,f2:150,q:1,v:.2,a:.05,d:.45,type:'lowpass'})},
   poison:t=>{for(let i=0;i<5;i++)tone(t+i*.06,{f:300+Math.random()*250,f2:600,w:'sine',v:.07,d:.08})},
   '':t=>{noise(t,{f:1800,f2:600,q:.9,v:.3,a:.01,d:.18});tone(t,{f:220,f2:120,w:'triangle',v:.12,d:.15})}}
- window.roSkill=(d)=>{if(mute||sfxVolume===0||!ac||!d)return;(SKS[d.el||'']||SKS[''])(ac.currentTime)}
- sfx=function(k){if(mute||sfxVolume===0||!ac)return;let f=S[k];if(!f)return old(k);let t=ac.currentTime;if(sfx[k]&&t-sfx[k]<(k==='hit'?.05:.04))return;sfx[k]=t
+ window.roSkill=(d)=>{if(mute||sfxVolume===0||!sceneAudioActive||!ac||ac.state!=='running'&&!ac.startRendering||!d)return;(SKS[d.el||'']||SKS[''])(ac.currentTime)}
+ sfx=function(k){if(mute||sfxVolume===0||!sceneAudioActive||!ac||ac.state!=='running'&&!ac.startRendering)return;let f=S[k];if(!f)return old(k);let t=ac.currentTime;if(sfx[k]&&t-sfx[k]<(k==='hit'?.05:.04))return;sfx[k]=t
   if(USE_RO_SFX){
    if(k==='hit'&&roPlay(roHitName(),t,.7,0,1,1)){tick(t);return}
    if(k==='crit'){let ok=roPlay(roHitName(),t,.6,0,1,1);tick(t);canSfx(t+.03);if(ok)return}
@@ -1585,7 +1585,7 @@ if(CF.mode==='town'&&!window.fieldUi)window.fieldUi=o=>{charHud(o.lv,(o.xp*100).
 // 測試用：把音效錄到離線音軌（list：[[秒數,'hit'|'crit'|'swing'|'lvup'],...]）
 window.__sfxTest=(ctx,list)=>{let r=ac,m=mute,v=sfxVolume,g=sfxGain,gc=sfxGainCtx,bs=window.__busSwap?__busSwap(null):null;mute=false;sfxVolume=1;try{for(const [t,k] of list){ac=new Proxy(ctx,{get(o,p){if(p==='currentTime')return t;let v=o[p];return typeof v==='function'?v.bind(o):v}});if(k==='lvup')levelUpFx(2);else{sfx[k]=-9;sfx(k)}}}finally{ac=r;mute=m;sfxVolume=v;sfxGain=g;sfxGainCtx=gc;window.__busSwap&&__busSwap(bs)}}
 window.levelUpFx=lv=>{try{
- if(ac&&!mute&&sfxVolume>0){let t=ac.currentTime,out=ac.createDynamicsCompressor();out.connect(isleSoundOut())
+ if(ac&&(ac.state==='running'||ac.startRendering)&&sceneAudioActive&&!mute&&sfxVolume>0){let t=ac.currentTime,out=ac.createDynamicsCompressor();out.connect(isleSoundOut())
   const tone=(f,st,d,w='triangle',v=.16)=>{let o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.setValueAtTime(f,t+st);g.gain.setValueAtTime(.0001,t+st);g.gain.exponentialRampToValueAtTime(v,t+st+.015);g.gain.exponentialRampToValueAtTime(.0001,t+st+d);o.connect(g).connect(out);o.start(t+st);o.stop(t+st+d+.05)}
   // 上行琶音（Do Mi Sol Do Mi）＋鈴聲泛音
   [[523,0],[659,.09],[784,.18],[1047,.27],[1319,.36]].forEach(([f,s])=>{tone(f,s,.32);tone(f*2,s,.5,'sine',.05)})
@@ -1895,18 +1895,26 @@ const mini=$('mini'),mg=mini.getContext('2d');let mT=0
 function minimap(t){if(t-mT<.1&&t>mT)return;mT=t;mg.drawImage(WORLD.map,0,0);const dot=(x,z,r)=>{if(!Number.isFinite(x)||!Number.isFinite(z))return;let [a,b]=mp(x,z);mg.fillStyle='#fff';mg.beginPath();mg.arc(a,b,r+2,0,TAU);mg.fill();mg.fillStyle='#e8283a';mg.beginPath();mg.arc(a,b,r,0,TAU);mg.fill()}
  if(NET){let now=netNow();for(const q of Object.values(NET.peers))if(now-q.rt<=6000&&q.s)dot(q.x,q.z,8)}dot(P.x,P.z,11)}
 // ---------- 音效（簡單合成） ----------
-let ac=null,mute=false,noise=null,sfxVolume=1,sfxGain=null,sfxGainCtx=null
-// 每個島有自己的 AudioContext，但所有音效（含音檔、合成、升級）都必須經過同一主音量。
-function isleSoundOut(){if(!sfxGain||sfxGainCtx!==ac){sfxGainCtx=ac;sfxGain=ac.createGain();sfxGain.gain.value=mute?0:sfxVolume;sfxGain.connect(ac.destination)}return sfxGain}
+let ac=null,mute=false,noise=null,sfxVolume=1,sfxGain=null,sfxGainCtx=null,sharedAudio=false,sceneAudioActive=true
+function isleAudioWake(){
+ try{if(parent!==window&&typeof parent.gameAudioUnlock==='function'){let C=parent.gameAudioUnlock();if(C){ac=C;sharedAudio=true;return C}}}catch{}
+ try{if(!ac||ac.state==='closed'){ac=new (window.AudioContext||window.webkitAudioContext)();sharedAudio=false}if(ac.state!=='running')ac.resume().catch(()=>{});return ac}catch{return null}
+}
+for(const ev of ['pointerup','touchend','click','keydown'])document.addEventListener(ev,isleAudioWake,{capture:true,passive:true})
+window.addEventListener('pageshow',()=>{if(!document.hidden)isleAudioWake()})
+window.gameAudioActive=v=>{sceneAudioActive=!!v;if(ac&&sfxGain){let g=sfxGain.gain;g.cancelScheduledValues(ac.currentTime);g.setValueAtTime(sceneAudioActive&&!mute?sfxVolume:0,ac.currentTime)}}
+
+// 島嶼共用主頁 AudioContext，各場景的音效仍經過獨立增益，離開時只斷開自己的增益。
+function isleSoundOut(){if(!sfxGain||sfxGainCtx!==ac){sfxGainCtx=ac;sfxGain=ac.createGain();sfxGain.gain.value=mute||!sceneAudioActive?0:sfxVolume;sfxGain.connect(ac.destination)}return sfxGain}
 window.gameSoundSet=state=>{
  if(!state)return;let vol=Number(state.volume);if(Number.isFinite(vol))sfxVolume=Math.max(0,Math.min(1,vol));mute=!!state.muted
- if(ac&&sfxGain&&sfxGainCtx===ac){let g=sfxGain.gain,t=ac.currentTime;g.cancelScheduledValues(t);if(mute||sfxVolume===0)g.setValueAtTime(0,t);else g.setTargetAtTime(sfxVolume,t,.035)}
+ if(ac&&sfxGain&&sfxGainCtx===ac){let g=sfxGain.gain,t=ac.currentTime;g.cancelScheduledValues(t);if(mute||sfxVolume===0||!sceneAudioActive)g.setValueAtTime(0,t);else g.setTargetAtTime(sfxVolume,t,.035)}
  $('snd').textContent=mute?'音效 關':sfxVolume===0?'音效 0%':'音效 開'
 }
 function thump(big){let t=ac.currentTime;if(!noise){noise=ac.createBuffer(1,ac.sampleRate*.25,ac.sampleRate);let d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(rnd()*2-1)*(1-i/d.length)**2}
  let s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;f.type='bandpass';f.frequency.value=big?900:1900;f.Q.value=.7;g.gain.value=big?.32:.17;s.connect(f).connect(g).connect(isleSoundOut());s.start(t)
  let o=ac.createOscillator(),h=ac.createGain();o.frequency.setValueAtTime(big?170:140,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);h.gain.setValueAtTime(big?.34:.2,t);h.gain.exponentialRampToValueAtTime(.001,t+(big?.2:.12));o.connect(h).connect(isleSoundOut());o.start(t);o.stop(t+.22)}
-function sfx(k){if(mute||sfxVolume===0||!ac)return;let t=ac.currentTime,D={hit:[220,90,.07,'square',.05],crit:[520,140,.12,'square',.07],swing:[700,260,.07,'triangle',.03],dash:[300,900,.12,'sine',.05],hurt:[180,60,.2,'sawtooth',.08],pop:[420,880,.1,'sine',.06],boom:[110,34,.32,'sawtooth',.1],thud:[150,60,.13,'triangle',.06],heal:[520,1040,.18,'sine',.06],clear:[520,1040,.35,'triangle',.08],door:[260,780,.3,'sine',.07],win:[523,1568,.7,'triangle',.1]}[k];if(!D)return
+function sfx(k){if(mute||sfxVolume===0||!sceneAudioActive||!ac||ac.state!=='running'&&!ac.startRendering)return;let t=ac.currentTime,D={hit:[220,90,.07,'square',.05],crit:[520,140,.12,'square',.07],swing:[700,260,.07,'triangle',.03],dash:[300,900,.12,'sine',.05],hurt:[180,60,.2,'sawtooth',.08],pop:[420,880,.1,'sine',.06],boom:[110,34,.32,'sawtooth',.1],thud:[150,60,.13,'triangle',.06],heal:[520,1040,.18,'sine',.06],clear:[520,1040,.35,'triangle',.08],door:[260,780,.3,'sine',.07],win:[523,1568,.7,'triangle',.1]}[k];if(!D)return
  if(sfx[k]&&t-sfx[k]<.045)return;sfx[k]=t;if(k==='hit'||k==='crit'||k==='boom')thump(k!=='hit');let o=ac.createOscillator(),g=ac.createGain();o.type=D[3];o.frequency.setValueAtTime(D[0],t);o.frequency.exponentialRampToValueAtTime(D[1],t+D[2]);g.gain.setValueAtTime(D[4],t);g.gain.exponentialRampToValueAtTime(.001,t+D[2]);o.connect(g).connect(isleSoundOut());o.start(t);o.stop(t+D[2])}
 
 
@@ -2571,7 +2579,7 @@ for(const k of ['Z','V','Q','E','X','H','U']){let b=$('b'+k);b.addEventListener(
 function pause(){if(!running)return;running=false;keys={};hold={};$('title').textContent='暫停';$('quit').textContent='放棄，回主城';$('go').textContent='繼續';$('info').innerHTML=HELP;show('sheet')}
 $('pause').onclick=pause;mini.onclick=()=>{mini.classList.toggle('big');mT=0};$('snd').onclick=()=>{if(LINK)try{if(typeof parent.gameSoundToggle==='function'){window.gameSoundSet(parent.gameSoundToggle());return}}catch{}window.gameSoundSet({volume:sfxVolume,muted:!mute})}
 const RULE=(CF.mode==='boss'?'首領挑戰：直接帶著一組祝福打<b>'+CF.C.boss.n+'</b>，看你能多快打倒牠！<br>':'')+(CF.mods.length?'今日詞綴：'+CF.mods.map(k=>'<b>'+MODS[k].n+'</b>（'+MODS[k].d+'）').join('、')+'<br>':'')+(CF.mode==='boss'?'':CF.mode==='quick'?'5 分鐘快速探險：打倒<b>'+ZONE[CF.isl].n+'</b>的<b>島主</b>就完成！<br>':Math.round(CF.time/60)+' 分鐘內在'+(CF.n>1?CF.n+' 座島':ZONE.g.n)+'練到最強，時間到就要打<b>'+CF.C.boss.n+'</b>！<br>')+'打怪升級選<b>祝福</b>，打贏<b>光圈、寶箱兔、精英怪</b>拿<b>遺物</b>。<br>'+(CF.mode==='quick'?'':'每座島的<b>島主</b>會掉<b>星印</b>，拿越多最後首領越弱。<br>'),HELP=RULE
-$('go').onclick=()=>{if(LINK&&ended){let b=result();return parent.exDone(b)}try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}if(ended||!run)newRun();show(null);running=true;window.focus()}
+$('go').onclick=()=>{if(LINK&&ended){let b=result();return parent.exDone(b)}isleAudioWake();if(ended||!run)newRun();show(null);running=true;window.focus()}
 // 跑不順時自動降低畫質
 let qual=1,slow=0
 // 卡的時候先關陰影、再少量降解析度（電腦最低保留原生解析度），順了會再調回來；開面板時不算
@@ -2583,7 +2591,7 @@ hero=Cat.build(LINK?LINK.opt:{kind:kindOf(CLS.job),job:CLS.job,tier:CLS.tier,gir
 if(LINK){$('who').textContent=LINK.name;$('job').textContent=LINK.job+(DF.n!=='普通'?'・'+DF.n:'');$('quit').hidden=false;['t','r','b','l'].forEach((k,i)=>document.documentElement.style.setProperty('--s'+k,LINK.safe[i]));window.gameSoundSet({volume:LINK.vol??1,muted:LINK.vol===0});try{if(typeof parent.gameSoundState==='function')window.gameSoundSet(parent.gameSoundState())}catch{}skBtns()}
 let quitT=-1e9;$('quit').onclick=()=>{if(!run||clock-run.t0<1||ended){return ended?parent.exDone(result()):parent.exQuit()}if(performance.now()-quitT>4000){quitT=performance.now();$('quit').textContent='確定放棄？再按一次';return}ended=true;run.win=false;parent.exDone(result())}
 function result(){return {win:run.win,lv:run.lv,kills:run.kills,elites:run.elites,events:run.events,seal:run.seal.length,chests:run.open.length,time:(run.endT||clock)-run.t0,boss:run.win?run.endT-run.bossT:0}}
-window.exBye=()=>{running=false;bye=true;try{ac&&ac.close();ren.dispose();ren.forceContextLoss()}catch{}}
+window.exBye=()=>{running=false;bye=true;try{sfxGain?.disconnect();if(ac&&!sharedAudio)ac.close().catch(()=>{});ren.dispose();ren.forceContextLoss()}catch{}}
 size();newRun();running=false;$('info').innerHTML=HELP;$('go').disabled=false;$('go').textContent='開始';show('sheet');setTimeout(()=>window.loadDone&&loadDone(),LINK&&(LINK.mode==='town'||LINK.mode==='field')?700:250)
 let prev=performance.now(),bye=false
 function frame(now){if(GFXQ().fps<60&&now-prev<1000/GFXQ().fps-3){if(!ISLE.manual&&!bye)requestAnimationFrame(frame);return}let dt=clamp((now-prev)/1000,0,.1);tune(now-prev);prev=now;if(running){let r=dt;while(r>1e-4){let d=min(r,1/30);step(d);r-=d}};view(dt,now/1000);if(!ISLE.manual&&!bye)requestAnimationFrame(frame)}

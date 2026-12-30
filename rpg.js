@@ -150,7 +150,8 @@ function skillFxHTML(){let v=skillFxPrefs(),m=[['simple','簡約'],['comfort','�
 function settingsHTML(){
  return win('遊戲設定','', '<div class="settings-card"><div class="settings-line"><b>遊戲音量</b><output id="volume-value">'+gameVolume+'%</output></div><input id="game-volume" aria-label="遊戲音量" type="range" min="0" max="100" step="5" value="'+gameVolume+'"><div class="settings-line"><small>控制所有地圖的打擊、技能、升級等音效</small><button class="ghost" data-volume-mute>'+ (muted?'開啟音效':'關閉音效')+'</button></div></div>'+bgmHTML()+skillFxHTML()+Ink.guide()+(typeof gfxQHTML==='function'?gfxQHTML()+(typeof stuckHTML==='function'?stuckHTML():''):'')+dgFxHTML()+'<div class="settings-card"><b>切換角色</b><small>'+(BS.offline?'離線模式需登入帳號才能切換角色。':'儲存目前進度，返回角色選擇畫面。')+'</small><button class="cta" data-switch '+(BS.offline?'disabled':'')+'>切換角色</button><p id="switch-status" role="status"></p></div>'+'<div class="settings-card"><div class="settings-line"><b>野外也能組隊</b><button class="'+(localStorage.getItem('blue-fparty')!=='0'?'cta':'ghost')+'" data-fparty>'+(localStorage.getItem('blue-fparty')!=='0'?'開啟中':'已關閉')+'</button></div><small>開啟後，在野外島點其他玩家也能邀請組隊、加入隊伍。</small></div>'+(typeof keysHTML==='function'?keysHTML():'')+'<div class="settings-card"><b>帳號</b><small>'+(BS.offline?'離線模式':'目前登入：'+esc(BS.user))+'</small><div class="settings-line">'+(BS.offline?'':'<button class="ghost" data-logout>登出</button>')+''+(BS.gm?'<button class="ghost danger" id="reset">清除存檔</button>':'')+'</div></div>')
 }
-function audio(){if(ac)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();gameGain=ac.createGain();gameGain.gain.value=gameVolume/100;gameGain.connect(ac.destination);syncGameVolume()}catch{}}
+function audio(){if(ac&&ac.state!=='closed')return ac;try{ac=window.blueAudioWake?.()||new (window.AudioContext||window.webkitAudioContext)();gameGain=ac.createGain();gameGain.gain.value=muted?0:gameVolume/100;gameGain.connect(ac.destination);syncGameVolume();return ac}catch{return null}}
+window.gameAudioUnlock=function(){let C=audio();if(!C)return null;try{window.blueAudioWake?.();if(C.state!=='running')C.resume().catch(()=>{})}catch{}return C}
 function tone(f,f2,len,type='sine',vol=.12,delay=0){
  let t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain()
  o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+len)
@@ -183,9 +184,9 @@ const SFX={
  vortex:()=>{noise(.3,800,3200,.08);tone(400,900,.25,'triangle',.05)}
 }
 function sfx(k,a){
- if(!ac||muted||gameVolume===0||!SFX[k])return
+ if(!ac||ac.state!=='running'||muted||gameVolume===0||!SFX[k])return
  let now=performance.now();if(now-(lastSfx[k]||0)<45)return;lastSfx[k]=now
- try{if(ac.state==='suspended')ac.resume();SFX[k](a)}catch{}
+ try{SFX[k](a)}catch{}
 }
 
 // 天賦樹由 talents.js 提供。

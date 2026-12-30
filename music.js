@@ -139,9 +139,9 @@ function bgmWant(){
  if(typeof mobs!=='undefined'&&mobs.some(m=>m.boss&&!m.dead&&m.h>0&&Math.abs(m.x-x)<1100))return 'boss'
  let M=maps[mapId];return STYLE_BGM[M.style]||(M.town?'town':'field')}
 function bgmTick(){
- if(!ac||typeof clock==='undefined')return
+ if(!ac||ac.state!=='running'||typeof clock==='undefined')return
  let off=!BGM.on||document.hidden,now=ac.currentTime
- if(off){if(BGM.bus&&BGM.theme){BGM.bus.gain.cancelScheduledValues(now);BGM.bus.gain.setTargetAtTime(0,now,.15);BGM.theme=null}return}
+ if(off){if(BGM.bus&&(BGM.theme||BGM.switching)){BGM.bus.gain.cancelScheduledValues(now);BGM.bus.gain.setTargetAtTime(0,now,.15);BGM.theme=null;BGM.switching=0}return}
  let w=bgmWant();if(!w)return
  // 想換的曲子要穩定 1 秒才換，避免王忽遠忽近一直切
  if(w!==BGM.want){BGM.want=w;BGM.wantAt=BGM.map!==mapId?now-9:now}
@@ -155,14 +155,13 @@ setInterval(bgmTick,60)
 // iPhone／Safari：要「手指放開」的那一下才准出聲音，而且靜音開關會擋掉網頁聲音。
 // 每次點擊、放開手指、按鍵都喚醒一次音訊；並告訴 Safari 這是音樂播放，靜音開關打開也照樣播。
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-function audioUnlock(){audio();if(!ac)return
- if(ac.state!=='running')ac.resume().catch(()=>{})
- try{let b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}catch{}}
+function audioUnlock(){window.gameAudioUnlock?.()}
 for(const ev of ['touchend','pointerup','click','keydown'])document.addEventListener(ev,audioUnlock,{capture:true,passive:true})
-document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(()=>{});else ac.resume().catch(()=>{})})
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(()=>{});else audioUnlock()})
+window.addEventListener('pageshow',()=>{if(!document.hidden)audioUnlock()})
 // 設定面板：背景音樂開關與音量（遊戲總音量、靜音在 Jack 做的同一個面板裡）
 function bgmSave(){try{localStorage.setItem('blue-bgm',BGM.on?'on':'off');localStorage.setItem('blue-bgm-vol',BGM.level)}catch{}}
-function bgmToggle(){BGM.on=!BGM.on;if(BGM.on)audio();bgmSave()}
+function bgmToggle(){BGM.on=!BGM.on;if(BGM.on)audioUnlock();bgmSave()}
 function bgmSetLevel(v){BGM.level=Math.max(0,Math.min(100,Number(v)||0));BGM.vol=.5*BGM.level/100;bgmSave();if(ac&&BGM.bus&&BGM.theme&&!BGM.switching)BGM.bus.gain.setTargetAtTime(BGM.vol,ac.currentTime,.05)}
 function bgmHTML(){let T=MUSIC[BGM.theme];return '<div class="settings-card"><div class="settings-line"><b>背景音樂</b><output id="bgm-value">'+BGM.level+'%</output></div><input id="bgm-volume" aria-label="背景音樂音量" type="range" min="0" max="100" step="5" value="'+BGM.level+'"><div class="settings-line"><small>'+(BGM.on&&T?'正在播放：'+T.name:BGM.on?'到下一張地圖就會開始播放':'背景音樂已關閉')+'</small><button class="ghost" data-bgm-toggle>'+(BGM.on?'關閉音樂':'開啟音樂')+'</button></div></div>'}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='bgm-volume'){bgmSetLevel(e.target.value);let l=document.getElementById('bgm-value');if(l)l.textContent=BGM.level+'%'}})

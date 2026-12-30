@@ -7,7 +7,7 @@ const GAME_JS=['vendor/three.min.js','ui.js','keys.js','world.js','talents.js','
 const menuScripts=new Map()
 function menuLoadScript(path){
  if(menuScripts.has(path))return menuScripts.get(path)
- let promise=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=path+(['combat-spec.js','dmode.js','hero3d.js','catkit.js','cash-shop.js','hero.js','rpg.js','union.js','chat.js','jobs.js','talents.js','assassin.js','game.js','music.js','bgm2.js','gm.js','move.js','skills2.js','fields.js','hub.js','expedition.js','cashui.js','cos3d.js'].includes(path)?'?v=20261230-23':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('無法載入 '+path))};document.body.appendChild(s)})
+ let promise=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=path+(['combat-spec.js','dmode.js','hero3d.js','catkit.js','cash-shop.js','hero.js','rpg.js','union.js','chat.js','jobs.js','talents.js','assassin.js','game.js','music.js','bgm2.js','gm.js','move.js','skills2.js','fields.js','hub.js','expedition.js','cashui.js','cos3d.js'].includes(path)?'?v=20261230-24':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('無法載入 '+path))};document.body.appendChild(s)})
  menuScripts.set(path,promise);promise.catch(()=>{if(menuScripts.get(path)===promise)menuScripts.delete(path)});return promise
 }
 let selectionStop=null,selectionEpoch=0
@@ -303,6 +303,7 @@ async function enter(token,user){
 function start(){
  if(BS.offline)try{BS.stash=JSON.parse(LS.get('blue-stash')||'[]')}catch{BS.stash=[]}
  stopSelectionPreview()
+ window.blueAudioWake?.()
  let d=document.getElementById('login');if(d)d.remove()
  loginBgmStop()
  // 3D 版：一進遊戲就先蓋一層讀取畫面，不讓 2D 主城閃出來（3D 畫面在它上面，面板也在它上面）
@@ -318,16 +319,26 @@ if(document.readyState==='loading')addEventListener('DOMContentLoaded',boot);els
 
 
 // ---------- 登入、註冊、選角色畫面的音樂：30 秒一段，無縫重複（用 Web Audio 的 loop，不會有空檔） ----------
-const LOGIN_BGM={ctx:null,src:null,gain:null,buf:null,on:false}
-async function loginBgmStart(){if(LOGIN_BGM.on||document.getElementById('boot'))return;try{if(localStorage.getItem('blue-bgm')==='off')return}catch{}
- LOGIN_BGM.on=true;try{let C=LOGIN_BGM.ctx??=new (window.AudioContext||window.webkitAudioContext)();await C.resume()
-  if(!LOGIN_BGM.buf){let r=await fetch('assets/music/login.mp3');LOGIN_BGM.buf=await C.decodeAudioData(await r.arrayBuffer())}
-  if(document.getElementById('boot'))return
+// 登入與遊戲共用同一個 AudioContext。Safari 的使用者啟用必須在手指放開時同步 resume。
+const BLUE_AUDIO={ctx:null}
+window.blueAudioWake=function(){
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+ try{let C=BLUE_AUDIO.ctx;if(!C||C.state==='closed')C=BLUE_AUDIO.ctx=new (window.AudioContext||window.webkitAudioContext)()
+  if(C.state!=='running'){C.resume().catch(()=>{});try{let b=C.createBuffer(1,1,C.sampleRate),src=C.createBufferSource();src.buffer=b;src.connect(C.destination);src.start();src.onended=()=>src.disconnect()}catch{}}
+  return C
+ }catch{return null}
+}
+const LOGIN_BGM={src:null,gain:null,buf:null,on:false,epoch:0}
+async function loginBgmStart(){if(LOGIN_BGM.on||!document.getElementById('login')||document.getElementById('boot'))return;try{if(localStorage.getItem('blue-bgm')==='off')return}catch{}
+ let C=window.blueAudioWake();if(!C)return;LOGIN_BGM.on=true;let epoch=++LOGIN_BGM.epoch
+ try{if(!LOGIN_BGM.buf){let r=await fetch('assets/music/login.mp3');if(!r.ok)throw Error('login music');LOGIN_BGM.buf=await C.decodeAudioData(await r.arrayBuffer())}
+  if(epoch!==LOGIN_BGM.epoch||!document.getElementById('login')||document.getElementById('boot'))return
   let b=LOGIN_BGM.buf,d=b.getChannelData(0),s=0,e=d.length-1;while(s<d.length&&Math.abs(d[s])<.002)s++;while(e>s&&Math.abs(d[e])<.002)e--
   let g=C.createGain(),lv=1;try{let v=localStorage.getItem('blue-bgm-vol');if(v!=null&&Number.isFinite(+v))lv=Math.max(0,Math.min(100,+v))/100}catch{}
   g.gain.setValueAtTime(0,C.currentTime);g.gain.linearRampToValueAtTime(.55*lv,C.currentTime+.8);g.connect(C.destination)
-  let src=C.createBufferSource();src.buffer=b;src.loop=true;src.loopStart=s/b.sampleRate;src.loopEnd=(e+1)/b.sampleRate;src.connect(g);src.start(0,s/b.sampleRate)
-  LOGIN_BGM.src=src;LOGIN_BGM.gain=g}catch(e){LOGIN_BGM.on=false}}
-function loginBgmStop(){let C=LOGIN_BGM.ctx,g=LOGIN_BGM.gain,src=LOGIN_BGM.src;if(!C||!g)return;try{g.gain.cancelScheduledValues(C.currentTime);g.gain.setValueAtTime(g.gain.value,C.currentTime);g.gain.linearRampToValueAtTime(0,C.currentTime+1);src.stop(C.currentTime+1.1)}catch{}LOGIN_BGM.src=null;LOGIN_BGM.gain=null}
-for(const ev of ['pointerdown','keydown','touchend'])addEventListener(ev,()=>{if(!LOGIN_BGM.on)loginBgmStart()},true)
-document.addEventListener('visibilitychange',()=>{let C=LOGIN_BGM.ctx;if(!C)return;if(document.hidden)C.suspend();else if(LOGIN_BGM.src)C.resume()})
+  let src=C.createBufferSource();src.buffer=b;src.loop=true;src.loopStart=s/b.sampleRate;src.loopEnd=(e+1)/b.sampleRate;src.connect(g);src.start(0,s/b.sampleRate);src.onended=()=>{try{src.disconnect();g.disconnect()}catch{}}
+  LOGIN_BGM.src=src;LOGIN_BGM.gain=g
+ }catch(e){if(epoch===LOGIN_BGM.epoch)LOGIN_BGM.on=false}}
+function loginBgmStop(){LOGIN_BGM.epoch++;LOGIN_BGM.on=false;let C=BLUE_AUDIO.ctx,g=LOGIN_BGM.gain,src=LOGIN_BGM.src;LOGIN_BGM.src=null;LOGIN_BGM.gain=null;LOGIN_BGM.buf=null;if(!C||!g||!src)return;try{g.gain.cancelScheduledValues(C.currentTime);g.gain.setValueAtTime(g.gain.value,C.currentTime);g.gain.linearRampToValueAtTime(0,C.currentTime+.4);src.stop(C.currentTime+.45)}catch{}}
+for(const ev of ['pointerup','touchend','click','keydown'])addEventListener(ev,()=>{if(document.getElementById('login')){window.blueAudioWake();if(!LOGIN_BGM.on)loginBgmStart()}}, {capture:true,passive:true})
+document.addEventListener('visibilitychange',()=>{let C=BLUE_AUDIO.ctx;if(!C||!document.getElementById('login'))return;if(document.hidden)C.suspend().catch(()=>{});else window.blueAudioWake()})
