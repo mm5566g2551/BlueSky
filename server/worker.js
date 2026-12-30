@@ -83,7 +83,7 @@ const hitCap=lv=>(200+lv*16)*30
 // 等級差（跟前端同一套）：怪比玩家高超過 5 級，每多 1 級玩家傷害 -3%（最低 25%）、怪的傷害 +6%（最高 3.5 倍）
 const gapP=(me,mob)=>{let g=(mob|0)-(me|0)-5;return g>0?Math.max(.25,1-.03*g):1},gapD=(me,mob)=>{let g=(mob|0)-(me|0)-5;return g>0?Math.min(3.5,1+.06*g):1}
 export class Field{
- constructor(state,env){this.state=state;this.env=env;this.m=new Map;this.mobs=[];this.nid=0;this.F=null;this.timer=null;this.bossAt=0;this.idle=0}
+ constructor(state,env){this.state=state;this.env=env;this.m=new Map;this.mobs=[];this.nid=0;this.F=null;this.timer=null;this.bossAt=0;this.idle=0;this.event=null;this.eventAt=0;this.eventIndex=-1}
  async fetch(req){const u=new URL(req.url),id=+u.pathname.split('/').pop();if(!this.F){this.F=FD.fields.find(f=>f.id===id);this.init()}
   const pair=new WebSocketPair(),[c,s]=Object.values(pair);s.accept();let me=null
   s.addEventListener('message',async e=>{let d;try{d=JSON.parse(e.data)}catch{return}
@@ -94,7 +94,8 @@ export class Field{
      let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:me.x,z:me.z,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:me.dead,da:d.da?1:0,lv:me.lv,nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0,rd:String(d.rd||'').slice(0,16),pc:String(d.pc||'').slice(0,16)}
      if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
      me.pt=d.pt?1:0;me.pc=String(d.pc||'').slice(0,16);me.st={...o,o:me.o};let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
-    else if(d.t==='dmg'){let M=this.mobs.find(q=>q.i===d.i);if(!M||M.hp<=0)return;const ha=()=>{if(d.k&&M.hp>0)send(s,{t:'ha',i:M.i,hp:Math.ceil(M.hp)})};if(me.dead||Math.hypot(M.x-me.x,M.z-me.z)>1600)return ha()
+    else if(d.t==='warp'){let a=this.F.portals.find(p=>p.k==='warp'&&p.id===d.id),b=a&&this.F.portals.find(p=>p.id===a.to);if(!b||me.dead||Date.now()<(me.warpAt||0)||Math.hypot(me.x-a.x,me.z-a.z)>240)return;me.warpAt=Date.now()+1800;me.x=b.x;me.z=b.z;send(s,{t:'ev',k:'warp',x:b.x,z:b.z,n:b.n});return}
+    else if(d.t==='dmg'){let M=this.mobs.find(q=>q.i===d.i);if(!M||M.hp<=0)return;const ha=()=>{if(d.k&&M.hp>0)send(s,{t:'ha',i:M.i,hp:Math.ceil(M.hp)})};if(me.dead||this.safe(me.x,me.z)||M.at>Date.now()||Math.hypot(M.x-me.x,M.z-me.z)>1600)return ha()
      let n=Math.max(0,Math.min(+d.n||0,hitCap(me.gl||me.lv)*gapP(me.gl||me.lv,M.lv)));if(!n)return ha();M.hp-=n;M.by[me.id]=(M.by[me.id]||0)+n;{let out=JSON.stringify({t:'hd',i:M.i,n:Math.round(n),from:me.id});for(const q of this.m.values())if(q!==me&&Math.hypot(q.x-M.x,q.z-M.z)<1800)try{q.ws.send(out)}catch{}}if(M.st!=='chase'){M.st='chase';M.tg=me.id}if(M.hp<=0)this.kill(M);else ha()}
     else if(d.t==='pm')relayPm(this.m,me,d)
     else if(d.t==='say')relaySay(this.m,me,d)
@@ -103,40 +104,46 @@ export class Field{
   const bye=()=>{if(me&&this.m.get(me.id)===me){this.m.delete(me.id);let out=JSON.stringify({t:'gone',id:me.id});for(const q of this.m.values())try{q.ws.send(out)}catch{}}}
   s.addEventListener('close',bye);s.addEventListener('error',bye)
   return new Response(null,{status:101,webSocket:c})}
- init(){this.mobs=[];this.F.nests.forEach((N,k)=>{for(let j=0;j<N.n;j++)this.spawn(k,0)});this.bossAt=Date.now()+60000}
- spawn(k,delay){let N=this.F.nests[k],a=Math.random()*Math.PI*2,r=Math.random()*N.r,S=mobStat(N.t,N.lv),K=KIND[N.t]||{sp:100}
-  this.mobs.push({i:++this.nid,t:N.t,k,x:N.x+Math.cos(a)*r,z:N.z+Math.sin(a)*r,h:Math.random()*6,hp:S.max,max:S.max,dmg:S.dmg,lv:N.lv,sp:Math.max(70,K.sp||100),st:'idle',tg:null,atk:0,wt:0,tx:N.x,tz:N.z,hx:N.x,hz:N.z,by:{},at:Date.now()+(delay||0)})}
+ init(){this.mobs=[];this.F.nests.forEach((N,k)=>{for(let j=0;j<N.n;j++)this.spawn(k,0)});this.bossAt=Date.now()+60000;this.event=null;this.eventAt=Date.now()+90000;this.eventIndex=-1}
+ safe(x,z){let c=this.F.safe;return !!c&&Math.hypot(x-c.x,z-c.z)<c.r}
+ spawn(k,delay){let N=this.F.nests[k];return this.spawnNest(N,k,delay)}
+ spawnNest(N,k,delay=0){let a=Math.random()*Math.PI*2,r=Math.random()*N.r,S=mobStat(N.t,N.lv),K=KIND[N.t]||{sp:100};if(N.elite){S.max=Math.round(S.max*3.5);S.dmg=Math.round(S.dmg*1.35)}
+  this.mobs.push({i:++this.nid,t:N.t,k,x:N.x+Math.cos(a)*r,z:N.z+Math.sin(a)*r,h:Math.random()*6,hp:S.max,max:S.max,dmg:S.dmg,lv:N.lv,sp:Math.max(70,K.sp||100),st:'idle',tg:null,atk:0,wt:0,tx:N.x,tz:N.z,hx:N.x,hz:N.z,by:{},elite:N.elite?1:0,name:N.name,s:N.s,event:N.event||null,range:N.r,at:Date.now()+(delay||0)})}
  // 王每次出現在隨機的巢穴附近（不固定地點），並告訴大家大概的方向
- spawnBoss(){let B=this.F.boss,S=mobStat(B.t,B.lv,1),[cx,cz]=FD.ellipse,far=this.F.nests.filter(n=>Math.hypot(n.x-this.F.start[0],n.z-this.F.start[1])>1400),N=(far.length?far:this.F.nests)[Math.floor(Math.random()*(far.length||this.F.nests.length))],x=N.x,z=N.z
+ spawnBoss(){let B=this.F.boss,S=mobStat(B.t,B.lv,1),[cx,cz]=FD.ellipse,far=this.F.nests.filter(n=>Math.hypot(n.x-this.F.start[0],n.z-this.F.start[1])>1400),N=(far.length?far:this.F.nests)[Math.floor(Math.random()*(far.length||this.F.nests.length))],x=B.fixed?B.x:N.x,z=B.fixed?B.z:N.z
   this.mobs.push({i:++this.nid,t:B.t,k:-1,x,z,h:3.14,hp:S.max,max:S.max,dmg:S.dmg,lv:B.lv,sp:90,st:'idle',tg:null,atk:0,wt:0,tx:x,tz:z,hx:x,hz:z,by:{},boss:1,name:B.n,s:B.s,at:Date.now()})
-  let dx=x-cx,dz=z-cz,dir=(Math.abs(dz)>500?(dz<0?'北':'南'):'')+(Math.abs(dx)>500?(dx<0?'西':'東'):'')||'中間';this.all({t:'ev',k:'say',m:B.n+' 出現在島的'+dir+(dir==='中間'?'':'邊')+'！',c:'#ffb0b0'})}
+  let dx=x-cx,dz=z-cz,dir=(Math.abs(dz)>500?(dz<0?'北':'南'):'')+(Math.abs(dx)>500?(dx<0?'西':'東'):'')||'中間';this.all({t:'ev',k:'say',m:B.fixed?B.n+' 出現在守衛王庭！':B.n+' 出現在島的'+dir+(dir==='中間'?'':'邊')+'！',c:'#ffb0b0'})}
+ startEvent(now){let L=this.F.events;if(!L?.length)return;let ix=Math.floor(Math.random()*L.length);if(ix===this.eventIndex)ix=(ix+1)%L.length;this.eventIndex=ix;let E=L[ix];this.event={id:E.id,n:E.n,x:E.x,z:E.z,end:now+90000,left:E.count};for(let i=0;i<E.count;i++)this.spawnNest({t:E.t,lv:E.lv,x:E.x,z:E.z,r:E.count>1?220:60,elite:E.elite,name:E.elite?E.n:undefined,s:E.elite?1.4:1,event:E.id},-2);this.all({t:'ev',k:'say',m:E.n+'！90 秒內前往挑戰（查看小地圖）',c:'#ffe27a'})}
+ finishEvent(now,ok){if(!this.event)return;let E=this.event;this.event=null;this.eventAt=now+180000;this.mobs=this.mobs.filter(m=>!m.event);this.all({t:'ev',k:'say',m:E.n+(ok?'：挑戰完成！':'：活動結束'),c:ok?'#ffe27a':'#fff8dc'})}
  kill(M){M.hp=0;let by=Object.keys(M.by)
   // 組隊：同隊、在附近（1500 內）的隊員都拿經驗；掉落物每隊隨機給一個人。沒組隊的照舊：有出手就拿經驗和掉落
   let xp=new Set(by),loot=[],pcs=new Set
   for(const h of by){let q=this.m.get(h),pc=q&&q.pc;if(pc)pcs.add(pc);else loot.push(h)}
   for(const pc of pcs){let c=[...this.m.values()].filter(q=>q.pc===pc&&!q.dead&&Math.hypot(q.x-M.x,q.z-M.z)<1500).map(q=>q.id);for(const h of by){let q=this.m.get(h);if(q&&q.pc===pc&&!c.includes(h))c.push(h)}c.forEach(i=>xp.add(i));if(c.length)loot.push(c[Math.floor(Math.random()*c.length)])}
-  this.all({t:'ev',k:'kill',i:M.i,mt:M.t,lv:M.lv,boss:M.boss?1:0,x:Math.round(M.x),z:Math.round(M.z),by,xp:[...xp],loot});this.mobs=this.mobs.filter(q=>q!==M)
-  if(M.boss){this.bossAt=Date.now()+600000;this.all({t:'ev',k:'say',m:'打倒 '+M.name+'！10 分鐘後會再出現',c:'#ffe27a'})}else this.spawn(M.k,6000+Math.random()*4000)}
+  this.all({t:'ev',k:'kill',i:M.i,mt:M.t,lv:M.lv,boss:M.boss?1:0,elite:M.elite?1:0,event:M.event||null,x:Math.round(M.x),z:Math.round(M.z),by,xp:[...xp],loot});this.mobs=this.mobs.filter(q=>q!==M)
+  if(M.boss){this.bossAt=Date.now()+600000;this.all({t:'ev',k:'say',m:'打倒 '+M.name+'！10 分鐘後會再出現',c:'#ffe27a'})}else if(M.event){if(this.event&&--this.event.left<=0)this.finishEvent(Date.now(),true)}else this.spawn(M.k,this.F.nests[M.k].respawn||6000+Math.random()*4000)}
  all(o){let out=JSON.stringify(o);for(const q of this.m.values())try{q.ws.send(out)}catch{}}
  start(){if(this.timer)return;this.last=Date.now();this.timer=setInterval(()=>this.tick(),100)}
  tick(){let now=Date.now(),dt=Math.min(.25,(now-this.last)/1000);this.last=now
   if(!this.m.size){if(++this.idle>600){clearInterval(this.timer);this.timer=null;this.idle=0;this.init()}return}this.idle=0
   if(!this.mobs.some(q=>q.boss)&&now>this.bossAt)this.spawnBoss()
-  let P=[...this.m.values()].filter(p=>!p.dead)
+  if(this.event&&now>=this.event.end)this.finishEvent(now,false);else if(!this.event&&this.F.events?.length&&now>=this.eventAt)this.startEvent(now)
+  let P=[...this.m.values()].filter(p=>!p.dead&&!this.safe(p.x,p.z))
   for(const M of this.mobs){if(M.at>now)continue
-   if(M.st==='chase'){let p=this.m.get(M.tg);if(!p||p.dead){p=null;let bd=500;for(const q of P){let d=Math.hypot(q.x-M.x,q.z-M.z);if(d<bd){bd=d;p=q}}M.tg=p?p.id:null}
+   if(M.st==='chase'&&this.safe(M.x,M.z)){M.st='home';M.tg=null}
+   if(M.st==='chase'){let p=this.m.get(M.tg);if(!p||p.dead||this.safe(p.x,p.z)){p=null;let bd=500;for(const q of P){let d=Math.hypot(q.x-M.x,q.z-M.z);if(d<bd){bd=d;p=q}}M.tg=p?p.id:null}
     if(!p||Math.hypot(M.x-M.hx,M.z-M.hz)>(M.boss?1400:1000)){M.st='home';M.tg=null;continue}
     let dx=p.x-M.x,dz=p.z-M.z,d=Math.hypot(dx,dz),reach=M.boss?150:80
     M.h=Math.atan2(dx,dz);if(d>reach){let v=M.sp*(M.boss?1.1:1)*dt;M.x+=dx/d*Math.min(v,d-reach+5);M.z+=dz/d*Math.min(v,d-reach+5)}
     else if(now>M.atk){M.atk=now+(M.boss?1600:1300);M.swing=now;let q=p;try{q.ws.send(JSON.stringify({t:'ev',k:'hurt',n:Math.round(M.dmg*gapD(q.gl||q.lv,M.lv)),x:Math.round(M.x),z:Math.round(M.z),i:M.i}))}catch{}}}
    else if(M.st==='home'){let dx=M.hx-M.x,dz=M.hz-M.z,d=Math.hypot(dx,dz);if(d<40){M.st='idle';M.hp=M.max;M.by={}}else{M.h=Math.atan2(dx,dz);let v=M.sp*1.6*dt;M.x+=dx/d*Math.min(v,d);M.z+=dz/d*Math.min(v,d)}}
    else{for(const q of P)if(Math.hypot(q.x-M.x,q.z-M.z)<(M.boss?500:340)){M.st='chase';M.tg=q.id;break}
-    if(M.st==='idle'){if(now>M.wt){M.wt=now+2000+Math.random()*4000;let N=M.boss?{x:M.hx,z:M.hz,r:200}:this.F.nests[M.k],a=Math.random()*Math.PI*2,r=Math.random()*N.r;M.tx=N.x+Math.cos(a)*r;M.tz=N.z+Math.sin(a)*r}
+    if(M.st==='idle'){if(now>M.wt){M.wt=now+2000+Math.random()*4000;let N=M.boss||M.event?{x:M.hx,z:M.hz,r:M.event?M.range:200}:this.F.nests[M.k],a=Math.random()*Math.PI*2,r=Math.random()*N.r;M.tx=N.x+Math.cos(a)*r;M.tz=N.z+Math.sin(a)*r}
      let dx=M.tx-M.x,dz=M.tz-M.z,d=Math.hypot(dx,dz);if(d>10){M.h=Math.atan2(dx,dz);let v=M.sp*.4*dt;M.x+=dx/d*Math.min(v,d);M.z+=dz/d*Math.min(v,d)}}}}
   // 每位玩家只收附近的怪
   for(const p of this.m.values()){let L=[];for(const M of this.mobs){if(M.at>now||Math.abs(M.x-p.x)>2400||Math.abs(M.z-p.z)>2000)continue
-    L.push([M.i,M.t,Math.round(M.x),Math.round(M.z),Math.round(M.h*100),Math.round(M.hp),M.max,M.boss?1:0,M.boss?M.name:0,0,0,Math.round((M.s||1)*100),M.lv,M.swing&&now-M.swing<400?1:0])}
-   try{p.ws.send(JSON.stringify({t:'snap',m:L}))}catch{}}}}
+    L.push([M.i,M.t,Math.round(M.x),Math.round(M.z),Math.round(M.h*100),Math.round(M.hp),M.max,(M.boss?1:0)|(M.elite?2:0),M.boss||M.elite?M.name:0,0,0,Math.round((M.s||1)*100),M.lv,M.swing&&now-M.swing<400?1:0])}
+   try{p.ws.send(JSON.stringify({t:'snap',m:L,...(this.F.events?{fieldEvent:this.event}: {})}))}catch{}}}}
 
 // ---------- 大廳：可加入的隊伍清單 ----------
 export class Lobby{
