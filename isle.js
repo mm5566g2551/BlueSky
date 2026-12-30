@@ -876,6 +876,11 @@ function gTick(dt){
   for(const m of [...mobs])if(!o.end&&inRange(m,o.gh)&&!o.seen.has(m)&&hypot(m.x-o.x,m.z-o.z)<m.r+o.r){o.seen.add(m);gHit(m,o.mul,o.s,{x:o.x-o.vx,z:o.z-o.vz,k:120,cast:o.cast});if(o.boom){o.end=1}else if(o.pierce--<=0&&!o.ret)o.end=1}
   if(a>o.life)o.end=1
   if(o.end&&o.boom){skillFXScope(o.s,()=>{artImpact(o.s,o,o.boom);puff(o.x,30,o.z,o.c,22,o.boom*2)});for(const m of [...mobs])if(inRange(m,o.gh)&&hypot(m.x-o.x,m.z-o.z)<o.boom+m.r*.5)gHit(m,o.mul*.8,o.s,{x:o.x,z:o.z,k:260,cast:o.cast});shake=max(shake,6);sfx('boom')}
+  if(!o.end&&o.s&&!o.s.fake&&clock>=(o.detailNext||0)){
+   o.detailNext=clock+.079
+   const h=atan2(o.vx,o.vz),len=clamp(hypot(o.vx,o.vz)*.072,28,84)
+   detailTrail(o.s,o.x-sin(h)*len,o.gh+46,o.z-cos(h)*len,h,len,7,.115)
+  }
   for(const m of o.ms)m.position.set(o.x,o.gh+46,o.z);if(rnd()<.6)skillFXPart(o.s,{x:o.x,y:46,z:o.z,b:o.gh,vx:-o.vx*.08+(rnd()-.5)*40,vz:-o.vz*.08+(rnd()-.5)*40,vy:20,t:clock,life:.3,s:3+rnd()*3,c:o.c,g:1.6,air:1})}
  gObj=gObj.filter(o=>{if(!o.end)return true;o.ms.forEach(kill);return false})
  // 環繞
@@ -2027,6 +2032,51 @@ const artPlan=[
 /*140*/'dagger ambush claw'
 ].map(v=>v.split(' '))
 function artOffset(o,f=0,l=0){let h=o.h||0;return {x:o.x+sin(h)*f+cos(h)*l,z:o.z+cos(h)*f-sin(h)*l,h}}
+// Short accents share geometry and respect the existing skill visibility controls.
+const detailShapes={}
+function detailMesh(s,kind,color,life,opacity,animate){
+ const side=skillFXSide(s),cfg=skillFXPrefs()
+ if(!side||!cfg[side]||cfg.mode==='simple'||fx.length>=110)return
+ const limit=(TOUCH?10:16)*(cfg.mode==='full'?1.5:1)
+ let count=0,others=0
+ for(const f of fx)if(f.detail){count++;if(f.skillSide==='other')others++}
+ if(count>=limit||side==='other'&&others>=3)return
+ if(!detailShapes[kind]){
+  const points=kind==='star'?[[0,1],[.14,.15],[.76,0],[.14,-.15],[0,-1],[-.14,-.15],[-.76,0],[-.14,.15]]:
+   kind==='edge'?[[0,0],[.36,.27],[.73,.58],[1,0],[.73,-.58],[.36,-.27]]:
+   [[0,1],[.4,0],[0,-1],[-.4,0]]
+  detailShapes[kind]=new T.ShapeGeometry(new T.Shape(points.map(([x,y])=>new T.Vector2(x,y))))
+ }
+ let m=new T.Mesh(detailShapes[kind],GLOW(color,1.08,opacity))
+ m.userData.own=false;m.renderOrder=5;scene.add(m)
+ const upd=u=>animate(m,u)
+ upd(0);fx.push({m,t:clock,life,o:opacity,raw:1,detail:true,skillSide:side,upd})
+}
+function detailTrail(s,x,y,z,h,len,width,life){
+ if(!s||!Number.isFinite(x+y+z+h+len))return
+ detailMesh(s,'edge',new T.Color(s.col).lerp(new T.Color('#fff3d3'),.32),life,.6,(m,u)=>{
+  m.rotation.set(-PI/2,0,dirA(sin(h),cos(h)))
+  m.position.set(x+sin(h)*len*u*.6,y,z+cos(h)*len*u*.6)
+  m.scale.set(len*(1-.6*u),width*(1-u),1)
+ })
+}
+function detailHit(s,p,power=false){
+ const spec=c2Spec(s);if(!spec||s.fake||fx.length>=110)return
+ const key=c2Family(spec[0]),holy=key==='priest'||key==='paladin',dark=key==='necro'||key==='shadow',cold=key==='cryo'||s.d?.el==='ice',fire=key==='pyro'||s.d?.el==='fire'
+ const tint=holy?'#ffedac':dark?'#c9adff':cold?'#b3efff':fire?'#ffad64':s.col
+ let x=p.x,z=p.z,y=gy(x,z)+(p.boss?96:52),n=power?4:holy||cold?3:2
+ for(let i=0;i<n;i++){
+  let a=clock*4+i*2.4,dx=cos(a)*(holy?31:46),dz=sin(a)*27,sz=(power?15:10)-i,star=holy||i===0&&!cold&&!fire
+  detailMesh(s,star?'star':'chip',i===0?'#fff9e2':tint,holy?.46:dark?.38:fire?.32:.23,.85,(m,u)=>{
+   let q=1-(1-u)**2,k=sz*(.65+.5*sin(PI*u))*(1-u*u)
+   m.position.set(x+dx*(dark?1-q:q),y+(holy||dark||fire?u*(48+i*11):sin(PI*u)*22+u*8),z+dz*q)
+   m.quaternion.copy(cam.quaternion);m.rotateZ(star?.33*u:fire?dx*.007:a+u)
+   m.scale.set(k,k*(star?1:cold?1.5:1.22),1)
+  })
+ }
+}
+const detailLastHit=new WeakMap()
+
 function artMotion(s,model,a,b,size,life,y0,y1,arc=0,turn=0,pitch=0,delay=0){
  let cfg=skillFXPrefs(),side=skillFXSide(s)||'own'
  if(!cfg[side]||fx.length>125||!GB[model])return
@@ -2139,7 +2189,12 @@ function c2Targets(o,r,half=PI,h=o.h,marked){let list=mobs.filter(m=>inRange(m,o
 function c2At(o,d,h=o.h){let [x,z]=reach(o.x,o.z,o.x+sin(h)*d,o.z+cos(h)*d);return {x,z,y:gy(x,z),h}}
 function c2Size(s,n){let a=Number(s.d?.c2Area)||1;return n*clamp(a,.8,2.1)}
 function c2Paint(s,pt,r=.0){if(fx.length>125)return;let n=clamp(r,30,280);artImpact(s,pt,n)}
-function c2Slash(s,o,r,h=o.h){if(fx.length>=125)return;let g=artPlan[s.i]?.[0];if(['fist','paw','ultPaw','shield','priestAngel','bell','flame','dragon'].includes(g)){artMotion(s,g,o,artOffset({...o,h},r*.72),34,.21,54,33);return}if(['claw','dagger','kunai'].includes(g)){for(let j of [-1,0,1]){let a=artOffset({...o,h},12,j*17);schoolTrace(a.x,a.z,h,r,11,s.col,.19,43)}return}slash(o.x,o.z,dirA(sin(h),cos(h)),r,s.col,.22,g==='scythe'?1.65:.84)}
+function c2Slash(s,o,r,h=o.h){if(fx.length>=125)return;let g=artPlan[s.i]?.[0]
+ if(['claw','dagger','kunai','blade','greatsword','moon','scythe'].includes(g)){
+  let a=artOffset({...o,h},r*.28,-r*.46)
+  detailTrail(s,a.x,gy(a.x,a.z)+57,a.z,h+.92,r*1.09,9,.16)
+ }
+ if(['fist','paw','ultPaw','shield','priestAngel','bell','flame','dragon'].includes(g)){artMotion(s,g,o,artOffset({...o,h},r*.72),34,.21,54,33);return}if(['claw','dagger','kunai'].includes(g)){for(let j of [-1,0,1]){let a=artOffset({...o,h},12,j*17);schoolTrace(a.x,a.z,h,r,11,s.col,.19,43)}return}slash(o.x,o.z,dirA(sin(h),cos(h)),r,s.col,.22,g==='scythe'?1.65:.84)}
 function c2Trace(s,a,b,width=5){if(fx.length>=125)return;let h=atan2(b.x-a.x,b.z-a.z),l=c2Dist(a,b);if(l<1)return;if([8,38,91,103].includes(s.i))bolt(a.x,a.z,b.x,b.z,s.col,.25,width,a.y+42);else if([65,77,113,112].includes(s.i))artMotion(s,artPlan[s.i][0],a,b,31,.26,40,58,22);else schoolTrace(a.x,a.z,h,l,width*3,s.col,.25,45)}
 function c2Hit(m,s,mul,cast,o={}){if(s.fake||P.dead||!m||m.hp<=0)return false;return gHit(m,mul,s,{cast,k:0,x:o.x,z:o.z,...o})}
 function c2Circle(s,o,r,mul,cast,filter){let L=c2Targets(o,r).filter(m=>!filter||filter(m));for(const m of L)c2Hit(m,s,mul,cast,{x:o.x,z:o.z});return L}
@@ -2169,6 +2224,9 @@ function c2CanShoot(s,k){if(s.fake)return true;let st=c2State();if(st.load>clock
  if(school==='chrono'){tag='time';bonus+=.04*c2Mark(m,tag);if(mode==='rewind'||mode==='anchor')consume=true}
  if(key==='summoner'){tag='command';if(st.command?.target===m&&st.command.end>clock)bonus+=.22}
  let ok=prev(m,mul*min(1.65,bonus),s,o);if(!ok||m.hp>=hp&&!m.dummy)return ok
+ if(!s.echo&&!o.sub&&clock-(detailLastHit.get(m)??-1)>.17){
+  detailLastHit.set(m,clock);detailHit(s,m,consume||C2_FINISH.has(mode))
+ }
  if(!s.echo&&!o.sub){if(tag){if(consume)c2Consume(m,tag);else if(!((key==='thief'&&['backstab','execute'].includes(mode))||(key==='ninja'&&['execute','mirror','chain'].includes(mode))||(key==='necro'&&['corpse','plague'].includes(mode))))c2Tag(m,tag);if((consume||c2Mark(m,tag)===3)&&clock-(m.c2Hint||-5)>.8&&nums.length<55){m.c2Hint=clock;nums.push({x:m.x,y:m.boss?320:145,z:m.z,n:consume?'印記爆發':C2_LABEL[school]+' ×3',t:clock,heal:1})}}if(!o.cast?.c2Earn){if(o.cast)o.cast.c2Earn=1;c2Gain(school)}}
  if(key==='summoner'&&['homing','command'].includes(mode))st.command={target:m,end:clock+5}
  // Bosses retain immunity to knockdown; in public fields respect the server-controlled position.
@@ -2185,7 +2243,9 @@ function c2Cast(s){
  const line=(l,w,m=b,pt=o,opts={})=>c2Line(s,pt,l,c2Size(s,w),m,cast,opts),arc=(pt=o,rr=r,half=1.1,m=b,opts={})=>c2Arc(s,pt,rr,half,m,cast,opts),circle=(pt=point,rr=r,m=b)=>c2Circle(s,pt,rr,m,cast)
  const shot=(h,m=b,opt={})=>c2Shot(s,o,h,m,cast,opt),later=(t,f)=>c2Later(s,t,f),paint=(pt,rr)=>c2Paint(s,pt,rr)
  if(target&&['homing','aimed','execute','backstab','command','judgment','verdict'].includes(mode))o.h=atan2(target.x-o.x,target.z-o.z)
- if(!s.echo)artCast(s,o,point)
+ if(!s.echo){artCast(s,o,point)
+  if(!fake&&['heal','blessing','sanctuary','guard','counter','rewind'].includes(mode))detailHit(s,o)
+ }
  // Existing model-aware summon creation is kept; its AI below is now separated by role.
  if(mode==='summon'){if(st&&c2Family(school)==='necro'&&!s.echo){let n=c2Corpses.filter(q=>q.owner===P&&q.end>clock&&c2Dist(q,o)<600).length;st.summonBoost=n?min(2,n):0;if(n){let used=c2Corpses.filter(q=>q.owner===P&&q.end>clock&&c2Dist(q,o)<600).slice(0,st.summonBoost);for(const q of used)q.ms.forEach(kill);c2Corpses=c2Corpses.filter(q=>!used.includes(q))}}return false}
  if(C2_PROJECTILE.has(mode)){
