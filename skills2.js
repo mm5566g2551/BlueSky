@@ -29,7 +29,7 @@ const SK2=[
  ['影分身貓','叫出兩隻影子貓，朝敵人丟貓爪','#b28aff',30,1.1,{t:'summon',n:2,dur:6,rate:.5,pg:'claw',el:'dark',g:'cat',dark:1,tier:2}],
  // 31–46 三轉
  ['獅吼斬','揮出獅子形的烈焰斬擊，貫穿一整排敵人','#ff6a2a',140,.7,{t:'beam',len:620,h:90,el:'fire',g:'claw',tier:3}],
- ['血爪旋風','六道燃燒的貓爪繞身旋轉','#ff4a4a',60,.9,{t:'orbit',n:6,dur:6,rad:130,el:'fire',g:'claw',tier:3}],
+ ['血爪旋風','六把燃燒重劍繞身旋轉 6 秒','#ff4a4a',60,.9,{t:'orbit',n:6,dur:6,rad:130,el:'fire',g:'claw',tier:3}],
  ['聖光肉球雨','招財貓掌從天而降，砸出聖光','#ffe27a',95,.8,{t:'rain',n:10,spread:300,r:90,el:'holy',g:'paw',big:1,tier:3}],
  ['天使貓鈴','鈴聲連響三次，聖光一圈比一圈大','#fff2a8',70,.95,{t:'nova',r:300,w:3,el:'holy',g:'bell',tier:3}],
  ['熔岩罐頭砲','射出一顆熔岩罐頭，炸開一大片','#ff5a2a',190,.75,{t:'proj',n:1,boom:200,v:760,el:'fire',g:'can',spin:1,sz:1.8,tier:3}],

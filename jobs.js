@@ -162,12 +162,12 @@ const CombatTempo=(()=>{
   guard:['guard','counter','heal','sanctuary','blessing'],
   mobility:['blink','charge','leap','backstab','execute','recall','rewind','mirror'],
   pet:['summon','command','detonate'],
-  area:['quake','roar','slam','meteor','frostzone','trap','fireline','judgment','icewall','barrage','shadowline','fury','inferno','shatter','cannonade','sanctuary','verdict','smoke','bind','elements','plague','dragon','timezone','singularity','swordfall','bomb']
+  area:['bloodstorm','quake','roar','slam','meteor','frostzone','trap','fireline','judgment','icewall','barrage','shadowline','fury','inferno','shatter','cannonade','sanctuary','verdict','smoke','bind','elements','plague','dragon','timezone','singularity','swordfall','bomb']
  }
  const skill=(s,mode,pw={},bless=0)=>{
   let tier=Number.isInteger(s.i)?tierOf(s.i):s.tier||0
   let guard=modes.guard.includes(mode)||s.d?.heal,move=modes.mobility.includes(mode)||!mode&&s.d?.t==='dash',pet=modes.pet.includes(mode)||!mode&&s.d?.t==='summon',area=modes.area.includes(mode)||!mode&&['nova','rain','orbit','field'].includes(s.d?.t)
-  let low=Math.max(.30,guard?2:0,move?1.1:0,pet?2.5:0,area?(tier>=2?1.1:.65):0,tier>=4?3.0:0)
+  let low=Math.max(.30,mode==='bloodstorm'?3:0,guard?2:0,move?1.1:0,pet?2.5:0,area?(tier>=2?1.1:.65):0,tier>=4?3.0:0)
   let base=Math.max(low*(low>.3?1.25:1),Math.max(.55,Math.min(6,(Number(s.cd)||.55)*1.8)))
   let cdr=cap(cap(pw.cdr,1)+cap(bless,1),.5),floor=Math.max(low,base*.5),cd=Math.max(floor,base*(1-cdr))
   let heavy=modes.heavy.includes(mode),quick=modes.quick.includes(mode),as=1+cap(cap(pw.castSpeed,1)+cap(s.haste,1),1),duration=(heavy?.66:quick?.29:guard?.40:.43)/as,ratio=heavy?.56:quick?.25:.38

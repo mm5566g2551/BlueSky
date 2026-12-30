@@ -39,7 +39,7 @@ const C2_SPEC={
 29:['assassin','fan','向目標方向投擲穿透月刃，每支累積毒印。'],
 30:['shadow','summon','影分身在施法位置射擊，不再跟著人物旋轉。'],
 31:['berserk','quake','獅吼劍氣沿地面連續劈出；消耗怒氣強化最後一擊。'],
-32:['berserk','cleave','三段近身斬擊，怒氣提高攻擊威力。'],
+32:['berserk','bloodstorm','六把燃燒重劍繞身 6 秒。每層怒氣使轉速提高 10%、傷害提高 6%，重放刷新時間。'],
 33:['paladin','judgment','盾衛瞄準受擊目標降下聖掌，消耗格擋能量。'],
 34:['paladin','counter','展開短暫防禦姿態，吸收傷害後立即反擊。'],
 35:['pyro','bomb','發射熔岩彈，著彈點爆炸並引燃。'],
@@ -902,7 +902,7 @@ function gTick(dt){
   for(const m of o.ms)m.position.set(o.x,o.gh+46,o.z);if(rnd()<.6)skillFXPart(o.s,{x:o.x,y:46,z:o.z,b:o.gh,vx:-o.vx*.08+(rnd()-.5)*40,vz:-o.vz*.08+(rnd()-.5)*40,vy:20,t:clock,life:.3,s:3+rnd()*3,c:o.c,g:1.6,air:1})}
  gObj=gObj.filter(o=>{if(!o.end)return true;o.ms.forEach(kill);return false})
  // 環繞
- for(const o of gOrb){let __sp=P;if(o.own){let q=typeof NET!=='undefined'&&NET&&NET.peers[o.own];if(!q){o.end=0;continue}P=ownP(q)}o.a+=dt*3.2;let x=P.x+sin(o.a)*o.rad,z=P.z+cos(o.a)*o.rad;o.ms.forEach(m=>m.position.set(x,P.y+46,z));if(rnd()<.35)skillFXPart(o.s,{x,y:46,z,b:P.y,vx:0,vz:0,vy:10,t:clock,life:.25,s:4,c:o.s.col,g:1.6,air:1})
+ for(const o of gOrb){if(o.storm){let q=o.own&&NET?.peers?.[o.own];if(o.own&&!q){o.end=0;continue}bloodTick(o,dt,q?ownP(q):P);continue}let __sp=P;if(o.own){let q=typeof NET!=='undefined'&&NET&&NET.peers[o.own];if(!q){o.end=0;continue}P=ownP(q)}o.a+=dt*3.2;let x=P.x+sin(o.a)*o.rad,z=P.z+cos(o.a)*o.rad;o.ms.forEach(m=>m.position.set(x,P.y+46,z));if(rnd()<.35)skillFXPart(o.s,{x,y:46,z,b:P.y,vx:0,vz:0,vy:10,t:clock,life:.25,s:4,c:o.s.col,g:1.6,air:1})
   for(const m of [...mobs])if(inRange(m,P.y)&&hypot(m.x-x,m.z-z)<m.r+26&&clock>(o.hit.get(m)||0)){o.hit.set(m,clock+.45);gHit(m,o.mul*.6,o.s,{x:P.x,z:P.z,k:160})}P=__sp}
  gOrb=gOrb.filter(o=>{if(clock<o.end&&!P.dead)return true;o.ms.forEach(kill);return false})
  // 地面區域
@@ -1137,7 +1137,7 @@ if(NET){
  {const _bd=bossDown;bossDown=function(m){if(NET.isHost&&!NET.over){NET.over=1;netSend({t:'ev',k:'win',time:round(clock-run.t0)})}return _bd(m)}}
  {const _tb=toBoss;toBoss=function(e){if(room&&room.type!=='boss'&&NET.isHost)netSend({t:'ev',k:'boss',e:e?1:0});return _tb(e)}}
  // 放技能：告訴隊友（只給畫面看，不算傷害）
- {const _c=castG;castG=function(s){let at={x:P.x,z:P.z,y:P.y,h:P.h},r=_c(s);if(!s.fake){let o={};for(const k of ['i','n','col','p','cd','d','lv','k','mul','tier'])if(s[k]!==undefined)o[k]=s[k];netSend({t:'fx',x:round(at.x),z:round(at.z),y:round(at.y),h:+at.h.toFixed(3),s:o})}return r}}
+ {const _c=castG;castG=function(s){let at={x:P.x,z:P.z,y:P.y,h:P.h},r=_c(s);if(!s.fake){let o={};for(const k of ['i','n','col','p','cd','d','lv','k','mul','tier'])if(s[k]!==undefined)o[k]=s[k];if(s.i===32)o.rage=c2Res('berserk');netSend({t:'fx',x:round(at.x),z:round(at.z),y:round(at.y),h:+at.h.toFixed(3),s:o})}return r}}
  // 自己倒下：等隊友；全隊都倒下才算失敗
  {const _f=finish;finish=function(win){if(!win&&!NET.over&&P.dead){if(!NET.down){NET.down=1;say('你倒下了！等隊友打完…',3,'#ffb0b0')}return}return _f(win)};NET.fin=_f}
 }
@@ -1146,7 +1146,7 @@ window.netOn=d=>{if(!NET)return
  if(d.t==='st'){let q=NET.peers[d.from]||(NET.peers[d.from]={id:d.from,x:d.x,z:d.z,y:d.y||0,h:d.h||0,g:{ghost:1,id:d.from,vx:0,vz:0,vy:0,inv:0,dash:0,act:null,stride:0},model:null});q.s=d;q.rt=netNow();if(d.da&&!(q.rollT>clock-.32))q.rollT=clock;{let rc=q.rt,ts=d.ts||rc,off=rc-ts;if(q.off==null||off<q.off||rc-(q.offT||0)>4000){q.off=off;q.offT=rc}else q.off+=(off-q.off)*.02;let b=q.buf||(q.buf=[]),t=ts+q.off;if(b.length&&t<=b[b.length-1].t)t=b[b.length-1].t+1;b.push({t,x:d.x,z:d.z,y:d.y||0,h:d.h||0});if(b.length>16)b.shift()}if(abs(q.x-d.x)>600||abs(q.z-d.z)>600){q.x=d.x;q.z=d.z;q.buf=[q.buf[q.buf.length-1]]}
   Object.assign(q.g,{x:d.x,z:d.z,y:d.y||0,h:d.h||0,dead:!!d.dead,hp:d.hp});if(d.o){let k=JSON.stringify(d.o)+'|'+(d.nm||'');if(k!==q.ok){q.ok=k;peerLook(q,d)}}}
  else if(d.t==='fx'){try{window.__allyHeal&&__allyHeal(d)}catch(e){}let q=NET.peers[d.from],t=d.s&&d.s.d&&d.s.d.t;if(!q||!t||(!C2_SPEC[d.s?.i]&&['dash','spirit','angel'].includes(t))||hypot(d.x-P.x,d.z-P.z)>1800||NET_FX()==='off'||skillFXPrefs().other===0)return;if(NET_FX()==='simple'){let plan=artPlan[d.s.i];if(plan){let a={x:d.x,z:d.z,h:d.h||0};skillFXScope('other',()=>artMotion({...d.s,fake:true},plan[0],a,artOffset(a,96),36,.32,45,72,16))}return}window.__fxSeen=(window.__fxSeen||0)+1;let g={...q.g,x:d.x,z:d.z,y:d.y,h:d.h,ghost:1}
-  if((!C2_SPEC[d.s?.i]&&t==='orbit')||C2_SPEC[d.s?.i]?.[1]==='summon'||(!C2_SPEC[d.s?.i]&&t==='summon')){let L=t==='orbit'?gOrb:gPet;for(const o of L)if(o.own===d.from&&o.s&&o.s.i===d.s.i)o.end=0;let n0=L.length;asGhost(g,()=>castG({...d.s,fake:1}),NET_FX()==='fade');L=t==='orbit'?gOrb:gPet;for(const o of L.slice(n0))o.own=d.from;return}
+  if(((!C2_SPEC[d.s?.i]||d.s?.i===32)&&t==='orbit')||C2_SPEC[d.s?.i]?.[1]==='summon'||(!C2_SPEC[d.s?.i]&&t==='summon')){let L=t==='orbit'?gOrb:gPet;for(const o of L)if(o.own===d.from&&o.s&&o.s.i===d.s.i)o.end=0;let n0=L.length;asGhost(g,()=>castG({...d.s,fake:1}),NET_FX()==='fade');L=t==='orbit'?gOrb:gPet;for(const o of L.slice(n0))o.own=d.from;return}
   asGhost(g,()=>castG({...d.s,fake:1}),NET_FX()==='fade')}
  else if(d.t==='ha'){/* 伺服器說：這隻其實還活著 → 立刻讓牠回來 */delete NET.gone[d.i];let k=mobs.findIndex(o=>o.nid===d.i&&o.hp<=0);if(k>=0)mobs.splice(k,1);window.__haSeen=(window.__haSeen||0)+1}
  else if(d.t==='say'){let tx=String(d.x||'');tx=tx.length>26?tx.slice(0,25)+'…':tx;if(String(d.from)===String(NET.me))window.__mySay={x:tx,t:netNow()};else{let q=NET.peers[d.from];if(q)q.say={x:tx,t:netNow()}}}
@@ -1621,7 +1621,7 @@ window.__allyHeal=(d)=>{try{let h=d.s&&d.s.d&&d.s.d.heal;if(!h||P.dead)return;le
    if(!o.sub){if(G.includes(11)&&rnd()<.55){let n=0;for(const q of [...mobs])if(q!==m&&q.hp>0&&n<4&&hypot(q.x-m.x,q.z-m.z)<120){n++;_gh(q,mul*.4,s,{...o,sub:1,k:60})}try{artMotion(s,'meteor',m,m,31,.33,58,12)}catch(e){}}
     if(G.includes(2)&&!(o.cast&&o.cast.__split)){if(o.cast)o.cast.__split=1;let n=0;for(const q of [...mobs])if(q!==m&&q.hp>0&&n<2&&hypot(q.x-m.x,q.z-m.z)<260){n++;_gh(q,mul*.5,s,{...o,sub:1})}}}}
   return r}}
-{const _cg=castG;castG=function(s){let r=_cg(s);try{if(!s.fake&&s.hc&&!P.dead)P.hp=min(DEF.hp,P.hp+DEF.hp*.04);if(!s.fake&&s.crs&&rnd()<.35){for(const k in SL||{})if(SL[k]===s||SL[k].i===s.i)setT(.02,()=>reduceSkillCD(k,Infinity,s))}}catch(e){}try{if(!s.fake&&!s.echo&&s.d&&!s.d.heal&&s.d.t!=='dash'&&s.d.t!=='summon'&&(s.gx&&s.gx.includes(10)||PW.echoChance&&rnd()<PW.echoChance))setT(.35,()=>{try{castG({...s,mul:s.mul*.6,echo:1})}catch(e){}})}catch(e){}return r}}
+{const _cg=castG;castG=function(s){let r=_cg(s);try{if(!s.fake&&s.hc&&!P.dead)P.hp=min(DEF.hp,P.hp+DEF.hp*.04);if(!s.fake&&s.crs&&rnd()<.35){for(const k in SL||{})if(SL[k]===s||SL[k].i===s.i)setT(.02,()=>reduceSkillCD(k,Infinity,s))}}catch(e){}try{if(!s.fake&&!s.echo&&s.i!==32&&s.d&&!s.d.heal&&s.d.t!=='dash'&&s.d.t!=='summon'&&(s.gx&&s.gx.includes(10)||PW.echoChance&&rnd()<PW.echoChance))setT(.35,()=>{try{castG({...s,mul:s.mul*.6,echo:1})}catch(e){}})}catch(e){}return r}}
 window.fieldPow=o=>{try{Object.assign(PW,o);DEF.atk=62*PW.atk;DEF.crit=.15+PW.crit;let speed=345*PW.spd;if(typeof RIDE!=='undefined'&&RIDE){RIDE.base=speed;DEF.speed=speed*(RIDE.on&&LINK.opt?.cos?.mount?1.15:1)}else DEF.speed=speed;if(P&&!P.dead)P.hp=Math.min(P.hp,DEF.hp)}catch(e){}}
 window.fieldHealth=()=>P?{hp:P.hp,max:DEF.hp,dead:!!P.dead}:null
 window.fieldSetHealth=h=>{if(P&&!P.dead&&Number.isFinite(h))P.hp=Math.max(1,Math.min(DEF.hp,h))}
@@ -2253,9 +2253,52 @@ function c2CanShoot(s,k){if(s.fake)return true;let st=c2State();if(st.load>clock
 {const prev=hurtMob;hurtMob=function(m,n,o){let hp=m?.hp,r=prev(m,n,o);if(hp>0&&m.hp<=0)c2CorpseAdd(m);return r}}
 {const prev=hurtMe;hurtMe=function(n,x,z){if(!P.dead&&!P.ghost&&P.inv<=clock&&!P.dash){let a=c2State();if(a.shieldUntil>clock&&a.shield>0){let blocked=min(a.shield,max(0,n*.65));a.shield-=blocked;n-=blocked;if(blocked>0){c2Gain(a.guardSkill?c2Spec(a.guardSkill)?.[0]||'priest':'priest');if(a.guard>clock){a.guard=0;let s=a.guardSkill;if(s){let pt=c2Point();c2Arc(s,pt,140,1.15,s.mul*.65,new Map);c2Paint(s,pt,90)}}}}}return prev(n,x,z)}}
 // A skill selects one of the actual mechanical behaviors. Capture origin once, so movement cannot move delayed attacks.
+// 六把劍共用命中間隔，旋風跟隨施法者。重放刷新時保留同一組劍。
+function bloodStorm(s){
+ if(s.echo)return
+ let old=!s.fake&&gOrb.find(o=>o.storm&&!o.s.fake&&o.end>clock)
+ let state=old?.storm||{hit:new WeakMap(),phase:P.h||0}
+ if(!s.fake)for(let o of gOrb)if(o.storm&&!o.s.fake)o.end=0
+ let rad=130*Math.sqrt(clamp(Number(s.d.c2Area)||1,.8,2.1))
+ for(let i=0;i<6;i++){
+  let blade=glyph('greatsword','#ff5722')
+  blade.scale.setScalar(34)
+  let a=state.phase+i*TAU/6
+  blade.position.set(P.x+sin(a)*rad,P.y+46,P.z+cos(a)*rad)
+  blade.rotation.y=a+.65
+  gOrb.push({ms:[blade],storm:state,s,i,rad,a,end:clock+6,nextSpark:clock+i*.025})
+ }
+}
+function bloodTick(o,dt,owner){
+ if(o.end<=clock||owner.dead)return
+ let st=o.storm,rage=o.s.fake?clamp(Number(o.s.rage)||0,0,5):c2Res('berserk')
+ let speed=3.2*(1+.10*rage)
+ if(o.i===0)st.phase=(st.phase+dt*speed)%TAU
+ let a=o.a=st.phase+o.i*TAU/6,x=owner.x+sin(a)*o.rad,z=owner.z+cos(a)*o.rad,y=owner.y+46+sin(a*2)*6
+ let blade=o.ms[0];blade.position.set(x,y,z);blade.rotation.set(.08,a+.65,.12)
+ if(clock>=o.nextSpark){
+  o.nextSpark=clock+.16
+  let tx=x+sin(a+.65)*44,tz=z+cos(a+.65)*44
+  skillFXPart(o.s,{x:tx,y:y-owner.y,z:tz,b:owner.y,vx:-cos(a)*48,vz:sin(a)*48,vy:56,t:clock,life:.24,s:4,c:rage>=4?'#ffcf52':'#ff7435',g:1,air:1})
+  if(!o.s.fake&&o.i%2===0)detailTrail(o.s,tx,y,tz,a+PI/2,32+rage*3,6,.13)
+ }
+ if(o.s.fake||o.i!==0)return
+ // 每幀只掃一次怪物，計算最近一把劍的角距，避免低幀率漏判。
+ for(let m of [...mobs]){
+  if(!inRange(m,owner.y)||clock<(st.hit.get(m)||0))continue
+  let dx=m.x-owner.x,dz=m.z-owner.z,d=hypot(dx,dz),r=m.r+24
+  if(d>o.rad+48+r||d<o.rad-42-r)continue
+  let delta=atan2(dx,dz)-a,angle=abs(delta-Math.round(delta/(TAU/6))*TAU/6)
+  if(d*sin(max(0,angle-min(.24,dt*speed)))>r+14)continue
+  st.hit.set(m,clock+.46)
+  let cast=new Map;cast.c2Earn=1
+  gHit(m,o.s.mul*.24*(1+.06*rage),o.s,{cast,k:0,x:owner.x,z:owner.z})
+ }
+}
 function c2Cast(s){
  let sp=c2Spec(s);if(!sp)return false;let [school,mode]=sp,d=s.d,o=c2Point(),fake=!!s.fake,st=fake?null:c2State(),cast=new Map,mark=school==='assassin'?'poison':school==='inquisitor'?'holy':school==='hunter'?'aim':school==='chrono'?'time':school==='hexer'?'curse':undefined
  if(st){st.school=school;st.last=s.n;if(!s.echo&&(C2_FINISH.has(mode)||school==='paladin'&&mode==='judgment'||s.i===31||s.i===64))s={...s,c2Boost:c2Spend(school)}}
+ if(mode==='bloodstorm'){bloodStorm(s);return true}
  let b=s.mul*(d.tier>=4?1.24:1),r=c2Size(s,150),target=c2Targets(o,640,1.35,o.h,mark)[0],point=target?{x:target.x,z:target.z,y:target.y,h:o.h}:c2At(o,250)
  const line=(l,w,m=b,pt=o,opts={})=>c2Line(s,pt,l,c2Size(s,w),m,cast,opts),arc=(pt=o,rr=r,half=1.1,m=b,opts={})=>c2Arc(s,pt,rr,half,m,cast,opts),circle=(pt=point,rr=r,m=b)=>c2Circle(s,pt,rr,m,cast)
  const shot=(h,m=b,opt={})=>c2Shot(s,o,h,m,cast,opt),later=(t,f)=>c2Later(s,t,f),paint=(pt,rr)=>c2Paint(s,pt,rr)
