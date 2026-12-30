@@ -15,6 +15,16 @@ const CASH_ITEMS=[
  {id:'santa',cat:'頭飾',slot:'hat',name:'聖誕貓帽',icon:'🎅',price:350,desc:'毛茸茸的紅色聖誕帽。'},
  {id:'gcrown',cat:'頭飾',slot:'hat',name:'黃金大皇冠',icon:'💛',price:0,gacha:1,desc:'扭蛋限定。比小皇冠更大更閃。'},
  {id:'unicorn',cat:'頭飾',slot:'hat',name:'獨角獸髮箍',icon:'🦄',price:0,gacha:1,desc:'扭蛋限定。彩色螺旋角。'},
+ {"id":"hat_pudding","cat":"頭飾","slot":"hat","name":"焦糖布丁帽","icon":"✦","price":400,"desc":"奶油布丁、焦糖醬與小巧焦糖珠。 純外觀。"},
+ {"id":"hat_berry","cat":"頭飾","slot":"hat","name":"草莓甜心帽","icon":"✦","price":450,"desc":"紅莓果實與翠綠葉冠。 純外觀。"},
+ {"id":"hat_mushroom","cat":"頭飾","slot":"hat","name":"森林蘑菇帽","icon":"✦","price":450,"desc":"棕紅菇傘配奶白斑點。 純外觀。"},
+ {"id":"hat_sailor","cat":"頭飾","slot":"hat","name":"晴海水手帽","icon":"✦","price":400,"desc":"奶白船帽、海軍藍帽帶與小船錨。 純外觀。"},
+ {"id":"hat_tea","cat":"頭飾","slot":"hat","name":"午後茶杯帽","icon":"✦","price":500,"desc":"薄荷瓷杯、茶色液面與小杯耳。 純外觀。"},
+ {"id":"hat_pancake","cat":"頭飾","slot":"hat","name":"蜂蜜鬆餅帽","icon":"✦","price":500,"desc":"三層鬆餅、奶油方塊與糖漿。 純外觀。"},
+ {"id":"hat_top","cat":"頭飾","slot":"hat","name":"月夜禮帽","icon":"✦","price":550,"desc":"深紫迷你禮帽與銀月飾品。 純外觀。"},
+ {"id":"hat_pear","cat":"頭飾","slot":"hat","name":"蜜梨果帽","icon":"✦","price":450,"desc":"蜜梨谷的金黃果實與綠葉。 純外觀。"},
+ {"id":"hat_frost","cat":"頭飾","slot":"hat","name":"冰晶髮冠","icon":"✦","price":550,"desc":"中央冰晶與左右小晶簇。 純外觀。"},
+ {"id":"hat_drum","cat":"頭飾","slot":"hat","name":"小小鼓手帽","icon":"✦","price":500,"desc":"紅金迷你軍鼓帽與斜放鼓棒。 純外觀。"},
  // 背飾共用 cape 槽位（保留舊存檔和多人同步相容性）。
  {id:'cloudcape',cat:'背飾',slot:'cape',name:'雲朵披風',icon:'☁️',price:500,desc:'領口有一圈雲朵的白披風。'},
  {id:'starcape',cat:'背飾',slot:'cape',name:'星空披風',icon:'🌌',price:550,desc:'深藍底、點綴金色星星。'},
@@ -39,6 +49,16 @@ const CASH_ITEMS=[
  {id:'dye_lemon',cat:'染色',slot:'dye',name:'檸檬黃染色',icon:'💛',price:250,dye:['#ffe27a','#ff9a3a'],desc:'明亮的檸檬黃配橘色。'},
  {id:'dye_snow',cat:'染色',slot:'dye',name:'雪白染色',icon:'🤍',price:250,dye:['#f8f8ff','#8ac8ff'],desc:'雪白衣服配天藍圍巾。'},
  {id:'dye_ink',cat:'染色',slot:'dye',name:'墨黑染色',icon:'🖤',price:250,dye:['#3a3040','#e84a6a'],desc:'酷酷的黑配紅。'},
+ {"id":"dye_lavender","cat":"染色","slot":"dye","name":"薰衣草紫染色","icon":"✦","price":250,"desc":"衣服與配色換成雙色搭配，不影響裝備數值。 純外觀。","dye":["#9175bb","#f1d6ac"]},
+ {"id":"dye_cocoa","cat":"染色","slot":"dye","name":"焦糖可可染色","icon":"✦","price":250,"desc":"衣服與配色換成雙色搭配，不影響裝備數值。 純外觀。","dye":["#875640","#f2cf95"]},
+ {"id":"dye_coral","cat":"染色","slot":"dye","name":"珊瑚橘染色","icon":"✦","price":250,"desc":"衣服與配色換成雙色搭配，不影響裝備數值。 純外觀。","dye":["#ee826c","#ffe0b2"]},
+ {"id":"dye_olive","cat":"染色","slot":"dye","name":"森林橄欖染色","icon":"✦","price":250,"desc":"衣服與配色換成雙色搭配，不影響裝備數值。 純外觀。","dye":["#637c45","#e8cb86"]},
+ {"id":"dye_ocean","cat":"染色","slot":"dye","name":"深海青染色","icon":"✦","price":250,"desc":"衣服與配色換成雙色搭配，不影響裝備數值。 純外觀。","dye":["#237f96","#b4f0de"]},
+ {"id":"dye_wine","cat":"染色","slot":"dye","name":"暮紅酒染色","icon":"✦","price":250,"desc":"衣服與配色換成雙色搭配，不影響裝備數值。 純外觀。","dye":["#8b314e","#e5b9a3"]},
+ {"id":"dye_cream","cat":"染色","slot":"dye","name":"奶油拿鐵染色","icon":"✦","price":250,"desc":"衣服與配色換成雙色搭配，不影響裝備數值。 純外觀。","dye":["#e9d7b5","#a66c50"]},
+ {"id":"dye_sky","cat":"染色","slot":"dye","name":"晨霧藍染色","icon":"✦","price":250,"desc":"衣服與配色換成雙色搭配，不影響裝備數值。 純外觀。","dye":["#92bad7","#f7cb9a"]},
+ {"id":"dye_plum","cat":"染色","slot":"dye","name":"黑莓紫染色","icon":"✦","price":250,"desc":"衣服與配色換成雙色搭配，不影響裝備數值。 純外觀。","dye":["#513859","#c59edc"]},
+ {"id":"dye_jade","cat":"染色","slot":"dye","name":"翡翠金染色","icon":"✦","price":250,"desc":"衣服與配色換成雙色搭配，不影響裝備數值。 純外觀。","dye":["#26876d","#e6bd67"]},
  // 武器外觀（只換樣子，數值不變）
  {id:'fishwand',cat:'武器外觀',slot:'wskin',name:'鮮魚魔法杖',icon:'🐟',price:450,desc:'武器變成一條魚。攻擊方式和數值不變。'},
  {id:'lolly',cat:'武器外觀',slot:'wskin',name:'棒棒糖',icon:'🍭',price:400,desc:'武器變成粉紅棒棒糖。攻擊方式和數值不變。'},
@@ -49,6 +69,16 @@ const CASH_ITEMS=[
  {id:'hearts',cat:'特效',slot:'aura',name:'愛心泡泡',icon:'💕',price:350,desc:'身邊不停冒出愛心。'},
  {id:'petals',cat:'特效',slot:'aura',name:'花瓣飄落',icon:'🌺',price:350,desc:'頭上一直飄下花瓣。'},
  {id:'rainbow',cat:'特效',slot:'aura',name:'彩虹光環',icon:'🌈',price:0,gacha:1,desc:'扭蛋限定。腳下有一圈彩虹。'},
+ {"id":"aura_firefly","cat":"特效","slot":"aura","name":"森林螢火","icon":"✦","price":350,"desc":"暖黃小螢光，在腰側緩慢飛舞。 純外觀。"},
+ {"id":"aura_snow","cat":"特效","slot":"aura","name":"飄雪結晶","icon":"✦","price":450,"desc":"冰藍雪花緩慢飄落。 純外觀。"},
+ {"id":"aura_bubble","cat":"特效","slot":"aura","name":"海洋泡泡","icon":"✦","price":400,"desc":"透明海藍泡泡由腳邊升起。 純外觀。"},
+ {"id":"aura_leaf","cat":"特效","slot":"aura","name":"微風落葉","icon":"✦","price":350,"desc":"嫩綠葉片隨風緩緩旋落。 純外觀。"},
+ {"id":"aura_note","cat":"特效","slot":"aura","name":"音符小步舞","icon":"✦","price":450,"desc":"粉紫音符在身旁跳舞。 純外觀。"},
+ {"id":"aura_crystal","cat":"特效","slot":"aura","name":"晶石微光","icon":"✦","price":500,"desc":"紫藍晶片在低處輕緩浮動。 純外觀。"},
+ {"id":"aura_lotus","cat":"特效","slot":"aura","name":"清荷花影","icon":"✦","price":500,"desc":"淡粉蓮瓣在腳邊慢慢旋舞。 純外觀。"},
+ {"id":"aura_moon","cat":"特效","slot":"aura","name":"銀月伴行","icon":"✦","price":550,"desc":"小月牙與柔和月光粒子伴行。 純外觀。"},
+ {"id":"aura_rain","cat":"特效","slot":"aura","name":"晴雨水珠","icon":"✦","price":400,"desc":"清透水珠緩慢下落。 純外觀。"},
+ {"id":"aura_honey","cat":"特效","slot":"aura","name":"蜂蜜琥珀","icon":"✦","price":450,"desc":"小蜂巢琥珀粒在腰側浮動。 純外觀。"},
  // 寵物（會撿東西）
  {id:'kitten',cat:'寵物',slot:'pet',name:'漂浮小白貓',icon:'🐈',price:600,pet:'persian',float:1,desc:'飄在身邊的小白貓，會自動幫你撿附近的金幣和裝備。'},
  {id:'blackcat',cat:'寵物',slot:'pet',name:'小黑貓',icon:'🐈‍⬛',price:600,pet:'black',desc:'跟在腳邊的小黑貓，會自動幫你撿附近的金幣和裝備。'},
@@ -136,6 +166,7 @@ function cashDraw(t){
  // 坐騎（畫在腳下）
  if(cash.on.mount==='cloudmount'){let b=Math.sin(t*3)*2;for(let [dx,dy,r] of [[-34,4,20],[-12,10,24],[14,8,24],[36,3,19],[0,-2,22]])oval(x+dx,y+dy+b,r*1.3,r*.62,'#ffffffee',0,'#bfe4ff',2)}
  else if(cash.on.mount==='leafboard'){ctx.save();ctx.translate(x,y+6);ctx.rotate(Math.sin(t*4)*.03);oval(0,0,62,13,'#7ac84a',0,'#3f7a2a',3);ctx.beginPath();ctx.moveTo(-56,0);ctx.lineTo(56,0);fill(null,'#3f7a2a',2);for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(k*20,0);ctx.lineTo(k*20+12,-8);fill(null,'#3f7a2a',1.5)}ctx.restore()}
+ if(typeof CosAura!=='undefined'&&CosAura.data[a])CosAura.draw2D(ctx,a,x,y,t)
  if(a==='rainbow'){const C=['#ff6a6a','#ffb84a','#ffe27a','#7ad86a','#6ab4ff','#b48aff'];for(let i=0;i<6;i++)oval(x,y+2,74-i*7,16-i*1.4,null,0,C[(i+Math.floor(t*6))%6],3.2)}
  if(a==='stardust')for(let i=0;i<5;i++){let q=t*2.2+i*1.2566,sx=x+Math.cos(q)*58,sy=y-70+Math.sin(q)*20;if(Math.sin(q)>0||true)cashStar(sx,sy,6+2*Math.sin(t*5+i),['#ffe27a','#bfe8ff','#ffffff'][i%3])}
  if(a==='hearts'&&(!cashFx.length||clock-cashFx.at(-1).t>.28))cashFx.push({k:'heart',x:x+(Math.random()-.5)*70,y:y-60-Math.random()*50,t:clock})
