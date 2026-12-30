@@ -644,7 +644,7 @@ function drawPortals(t){
   for(let i=0;i<5;i++)star(P.x+sin(t*2+i*1.3)*34,Y-20-((t*50+i*28)%130),6,'#fff')
   if(Math.abs(P.x-x)<140)txt((touchUI?'▲ ':'↑  ')+P.label,P.x+(P.x<400?90:-90),Y-170,22,cream)}
 }
-function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,trev:window.TRV||0,keys:typeof KEYS!=='undefined'?KEYS:undefined,level,xp,coins,map:mapId===2?riftPrev.map:mapId===RD_ID?lastTown:mapId===DG_ID?(TOWNS.includes(dgPrev.map)?dgPrev.map:lastTown):mapId,dg:dgSave,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,loadouts,plv,pxp,ppts,bounty,wbDone,muted,orbs,tree,gemLv,gemXp,psv,aslots:asnSave(),aslotLinks:asnLinksSave(),rd:rdSaveData(),ex:exSaveData(),slot1:{a:active,l:links},skillLegacyCredit,skillGMPoints,fourthSkillReward,cash:cashSave()}))}catch{};if(typeof cloudSave==='function')cloudSave()}
+function save(){if(wiped)return;try{localStorage.setItem('blue-save',JSON.stringify({sv:3,trev:window.TRV||0,keys:typeof KEYS!=='undefined'?KEYS:undefined,level,xp,coins,map:mapId===2?riftPrev.map:mapId===RD_ID?lastTown:mapId===DG_ID?(TOWNS.includes(dgPrev.map)?dgPrev.map:lastTown):mapId,dg:dgSave,lastTown,pick,riftBest,riftRank,bestStreak,job,gear,bag,potions,bosses,diff,dwin,loadouts,plv,pxp,ppts,bounty,wbDone,muted,orbs,tree,gemLv,gemXp,psv,aslots:asnSave(),aslotLinks:asnLinksSave(),rd:rdSaveData(),ex:exSaveData(),slot1:{a:active,l:links},skillLegacyCredit,skillGMPoints,jobSkillReward,jobSkillRefundVersion,cash:cashSave()}))}catch{};if(typeof cloudSave==='function')cloudSave()}
 function applyFilter(){let f=maps[mapId].filter,img=document.querySelector('img');img.style.filter=portrait?'blur(9px) brightness(.89)':maps[mapId].bg||f;land.style.filter=f;if(!portrait)img.style.visibility=maps[mapId].town||maps[mapId].art?'hidden':'visible';far.style.visibility=mid.style.visibility=portrait?'hidden':'visible'}
 function loadMap(id,ax){
  id=dmMap(id)
@@ -685,10 +685,9 @@ init3D()
  if(Array.isArray(v.gemLv)&&Array.isArray(v.gemXp))for(let i=0;i<gemLv.length;i++){if(ok(v.gemLv[i])&&v.gemLv[i]>=1&&v.gemLv[i]<=20)gemLv[i]=v.gemLv[i];if(Number.isFinite(v.gemXp[i])&&v.gemXp[i]>=0)gemXp[i]=v.gemXp[i]}
  // 初心者技能上限改成 5 級：超過的降回 5，多的點數自動退回（技能點數是用「已花多少」算的）
  {let back=0;for(let k=0;k<gemLv.length;k++)if(skills[k]&&gemLv[k]>skillMax(k)){back+=gemLv[k]-skillMax(k);gemLv[k]=skillMax(k)}if(back)setTimeout(()=>{let m='技能等級上限調整（一轉 10、二轉 15 級），超過的退回 '+back+' 點技能點，可以重新分配';try{if(typeof hubFrame!=='undefined'&&hubFrame)hubFrame.contentWindow.townSay(m,6,'#ffd84a')}catch{}try{note=m}catch{}},6000)}
- initSkillCredit(v)
- // 天賦版本及配點上限由 treeFix 驗證
+ // 先還原職業，再遷移技能點，避免把已轉職存檔當成初心者。
  if(JOBS[v.job])job=v.job
- if(grantFourthSkillReward())setTimeout(()=>{try{say3d("四轉進階獎勵：技能點數 +20")}catch{};save()},1500)
+ {let {reward,back}=initSkillCredit(v);if(reward||back)setTimeout(()=>{let m='轉職技能點更新：補發 '+reward+' 點，退回 '+back+' 點主動技能點，可重新分配';try{say3d(m)}catch{};note=m;save()},1500)}
  if(ok(v.riftBest))riftBest=v.riftBest;if(ok(v.bestStreak))bestStreak=v.bestStreak
  if(v.riftRank&&typeof v.riftRank==='object')for(let k in v.riftRank)if(/^\d+$/.test(k)&&['S','A','B'].includes(v.riftRank[k]))riftRank[k]=v.riftRank[k]
  let fresh=!ok(v.level)

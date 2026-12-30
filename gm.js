@@ -3,12 +3,12 @@ let gmGod=false,gmLv=1,gmCs=-1
 const KIND_N={human:'人類',...BREED}
 function gmSetLevel(L){
  L=Math.max(1,Math.min(120,Math.round(L)))
- level=L;xp=0;grantFourthSkillReward()
+ level=L;xp=0;grantJobSkillRewards()
  treeFix()
  hp=maxHP();note='等級改成 Lv.'+L;save()
 }
 function gmSetJob(k){
- job=k;grantFourthSkillReward();active=JOBS[k].skills[0];fixLoadout();renameAll();hp=maxHP()
+ if(!JOBS[k])return;if(job!==k)refundJobActiveSkills();job=k;grantJobSkillRewards();active=JOBS[k].skills[0];fixLoadout();renameAll();hp=maxHP()
  try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{}
  note='職業改成 '+JOBS[k].n;save()
 }
@@ -22,7 +22,7 @@ function gmHTML(){
  const tiers=[['初心者',['novice']],['一轉',nextJobsOf('novice')],['二轉',Object.keys(JOBS).filter(k=>JOBS[k].tier===2)],['三轉',Object.keys(JOBS).filter(k=>JOBS[k].tier===3)],['四轉',Object.keys(JOBS).filter(k=>JOBS[k].tier===4)]]
  let jobs=tiers.map(([n,ks])=>'<div class=gmrow><span class=gml>'+n+'</span><div class=gmjobs>'+ks.map(k=>'<button class="gmj'+(k===job?' on':'')+'" data-gmjob="'+k+'"><b>'+JOBS[k].n+'</b><small>'+KIND_N[kindOf(k)]+'</small></button>').join('')+'</div></div>').join('')
  let lv='<div class=gmrow><span class=gml>等級</span><div class=gmlv>'+[-10,-1].map(d=>'<button class=ghost data-gmlv="'+d+'">'+d+'</button>').join('')+'<b class=gmnow>Lv.'+level+'</b>'+[1,10].map(d=>'<button class=ghost data-gmlv="+'+d+'">+'+d+'</button>').join('')+'</div></div>'
-  +'<div class=gmrow><span class=gml>快速</span><div class=gmlv>'+[1,10,30,50,70,90,120].map(L=>'<button class="gmq'+(L===level?' on':'')+'" data-gmset="'+L+'">'+L+'</button>').join('')+'</div></div>'
+  +'<div class=gmrow><span class=gml>快速</span><div class=gmlv>'+[1,10,40,50,70,100,120].map(L=>'<button class="gmq'+(L===level?' on':'')+'" data-gmset="'+L+'">'+L+'</button>').join('')+'</div></div>'
  let sp='<div class=gmrow><span class=gml>技能點</span><div class=gmlv><b>可用 '+skillPoints()+' 點</b>'+[1,10,100].map(n=>'<button class=ghost data-gmskill="'+n+'">技能點 +'+n+'</button>').join('')+'</div></div>'
  let misc='<div class=gmrow><span class=gml>其他</span><div class=gmlv><button class=ghost data-gm="gear">換一整套目前等級的裝備</button><button class=ghost data-gm="coin">金幣 +10000</button><button class=ghost data-gm="cashpt">貓掌點 +1000</button><button class=ghost data-gm="asn">拿刺客測試裝備</button><button class=ghost data-gm="asnset">切到刺客＋測試技能組合</button><button class=ghost data-gm="orb">毛線球、鈴鐺 +10</button><button class=ghost data-gm="heal">補滿血、罐頭 +10</button><button class="ghost'+(gmGod?' gmon':'')+'" data-gm="god">無敵 '+(gmGod?'開':'關')+'</button><button class=ghost data-gm="boss">所有王標為已打倒</button><button class=ghost data-gm="diff">解鎖惡夢、地獄</button><button class=ghost data-gm="anc">拿一件遠古裝</button><button class=ghost data-gm="bu">拿這張地圖的王專屬裝</button><button class=ghost data-gm="cset">拿一整套流派套裝（輪流換）</button><button class=ghost data-gm="aspect">拿一件傳說特效裝</button></div></div>'
  return win('GM 工具','只在這台裝置有效，會寫進存檔','<div class=gm>'+(note?'<p class=inote>'+note+'</p>':'')+lv+sp+jobs+misc+'</div>','<span class="keys">F2 或 ` 開關這個視窗</span>')

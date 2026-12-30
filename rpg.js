@@ -192,13 +192,25 @@ function sfx(k,a){
 // 天賦樹由 talents.js 提供。
 let skResetArm=false
 const skResetCost=()=>level*80
-// 技能寶石等級：用哪個技能擊殺，哪個技能就升級（最高 20）
-// 舊技能等級全部保留；legacyCredit 防止已練技能超過等級點數時，之後升級拿不到點。
-let skillLegacyCredit=0,skillGMPoints=0,fourthSkillReward=false,skillInspect=null
+// 技能點：每升一級 1 點，轉職累計獎勵 0／0／1／6／21 點。GM、舊版補償獨立保留。
+const JOB_SKILL_REWARDS=Object.freeze([0,0,1,6,21])
+let skillLegacyCredit=0,skillGMPoints=0,jobSkillReward=0,jobSkillRefundVersion=0,skillInspect=null
 const skillSpent=()=>gemLv.reduce((sum,n)=>sum+Math.max(0,(Number.isInteger(n)?n:1)-1),0)+(typeof psv!=='undefined'?Object.values(psv).reduce((a,b)=>a+(b|0),0):0)
-const skillPoints=()=>Math.max(0,level-1+skillLegacyCredit+skillGMPoints+(fourthSkillReward?20:0)-skillSpent())
-function grantFourthSkillReward(){if(fourthSkillReward||level<120||JOBS[job]?.tier!==4)return false;fourthSkillReward=true;return true}
-function initSkillCredit(v){fourthSkillReward=v.fourthSkillReward===true;skillGMPoints=Number.isInteger(v.skillGMPoints)&&v.skillGMPoints>=0&&v.skillGMPoints<=1000000?v.skillGMPoints:0;skillLegacyCredit=Number.isInteger(v.skillLegacyCredit)&&v.skillLegacyCredit>=0?v.skillLegacyCredit:Math.max(0,skillSpent()-(level-1)-(fourthSkillReward?20:0))}
+const skillPoints=()=>Math.max(0,level-1+skillLegacyCredit+skillGMPoints+jobSkillReward-skillSpent())
+function grantJobSkillRewards(){let total=JOB_SKILL_REWARDS[JOBS[job]?.tier||0]||0,add=Math.max(0,total-jobSkillReward);jobSkillReward+=add;return add}
+// 僅退還非初心者主動技能；不動被動、毛球、裝備或其他存檔資料。點數由已消耗量自動退回。
+function refundJobActiveSkills(){let back=0;for(let i=0;i<gemLv.length;i++)if(skills[i]&&!JOBS.novice.skills.includes(i)&&gemLv[i]>1){back+=gemLv[i]-1;gemLv[i]=1}skPend={};skResetArm=false;return back}
+function initSkillCredit(v){
+ jobSkillReward=[0,1,6,20,21].includes(v.jobSkillReward)?v.jobSkillReward:v.fourthSkillReward===true?20:0
+ skillGMPoints=Number.isInteger(v.skillGMPoints)&&v.skillGMPoints>=0&&v.skillGMPoints<=1000000?v.skillGMPoints:0
+ skillLegacyCredit=Number.isInteger(v.skillLegacyCredit)&&v.skillLegacyCredit>=0?v.skillLegacyCredit:Math.max(0,skillSpent()-(level-1)-jobSkillReward-skillGMPoints)
+ let reward=grantJobSkillRewards(),back=0
+ // 已領過舊四轉 20 的角色（包含 GM 曾轉四轉）也補到 21，不能重複領取。
+ if(jobSkillReward===20){jobSkillReward=21;reward++}
+ jobSkillRefundVersion=v.jobSkillRefundVersion===1?1:0
+ if(!jobSkillRefundVersion){if(JOBS[job]?.tier>0)back=refundJobActiveSkills();jobSkillRefundVersion=1}
+ return {reward,back}
+}
 const gemMul=i=>skLvMul(i,gemLv[i])
 
 // ---------- 主線 ----------

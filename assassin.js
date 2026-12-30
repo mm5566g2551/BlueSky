@@ -114,8 +114,8 @@ function asnInit(){asnInited=true
  {const f=enemy;enemy=function(m){if(m.tb)return;return f(m)}}
  maps[ASN_MAP].spawn=function(){asnSpawn(this)}}
 // GM：切到刺客並套用測試組合
-function asnGMSet(){let p=jobPath();if(!p.includes('assassin')){if(level<30)gmSetLevel(30);job=level>=120?'nightking':level>=70?'moonfang':'assassin';fixLoadout()}
- active=29;aslots=[job==='assassin'?22:43,ASN_BURST];aslotCd=[0,0];try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{};save()
+function asnGMSet(){if(level<40)gmSetLevel(40);let k=level>=100?'nightking':level>=70?'moonfang':'assassin';if(job!==k)gmSetJob(k)
+ active=29;aslots=[job==='assassin'?22:43,ASN_BURST];if(typeof exSave!=='undefined')exSave.sk[job]=[active,...aslots];aslotCd=[0,0];try{localStorage.setItem('blue-links',JSON.stringify({a:active,l:links}))}catch{};save()
  return '刺客測試組合：欄位 1 千刃月牙、欄位 2 '+skills[aslots[0]][0]+'、欄位 3 影牙斷首'}
 function asnTick(dt){
  gardenTick(dt);rdTick(dt)

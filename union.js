@@ -1,4 +1,4 @@
-// 職業聯盟：帳號裡所有角色（含目前角色）練到 Lv.30／70／120，給全帳號角色加成。
+// 職業聯盟：帳號裡所有角色（含目前角色）練到 Lv.40／70／100，給全帳號角色加成。
 // 共用倉庫：帳號內所有角色共用，只有在城鎮裡才能存取。
 const UNI={warrior:{n:'劍士系',c:'#e8584a',e:[['生命','hp',60,''],['近戰傷害','atk',3,'%']]},
  mage:{n:'法師系',c:'#4a6ad8',e:[['技能傷害','spell',4,'%']]},
@@ -20,9 +20,9 @@ async function unionSync(){if(BS.offline||!BS.token||uniSyncing||Date.now()-uniS
   if(JSON.stringify(BS.chars)!==JSON.stringify(r.chars)){BS.chars=r.chars;uniCache=null;if(modal&&panel==='union')display()}}
  catch{}finally{uniSyncing=false}}
 function unionPts(){let p=Object.fromEntries(Object.keys(UNI).map(k=>[k,0]))
- for(let c of charsNow()){let b=unionBase(c);if(!b||!UNI[b])continue;p[b]=Math.min(6,p[b]+(c.level>=30)+(c.level>=70)+(c.level>=120))}
+ for(let c of charsNow()){let b=unionBase(c);if(!b||!UNI[b])continue;p[b]=Math.min(6,p[b]+(c.level>=40)+(c.level>=70)+(c.level>=100))}
  return p}
-const t4Done=()=>T4.filter(j=>charsNow().some(c=>c.job===j&&c.level>=120)).length
+const t4Done=()=>T4.filter(j=>charsNow().some(c=>c.job===j&&c.level>=100)).length
 const allT4=()=>t4Done()>=8
 let uniCache=null,uniAt=-1
 function unionStat(k){if(clock!==uniAt){uniAt=clock;uniCache=null}
@@ -32,8 +32,8 @@ function unionHTML(){
  unionSync();let roster=charsNow(),p=unionPts(),rows=Object.entries(UNI).map(([b,U])=>{let n=p[b],cs=roster.filter(c=>unionBase(c)===b)
   return '<div class=ub style="--uc:'+U.c+'"><div class=ubh><b>'+U.n+'</b><span>'+n+' / 6 點</span></div><div class=ubar><i style="width:'+n/6*100+'%"></i></div><div class=ubeff>'+U.e.map(([t,,v,u])=>t+' <b>+'+Math.round(v*n*10)/10+u+'</b>').join('　')+'</div><small>'+(cs.length?cs.map(c=>JOBS[c.job].n+' Lv.'+c.level+(String(c.id)===String(BS.char)?'（目前角色）':'')).join('、'):'還沒有這一系的角色')+'</small></div>'}).join('')
  let done=Math.min(8,t4Done())
- let body=(BS.offline?'<p class=note>離線時看不到其他角色，聯盟加成要登入才有。</p>':'')+'<p class=note>帳號裡的所有角色（含目前角色）每練到 Lv.30、70、120 各給 1 點，同一系最多 6 點。聯盟加成由全帳號角色共享。</p><div class=ugrid>'+rows+'</div>'
-  +'<div class="ub big"><div class=ubh><b>大師獎勵：8 個不同的四轉職業練到 Lv.120</b><span>'+done+' / 8</span></div><div class=ubar><i style="width:'+done/8*100+'%"></i></div><div class=ubeff>全部角色 近戰傷害與技能傷害 <b>+20%</b></div></div>'
+ let body=(BS.offline?'<p class=note>離線時看不到其他角色，聯盟加成要登入才有。</p>':'')+'<p class=note>帳號裡的所有角色（含目前角色）每練到 Lv.40、70、100 各給 1 點，同一系最多 6 點。聯盟加成由全帳號角色共享。</p><div class=ugrid>'+rows+'</div>'
+  +'<div class="ub big"><div class=ubh><b>大師獎勵：8 個不同的四轉職業練到 Lv.100</b><span>'+done+' / 8</span></div><div class=ubar><i style="width:'+done/8*100+'%"></i></div><div class=ubeff>全部角色 近戰傷害與技能傷害 <b>+20%</b></div></div>'
  return win('角色','聯盟　帳號角色 <b>'+roster.length+'</b> / 8',body,'<span class="keys">換角色：在「裝備」分頁底下按「換角色」</span>',CHAR_TABS)}
 // ---------- 倉庫 ----------
 const STASH_MAX=48

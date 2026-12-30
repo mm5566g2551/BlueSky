@@ -7,7 +7,7 @@ const GAME_JS=['vendor/three.min.js','ui.js','keys.js','world.js','talents.js','
 const menuScripts=new Map()
 function menuLoadScript(path){
  if(menuScripts.has(path))return menuScripts.get(path)
- let promise=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=path+(['combat-spec.js','dmode.js','hero3d.js','catkit.js','cash-shop.js','hero.js','rpg.js','union.js','chat.js','jobs.js','talents.js','assassin.js','game.js','music.js','bgm2.js','gm.js','move.js','skills2.js','fields.js','hub.js','expedition.js','cashui.js','cos3d.js'].includes(path)?'?v=20261230-24':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('無法載入 '+path))};document.body.appendChild(s)})
+ let promise=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=path+(['combat-spec.js','dmode.js','hero3d.js','catkit.js','cash-shop.js','hero.js','rpg.js','union.js','chat.js','jobs.js','talents.js','assassin.js','game.js','music.js','bgm2.js','gm.js','move.js','skills2.js','fields.js','hub.js','expedition.js','cashui.js','cos3d.js'].includes(path)?'?v=20261230-25':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('無法載入 '+path))};document.body.appendChild(s)})
  menuScripts.set(path,promise);promise.catch(()=>{if(menuScripts.get(path)===promise)menuScripts.delete(path)});return promise
 }
 let selectionStop=null,selectionEpoch=0
@@ -215,7 +215,7 @@ function drawSelect(msg=''){
  document.getElementById('lart').innerHTML=brand()+(current?'<div class="preview"><div class="preview-stage" tabindex="0" role="button" aria-label="播放角色攻擊動作" title="點擊播放攻擊"><img src="'+iconArt(cardKind(current))+'" alt="'+jn(current.job)[0]+'"></div><div class="pedestal"></div><div class="previewlabel"><span>'+esc0(charTitle(current))+'</span><small>'+jn(current.job)[0]+' · Lv. '+Number(current.level)+'</small></div></div>':'<div class="preview"><img src="'+iconArt('boy')+'" alt="初心者"><div class="pedestal"></div><div class="previewlabel">新的冒險<small>選擇空白欄位建立角色</small></div></div>')
  let u=unionPreview()
  c.innerHTML='<div class="sh"><b class="sn">'+esc0(BS.user)+'</b><small>角色 '+L.length+' / 8</small></div><div class="cgrid">'+cards+'</div>'
- +'<p class="uni">聯盟加成'+(u?'：'+u:' · Lv.30、70、120 解鎖永久加成')+'</p>'
+ +'<p class="uni">聯盟加成'+(u?'：'+u:' · Lv.40、70、100 解鎖永久加成')+'</p>'
  +'<p class="lmsg" id="lmsg" role="status">'+esc0(msg)+'</p><div class="sacts">'+(current&&!current.display_name?'<button class="lname" id="lname">設定角色 ID</button>':'')+(selId?'<button class="ldel" id="ldel">'+(delSure?'確認刪除':'刪除角色')+'</button>':'')+'<button class="lgo" id="lgo" '+(selId?'':'disabled')+'>'+paw+'開始冒險</button></div>'
  c.querySelectorAll('[data-cid]').forEach(b=>b.onclick=()=>{if(selectBusy)return;selId=b.dataset.cid;delSure=false;drawSelect()})
  c.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>{if(!selectBusy){creatingPick=0;creatingName='';delSure=false;drawCreate()}})
@@ -235,7 +235,7 @@ function drawCreate(msg=''){
  c.querySelector('#char-name').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();newChar()}}
  c.querySelector('#lgo').onclick=()=>newChar()
 }
-function unionPreview(){let p={},out=[];for(let ch of BS.chars){let k=jn(ch.job)[2],v=(ch.level>=30)+(ch.level>=70)+(ch.level>=120);if(k!=='human'&&v)p[k]=Math.min(6,(p[k]||0)+v)}
+function unionPreview(){let p={},out=[];for(let ch of BS.chars){let k=jn(ch.job)[2],v=(ch.level>=40)+(ch.level>=70)+(ch.level>=100);if(k!=='human'&&v)p[k]=Math.min(6,(p[k]||0)+v)}
  const N={warrior:'劍士系',mage:'法師系',archer:'弓箭手系',thief:'盜賊系',pirate:'海盜系',priest:'牧師系',ninja:'忍者系',summoner:'召喚師系',necro:'死靈法師系'};for(let k in p)out.push(N[k]+' '+p[k]+' 點');return out.join('、')}
 async function newChar(){
  if(creatingBusy||BS.chars.length>=8)return
