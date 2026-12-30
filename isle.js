@@ -1232,14 +1232,24 @@ function netDrop(id){let q=NET&&NET.peers[id];if(!q)return;if(q.model){scene.rem
 function peerLook(q,d){try{if(q.model){scene.remove(q.model.root);try{Cat.dispose(q.model.root)}catch(e){}}q.model=Cat.build(d.o);q.model.ph=0;solid(q.model.root);scene.add(q.model.root)}catch(e){q.model=null}
  try{if(q.cos){Cos3D.dispose(q.cos);q.cos=null}let c=d.o&&d.o.cos;if(c&&typeof Cos3D!=='undefined'&&(c.mount||c.pet||c.aura||c.tag)){q.cos=Cos3D.build(T,{...c,name:c.tag?(d.nm||''):'',hat:!!d.o.cosHat});scene.add(q.cos.root)}}catch(e){q.cos=null}}
 
+// 狀態卡的限時效果直接讀取主頁角色的秒數；不在 iframe 重複扣時間。
+function buffTime(s){let h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=String(s%60).padStart(2,'0');return (h?h+':':'')+String(m).padStart(2,'0')+':'+sec}
+function buffStatusHud(){let el=document.getElementById('buffstatus');if(!el)return
+ let L=[];try{L=parent.cashStatusBuffs?.()||[]}catch{}
+ let html=L.map(({k,label,left})=>'<div class="buffrow" data-buff="'+k+'"><span>'+label+'</span><time>'+buffTime(left)+'</time></div>').join('')
+ if(el.innerHTML!==html)el.innerHTML=html;el.hidden=!html
+}
+function statusMapLayout(){let me=document.getElementById('me'),field=document.getElementById('fhud');if(me&&field)field.style.setProperty('top',Math.ceil(me.getBoundingClientRect().bottom+3)+'px','important')}
+setInterval(buffStatusHud,250)
+{let me=document.getElementById('me');if(me&&typeof ResizeObserver!=='undefined')new ResizeObserver(statusMapLayout).observe(me);window.addEventListener('resize',statusMapLayout)}
 // ---------- 隊伍小視窗：隊友名字與血量（放在自己的狀態卡下面） ----------
 {let box=null,last=''
  const myPc=()=>{try{return parent.mpCode?parent.mpCode()||'':''}catch(e){return ''}}
  setInterval(()=>{try{
-  if(!box){let me=document.getElementById('me');if(!me)return;box=document.createElement('div');box.id='pty';me.after(box)}
+  if(!box){let me=document.getElementById('me');if(!me)return;box=document.createElement('div');box.id='pty';box.hidden=true;me.after(box)}
   let pc=myPc(),now=netNow(),inParty=pc||(NET&&!(NET.town||NET.field))
   let L=!NET||!inParty?[]:Object.values(NET.peers).filter(q=>q.s&&now-q.rt<6000&&(pc?q.s.pc===pc:true))
-  let me=document.getElementById('me');if(me){let r=me.getBoundingClientRect(),bt=r.bottom;for(const e of document.querySelectorAll('#hudui>*,body>.panel,body>div[id]')){if(e===box||e===me||e.hidden||e.id==='pty')continue;let q=e.getBoundingClientRect();if(q.width>0&&q.height>0&&q.height<120&&q.left<r.right&&q.right>r.left&&q.top>=r.top-2&&q.top<bt+40)bt=Math.max(bt,q.bottom)}box.style.top=round(bt+6)+'px';box.style.left=round(r.left)+'px';box.style.width=round(Math.min(r.width,240))+'px'}
+  statusMapLayout();let me=document.getElementById('me');if(me){let r=me.getBoundingClientRect(),bt=r.bottom;for(const e of document.querySelectorAll('#hudui>*,body>.panel,body>div[id]')){if(e===box||e===me||e.hidden||e.id==='pty')continue;let q=e.getBoundingClientRect();if(q.width>0&&q.height>0&&q.height<120&&q.left<r.right&&q.right>r.left&&q.top>=r.top-2&&q.top<bt+40)bt=Math.max(bt,q.bottom)}box.style.top=round(bt+6)+'px';box.style.left=round(r.left)+'px';box.style.width=round(Math.min(r.width,240))+'px'}
   let h=L.slice(0,6).map(q=>{let s=q.s,mh=s.mh||1,hp=Math.max(0,s.hp||0),p=s.dead?0:Math.min(100,hp/mh*100);return '<div class="pm'+(s.dead?' dd':'')+'"><b>'+String(s.nm||'隊友').replace(/[<&>]/g,'')+'</b><small>Lv.'+(s.lv||'?')+'</small><i class=pb><u style="width:'+p.toFixed(0)+'%;background:'+(p<30?'#ff5a5a':p<60?'#ffb84a':'#5ad07a')+'"></u></i><em>'+(s.dead?'倒下':round(hp)+'/'+mh)+'</em></div>'}).join('')
   if(h!==last){last=h;box.innerHTML=h?'<div class=pt>隊伍 '+(L.length+1)+' 人</div>'+h:'';box.hidden=!h}
  }catch(e){}},400)}
@@ -2372,7 +2382,7 @@ function c2Tick(dt){if(!P)return;for(const e of c2Entities){if(e.owner!==P||e.en
   if(['blessing','sanctuary'].includes(e.kind)&&c2Dist(P,e.o)<e.r){let st=c2State();st.shield=min(DEF.hp*.20,max(st.shield,DEF.hp*.065));st.shieldUntil=clock+1.25}
   for(const m of L){c2Hit(m,e.s,e.mul,e.cast);if(!m.boss&&!m.elite&&CF.mode!=='field'){if(['frostzone','smoke','bind','timezone'].includes(e.kind))m.frz=max(m.frz||0,clock+.45);if(e.kind==='singularity'){let dx=e.o.x-m.x,dz=e.o.z-m.z,w=hypot(dx,dz)||1;m.kx+=dx/w*260;m.kz+=dz/w*260}}}
  }c2Entities=c2Entities.filter(e=>{if(e.owner===P&&e.end>clock&&!P.dead)return true;e.ms.forEach(kill);return false});c2Corpses=c2Corpses.filter(q=>{if(q.owner===P&&q.end>clock)return true;q.ms.forEach(kill);return false})
- if(clock<c2HudTime)return;c2HudTime=clock+.2;let el=document.getElementById('combat-core');if(!el)return;let st=c2State(),k=st.school;if(!k){el.hidden=true;document.getElementById('fhud')?.style?.removeProperty('top');return}let key=c2Family(k),label=C2_LABEL[k],v=['gunner'].includes(key)?(st.load>clock?'裝填中':st.ammo+'/6'):key==='necro'?c2Corpses.length+' 魂':key==='summoner'?(st.command?.end>clock?'集火中':'自由攻擊'):['shadow','chrono'].includes(key)?((st.shadow?.end>clock||st.anchor?.end>clock)?'已記錄':'未記錄'):c2Res(k)+'/5';el.hidden=false;el.textContent=label+' '+v+(st.shieldUntil>clock&&st.shield>0?' · 護盾 '+Math.round(st.shield):'');let me=document.getElementById('me'),field=document.getElementById('fhud');if(me?.getBoundingClientRect&&field?.style){field.style.setProperty('top',Math.ceil(me.getBoundingClientRect().bottom+3)+'px','important')}
+ if(clock<c2HudTime)return;c2HudTime=clock+.2;let el=document.getElementById('combat-core');if(!el)return;let st=c2State(),k=st.school;if(!k){el.hidden=true;return}let key=c2Family(k),label=C2_LABEL[k],v=['gunner'].includes(key)?(st.load>clock?'裝填中':st.ammo+'/6'):key==='necro'?c2Corpses.length+' 魂':key==='summoner'?(st.command?.end>clock?'集火中':'自由攻擊'):['shadow','chrono'].includes(key)?((st.shadow?.end>clock||st.anchor?.end>clock)?'已記錄':'未記錄'):c2Res(k)+'/5';el.hidden=false;el.textContent=label+' '+v+(st.shieldUntil>clock&&st.shield>0?' · 護盾 '+Math.round(st.shield):'');statusMapLayout()
 }
 // Role-specific summons. Turrets hold their ground; shadow clones stay at the cast point;
 // spirit beasts / skeletons chase designated targets, and angels are stationary support.

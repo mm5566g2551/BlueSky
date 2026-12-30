@@ -21,7 +21,7 @@ function fieldGo(id){if(!maps[id]||!FIELD_ORDER.includes(id)||exFrame)return
  let sk=isleSk()
  window.EXL={pfx:(typeof dgSave!=='undefined'&&dgSave.fx)||'full',name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,gl:fieldGapLv(),health:Math.max(1,Math.min(hp,maxHP())),pow:fieldPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'field',field:id,isl:'',mods:'',party:null,me:String(BS.char),dr:Math.max(.3,1-Math.min(70,stat('def')||0)/100)}
  fieldId=id;mapId=id
- let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-20';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
+ let f=document.createElement('iframe');f.src='isle.html?run&v=20261230-21';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
  fieldConnect()}
 function fieldClose(keep){let f=fieldFrame;if(!f)return;try{let h=f.contentWindow.fieldHealth?.();if(h&&!h.dead&&h.hp>0)hp=Math.min(maxHP(),h.hp)}catch{};try{f.contentWindow.exBye&&f.contentWindow.exBye()}catch{}f.remove();fieldFrame=null;fieldDisconnect();save();if(!keep){window.focus();loadMap(TOWNS.includes(lastTown)?lastTown:7)}}
 function fieldConnect(){FN.want=true;if(FN.ws||BS.offline||!BS.token||FN.timer)return
@@ -33,7 +33,7 @@ function fieldDisconnect(){FN.want=false;clearTimeout(FN.timer);FN.timer=null;le
 // 打倒怪物（伺服器說你有出手）：經驗、金幣、掉寶照 2D
 window.fieldKill=d=>{if(!fieldFrame||!kinds[d.t])return;let lv=Math.max(1,Math.min(130,d.lv|0)),S=mobStat(d.t,lv,!!d.boss),lv0=level;petAwardKill(lv,!!d.boss,!!d.elite)
  // 野外經驗：同等級的怪大約 40～250 隻升一級（等級越高越多）；怪比你低很多經驗會變少，王給 25 倍
- let k=d.lv>=level?Math.min(1.3,1+(d.lv-level)*.06):Math.max(.08,1-(level-d.lv)*.09),per=level<120?needXp()/(40+level*1.8):0,n=Math.max(1,Math.round(Math.max(S.xp*xpK(),per*k)*(d.boss?25:d.elite?3:1)*D().xp*(1+petStat('xp')/100)));if(level>=120)paraGain(Math.round(S.xp*xpK()*D().xp*10*(d.boss?25:d.elite?3:1)*(1+petStat('xp')/100)));else exGain(n)
+ if(!cashInited)cashInit();let boost=cashXpMul(),k=d.lv>=level?Math.min(1.3,1+(d.lv-level)*.06):Math.max(.08,1-(level-d.lv)*.09),per=level<120?needXp()/(40+level*1.8):0,n=Math.max(1,Math.round(Math.max(S.xp*xpK()/boost,per*k)*boost*(d.boss?25:d.elite?3:1)*D().xp*(1+petStat('xp')/100)));if(level>=120)paraGain(Math.round(S.xp*xpK()*D().xp*10*(d.boss?25:d.elite?3:1)*(1+petStat('xp')/100)));else exGain(n)
  if(!d.share&&tstat('recoverKill'))try{fieldFrame.contentWindow.healPct&&fieldFrame.contentWindow.healPct(tstat('recoverKill')/100)}catch{}
  if(d.share){if(level>lv0){hp=maxHP();try{fieldFrame.contentWindow.townSay('升級！Lv.'+level+'　天賦點 +1',3,'#ffe27a');fieldFrame.contentWindow.fieldPow(fieldPowNow())}catch{}}fieldUiNow();return}
  let cg=Math.round(S.coin*D().coin*(1+stat('gold')/100));coins+=cg

@@ -174,17 +174,35 @@ function cashDaily(){let d=cashToday();if(cash.day===d)return;cash.day=d;cash.da
  cashEarn(CASH_EARN.login,'每日登入',false)}
 // 有些函式在這個檔案之後才載入，所以第一次更新時才接上
 function cashInit(){cashInited=true
- {const f=xpK;xpK=function(){return f()*(cash.buffs.xp2>0?2:1)}}
+ {const f=xpK;xpK=function(){return f()*cashXpMul()}}
  {const f=dropLoot;dropLoot=function(m){f(m);if(cash.buffs.drop2>0){let r=m.rw;m.rw=0;f(m);m.rw=r}}}
  {const f=bossKill;bossKill=function(){f();cashEarn(CASH_EARN.boss,'打倒首領')}}
  {const f=endRift;endRift=function(win){f(win);if(win)cashEarn(CASH_EARN.rift,'時光裂隙')}}
  if(!cash.lastLv)cash.lastLv=level}
+// 同一份剩餘時間供主城、野外及遠征 HUD 讀取；以角色存檔為準。
+const CASH_TIMED=[['xp2','經驗 ×2'],['drop2','掉寶 ×2'],['gxp','經驗 ×1.3'],['ggold','金幣 +50%']]
+const cashXpMul=()=>cash.buffs.xp2>0?2:1
+window.cashStatusBuffs=()=>CASH_TIMED.flatMap(([k,label])=>{let left=Number(cash.buffs[k]);return Number.isFinite(left)&&left>0?[{k,label,left:Math.ceil(left)}]:[]})
+function cashScrollTick(dt,notify){
+ for(let k of ['xp2','drop2'])if(cash.buffs[k]>0){cash.buffs[k]=Math.max(0,cash.buffs[k]-dt);if(!cash.buffs[k])notify(cashItem(k).name+' 效果結束了')}
+}
+// 3D 模式停掉了 2D 主迴圈；單獨接續雙倍券計時，不重複執行 2D 寵物／掉落邏輯。
+{let prev=performance.now(),active=false,saveIn=0
+ setInterval(()=>{let now=performance.now(),dt=Math.min(1,(now-prev)/1000);prev=now
+  let f=(typeof fieldFrame!=='undefined'&&fieldFrame)||(typeof exFrame!=='undefined'&&exFrame)||(typeof hubOn==='function'&&hubOn()&&hubFrame)
+  let running=!!f&&typeof modal!=='undefined'&&!modal&&!document.hidden
+  if(running){if(!cashInited)cashInit();if(active&&CASH_TIMED.some(([k])=>cash.buffs[k]>0)){
+   cashScrollTick(dt,msg=>{try{f.contentWindow.townSay?.(msg,3,'#bfe8ff')}catch{};save()})
+   saveIn+=dt;if(saveIn>=10){saveIn=0;save()}
+  }}
+  active=running
+ },250)}
 function cashTick(dt){
  if(!cashInited)cashInit()
  if((cashT+=dt)>5){cashT=0;cashDaily();hp=Math.min(hp,maxHP())}
  if(level>cash.lastLv){let n=level-cash.lastLv;cash.lastLv=level;cashEarn(n*CASH_EARN.level,'升級',false)}
  if(!modal){cash.play+=dt;if(cash.play>=CASH_EARN.playEvery){cash.play-=CASH_EARN.playEvery;cashEarn(CASH_EARN.play,'遊玩 10 分鐘')}
-  for(let k of ['xp2','drop2'])if(cash.buffs[k]>0){cash.buffs[k]=Math.max(0,cash.buffs[k]-dt);if(!cash.buffs[k])damage.push({x,y:y-160,n:cashItem(k).name+' 效果結束了',t:clock,c:'#bfe8ff'})}}
+  cashScrollTick(dt,n=>damage.push({x,y:y-160,n,t:clock,c:'#bfe8ff'}))}
  // 寵物：把附近的金幣和裝備叼過來
  let P=cashItem(cash.on.pet)
  if(P){for(let o of loot)cashPull(o,dt);for(let o of drops)if(!o.full)cashPull(o,dt)

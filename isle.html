@@ -140,7 +140,20 @@ body:not(.town).touch #acts:has(#bE[hidden]) #bX{right:calc(var(--A)/2 - var(--S
 #pty .pm.dd{opacity:.6;filter:grayscale(.7)}
 .touch #pty .pm{padding:2px 6px 3px}.touch #pty .pm b{font-size:11px}
 @media (orientation:landscape){.touch #pty{max-height:calc(100vh - 230px);overflow:hidden}}
-@media (orientation:portrait){.touch #pty{max-height:30vh;overflow:hidden}}
+#buffstatus{display:grid;gap:2px;margin-top:4px;font-size:11px;line-height:1.2;font-weight:900;font-variant-numeric:tabular-nums}
+#buffstatus .buffrow{display:flex;align-items:center;justify-content:space-between;gap:3px;white-space:nowrap;border:1px solid #e5c391;background:#fff0ca;color:#805128;border-radius:6px;padding:2px 4px}
+#buffstatus .buffrow[data-buff="drop2"]{background:#e8f7f0;border-color:#badccb;color:#356d56}
+#buffstatus .buffrow[data-buff="ggold"]{background:#fff2d0;border-color:#e5c391;color:#805128}
+#buffstatus .buffrow time{font-weight:900;color:inherit}
+.touch #buffstatus{font-size:10px}
+@media (orientation:portrait){
+ .touch #pty{width:min(43vw,170px)!important;max-height:30vh;overflow:hidden;gap:2px}
+ .touch #pty .pt{font-size:10px;line-height:1.15}
+ .touch #pty .pm{grid-template-areas:"n l" "b h";grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 4px;border-width:1px;border-radius:7px;padding:2px 5px}
+ .touch #pty .pm b{font-size:10px;line-height:1.15}
+ .touch #pty .pm small,.touch #pty .pm em{font-size:9px;line-height:1.1}
+ .touch #pty .pb{height:4px;margin:0}
+}
 #tmenu [data-h=ch]::before{content:"🔀"}
 @media (orientation:landscape) and (max-height:500px){.touch #mbtn{top:calc(10px + var(--ST))!important;right:calc(18px + var(--SR) + min(120px,18vw))!important}}
 
@@ -206,7 +219,7 @@ window.loadDone=()=>{clearTimeout(loadWatch);let e=document.getElementById('load
 
 <canvas id="world"></canvas><canvas id="hud"></canvas><div id="flash"></div>
 <div id="hudui">
-<div class="panel" id="me"><b id="who">月影貓刺客</b><small id="job">試玩角色</small><div class="bar"><i id="hpb"></i><span id="hpt"></span></div><div class="bar xp"><i id="xpb"></i></div><div class="st"><span id="lv"></span><span id="sh"></span></div><div id="blist"></div><small id="combat-core" hidden style="font-weight:800;color:#fff1bf;background:#44382ccc;border-radius:7px;padding:3px 7px;margin-top:3px;font-size:11px"></small></div>
+<div class="panel" id="me"><b id="who">月影貓刺客</b><small id="job">試玩角色</small><div class="bar"><i id="hpb"></i><span id="hpt"></span></div><div class="bar xp"><i id="xpb"></i></div><div class="st"><span id="lv"></span><span id="sh"></span></div><div id="blist"></div><div id="buffstatus" hidden aria-label="限時增益"></div><small id="combat-core" hidden style="font-weight:800;color:#fff1bf;background:#44382ccc;border-radius:7px;padding:3px 7px;margin-top:3px;font-size:11px"></small></div>
 <div class="panel" id="room"><b id="tm">8:00</b><span id="zone"></span></div><div class="panel" id="rel" hidden></div><canvas id="mini" width="680" height="600"></canvas><div class="panel" id="bossbar" hidden><b id="bname">星落貓王</b><div class="bar"><i id="bb"></i></div></div>
 <div class="top"><button class="pill" id="snd">音效 開</button><button class="pill" id="pause">暫停</button></div>
 <div id="pad"><i></i></div>
@@ -221,5 +234,5 @@ window.loadDone=()=>{clearTimeout(loadWatch);let e=document.getElementById('load
 <div id="fade"></div>
 <section class="over" id="bless" hidden><article><h1 id="ctitle"></h1><p id="csub"></p><div id="cards"></div></article></section>
 <section class="over" id="sheet"><article><h1 id="title">貓咪大遠征</h1><script>try{let L=parent.EXL||{},F={};try{F.n=parent.eval('maps['+(+L.field)+'].name')}catch(e){}let n=L.mode==='town'?'霓虹貓街':L.mode==='field'?(F.n||'野外島'):L.mode==='boss'?'王者挑戰':'貓咪大遠征';document.getElementById('title').textContent=n;document.title=n}catch(e){}</script><p id="info">載入中…</p><button class="cta" id="go" disabled>載入中</button> <button class="pill" id="quit" hidden>回主城</button></article></section>
-<script src="vendor/three.min.js"></script><script src="jobs.js?v=20261230-20"></script><script src="hero.js?v=20261230-20"></script><script src="catkit.js?v=20261230-20"></script><script src="cos3d.js?v=20261230-20"></script><script src="hero3d.js?v=20261230-20"></script>
-<script>const POS={},kinds={},kindName={},kindCol={},speeds={},HUNT=[],STORY=[]</script><script src="world2.js"></script><script src="world3.js"></script><script src="isle.js?v=20261230-20"></script></body></html>
+<script src="vendor/three.min.js"></script><script src="jobs.js?v=20261230-21"></script><script src="hero.js?v=20261230-21"></script><script src="catkit.js?v=20261230-21"></script><script src="cos3d.js?v=20261230-21"></script><script src="hero3d.js?v=20261230-21"></script>
+<script>const POS={},kinds={},kindName={},kindCol={},speeds={},HUNT=[],STORY=[]</script><script src="world2.js"></script><script src="world3.js"></script><script src="isle.js?v=20261230-21"></script></body></html>
