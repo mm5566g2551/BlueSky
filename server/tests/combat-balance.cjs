@@ -32,7 +32,7 @@ console.log('75 job paths, 185 skills, passive cap headroom, 22 x 140 points, co
 run(`
 const {sin,cos,hypot,atan2,min,max,abs,round}=Math,PI=Math.PI,TAU=PI*2,rnd=()=>.5,clamp=(v,a=0,b=1)=>max(a,min(b,v)),angd=(a,b)=>atan2(sin(a-b),cos(a-b))
 let clock=10,P,DEF={atk:1,hp:1000},PW={},CF={mode:'field'},mobs=[],gPet=[],gOrb=[],SL={},timers=[],fx=[],nums=[],detailLastHit=new WeakMap()
-const noop=()=>{},gy=()=>0,reach=(a,b,x,z)=>[x,z],losOk=()=>true,inRange=(m,y)=>m.hp>0&&abs(m.y-y)<75,BL0=()=>0
+const noop=()=>{},burstPaint=noop,gy=()=>0,reach=(a,b,x,z)=>[x,z],losOk=()=>true,inRange=(m,y)=>m.hp>0&&abs(m.y-y)<75,BL0=()=>0
 const artPlan=new Proxy({},{get:()=>['blade','slash','star']}),document={getElementById:()=>null}
 const artCast=noop,artImpact=noop,artMotion=noop,detailTrail=noop,schoolTrace=noop,slash=noop,dirA=atan2,bolt=noop,detailHit=noop,kill=noop,puff=noop,skillFXPart=noop,reduceSkillCD=noop
 const artOffset=(o,f=0,l=0)=>({x:o.x+sin(o.h)*f+cos(o.h)*l,z:o.z+cos(o.h)*f-sin(o.h)*l,h:o.h})
@@ -88,3 +88,50 @@ console.log('75 x 30-second boss/pack controlled rotations: PASS')
 for(let t=1;t<=4;t++){let L=routeResults.filter(r=>r.t===t);for(const k of ['boss','pack']){let Q=[...L].sort((a,b)=>a[k]-b[k]);console.log('Tier '+t+' '+k+' estimated spread '+(Q.at(-1)[k]/Q[0][k]).toFixed(2)+'x ('+Q[0].j+' / '+Q.at(-1).j+')')}}
 console.log('Tier 4 estimates',JSON.stringify(routeResults.filter(r=>r.t===4).map(r=>({j:r.j,boss:Math.round(r.boss),pack:Math.round(r.pack)}))))
 `)
+run(`
+const clearIds=skills.map((_,i)=>i).filter(i=>BurstArts.get(i))
+assert.equal(clearIds.length,75)
+for(const J of Object.values(JOBS))if(J.tier){
+ const list=J.skills.filter(i=>BurstArts.get(i));assert.equal(list.length,1,J.n)
+ if(J.tier===4)assert.deepEqual(J.skills.map(i=>BurstArts.role(i)||FOURTH_SKILLS[i-141][3]).sort(),['清怪','王戰','特色'].sort(),J.n)
+ const i=list[0],a=BurstArts.get(i),lane=BurstArts.paths(a.style,a.tier,1)[0],pt=lane.pts.at(-1)
+ clock=1;P={x:0,z:0,h:0,y:0,hp:500};timers=[]
+ const make=()=>({x:pt[1],z:pt[0],y:0,r:25,hp:1e7,dmgDone:0})
+ const boss={...make(),boss:true},prior=make(),fresh=make(),far={...make(),x:3000},high={...make(),y:200}
+ mobs=[boss,prior,fresh,far,high];let cast=new Map([[prior,1]])
+ const s={i,n:skills[i][0],d:{},mul:1}
+ burstRelease(s,c2Point(),cast,1);assert.equal(timers.length,1);timers.shift().f()
+ assert.ok(fresh.dmgDone>0,J.n);for(const m of [boss,prior,far,high])assert.equal(m.dmgDone,0)
+ assert.equal(cast.size,1)
+ mobs=Array.from({length:15},make);burstRelease(s,c2Point(),new Map(),1);timers.shift().f()
+ assert.equal(mobs.filter(m=>m.dmgDone>0).length,[0,3,5,8,12][a.tier])
+ burstRelease(s,c2Point(),new Map(),1);P={...P};let before=mobs.map(m=>m.dmgDone);timers.shift().f();assert.deepEqual(mobs.map(m=>m.dmgDone),before)
+ burstRelease({...s,echo:1},c2Point(),cast,1);burstRelease({...s,fake:1},c2Point(),cast,1);assert.equal(timers.length,0)
+}
+console.log('75 burst casts: outer hits, elevations, boss exclusion, echo suppression and 22 complete role sets PASS')
+`)
+// Exercise real Three.js model construction and animation without requiring a GPU.
+const render=vm.createContext({assert,console,T:require('../../vendor/three.min.js')})
+vm.runInContext(read('jobs.js')+`
+const {sin,cos,hypot,atan2,min,max,abs}=Math,PI=Math.PI,TAU=PI*2,clamp=v=>min(1,max(0,v)),ease=x=>x*(2-x)
+const scene=new T.Scene(),clock=1,gy=()=>0,fx=[],c2Dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
+let TOUCH=false,cfg={own:100,other:40,mode:'full'}
+const skillFXPrefs=()=>cfg,skillFXSide=s=>s.fake?'other':'own',HDR=(c,k)=>new T.Color(c).multiplyScalar(k)
+`+is.match(/const GLOW=.*\n/)[0]+is.match(/const priestGold=.*\n/)[0]+cut(is,'const GM={},GT={}','const SPIN=')+cut(is,'GB.priestCross=','function priestSwapGlyph')+is.match(/^GB\.(school|ult).*$/gm).join('\n')+'\n'+cut(is,'GB.boneWyrm=','// BlueSky 2.0: per-skill')+cut(is,'function artMotion(','function artCast(')+is.match(/function artOffset\(.*\n/)[0]+`
+const origin={x:50,z:-30,y:0,h:1.1}
+for(let i=0;i<185;i++){
+ let a=BurstArts.get(i);if(!a)continue
+ const lanes=BurstArts.paths(a.style,a.tier,3.04).map(l=>({...l,pts:l.pts.map(([f,d,y])=>({...artOffset(origin,f,d),y}))}))
+ for(const mode of ['simple','comfort','full']){
+  cfg.mode=mode;TOUCH=mode!=='full'
+  burstPaint({i,col:a.color},origin,a,lanes)
+  assert.ok(fx.length>0&&fx.length<=10);if(mode==='simple')assert.equal(fx.length,1)
+  for(let f of fx){for(const u of [0,.25,.5,.75,1]){f.upd(u);f.m.updateMatrixWorld();assert.ok(f.m.matrixWorld.elements.every(Number.isFinite))}
+   if(f.m.geometry)assert.ok(f.m.geometry.attributes.position.array.every(Number.isFinite))
+  }
+  scene.clear();fx.length=0
+ }
+ cfg.other=0;burstPaint({i,fake:1,col:a.color},origin,a,lanes);assert.equal(fx.length,0)
+}
+console.log('Three.js burst geometry, model transforms, simple/comfort/full and hidden teammate effects PASS')
+`,render)

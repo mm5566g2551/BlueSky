@@ -221,3 +221,95 @@ const CombatBalance=(()=>{
  }
  return Object.freeze({damage,repeat,pet,healBudget})
 })()
+
+// Each branch has one signature clear cast. Coordinates are [forward, lateral, height]
+// in local cast space. Ground ribbons, moving models and extra targets use the same paths.
+const BurstArts=(()=>{
+ const routes=[
+  [[5,7,31,47],'rend','ultSword','#ffb553'],
+  [[10,33,48],'bastion','shield','#ffdf82'],
+  [[18,9,35,49],'meteor','ultMeteor','#ff8147'],
+  [[26,37,50],'glacier','icicle','#72dcff'],
+  [[19,3,40,149],'rain','schoolArrow','#b8ff81'],
+  [[11,41,52],'gale','ultFeather','#65fbe4'],
+  [[6,29,44,153],'venom','dagger','#c1fa76'],
+  [[13,46,54],'rift','schoolShadow','#bb8aff'],
+  [[56,58,62,66],'salvo','ultShell','#ffbf65'],
+  [[60,64,159],'fault','fist','#ff9164'],
+  [[70,72,75,162],'wings','priestAngel','#ffeeb2'],
+  [[73,78,163],'cross','priestBlade','#fff38a'],
+  [[81,85,88,165],'clones','schoolShadow','#a896ff'],
+  [[87,91,167],'star','schoolShuriken','#89bbff'],
+  [[96,98,102,169],'pack','schoolSpirit','#89ffcc'],
+  [[99,104,106],'triad','element','#e29bff'],
+  [[109,110,115,118],'wyrm','skull','#94f5ce'],
+  [[112,117,119],'blight','scythe','#c4ff77'],
+  [[121,122,124],'dragon','ultDragon','#ff994d'],
+  [[125,127,179],'time','clock','#9ebaff'],
+  [[130,133,134],'rail','ultGear','#ffcb73'],
+  [[135,137,139],'blades','ultSword','#ffb2a1']
+ ]
+ const byId=new Map(),roles=new Map()
+ for(const [ids,style,model,color] of routes)for(const i of ids)byId.set(i,{style,model,color,tier:CombatTempo.tierOf(i)})
+ for(const j of Object.values(JOBS))if(j.tier===4){
+  // First skill fills whichever role isn't already provided by the two newer skills.
+  const i=j.skills[0];roles.set(i,byId.has(i)?'清怪':[51,53,67,80,93].includes(i)?'王戰':'特色')
+ }
+ function paths(style,tier,area){
+  const result=[],scale=[0,.38,.56,.76,1][tier]*Math.min(1.7,Math.sqrt(area))
+  const add=(w,...pts)=>result.push({w:w*scale,pts:pts.map(([f,l,h=8])=>[f*scale,l*scale,h*(.55+.45*scale)])})
+  const pair=fn=>{fn(-1);fn(1)}
+  switch(style){
+   case 'rend':
+    pair(k=>add(96,[15,-275*k,70],[135,-175*k,44],[245,0,24],[300,180*k,44],[275,365*k,85]))
+    add(84,[10,0],[160,42],[295,-24],[420,16],[550,0]);break
+   case 'bastion':
+    for(let k=-2;k<=2;k++)add(94,[65,42*k],[236,145*k],[480-37*k*k,170*k]);break
+   case 'meteor':
+    for(let k=-2;k<=2;k++){let f=470-50*k*k;add(127,[f-75,k*162,285],[f,k*162,12],[f+115,k*180,6])}break
+   case 'glacier':
+    for(let k=-3;k<=3;k++){let a=k*.57;add(95,[30,0],[185*Math.cos(a),185*Math.sin(a),25],[395*Math.cos(a),395*Math.sin(a),78])}break
+   case 'rain':
+    for(let k=-2;k<=2;k++)add(93,[130,144*k,230],[247,k*155,20],[525,k*172,8],[670,k*170,4]);break
+   case 'gale':
+    pair(k=>{add(102,[20,0,50],[145,k*245,64],[345,k*335,42],[535,k*260,24],[710,k*60,14])})
+    add(92,[0,0,35],[680,0,25]);break
+   case 'venom':
+    for(let k=-3;k<=3;k++)add(68,[12,0,44],[175,k*62,24],[538-28*k*k,k*140,18]);break
+   case 'rift':
+    pair(k=>add(107,[50,k*350,84],[210,k*180,34],[355,0,16],[490,-k*180,30],[590,-k*300,100]));break
+   case 'salvo':
+    for(let k=-2;k<=2;k++)add(124,[230+53*k,k*166,270],[415+53*k,k*166,10],[480+53*k,k*175,5]);break
+   case 'fault':
+    for(let k=-1;k<=1;k++)add(104,[0,0],[100,k*110],[210,k*165+45],[310,k*245-42],[455,k*315+20],[570,k*345]);break
+   case 'wings':
+    pair(k=>{for(let j=0;j<3;j++)add(84,[65,0,40],[200-j*68,k*160,92-j*19],[450-j*152,k*(450-j*36),180-j*65])});break
+   case 'cross':
+    for(let f of [180,435])add(91,[f,-375],[f,0,15],[f,375]);add(114,[-80,0],[675,0]);break
+   case 'clones':
+    for(let k=-1;k<=1;k++)add(84,[0,k*310,48],[300,-k*90,50],[615,-k*330,20]);break
+   case 'star':
+    pair(k=>add(93,[0,0,42],[125,285*k,48],[325,385*k,60],[545,235*k,40],[620,0,18],[345,-120*k,42],[0,0,52]));break
+   case 'pack':
+    for(let k=-2;k<=2;k++)add(92,[-85,72*k,24],[150,130*k,33],[340,172*k,52],[605-45*k*k,185*k,14]);break
+   case 'triad':
+    for(let k=0;k<3;k++){let a=k*Math.PI*2/3;add(126,[95,0,40],[120+218*Math.cos(a),218*Math.sin(a),85],[120+421*Math.cos(a),421*Math.sin(a),12])}break
+   case 'wyrm':
+    add(164,[-90,-130,18],[115,80,70],[240,180,126],[410,75,96],[535,-140,58],[625,-240,18])
+    pair(k=>add(96,[125,k*115],[385,k*330],[550,k*330]));break
+   case 'blight':
+    for(let k=-1;k<=1;k++){add(98,[10,0],[160,157*k],[275,220*k],[520,285*k]);pair(q=>add(66,[275,220*k],[390,220*k+q*147]))}break
+   case 'dragon':
+    add(125,[0,0,40],[315,0,130],[620,0,22]);pair(k=>add(125,[215,0,90],[425,205*k,50],[655,355*k,10]));break
+   case 'time':
+    for(let k=-2;k<=2;k++)add(83,[70,0,23],[70+240*Math.cos(k*.69),240*Math.sin(k*.69),35],[70+470*Math.cos(k*.69),470*Math.sin(k*.69),8]);break
+   case 'rail':
+    for(let k=-1;k<=1;k++)add(99,[0,k*145,50],[345,k*190,32],[690,245*k,20])
+    add(86,[345,-415],[345,415]);break
+   case 'blades':
+    for(let k=-2;k<=2;k++)add(100,[60,k*180,220],[290,k*155,25],[535,-k*135,8]);break
+  }
+  return result
+ }
+ return {get:i=>byId.get(i),role:i=>roles.get(i),paths}
+})()

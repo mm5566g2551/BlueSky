@@ -2253,6 +2253,100 @@ function artZone(s,o,r){
  return L
 }
 
+// Original toy-like silhouettes. Materials and geometry share the glyph cache.
+GB.boneWyrm=(G,c)=>{
+ GB.ultSkull(G,c)
+ for(let i=0;i<6;i++){
+  let r=.53-i*.06,z=-.64-i*.48
+  gPart(G,new T.SphereGeometry(r,7,5),i%2?'#eee4c9':c,0,0,z,{s:[.72,.8,1]})
+  for(let k of [-1,1])gPart(G,new T.ConeGeometry(r*.35,r*2.5,5),'#fff1d7',k*r,.22,z,{r:[-.38,0,-k*.85]})
+ }
+ for(let k of [-1,1])for(let i=0;i<3;i++)gPart(G,new T.ConeGeometry(.14,2.5-i*.35,5),'#b9e9d6',k*1.03,.49,-.68-i*.52,{r:[-.52,0,-k*1.14]})
+}
+GB.skyFrigate=(G,c)=>{
+ gPart(G,new T.CylinderGeometry(1,.64,.5,8),'#5d3931',0,0,0,{s:[.58,1,1.45]})
+ gPart(G,new T.CylinderGeometry(1,.96,.14,8),'#f0bd66',0,.24,0,{s:[.61,1,1.48]})
+ for(let k of [-1,1]){
+  gPart(G,new T.CylinderGeometry(.043,.065,1.6,6),'#513444',0,1,k*.54)
+  gPart(G,new T.BoxGeometry(1.18,.76,.09),k<0?'#fff0cf':c,0,1.18,k*.54,{r:[-.13,0,0]})
+  for(let j=-1;j<=1;j++)gPart(G,new T.CylinderGeometry(.1,.13,.54,7),'#444257',k*.65,.28,j*.5,{r:[0,0,1.57]})
+ }
+}
+// One vertex-coloured, tapered mesh per cast. Reveal from root to tip, then shed the tail.
+// No screen flash or persistent floor decals. Existing player/party visibility controls apply.
+function burstPaint(s,o,art,lanes){
+ const cfg=skillFXPrefs(),side=skillFXSide(s),lite=cfg.mode==='simple'||s.fake,full=cfg.mode==='full'&&!s.fake&&!TOUCH
+ if(!cfg[side]||fx.length>=(lite?65:100))return
+ const {style,tier,model,color}=art,verts=[],colors=[],indices=[],N=lite?5:full?14:9
+ const point=(pts,t)=>{
+  const u=t*(pts.length-1),j=min(pts.length-2,Math.floor(u)),a=pts[j],b=pts[j+1],v=u-j
+  return {x:a.x+(b.x-a.x)*v,z:a.z+(b.z-a.z)*v,y:a.y+(b.y-a.y)*v,h:atan2(b.x-a.x,b.z-a.z)}
+ }
+ const tone=new T.Color(color),light=new T.Color('#fff6df'),base=new T.Color(s.col)
+ for(let j=0;j<=N;j++){
+  const t=j/N
+  for(let i=0;i<lanes.length;i++){
+   const {pts,w}=lanes[i],p=point(pts,t),height=gy(p.x,p.z)+p.y
+   const width=min(30,w*.25)*(.19+.81*sin(t*PI)),idx=verts.length/3
+   const hue=style==='triad'?new T.Color(['#ff734d','#83dbff','#fff260'][i]):tone
+   for(let k of [-1,0,1]){
+    const c=k===0?light.clone().lerp(hue,.28):hue.clone().lerp(base,k===1?.42:.12).multiplyScalar(.62)
+    verts.push(p.x+cos(p.h)*width*k,height+(k===0?4:0),p.z-sin(p.h)*width*k)
+    colors.push(c.r,c.g,c.b)
+   }
+   if(j){let prev=idx-lanes.length*3;for(let k=0;k<2;k++)indices.push(prev+k,idx+k,idx+k+1,prev+k,idx+k+1,prev+k+1)}
+  }
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices)
+ const material=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending})
+ const mesh=new T.Mesh(geo,material),stride=lanes.length*12
+ mesh.renderOrder=4;geo.setDrawRange(0,stride);scene.add(mesh)
+ fx.push({m:mesh,skillSide:side,t:clock,life:.66,o:lite?.46:.74,raw:1,upd(u){
+  const head=Math.ceil(N*clamp(u*1.88)),tail=Math.floor(N*clamp((u-.43)/.57))
+  geo.setDrawRange(tail*stride,max(0,head-tail)*stride)
+ }})
+ if(lite)return
+ const size=[0,25,35,46,64][tier],limit=tier===4?(full&&style!=='wings'?5:TOUCH?2:3):tier===3?2:1
+ const show=(name,a,b,sz,y0,y1,arc=0,spin=0,delay=0,pitch=0)=>artMotion(s,name,a,b,sz,.54,y0,y1,arc,spin,pitch,delay)
+ const f=(d,l=0)=>artOffset(o,d,l)
+ if(tier===4){
+  if(style==='glacier'){
+   for(let i=1;i<lanes.length;i+=2){
+    let a=lanes[i-1].pts.at(-1),b=lanes[i].pts.at(-1)
+    show('bolt',a,b,39,95,49,33,1,i*.022)
+   }
+  }
+  if(style==='wings'||style==='bastion')for(let k of [-1,1]){
+   const a=f(205,k*215)
+   show('priestCross',a,a,46,202,16,0,0,.12)
+  }
+  if(style==='salvo')show('skyFrigate',f(-85,-180),f(35,95),84,100,145,35,.36)
+  if(style==='wings'){show('priestAngel',o,f(105),87,35,154,50);for(let k of [-1,1])show('feather',o,f(230,300*k),69,66,126,86,k*.9)}
+  if(style==='wyrm'||style==='dragon')show(style==='wyrm'?'boneWyrm':'ultDragon',o,lanes[0].pts.at(-1),100,20,57,133,.32)
+  if(style==='star')show('schoolShuriken',o,f(575),103,65,61,45,10)
+  if(style==='cross')show('priestCross',f(435),f(435),96,242,28)
+  if(style==='time')show('clock',f(70),f(70),90,18,153,0,3.14)
+ }
+ for(let j=0;j<limit;j++){
+  const i=limit===1?Math.floor(lanes.length/2):Math.round(j*(lanes.length-1)/(limit-1)),pts=lanes[i].pts
+  const a=pts[0],b=pts.at(-1),delay=j*.045
+  switch(style){
+   case 'meteor':case 'salvo':case 'rain':case 'blades':case 'cross':
+    show(model,{...b,x:b.x-sin(o.h)*96,z:b.z-cos(o.h)*96},b,size,300,12,15,0,delay,PI/2);break
+   case 'bastion':case 'glacier':case 'fault':case 'rail':
+    show(model,b,b,size,0,95,26,style==='rail'?3:.3,delay);break
+   case 'wings':show('feather',a,b,size*.72,52,b.y,52,1.1,delay);break
+   case 'wyrm':show('schoolSkull',a,b,size*.66,18,54,58,0,delay);break
+   case 'dragon':show('flame',a,b,size*.8,54,16,72,0,delay);break
+   case 'star':show(model,a,pts[2],size*.68,55,46,30,7,delay);break
+   case 'pack':case 'clones':show(model,a,b,size*1.15,12,16,74,0,delay);break
+   case 'triad':show(['flame','icicle','bolt'][i],a,b,size,65,12,112,1,delay);break
+   default:show(model,a,b,size,56,26,42,style==='rend'||style==='rift'?3.4:1,delay)
+  }
+ }
+}
+
 // BlueSky 2.0: per-skill combat behaviors. All damage uses the established gHit/field network path.
 const C2_SHARED={berserk:'warrior',assassin:'thief',pirate:'gunner',shinobi:'ninja',bladenin:'ninja',cleric:'priest',inquisitor:'priest',tamer:'summoner',bonemage:'necro',hexer:'necro'}
 const c2Family=k=>C2_SHARED[k]||k
@@ -2451,6 +2545,33 @@ function c2Fourth(s,o,point,st,cast,b,school){
  return false
 }
 
+// Burst lanes are captured at release. A monster can receive at most one extra hit,
+// only if it has not already been hit at burst time. Bosses keep their original hit budget.
+function burstRelease(s,o,cast,b){
+ const art=BurstArts.get(s.i)
+ if(!art||s.echo)return
+ const lanes=BurstArts.paths(art.style,art.tier,c2Area(s)).map(({w,pts})=>({w,pts:pts.map(([f,l,y])=>({...artOffset(o,f,l),y}))}))
+ burstPaint(s,o,art,lanes)
+ if(s.fake||P.ghost)return
+ const owner=P,secondary={...s,d:{...s.d,el:null},echo:1},damage=b*[0,.32,.41,.49,.57][art.tier]
+ c2Later(s,.36,()=>{
+  if(owner!==P||P.ghost||P.dead)return
+  const L=c2Targets(o,Math.max(...lanes.flatMap(l=>l.pts.map(p=>c2Dist(p,o)+l.w))))
+  let n=0
+  for(const m of L){
+   if(m.boss||cast.has(m)||!inRange(m,o.y))continue
+   const hit=lanes.some(({pts,w})=>pts.some((p,i)=>{
+    if(!i)return false
+    const a=pts[i-1],x=p.x-a.x,z=p.z-a.z,t=clamp(((m.x-a.x)*x+(m.z-a.z)*z)/(x*x+z*z||1))
+    return hypot(m.x-a.x-t*x,m.z-a.z-t*z)<=w+m.r*.55
+   }))
+   if(!hit)continue
+   c2Hit(m,secondary,damage,null,{sub:1,x:o.x,z:o.z})
+   if(++n>=[0,3,5,8,12][art.tier])break
+  }
+ })
+}
+
 function c2Cast(s){
  let sp=c2Spec(s);if(!sp)return false;let [school,mode]=sp,d=s.d,o=c2Point(),fake=!!s.fake,st=fake?null:c2State(),cast=new Map,mark=school==='assassin'?'poison':school==='inquisitor'?'holy':school==='hunter'?'aim':school==='chrono'?'time':school==='hexer'?'curse':undefined
  if(st){st.school=school;st.last=s.n;if(!s.echo&&(C2_FINISH.has(mode)||school==='paladin'&&mode==='judgment'||s.i===31||s.i===64))s={...s,c2Boost:c2Spend(school)}}
@@ -2462,6 +2583,7 @@ function c2Cast(s){
  if(!s.echo){artCast(s,o,point)
   if(!fake&&['heal','blessing','sanctuary','guard','counter','rewind'].includes(mode))detailHit(s,o)
  }
+ if(mode!=='cannonade'&&mode!=='scatter')burstRelease(s,o,cast,b)
  if(d.fourth&&d.fourth!=='pet'&&c2Fourth(s,o,point,st,cast,b,school))return true
  // Existing model-aware summon creation is kept; its AI below is now separated by role.
  if(mode==='summon'){if(st&&c2Family(school)==='necro'&&!s.echo){let n=c2Corpses.filter(q=>q.owner===P&&q.end>clock&&c2Dist(q,o)<600).length;st.summonBoost=n?min(2,n):0;if(n){let used=c2Corpses.filter(q=>q.owner===P&&q.end>clock&&c2Dist(q,o)<600).slice(0,st.summonBoost);for(const q of used)q.ms.forEach(kill);c2Corpses=c2Corpses.filter(q=>!used.includes(q))}}return false}
@@ -2469,6 +2591,7 @@ function c2Cast(s){
    let n=mode==='double'?2:mode==='burstshot'?3:mode==='volley'?Math.max(3,d.c2BaseN||d.n||1):mode==='fan'?Math.max(3,d.c2BaseN||d.n||1):mode==='scatter'?5:mode==='gun'?2:mode==='homing'?Math.max(1,d.c2BaseN||d.n||1):1
    n=clamp(n+(d.c2Multi||0)+BL0('multi'),1,10)
    if(['gun','scatter'].includes(mode)&&!c2CanShoot(s,mode==='scatter'?2:1))return true
+   if(mode==='scatter')burstRelease(s,o,cast,b)
    let m=b*(n>1?Math.min(1,2.05/n):1.15),seq=['burstshot','volley','gun'].includes(mode),spread=(mode==='scatter'?.19:mode==='fan'?.18:mode==='volley'?.04:.10)*Math.min(1.4,Math.sqrt(c2Area(s)))
    for(let i=0;i<n;i++){let h=o.h+(i-(n-1)/2)*spread,go=()=>shot(h,m,{home:mode==='homing',ret:mode==='return',pierce:mode==='return'?99:mode==='markshot'?Math.max(1,d.pierce||0):d.pierce,boom:mode==='bomb'||d.c2BaseBoom?c2Size(s,d.c2BaseBoom||110):0,sz:(d.sz||1)*Math.sqrt(c2Area(s)),life:mode==='return'?1.18:undefined,v:mode==='gun'||mode==='scatter'?1380:undefined});seq?later(i*.075,go):go()}return true
  }
@@ -2509,11 +2632,14 @@ function c2Cast(s){
  if(['meteor','barrage','cannonade','icewall','judgment','verdict','swordfall'].includes(mode)){
    let count=({9:5,33:7,37:8,41:12,48:5,52:16,62:10,66:10,73:6,78:6,80:6,139:10})[s.i]||(mode==='meteor'?5:mode==='barrage'?9:mode==='cannonade'?8:mode==='icewall'?6:mode==='judgment'?4:mode==='verdict'?6:8)
    if(mode==='cannonade'&&!c2CanShoot(s,3))return true
+   if(mode==='cannonade')burstRelease(s,o,cast,b)
    count=Math.min(18,count+(d.c2Rain||0));let L=c2Targets(o,c2Size(s,600),1.65,o.h,mark),rr=c2Radius(s,mode==='barrage'?125:mode==='icewall'?105:mode==='swordfall'?135:130),spacing=Math.min(1.6,Math.sqrt(c2Area(s)))
+   if(s.i===80)L.sort((a,b)=>Number(!!b.boss)-Number(!!a.boss))
    cast.c2DropMax=mode==='verdict'||mode==='swordfall'?4:3
    for(let i=0;i<count;i++){let q,cols=mode==='barrage'||mode==='cannonade'?3:2
     if(mode==='barrage'||mode==='cannonade'){let row=Math.floor(i/cols),col=i%cols-1;q=c2At(o,(155+row*120)*spacing,o.h+col*(.34-row*.025))}
     else if(mode==='icewall')q=c2At(o,(90+Math.floor(i/2)*130)*spacing,o.h+(i%2?.27:-.27))
+    else if(s.i===80&&L[0]?.boss&&i<cast.c2DropMax)q=L[0]
     else if(L[i])q=L[i]
     else if(L.length===1&&L[0].boss&&i<cast.c2DropMax)q=L[0]
     else{let j=i-L.length,anchor=L.length?point:c2At(o,280),a=o.h+(j*2.39996);q=c2At({...anchor,h:a},Math.min(rr*.85,180)*(1+Math.floor(j/5)*.48),a)}
