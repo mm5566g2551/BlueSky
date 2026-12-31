@@ -297,7 +297,7 @@ const menu=document.querySelector('#menu'),bar=document.querySelector('#bar')
 function stats(skillId=active,skillLevel=gemLv[skillId]){
  let [name,info,col,power,delay]=skills[skillId],on=i=>links.includes(i)
  let multi=on(0)&&skillId<7?.55:1,on2=on
- let sd=skDef(skillId);return {col:on(7)?'#92faff':col,power:Math.round((power+level*3+flatAtk()*.8)*(sd?TIERK[sd.tier]:1)*csSkillMul(skillId)*(on(12)?1.35:1)*echoMul*multi*(on(4)?1.45:1)*(on(5)?.8:1)*(1+stat('spell')/100)*skLvMul(skillId,skillLevel)),delay:delay*(on(4)?1.3:1)/(on(5)?1.8:1)/(1+stat('cast')/100),aoe:(on(4)?1.6:1)*(1+stat('aoe')/100)}
+ let sd=skDef(skillId);return {col:on(7)?'#92faff':col,power:Math.round((power+level*3+flatAtk()*.8)*(sd?TIERK[sd.tier]:1)*csSkillMul(skillId)*CombatBalance.damage(skillId)*(on(12)?1.35:1)*echoMul*multi*(on(4)?1.45:1)*(on(5)?.8:1)*(1+stat('spell')/100)*skLvMul(skillId,skillLevel)),delay:delay*(on(4)?1.3:1)/(on(5)?1.8:1)/(1+stat('cast')/100),aoe:(on(4)?1.6:1)*(1+stat('aoe')/100)}
 }
 function display(){
  let q=stats()

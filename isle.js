@@ -763,14 +763,15 @@ function nests(){for(const s of WORLD.spots){let d=hypot(s.x-P.x,s.z-P.z);s.mobs
   if(!s.mobs.length){if(s.live){s.live=0;s.next=clock+22}if(clock>=s.next&&d<1250&&d>(s.seen?620:300)&&mobs.length<(TOUCH?20:28)*(NET?1+.5*(NET.n-1):1)){s.live=s.seen=1;let N=s.n+(CF.M.horde?2:0);for(let i=0;i<N;i++){let a=i/N*TAU+rnd(),r=60+rnd()*90,[x,z]=reach(s.x,s.z,s.x+cos(a)*r,s.z+sin(a)*r);s.mobs.push(i===0&&CF.M.elite&&rnd()<.12?elite(x,z,{awake:0}):spawn(KIND[s.k][i%4],x,z))}}}
   else if(d>1750){for(const m of s.mobs){rmMob(m);mobs.splice(mobs.indexOf(m),1)}s.mobs=[];s.live=0;s.next=0}}}
 let zapping=0
+function combatLifeSteal(n){if(P.ghost||P.dead)return;P.hp=min(DEF.hp,P.hp+CombatBalance.healBudget(P,clock,DEF.hp,min(n,max(0,DEF.hp-P.hp))))}
 function hurtMob(m,n,o={}){if(m.hp<=0||clock-m.born<.25)return false
  m.awake=1;run.combatT=clock;if(!m.elite&&!m.boss)for(const q of mobs)if(!q.awake&&hypot(q.x-m.x,q.z-m.z)<260)q.awake=1
  let c=0,sum=0,base=n*(1+(P.hp<DEF.hp*.3?(PW.lowHpDmg||0):0))*(1+(clock<(P.talRollT||0)?(PW.postRollDmg||0):0))*(1+(m.boss?(PW.bossDmg||0):0))*(1+(o.el?(PW.elemDmg||0):0))*(1+((m.dot&&m.dot.until>clock||m.frz>clock)?(PW.afflictedDmg||0):0))*(1+.15*BL0('dmg'))*(clock<P.buff?1.2:1)*(m.daze>clock?1.3:1)*(R1('hourglass')&&P.hp<DEF.hp*.5?1.35:1)*(R1('first')&&m.hp>=m.max?1.6:1)*(m.boss&&R1('boss')?1.3:1)/2;if(clock-(m.stT||-9)>.55)m.st=0;m.stT=clock
  let N=o.one?1:2;if(N===1)base*=2;for(let i=0;i<N;i++){let k=rnd()<DEF.crit+.08*BL0('crit')+(o.crit||0),v=max(1,round(base*(.88+rnd()*.24)*(k?1.8+(PW.critDmg||0):1)));if(k)c=1;sum+=v;m.st=(m.st||0)%(mobs.length>9?3:5)+1;for(let j=nums.length-1;j>=0;j--)if(nums[j].m===m&&nums[j].st===m.st)nums.splice(j,1);nums.push({m,x:m.x,y:m.boss?290:m.elite?200:105,z:m.z,n:v,t:clock+i*.05,c:k,st:m.st})}if(nums.length>70)nums.splice(0,nums.length-70)
  if(o.cap!=null&&sum>o.cap){let f=o.cap/sum;for(const q of nums)if(q.m===m&&clock-q.t<.2&&!q.pr)q.n=max(1,round(q.n*f));sum=o.cap}
- n=sum;let dealt=Math.min(m.hp,n);m.hp-=n;if(!P.ghost&&!P.dead&&!m.dummy&&!o.skill&&PW.leech)P.hp=min(DEF.hp,P.hp+dealt*PW.leech);m.hit=clock;if(o.el&&m.hp>0)elHit(m,o.el,n)
+ n=sum;let dealt=Math.min(m.hp,n);m.hp-=n;if(!P.ghost&&!P.dead&&!m.dummy&&!o.skill&&PW.leech)combatLifeSteal(dealt*PW.leech);m.hit=clock;if(o.el&&m.hp>0)elHit(m,o.el,n)
  let dx=m.x-(o.x??P.x),dz=m.z-(o.z??P.z),d=hypot(dx,dz)||1,k=(CF.mode==='field'?0:(o.k??240))*(m.boss?0:m.elite?.15:1);m.kx+=dx/d*k;m.kz+=dz/d*k
- impact(m.x-dx/d*m.r*.5,m.boss?100:52,m.z-dz/d*m.r*.5,c?'#ffb02a':'#ff4aa8',c?110:78);for(let i=0;i<(c?10:6);i++)spark(m.x,50,m.z,c?'#ffb02a':'#ff6ac0',dx/d*300,dz/d*300);;if(has('leech'))P.hp=min(DEF.hp,P.hp+n*.015*BL0('leech'));sfx(c?'crit':'hit')
+ impact(m.x-dx/d*m.r*.5,m.boss?100:52,m.z-dz/d*m.r*.5,c?'#ffb02a':'#ff4aa8',c?110:78);for(let i=0;i<(c?10:6);i++)spark(m.x,50,m.z,c?'#ffb02a':'#ff6ac0',dx/d*300,dz/d*300);;if(has('leech')&&!m.dummy)combatLifeSteal(dealt*.015*BL0('leech'));sfx(c?'crit':'hit')
  if(R1('bell')&&!o.nc&&rnd()<.15&&zapping<3){zapping++;let L=mobs.filter(q=>q!==m&&q.hp>0&&hypot(q.x-m.x,q.z-m.z)<330).slice(0,3);for(const q of L){bolt(m.x,m.z,q.x,q.z,'#ffd21a',.3,8,gy(m.x,m.z)+50);hurtMob(q,DEF.atk*.7,{nc:1,one:1,k:60,x:m.x,z:m.z})}zapping--}
  if(m.hp<=0){if(CF.mode!=='field'&&!P.ghost&&!m.dummy&&PW.recoverKill)P.hp=min(DEF.hp,P.hp+DEF.hp*PW.recoverKill);died(m,o)}return true}
 function died(m,o){let g=(GOO[m.type]||['#fff'])[0];run.kills++;burst(m);fxRing(m.x,m.z,m.r*2.2,g,.32);lit(m.x,m.z,g,1000,.25);shake=max(shake,5);if(m.boss)return bossDown(m)
@@ -874,7 +875,7 @@ const gMesh=(geo,c,k,o=1,ord=5)=>{let m=new T.Mesh(gGeo[geo],GLOW(c,k,o));m.user
 const gTint=(geo,c,o=.6,ord=4)=>{let m=new T.Mesh(gGeo[geo],TINT(c,o));m.userData.own=false;m.renderOrder=ord;scene.add(m);return m}
 const dk=c=>'#'+new T.Color(c).offsetHSL(0,.12,-.2).getHexString()
 function gClear(){for(const o of gObj)o.ms.forEach(kill);for(const o of gOrb)o.ms.forEach(kill);for(const z of gZone)z.ms.forEach(kill);for(const p of gPet)p.ms.forEach(kill);gObj=[];gOrb=[];gZone=[];gPet=[]}
-function gHit(m,mul,s,o={}){if(s.fake)return false;let c=o.cast;if(c){let n=(c.get(m)||0)+1;c.set(m,n);if(n>2)mul*=m.boss?.22:.45}return hurtMob(m,DEF.atk*mul,{one:1,el:s.d.el,skill:Number.isInteger(s.i),k:o.k??120,x:o.x,z:o.z,nc:o.nc})}
+function gHit(m,mul,s,o={}){if(s.fake)return false;mul*=CombatBalance.repeat(o.cast,m,m.boss);return hurtMob(m,DEF.atk*mul,{one:1,el:s.d.el,skill:Number.isInteger(s.i),k:o.k??120,x:o.x,z:o.z,nc:o.nc})}
 const inRange=(m,y)=>m.hp>0&&abs(m.y-y)<75
 // 地面上的一點：朝面向 d 距離，走不過去就停在路上
 const fwd=(d,h=P.h)=>reach(P.x,P.z,P.x+sin(h)*d,P.z+cos(h)*d)
@@ -970,8 +971,8 @@ function shootZ(i,byMouse){let wk=SHOOT,a=P.h,c=LINK.col||'#ffd27a',n=i===3?3:1,
   if((wk==='bow'||wk==='xbow')&&typeof glyph==='function'){let o=gObj[gObj.length-1];o.ms.forEach(kill);let G=glyph('arrow',c);G.scale.setScalar(wk==='xbow'?30:36);o.ms=[G];o.gl=G;o.g='arrow'}}
  if(wk==='gun'){impact(P.x+sin(a)*60,50,P.z+cos(a)*60,'#ffd27a',46);sfx('swing')}else sfx('swing')}
 // 屬性效果：火、毒持續傷害；冰凍住；雷小連鎖；聖光回血；暗影吸血
-function elHit(m,el,n){if(el==='fire')m.dot={dps:n*.35,until:clock+3,next:clock+.5,c:'#ff8a3d'};else if(el==='poison')m.dot={dps:n*.5,until:clock+4,next:clock+.5,c:'#b7ff6a'};else if(el==='ice'){if(!m.frz||m.frz<clock)puff(m.x,50,m.z,'#bff4ff',6,120);m.frz=clock+(m.boss?.35:1.1)}
- else if(el==='shock'){if(rnd()<.2){let q=mobs.find(o=>o!==m&&o.hp>0&&hypot(o.x-m.x,o.z-m.z)<260);if(q){bolt(m.x,m.z,q.x,q.z,'#ffe04a',.25,7,gy(m.x,m.z)+50);hurtMob(q,n*.4,{one:1,nc:1,k:40})}}}else if(el==='holy')P.hp=min(DEF.hp,P.hp+max(1,n*.012));else if(el==='dark')P.hp=min(DEF.hp,P.hp+n*.008)}
+function elHit(m,el,n){if(el==='fire'||el==='poison'){let fire=el==='fire',dps=n*(fire?.35:.5),prior=m.dot,alive=prior&&prior.until>clock;if(!alive||dps>=prior.dps)m.dot={dps,until:clock+(fire?3:4),next:alive?Math.min(prior.next,clock+.5):clock+.5,c:fire?'#ff8a3d':'#b7ff6a'};}else if(el==='ice'){if(!m.frz||m.frz<clock)puff(m.x,50,m.z,'#bff4ff',6,120);m.frz=clock+(m.boss?.35:1.1)}
+ else if(el==='shock'){if(rnd()<.2){let q=mobs.find(o=>o!==m&&o.hp>0&&hypot(o.x-m.x,o.z-m.z)<260);if(q){bolt(m.x,m.z,q.x,q.z,'#ffe04a',.25,7,gy(m.x,m.z)+50);hurtMob(q,n*.4,{one:1,nc:1,k:40})}}}else if(el==='holy'&&!m.dummy)combatLifeSteal(max(1,n*.012));else if(el==='dark'&&!m.dummy)combatLifeSteal(n*.008)}
 function dots(){for(const m of mobs)if(m.dot&&m.hp>0){if(clock>m.dot.until)m.dot=null;else if(clock>=m.dot.next){m.dot.next+=.5;let c=m.dot.c;hurtMob(m,m.dot.dps*.5,{one:1,k:0,nc:1});puff(m.x,40,m.z,c,3,80)}}}
 
 // 擋住視線：樹、牆、房子（blocks）或高起的地形擋在中間，就不能自動瞄準過去；子彈打到樹、牆也會停下來
@@ -1677,7 +1678,7 @@ window.__allyHeal=(d)=>{try{let h=d.s&&d.s.d&&d.s.d.heal;if(!h||P.dead)return;le
   let hp0=m.hp,r=_gh(m,mul,s,o),dealt=max(0,hp0-m.hp)
   if(dealt>0&&s.n==='守護肉球盾'&&clock-(P.__shT||0)>.25){P.__shT=clock;P.hp=min(DEF.hp,P.hp+DEF.hp*.012)}
   if(dealt>0&&s.bm&&!o.sub&&rnd()<.35){for(const q of [...mobs])if(q!==m&&q.hp>0&&hypot(q.x-m.x,q.z-m.z)<90)_gh(q,mul*.4,s,{...o,sub:1,k:60});try{artMotion(s,'flame',m,m,32,.29,12,68)}catch(e){}}
-  if(dealt>0){let lc=(G.includes(6)?.08:0)+(s.lch||0);if(lc>0&&!P.dead)P.hp=min(DEF.hp,P.hp+dealt*lc)
+  if(dealt>0){let lc=(G.includes(6)?.08:0)+(s.lch||0);if(lc>0&&!P.dead&&!m.dummy)combatLifeSteal(dealt*lc)
    if(!o.sub){if(G.includes(11)&&rnd()<.55){let n=0;for(const q of [...mobs])if(q!==m&&q.hp>0&&n<4&&hypot(q.x-m.x,q.z-m.z)<120){n++;_gh(q,mul*.4,s,{...o,sub:1,k:60})}try{artMotion(s,'meteor',m,m,31,.33,58,12)}catch(e){}}
     if(G.includes(2)&&!(o.cast&&o.cast.__split)){if(o.cast)o.cast.__split=1;let n=0;for(const q of [...mobs])if(q!==m&&q.hp>0&&n<2&&hypot(q.x-m.x,q.z-m.z)<260){n++;_gh(q,mul*.5,s,{...o,sub:1})}}}}
   return r}}
@@ -2386,7 +2387,7 @@ function c2Fourth(s,o,point,st,cast,b,school){
  if(pat==='focus'){
   if(raw.ammo&&!c2CanShoot(s,raw.ammo))return true
   if(!target){c2Trace(s,o,q,6);return true}
-  let n=raw.hits||3,shield=raw.shieldBonus&&st?Math.min(.25,st.shield/Math.max(1,DEF.hp)):0,holy=school==='cleric'&&!fake&&!s.echo?c2Spend(school):0,m=base*(1.85+shield+.05*holy)*(raw.requirePet&&!petN?.72:raw.petCommand&&petN?1.12:1)/n
+  let n=raw.hits||3;cast.c2Plan=new Map([[target,n]]);let shield=raw.shieldBonus&&st?Math.min(.25,st.shield/Math.max(1,DEF.hp)):0,holy=school==='cleric'&&!fake&&!s.echo?c2Spend(school):0,m=base*(1.85+shield+.05*holy)*(raw.requirePet&&!petN?.72:raw.petCommand&&petN?1.12:1)/n
   for(let j=0;j<n;j++)later(j*.12,()=>{if(target.hp<=0)return;let pt={x:target.x,z:target.z,y:target.y,h:aim.h};if(c2Dist(pt,o)>(raw.reach||650)+125||!losOk(o.x,o.z,pt.x,pt.z,o.y))return
    let a=raw.cross?c2At(pt,125,aim.h+(j%2?PI/2:-PI/2)):o,el=raw.elements?.[j],v=el?{...s,d:{...d,el}}:s
    c2Trace(v,a,pt,9);let model=artPlan[s.i][0];artMotion(v,model,a,pt,45,.28,raw.cross?65:100,38,raw.cross?12:32)
@@ -2473,11 +2474,11 @@ function c2Cast(s){
  }
  if(mode==='double'||mode==='sweep'||mode==='cleave'||mode==='punch'||mode==='combo'||mode==='fury'){
    let count=mode==='double'?2:mode==='sweep'?2:mode==='cleave'?3:mode==='punch'?2:mode==='combo'?4:4,rr=c2Radius(s,mode==='punch'?140:mode==='fury'?220:175),m=b*(mode==='double'?1.10:mode==='fury'?1.75:1.4)/count*(1+.04*(s.c2Boost||0))
-   let broad=[47,60,135,137].includes(s.i),front=broad?1.75:1.3;let first=arc(o,mode==='fury'?rr*.58:rr,front,m,{k:60});for(let i=1;i<count;i++)later(i*.10,()=>{let h=o.h+(i%2?.32:-.32);let pt={...o,h};if(mode==='double'&&first.length){for(const t of first)if(c2Dist(t,o)<rr+45)c2Hit(t,s,m*1.12,cast);c2Slash(s,pt,rr)}else arc(pt,mode==='fury'?rr*.58:rr,broad?1.8:i===count-1?1.55:1.2,m,{k:i===count-1?150:0})});if(mode==='fury')later(.48,()=>{circle(o,rr,b*.5);c2WidePaint(s,o,rr)});return true
+   cast.c2Melee=count;let broad=[47,60,135,137].includes(s.i),front=broad?1.75:1.3;let first=arc(o,mode==='fury'?rr*.58:rr,front,m,{k:60});for(let i=1;i<count;i++)later(i*.10,()=>{let h=o.h+(i%2?.32:-.32);let pt={...o,h};if(mode==='double'&&first.length){for(const t of first)if(c2Dist(t,o)<rr+45)c2Hit(t,s,m*1.12,cast);c2Slash(s,pt,rr)}else arc(pt,mode==='fury'?rr*.58:rr,broad?1.8:i===count-1?1.55:1.2,m,{k:i===count-1?150:0})});if(mode==='fury')later(.48,()=>{circle(o,rr,b*.5);c2WidePaint(s,o,rr)});return true
  }
  if(mode==='quake'){for(let i=0;i<3;i++)later(i*.105,()=>{let q=c2At(o,80+i*115);circle(q,c2Size(s,85+i*10),b*.52*(i===2?1+.07*(s.c2Boost||0):1));c2Trace(s,i?c2At(o,80+(i-1)*115):o,q,8);paint(q,75)});return true}
  if(mode==='slam'||mode==='roar'){let q=mode==='roar'||[15,64].includes(s.i)?o:c2At(o,75),rr=c2Radius(s,mode==='roar'?155:150);if(s.i===64){for(let i=0;i<3;i++)later(i*.12,()=>{circle(q,rr,b*(i===2?.82:.47)*(1+.045*(s.c2Boost||0)));c2WidePaint(s,q,rr*(.75+i*.12))})}else{circle(q,rr,b*1.5);c2WidePaint(s,q,rr)}return true}
- if(mode==='guard'||mode==='counter'){c2Guard(s,mode==='counter'?.13:.09);if(st)st.guardSkill=s;if(s.i===34){let rr=c2Radius(s,180);circle(o,rr,b*.8);c2WidePaint(s,o,rr)}else{arc(o,c2Size(s,145),1.35,b*.8);paint(o,80)};return true}
+ if(mode==='guard'||mode==='counter'){c2Guard(s,mode==='counter'?.13:.09);if(st)st.guardSkill=s;if(s.i===34){let rr=c2Radius(s,180);circle(o,rr,b*.8);c2WidePaint(s,o,rr)}else{arc(o,c2Size(s,[10,24].includes(s.i)?190:s.i===71?175:145),[10,24].includes(s.i)?1.55:1.35,b*([10,71].includes(s.i)?1.4:s.i===24?1.1:.8));paint(o,80)};return true}
  if(mode==='charge'||mode==='leap'||mode==='dragon'||mode==='lance'||mode==='draw'||mode==='pierce'){
    let l=mode==='charge'?Math.min(420,d.dist||290):mode==='leap'?285:mode==='dragon'?620:mode==='lance'?Math.min(650,d.len||420):mode==='draw'?340:Math.min(d.len||850,1150),w=mode==='dragon'?88:mode==='lance'?45:mode==='draw'?65:mode==='pierce'?50:65;
    if(school==='gunner'&&mode==='pierce'&&!c2CanShoot(s,2))return true
@@ -2489,7 +2490,7 @@ function c2Cast(s){
    if(!target){arc(o,r,1.2,b);return true}let h=atan2(target.x-o.x,target.z-o.z),q={x:target.x+sin(h)*(target.r+40),z:target.z+cos(h)*(target.r+40),y:target.y,h:h+PI}
    if(st&&mode==='blink'){st.shadow={...o,end:clock+8};st.anchor=st.shadow}
    c2Trace(s,o,q,5);c2Warp(s,q,.18);if(!fake)P.h=q.h
-   let count=mode==='execute'?4:mode==='backstab'?2:1,m=b*(mode==='execute'?1.65:1.32)/count
+   let count=mode==='execute'?4:mode==='backstab'?2:1,m=b*(mode==='execute'?1.65:1.32)/count;cast.c2Plan=new Map([[target,count]])
    for(let i=0;i<count;i++)later(i*.09,()=>{if(c2Dist(target,q)<240)c2Hit(target,s,m,cast,{x:q.x,z:q.z});c2Slash(s,{...q,x:target.x,z:target.z},75,h+(i%2?1:-1));if(i===count-1&&[53,93].includes(s.i)){let rr=c2Size(s,185),pt={x:target.x,z:target.z,y:target.y,h:q.h};c2Circle(s,pt,rr,b*.55,cast,m=>m!==target);c2WidePaint(s,pt,rr)}});return true
  }
  if(['recall','shadowline','mirror'].includes(mode)){
@@ -2520,7 +2521,7 @@ function c2Cast(s){
  }
  if(mode==='aimed'){line(1150,62,b*1.95*(1+.07*(s.c2Boost||0)),o,{far:1});return true}
  if(mode==='breath'){for(let i=0;i<3;i++)later(i*.13,()=>arc(c2At(o,50+i*25),c2Size(s,310),.76,b*.6));return true}
- if(mode==='heal'){circle(o,c2Radius(s,170),b*.72);let n=st?c2Spend('priest'):0;if(st&&n)P.hp=min(DEF.hp,P.hp+DEF.hp*.006*n);c2Guard(s,.05+.015*n);c2WidePaint(s,o,c2Radius(s,170));return true}
+ if(mode==='heal'){circle(o,c2Radius(s,170),b*(s.i===72?1.15:1.02));let n=st?c2Spend('priest'):0;if(st&&n)P.hp=min(DEF.hp,P.hp+DEF.hp*.006*n);c2Guard(s,.05+.015*n);c2WidePaint(s,o,c2Radius(s,170));return true}
  if(mode==='command'){if(st&&target)st.command={target,end:clock+6};let pets=gPet.filter(p=>!p.s.fake&&c2Family(c2Spec(p.s)?.[0])==='summoner'&&p.end>clock);if(pets.length&&target){for(const p of pets.slice(0,6)){p.next=clock+.04;p.command=target;c2Trace(s,{x:p.x,z:p.z,y:o.y},point,4)}}let rr=c2Radius(s,160);circle(point,rr,b*(pets.length?1.2:.7));c2WidePaint(s,point,rr);return true}
  if(mode==='anchor'||mode==='rewind'){let a=st?.anchor&&st.anchor.end>clock?st.anchor:null;if(st){for(const k of 'VQE')if(SL?.[k]?.i!==s.i)reduceSkillCD(k,mode==='rewind'?1:.55);if(mode==='rewind'&&a){c2Warp(s,a,.18);P.hp=Math.min(DEF.hp,Math.max(P.hp,Math.min(a.hp||P.hp,P.hp+DEF.hp*.08)));st.anchor=null}else st.anchor={...o,hp:P.hp,end:clock+8}}let rr=c2Radius(s,170),q=a||(mode==='rewind'?o:point);circle(q,rr,b*1.3);c2WidePaint(s,q,rr);return true}
  if(mode==='reap'){let L=arc(o,c2Radius(s,185),1.5,b*1.3);if(st&&L.length){P.hp=min(DEF.hp,P.hp+DEF.hp*.025);c2Gain('necro')}return true}
@@ -2540,12 +2541,12 @@ function c2Tick(dt){if(!P)return;for(const e of c2Entities){if(e.owner!==P||e.en
 // Role-specific summons. Turrets hold their ground; shadow clones stay at the cast point;
 // spirit beasts / skeletons chase designated targets, and angels are stationary support.
 function c2PetTick(p,dt){let spec=c2Spec(p.s);if(!spec||spec[1]!=='summon')return false;let k=spec[0],family=c2Family(k),melee=['summoner','necro'].includes(family),turret=['hunter','gunner','engineer'].includes(k),angel=k==='cleric'
- if(!p.c2Init){p.c2Init=1;p.h.visible=false;p.g.scale.multiplyScalar(({105:2.15,114:1.45,111:1.65,101:1.2,97:1.5,132:1.7,59:1.6,76:1.55})[p.s.i]||1.25);let o=c2Point(),a=P.h+PI+(p.i-(p.n-1)/2)*.65,pt=c2At(o,turret?105:70,a);p.x=pt.x;p.z=pt.z;p.c2Home={...pt};if(family==='necro'&&!p.s.fake){let q=c2State().summonBoost||0;p.mul*=1+q*.12;p.end+=q*.5}}
+ if(!p.c2Init){p.c2Init=1;p.mul=CombatBalance.pet(p.s,p.n,p.rate,melee,p.boom);p.h.visible=false;p.g.scale.multiplyScalar(({105:2.15,114:1.45,111:1.65,101:1.2,97:1.5,132:1.7,59:1.6,76:1.55})[p.s.i]||1.25);let o=c2Point(),a=P.h+PI+(p.i-(p.n-1)/2)*.65,pt=c2At(o,turret?105:70,a);p.x=pt.x;p.z=pt.z;p.c2Home={...pt};if(family==='necro'&&!p.s.fake){let q=c2State().summonBoost||0;p.mul*=1+q*.12;p.end+=q*.5}}
  let o={x:p.x,z:p.z,y:gy(p.x,p.z),h:P.h},c=!p.s.fake&&family==='summoner'?c2State().command:null,target=p.command?.hp>0?p.command:c?.end>clock&&c.target.hp>0?c.target:c2Targets(o,melee?450:560,PI,P.h,turret?'aim':undefined)[0]
  if(target&&c2Dist(target,o)>650)target=null
  if(melee){let dest=target||P,dist=c2Dist(dest,o);if(dist>(target?target.r+35:90)){let a=atan2(dest.x-o.x,dest.z-o.z),q=c2At(o,Math.min(280*dt,dist-30),a);p.x=q.x;p.z=q.z}}
  let y=gy(p.x,p.z)+(melee?9:turret?25:58)+sin(clock*5+p.i)*(melee?2:4);p.g.position.set(p.x,y,p.z);p.h.position.set(p.x,y+8,p.z)
- if(target){p.g.rotation.y=atan2(target.x-p.x,target.z-p.z);if(clock>=p.next){if(melee&&c2Dist(p,target)<target.r+48){p.next=clock+max(.55,p.rate);let cast=new Map;c2Hit(target,p.s,p.mul,cast,{x:p.x,z:p.z});if([101,105,114].includes(p.s.i)||p.s.d.petSplash){let pt={x:target.x,z:target.z,y:target.y,h:p.g.rotation.y},rr=c2Size(p.s,p.s.d.petSplash||(p.s.i===105?140:95));for(const m of c2Targets(pt,rr).filter(m=>m!==target).slice(0,6))c2Hit(m,p.s,p.mul*.35,cast,{x:p.x,z:p.z});if(p.s.i===105||p.s.d.petSplash)c2Paint(p.s,pt,rr)}c2Slash(p.s,{...o,h:p.g.rotation.y},60)}else if(!melee){p.next=clock+max(.48,p.rate);c2Shot(p.s,o,p.g.rotation.y,p.mul,new Map,{boom:p.boom,sz:.75,v:920});if(angel&&!p.s.fake&&c2Dist(P,o)<210){let a=c2State();a.shield=max(a.shield,DEF.hp*.025);a.shieldUntil=clock+.75}}}}
+ if(target){p.g.rotation.y=atan2(target.x-p.x,target.z-p.z);if(clock>=p.next){if(melee&&c2Dist(p,target)<target.r+48){p.next=clock+max(.55,p.rate);let cast=new Map;c2Hit(target,p.s,p.mul,cast,{x:p.x,z:p.z});if([101,105,114].includes(p.s.i)||p.s.d.petSplash){let pt={x:target.x,z:target.z,y:target.y,h:p.g.rotation.y},rr=c2Size(p.s,p.s.d.petSplash||(p.s.i===105?140:95));for(const m of c2Targets(pt,rr).filter(m=>m!==target).slice(0,6))c2Hit(m,p.s,p.mul*(family==='summoner'||family==='necro'?.48:.35),cast,{x:p.x,z:p.z});if(p.s.i===105||p.s.d.petSplash)c2Paint(p.s,pt,rr)}c2Slash(p.s,{...o,h:p.g.rotation.y},60)}else if(!melee){p.next=clock+max(.48,p.rate);c2Shot(p.s,o,p.g.rotation.y,p.mul,new Map,{boom:p.boom,sz:.75,v:920});if(angel&&!p.s.fake&&c2Dist(P,o)<210){let a=c2State();a.shield=max(a.shield,DEF.hp*.025);a.shieldUntil=clock+.75}}}}
  return true
 }
 {const old=gClear;gClear=function(){for(const e of [...c2Entities,...c2Corpses])e.ms.forEach(kill);c2Entities=[];c2Corpses=[];c2HudTime=0;return old()}}

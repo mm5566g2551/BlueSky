@@ -7,7 +7,7 @@ const GAME_JS=['vendor/three.min.js','ui.js','keys.js','world.js','talents.js','
 const menuScripts=new Map()
 function menuLoadScript(path){
  if(menuScripts.has(path))return menuScripts.get(path)
- let promise=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=path+(['combat-spec.js','dmode.js','hero3d.js','catkit.js','cash-shop.js','hero.js','rpg.js','union.js','chat.js','jobs.js','talents.js','assassin.js','game.js','music.js','bgm2.js','gm.js','move.js','skills2.js','fields.js','hub.js','expedition.js','cashui.js','cos3d.js'].includes(path)?'?v=20261230-25':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('無法載入 '+path))};document.body.appendChild(s)})
+ let promise=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=path+(['combat-spec.js','dmode.js','hero3d.js','catkit.js','cash-shop.js','hero.js','rpg.js','union.js','chat.js','jobs.js','talents.js','assassin.js','game.js','music.js','bgm2.js','gm.js','move.js','skills2.js','fields.js','hub.js','expedition.js','cashui.js','cos3d.js'].includes(path)?'?v=20261231-01':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('無法載入 '+path))};document.body.appendChild(s)})
  menuScripts.set(path,promise);promise.catch(()=>{if(menuScripts.get(path)===promise)menuScripts.delete(path)});return promise
 }
 let selectionStop=null,selectionEpoch=0
