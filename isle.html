@@ -147,6 +147,16 @@ body:not(.town).touch #acts:has(#bE[hidden]) #bX{right:calc(var(--A)/2 - var(--S
 #buffstatus .buffrow time{font-weight:900;color:inherit}
 .touch #buffstatus{font-size:10px}
 @media (orientation:portrait){
+ .touch #me{width:min(212px,52vw)!important;padding:6px 7px 6px 42px!important;min-height:38px;border-radius:17px!important;border-width:2px!important}
+ .touch #me::before{width:29px;height:29px;left:5px;border-width:2px}
+ .touch #me b#who{font-size:12px!important;max-width:55%}
+ .touch #me small#job{font-size:10px!important}
+ .touch #me .bar{height:13px!important;margin-top:3px!important}
+ .touch #me .bar.xp{height:10px!important;margin-top:3px!important}
+ .touch #me #hpt{font-size:10px}
+ .touch #buffstatus{font-size:9px;gap:1px;margin-top:3px}
+ .touch #buffstatus .buffrow{padding:1px 3px;line-height:1.15}
+ .touch #combat-core{font-size:10px!important;padding:2px 4px!important;margin-top:2px!important}
  .touch #pty{width:min(43vw,170px)!important;max-height:30vh;overflow:hidden;gap:2px}
  .touch #pty .pt{font-size:10px;line-height:1.15}
  .touch #pty .pm{grid-template-areas:"n l" "b h";grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 4px;border-width:1px;border-radius:7px;padding:2px 5px}
@@ -234,5 +244,5 @@ window.loadDone=()=>{clearTimeout(loadWatch);let e=document.getElementById('load
 <div id="fade"></div>
 <section class="over" id="bless" hidden><article><h1 id="ctitle"></h1><p id="csub"></p><div id="cards"></div></article></section>
 <section class="over" id="sheet"><article><h1 id="title">貓咪大遠征</h1><script>try{let L=parent.EXL||{},F={};try{F.n=parent.eval('maps['+(+L.field)+'].name')}catch(e){}let n=L.mode==='town'?'霓虹貓街':L.mode==='field'?(F.n||'野外島'):L.mode==='boss'?'王者挑戰':'貓咪大遠征';document.getElementById('title').textContent=n;document.title=n}catch(e){}</script><p id="info">載入中…</p><button class="cta" id="go" disabled>載入中</button> <button class="pill" id="quit" hidden>回主城</button></article></section>
-<script src="vendor/three.min.js"></script><script src="jobs.js?v=20261231-02"></script><script src="hero.js?v=20261231-02"></script><script src="catkit.js?v=20261231-02"></script><script src="cos3d.js?v=20261231-02"></script><script src="hero3d.js?v=20261231-02"></script>
-<script>const POS={},kinds={},kindName={},kindCol={},speeds={},HUNT=[],STORY=[]</script><script src="world2.js"></script><script src="world3.js"></script><script src="isle.js?v=20261231-02"></script></body></html>
+<script src="vendor/three.min.js"></script><script src="jobs.js?v=20270101-01"></script><script src="hero.js?v=20270101-01"></script><script src="catkit.js?v=20270101-01"></script><script src="cos3d.js?v=20270101-01"></script><script src="hero3d.js?v=20270101-01"></script>
+<script>const POS={},kinds={},kindName={},kindCol={},speeds={},HUNT=[],STORY=[]</script><script src="world2.js"></script><script src="world3.js"></script><script src="isle.js?v=20270101-01"></script></body></html>
