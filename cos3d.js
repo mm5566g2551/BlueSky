@@ -1,18 +1,58 @@
-const CosAura=(()=>{const data={"aura_firefly":["#f3d27a","firefly","orbit"],"aura_snow":["#b9e5f7","snow","fall"],"aura_bubble":["#91d8ea","bubble","rise"],"aura_leaf":["#9dc67b","leaf","fall"],"aura_note":["#c3a1e0","note","orbit"],"aura_crystal":["#a8a7ed","crystal","orbit"],"aura_lotus":["#e9a9c5","lotus","low"],"aura_moon":["#f3e2a5","moon","orbit"],"aura_rain":["#9ac9f1","rain","fall"],"aura_honey":["#efb95c","honey","rise"]};
- function symbol(g,k,c){g.lineCap=g.lineJoin='round';g.strokeStyle='#624c52';g.fillStyle=c;g.lineWidth=3;let circle=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();g.stroke()},P=pts=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();g.stroke()}
-  if(k==='firefly'){g.strokeStyle='#f5eaba';g.lineWidth=2;g.fillStyle='#edd179';g.beginPath();g.ellipse(0,0,8,10,.35,0,7);g.fill();g.stroke();g.fillStyle='#fff4ca';circle(-7,-4,4);circle(7,-4,4)}
-  else if(k==='snow'){g.strokeStyle=c;g.lineWidth=3.6;for(let i=0;i<6;i++){g.save();g.rotate(i*Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-13);g.moveTo(-4,-6);g.lineTo(0,-9);g.lineTo(4,-6);g.stroke();g.restore()}}
-  else if(k==='bubble'){g.globalAlpha*=.82;circle(0,0,11);g.fillStyle='#f5ffff';g.strokeStyle='#f5ffff';circle(-4,-5,2.4)}
+const CosAura=(()=>{const data={"pawglow":["#ffd05a","paw","trail"],"stardust":["#ffd76b","star","orbit"],"hearts":["#ff639f","heart","rise"],"petals":["#ff92bc","petal","fall"],"rainbow":["#7ad8f4","rainbow","rainbow"],"aura_firefly":["#f3d27a","firefly","orbit"],"aura_snow":["#b9e5f7","snow","fall"],"aura_bubble":["#91d8ea","bubble","rise"],"aura_leaf":["#9dc67b","leaf","fall"],"aura_note":["#c3a1e0","note","orbit"],"aura_crystal":["#a8a7ed","crystal","orbit"],"aura_lotus":["#e9a9c5","lotus","low"],"aura_moon":["#f3e2a5","moon","orbit"],"aura_rain":["#9ac9f1","rain","fall"],"aura_honey":["#efb95c","honey","rise"]};
+ function symbol(g,k,c){g.lineCap=g.lineJoin='round';g.strokeStyle='#604452';g.fillStyle=c;g.lineWidth=2;let circle=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();g.stroke()},P=pts=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();g.stroke()}
+  if(k==='paw'){g.beginPath();g.ellipse(0,5,9,7,0,0,7);g.fill();g.stroke();for(const [x,y] of [[-10,-5],[-4,-10],[4,-10],[10,-5]])circle(x,y,3.9)}
+  else if(k==='star'){P(Array.from({length:10},(_,i)=>{let a=-Math.PI/2+i*Math.PI/5,r=i%2?6:14;return [Math.cos(a)*r,Math.sin(a)*r]}));g.strokeStyle='#fff7d5';g.lineWidth=1.5;g.beginPath();g.moveTo(-3,-4);g.lineTo(0,-9);g.lineTo(3,-4);g.stroke()}
+  else if(k==='heart'){g.beginPath();g.moveTo(0,13);g.bezierCurveTo(-24,-2,-10,-20,0,-8);g.bezierCurveTo(10,-20,24,-2,0,13);g.fill();g.stroke();g.strokeStyle='#fff3f8';g.beginPath();g.moveTo(-8,-6);g.quadraticCurveTo(-10,-3,-6,0);g.stroke()}
+  else if(k==='petal'){g.beginPath();g.moveTo(-8,13);g.bezierCurveTo(-17,-1,-4,-16,12,-12);g.bezierCurveTo(17,0,3,12,-8,13);g.fill();g.stroke();g.strokeStyle='#ffedf5';g.beginPath();g.moveTo(-7,9);g.quadraticCurveTo(0,-4,8,-9);g.stroke()}
+  else if(k==='rainbow'){const colors=['#ff6a85','#ffb64e','#ffe276','#68dca0','#68b6ff','#b88cff'];for(let i=0;i<6;i++){g.strokeStyle=colors[i];g.lineWidth=2.8;g.beginPath();g.arc(0,7,13-i*2.1,Math.PI,2*Math.PI);g.stroke()}g.fillStyle='#ffffff';g.strokeStyle='#7ba6bf';g.lineWidth=1.4;circle(-13,7,3.5);circle(13,7,3.5)}
+  else if(k==='firefly'){g.strokeStyle='#f5eaba';g.lineWidth=2;g.fillStyle='#edd179';g.beginPath();g.ellipse(0,0,8,10,.35,0,7);g.fill();g.stroke();g.fillStyle='#fff4ca';circle(-7,-4,4);circle(7,-4,4)}
+  else if(k==='snow'){g.strokeStyle='#5684ae';g.lineWidth=5.2;for(let i=0;i<6;i++){g.save();g.rotate(i*Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-13);g.moveTo(-4,-6);g.lineTo(0,-9);g.lineTo(4,-6);g.stroke();g.strokeStyle='#e6faff';g.lineWidth=2.8;g.stroke();g.restore()}}
+  else if(k==='bubble'){g.fillStyle='#83d3f4aa';g.strokeStyle='#438cba';g.lineWidth=2.5;circle(0,0,11);g.strokeStyle='#f5ffff';g.lineWidth=1.6;g.beginPath();g.arc(0,0,9.5,3.4,5);g.stroke();g.fillStyle='#f5ffff';circle(-4,-5,2.4)}
   else if(k==='leaf'){g.beginPath();g.moveTo(-10,9);g.quadraticCurveTo(-15,-11,12,-12);g.quadraticCurveTo(15,10,-10,9);g.fill();g.stroke();g.strokeStyle='#e2efbb';g.beginPath();g.moveTo(-10,10);g.lineTo(7,-7);g.stroke()}
-  else if(k==='note'){circle(-5,9,5);g.strokeStyle=c;g.lineWidth=4;g.beginPath();g.moveTo(0,9);g.lineTo(0,-13);g.lineTo(10,-7);g.stroke()}
+  else if(k==='note'){circle(-5,9,5);g.strokeStyle='#77579d';g.lineWidth=6;g.beginPath();g.moveTo(0,9);g.lineTo(0,-13);g.lineTo(10,-7);g.stroke();g.strokeStyle=c;g.lineWidth=3.4;g.stroke()}
   else if(k==='crystal'){P([[0,-14],[8,-5],[6,7],[0,14],[-6,7],[-8,-5]]);g.strokeStyle='#f0e9ff';g.lineWidth=1.6;g.beginPath();g.moveTo(0,-14);g.lineTo(-2,4);g.lineTo(0,14);g.moveTo(-8,-5);g.lineTo(-2,4);g.lineTo(8,-5);g.stroke()}
   else if(k==='lotus'){for(let i=-1;i<=1;i++){g.save();g.rotate(i*.65);g.beginPath();g.moveTo(0,9);g.quadraticCurveTo(-12,-1,0,-14);g.quadraticCurveTo(12,-1,0,9);g.fill();g.stroke();g.restore()}}
-  else if(k==='moon'){g.beginPath();g.arc(0,0,12,-1.2,4.1);g.quadraticCurveTo(-3,2,4,-11);g.fill();g.stroke()}
+  else if(k==='moon'){g.beginPath();g.arc(0,0,13,-Math.PI/3,Math.PI*2/3,true);g.quadraticCurveTo(-5,0,6.5,-11.26);g.closePath();g.fill();g.stroke()}
   else if(k==='rain'){g.beginPath();g.moveTo(0,-13);g.quadraticCurveTo(14,4,6,10);g.quadraticCurveTo(0,15,-6,10);g.quadraticCurveTo(-14,4,0,-13);g.fill();g.stroke();g.fillStyle='#f3fcff';g.beginPath();g.ellipse(-3,0,1.9,4,.3,0,7);g.fill()}
   else if(k==='honey'){P(Array.from({length:6},(_,i)=>[Math.cos(i*Math.PI/3)*12,Math.sin(i*Math.PI/3)*12]));g.strokeStyle='#fff1bb';g.lineWidth=1.5;g.beginPath();g.moveTo(-5,-5);g.lineTo(4,-5);g.stroke()}}
- function motion(id,t,i,n){let [c,k,mode]=data[id],u=(t*.36+i/n)%1,a=i*2.399+t*.65,r=mode==='low'?55:50+8*Math.sin(i*2.3);let y=mode==='fall'?155-u*135:mode==='rise'?18+u*110:mode==='low'?8+Math.sin(a*2)*3:70+Math.sin(a*1.6)*20;let op=mode==='fall'||mode==='rise'?.64*Math.sin(u*Math.PI):.6;return [Math.cos(a)*r,y,Math.sin(a)*r,op,mode==='low'?13:15+2*Math.sin(a)]}
- function build(T,id,root,upd){let [c,k]=data[id],cv=document.createElement('canvas');cv.width=cv.height=64;let g=cv.getContext('2d');g.translate(32,32);g.scale(1.75,1.75);symbol(g,k,c);let tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;let n=k==='moon'?3:k==='lotus'?5:4,ps=[];for(let i=0;i<n;i++){let sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,opacity:.5,depthWrite:false}));root.add(sp);ps.push(sp)}upd.push(t=>ps.forEach((sp,i)=>{let [x,y,z,o,w]=motion(id,t,i,n);sp.position.set(x,y,z);sp.scale.set(w,w,1);sp.material.opacity=o;sp.material.rotation=Math.sin(t*.6+i)*.23}))}
- function draw2D(g,id,x,y,t){let [c,k]=data[id],n=k==='moon'?3:k==='lotus'?5:4;for(let i=0;i<n;i++){let [a,b,z,o,w]=motion(id,t,i,n);g.save();g.globalAlpha*=o;g.translate(x+a,y-b+z*.12);g.scale(w/28,w/28);symbol(g,k,c);g.restore()}}
+ // 固定小型粒子池：圖案有深色描邊與柔光，放大至角色輪廓之外，不用螢幕閃光或戰鬥範圍圈。
+ const counts={pawglow:7,stardust:8,hearts:8,petals:9,rainbow:5,aura_firefly:8,aura_snow:9,aura_bubble:7,aura_leaf:8,aura_note:6,aura_crystal:7,aura_lotus:8,aura_moon:5,aura_rain:9,aura_honey:7}
+ const canvases=new Map(),colors=['#ff6a85','#ffb64e','#ffe276','#68dca0','#68b6ff','#b88cff']
+ function art(id,variant=0){
+  let key=id+':'+variant;if(canvases.has(key))return canvases.get(key)
+  let [c,k]=data[id],cv=document.createElement('canvas');cv.width=cv.height=96;let g=cv.getContext('2d')
+  if(id==='stardust')c=['#ffd76b','#a9ddff','#f7caff'][variant%3]
+  if(id==='rainbow'){c=colors[variant%6];k='star'}
+  g.translate(48,48);let gl=g.createRadialGradient(0,0,8,0,0,47);gl.addColorStop(0,c+'80');gl.addColorStop(.48,c+'40');gl.addColorStop(1,c+'00');g.fillStyle=gl;g.fillRect(-48,-48,96,96)
+  g.scale(2.5,2.5);symbol(g,k,c);canvases.set(key,cv);return cv
+ }
+ function motion(id,t,i,n){
+  const [c,k,mode]=data[id],phase=i/n,u=(t*(k==='rain'?.46:k==='snow'?.29:.32)+phase)%1,a=i*2.399+t*(k==='star'?1.25:k==='note'?1.05:.65),s=Math.sin(a),fade=Math.sin(u*Math.PI)
+  let r=81+9*Math.sin(i*2.3),y=72+Math.sin(a*1.6)*42,op=.84+.13*Math.sin(t*2+i),w=40+5*Math.sin(a),rot=Math.sin(t*.9+i)*.28
+  if(mode==='fall'){r=78+19*Math.sin(i*1.8)+10*Math.sin(t*1.7+i);y=174-u*155;op=.38+.6*fade;w=k==='rain'?39:k==='snow'?41:44;rot=k==='rain'?0:Math.sin(t*1.3+i)*.65}
+  else if(mode==='rise'){r=77+11*Math.sin(i*2.1);y=20+u*156;op=.42+.56*fade;w=(k==='heart'?46:k==='bubble'?44:40)*(.78+.25*u);rot=k==='bubble'?0:rot}
+  else if(mode==='low'){r=83+8*Math.sin(a);y=19+Math.sin(a*2)*8;w=48;op=.92;rot=.2*Math.sin(a)}
+  else if(mode==='trail'){r=72+12*Math.sin(i);y=32+12*Math.sin(a);w=39;op=.66+.3*Math.sin(t*2+i)}
+  else if(mode==='rainbow'){r=85;y=24+30*(.5+.5*Math.sin(a*1.4));w=34;rot=a*.25}
+  else if(k==='moon'){r=85;y=74+32*Math.sin(a);w=i===0?62:37;op=.98}
+  else if(k==='crystal'){r=76+9*Math.sin(i);y=45+40*Math.sin(a);w=i%3===0?54:36;rot=Math.sin(t+i)*.4}
+  else if(k==='note'){y=70+Math.sin(a*2)*41;w=48}
+  else if(k==='firefly'){r=82+16*Math.sin(a*1.8);y=90+48*Math.sin(a);w=37;op=.67+.3*Math.sin(t*3+i)}
+  return [Math.cos(a)*r,y,s*r,Math.max(.22,op),w,rot]
+ }
+ function build(T,id,root,upd){
+  const group=new T.Group;group.userData.cosmeticAura=id;root.add(group)
+  const n=counts[id],ps=[],textures=new Map()
+  const texFor=i=>{let key=id==='stardust'?i%3:id==='rainbow'?i%6:0;if(!textures.has(key)){let tex=new T.CanvasTexture(art(id,key));tex.colorSpace=T.SRGBColorSpace;textures.set(key,tex)}return textures.get(key)}
+  for(let i=0;i<n;i++){let sp=new T.Sprite(new T.SpriteMaterial({map:texFor(i),transparent:true,opacity:.9,depthWrite:false,toneMapped:false}));group.add(sp);ps.push(sp)}
+  upd.push(t=>ps.forEach((sp,i)=>{let [x,y,z,o,w,r]=motion(id,t,i,n);sp.position.set(x,y,z);sp.scale.set(w,w,1);sp.material.opacity=o;sp.material.rotation=r}))
+  if(id==='rainbow'){const rings=colors.map((c,i)=>{let m=new T.Mesh(new T.TorusGeometry(91-i*5.8,2.4,5,48),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.9,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.position.y=4;group.add(m);return m});upd.push(t=>rings.forEach((m,i)=>{m.material.opacity=.75+.2*Math.sin(t*2-i*.4)}))}
+  if(id==='pawglow'){const paws=[];for(let i=0;i<4;i++){let m=new T.Mesh(new T.PlaneGeometry(42,42),new T.MeshBasicMaterial({map:texFor(0),transparent:true,opacity:.9,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;group.add(m);paws.push(m)}upd.push(t=>paws.forEach((m,i)=>{let u=(t*.7+i/4)%1;m.position.set(i%2?21:-21,4,-43-u*88);m.material.opacity=.93*(1-u)+.07}))}
+ }
+ function draw2D(g,id,x,y,t){
+  if(id==='rainbow')for(let i=0;i<colors.length;i++){g.save();g.strokeStyle=colors[i];g.lineWidth=4;g.globalAlpha*=.82+.15*Math.sin(t*2-i*.4);g.beginPath();g.ellipse(x,y+3,91-i*5.8,19-i*1.8,0,0,Math.PI*2);g.stroke();g.restore()}
+  let n=counts[id];for(let i=0;i<n;i++){let [a,b,z,o,w,r]=motion(id,t,i,n);g.save();g.globalAlpha*=o;g.translate(x+a,y-b+z*.12);g.rotate(r);g.drawImage(art(id,id==='stardust'?i%3:id==='rainbow'?i%6:0),-w/2,-w/2,w,w);g.restore()}
+ }
  return {data,symbol,build,draw2D}})()
 // 商城小夥伴：沿用角色的 Toon 材質與描邊，靜態部件依關節合併以降低多人場景 draw call。
 const CosPet=(()=>{
@@ -90,10 +130,6 @@ const Cos3D=(()=>{
    g.userData.mount=1;root.add(g)}
   // 特效
   if(CosAura.data[o.aura])CosAura.build(T,o.aura,root,upd)
-  else if(o.aura==='stardust'){let S=[];for(let i=0;i<5;i++){let m=new T.Mesh(new T.OctahedronGeometry(7),G(T,['#ffe27a','#bfe8ff','#ffffff'][i%3],1));root.add(m);S.push(m)}upd.push(t=>S.forEach((m,i)=>{let q=t*2.2+i*1.2566;m.position.set(Math.cos(q)*62,80+Math.sin(q*2)*14,Math.sin(q)*62);m.rotation.y=t*3;m.scale.setScalar(1+.25*Math.sin(t*5+i))}))}
-  else if(o.aura==='rainbow'){const C=['#ff6a6a','#ffb84a','#ffe27a','#7ad86a','#6ab4ff','#b48aff'];let R=[];C.forEach((c,i)=>{let m=new T.Mesh(new T.TorusGeometry(70-i*6,2.6,6,40),G(T,c,.85));m.rotation.x=Math.PI/2;m.position.y=3;root.add(m);R.push(m)});upd.push(t=>R.forEach((m,i)=>m.material.opacity=.55+.4*Math.sin(t*4+i)))}
-  else if(o.aura==='hearts'||o.aura==='petals'){let H=[],heart=o.aura==='hearts';for(let i=0;i<8;i++){let m=new T.Mesh(heart?new T.SphereGeometry(6,8,6):new T.SphereGeometry(5,6,4),G(T,heart?'#ff8ab6':'#ffc0d8',.95));if(!heart)m.scale.set(1,.4,.7);root.add(m);H.push({m,s:i/8})}upd.push(t=>H.forEach(h=>{let u=(t*.45+h.s)%1,a=h.s*40;if(heart)h.m.position.set(Math.cos(a)*50+Math.sin(u*9)*8,60+u*110,Math.sin(a)*40);else h.m.position.set(Math.cos(a)*80+Math.sin(u*6+a)*20,200-u*200,Math.sin(a)*60);h.m.material.opacity=Math.sin(u*Math.PI)*.95;h.m.rotation.set(u*6,u*4,0)}))}
-  else if(o.aura==='pawglow'){let P=[];for(let i=0;i<4;i++){let g=new T.Group;for(const [x,z,r] of [[0,4,7],[-7,-5,3],[-2.5,-9,3],[2.5,-9,3],[7,-5,3]]){let m=new T.Mesh(new T.CircleGeometry(r,14),G(T,'#ffe27a',.9));m.rotation.x=-Math.PI/2;m.position.set(x,2,z);g.add(m)}root.add(g);P.push(g)}upd.push(t=>P.forEach((g,i)=>{let u=(t*.8+i/4)%1;g.position.set((i%2?14:-14),1,-30-u*90);g.children.forEach(m=>m.material.opacity=.9*(1-u))}))}
   // 寵物：跟在旁邊（漂浮的會上下飄）
   let P=PETS[o.pet];if(CosPet.has(o.pet)&&typeof Cat!=='undefined'){let p=CosPet.build(T,o.pet),g=new T.Group;g.add(p.root);g.userData.cat=p.root;g.position.set(-76,0,-35);root.add(g);upd.push(t=>p.update(t,true))}
   else if(P&&typeof Cat!=='undefined'){try{let r=Cat.build({kind:P.kind,job:'novice',npc:true,weapon:'none',tier:1,eq:{}});let g=new T.Group;g.add(r.root);g.userData.cat=r.root;g.scale.setScalar(.5);g.position.set(-70,0,-30);root.add(g);if(P.nurse){let c=new T.Mesh(new T.BoxGeometry(14,4,4),M(T,'#ff4a5a',.4));c.position.set(0,148,10);r.root.add(c);let c2=c.clone();c2.rotation.z=Math.PI/2;r.root.add(c2)}upd.push(t=>{g.position.y=P.float?40+Math.sin(t*2.6)*8:Math.abs(Math.sin(t*3))*3;g.rotation.y=Math.sin(t*.8)*.3})}catch(e){}}

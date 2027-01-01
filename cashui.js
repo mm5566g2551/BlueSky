@@ -46,7 +46,7 @@ cashHTML=function(){
  if(d.petAct){let id=cashSelected,k=d.petAct,p=petGet(id);if(!p)return true;if(k==='skin'){cashConfirm=false;cashMessage=petAction(id,k,document.querySelector('#petskin-sel')?.value);delete cashFit.pet;display();return true}if(!['reroll','upgrade','material'].includes(k))return true;let token='pet:'+k+':'+id;if(cashConfirm!==token){cashConfirm=token;cashMessage='請再確認一次操作與消耗。';display();return true}cashConfirm=false;cashMessage=petAction(id,k);display();return true}
  if(d.cashBuy!=null&&typeof cashConfirm==='string'&&cashConfirm.startsWith('pet:'))cashConfirm=false
  if(d.cashCat){cashCat=d.cashCat;cashConfirm=false;cashMessage='';if(cashCat!=='儲值'&&cashCat!=='扭蛋'){let L=cashCat==='推薦'?null:CASH_ITEMS.filter(p=>cashCat==='我的物品'?cashOwns(p):p.cat===cashCat&&!p.gacha&&!p.ex);if(L&&L.length&&!L.some(p=>p.id===cashSelected))cashSelected=L[0].id}display();return true}
- if(d.cashSelect){let p=cashItem(d.cashSelect);if(p){cashSelected=p.id;if(p.slot&&CASH_FIT_SLOTS.includes(p.slot)&&cash.on[p.slot]!==p.id)cashFit[p.slot]=p.id;else if(p.slot==='cape'||p.slot==='pet')delete cashFit[p.slot]}cashConfirm=false;cashMessage='';display();return true}
+ if(d.cashSelect){let p=cashItem(d.cashSelect);if(p){cashSelected=p.id;if(p.slot&&CASH_FIT_SLOTS.includes(p.slot)&&cash.on[p.slot]!==p.id)cashFit[p.slot]=p.id;else if(['cape','pet','aura'].includes(p.slot))delete cashFit[p.slot]}cashConfirm=false;cashMessage='';display();return true}
  if(d.cashFit!=null){let p=cashItem(cashSelected);if(p&&p.slot){if(cashFit[p.slot]===p.id)delete cashFit[p.slot];else cashFit[p.slot]=p.id}display();return true}
  if(d.cashUnfit){delete cashFit[d.cashUnfit];display();return true}
  if(d.cashClearfit!=null){cashFit={};cashConfirm=false;display();return true}
@@ -58,7 +58,7 @@ cashHTML=function(){
  if(d.cashBuy!=null&&cashConfirm==='all')cashConfirm=false
  if(d.cashBuy!=null){let p=cashItem(cashSelected);if(p&&p.slot&&cashConfirm===true){let r=_ck(b);if(cash.owned.includes(p.id))delete cashFit[p.slot];return r}}
  if(d.cashOn!=null){let p=cashItem(cashSelected);if(p&&p.slot)delete cashFit[p.slot]}
- if(d.cashOff!=null&&['cape','pet'].includes(cashItem(cashSelected)?.slot))delete cashFit[cashItem(cashSelected).slot]
+ if(d.cashOff!=null&&['cape','pet','aura'].includes(cashItem(cashSelected)?.slot))delete cashFit[cashItem(cashSelected).slot]
  return _ck(b)}}
 // 關掉商城時，試穿的外觀自動脫掉（不會影響身上的）
 {const _op=openPanel;openPanel=function(n){if(n!=='cash'&&panel==='cash')cashFit={};return _op(n)}}

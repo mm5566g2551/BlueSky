@@ -247,6 +247,8 @@ function ptScene(){const T=R3.T;let o=heroOpt(true);if(PTM[ptMK()]&&o.cos&&o.cos
  let cos=null;if(o.cos&&typeof Cos3D!=='undefined'){cos=Cos3D.build(T,{...o.cos,name:BS.charName||''});G.add(cos.root);cos.root.children.forEach(c=>{if(c.isSprite){if(ptMK()==='bag')c.visible=false;else c.position.y=(150+(o.cosHat?8:0)-G.position.y)/G.scale.y;}if(c.userData&&c.userData.cat){c.position.set(-46,0,-26);c.scale.setScalar(.44)}})}
  // 角色大小固定：不論有沒有寵物、名牌、特效，鏡頭都一樣，換裝試穿不會忽大忽小
  let halfW=98,top=208,bottom=-42
+ // 商城試穿時容納加大的特效，不裁掉角色外側的光粒。
+ if(ptMK()==='cash'&&o.cos?.aura){halfW=119;top=230;bottom=-73}
  if(ptMK()==='bag'&&!mh){ // 裝備欄拉近鏡頭；保留大型頭飾、武器和背飾所需的安全空間。
   G.updateMatrixWorld(true);let box=new T.Box3().setFromObject(r.root),aspect=440/560
   let radius=Math.hypot(Math.max(Math.abs(box.min.x),Math.abs(box.max.x)),Math.max(Math.abs(box.min.z),Math.abs(box.max.z)))

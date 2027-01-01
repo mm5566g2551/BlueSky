@@ -232,12 +232,8 @@ function cashDraw(t){
  if(cash.on.mount==='cloudmount'){let b=Math.sin(t*3)*2;for(let [dx,dy,r] of [[-34,4,20],[-12,10,24],[14,8,24],[36,3,19],[0,-2,22]])oval(x+dx,y+dy+b,r*1.3,r*.62,'#ffffffee',0,'#bfe4ff',2)}
  else if(cash.on.mount==='leafboard'){ctx.save();ctx.translate(x,y+6);ctx.rotate(Math.sin(t*4)*.03);oval(0,0,62,13,'#7ac84a',0,'#3f7a2a',3);ctx.beginPath();ctx.moveTo(-56,0);ctx.lineTo(56,0);fill(null,'#3f7a2a',2);for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(k*20,0);ctx.lineTo(k*20+12,-8);fill(null,'#3f7a2a',1.5)}ctx.restore()}
  if(typeof CosAura!=='undefined'&&CosAura.data[a])CosAura.draw2D(ctx,a,x,y,t)
- if(a==='rainbow'){const C=['#ff6a6a','#ffb84a','#ffe27a','#7ad86a','#6ab4ff','#b48aff'];for(let i=0;i<6;i++)oval(x,y+2,74-i*7,16-i*1.4,null,0,C[(i+Math.floor(t*6))%6],3.2)}
- if(a==='stardust')for(let i=0;i<5;i++){let q=t*2.2+i*1.2566,sx=x+Math.cos(q)*58,sy=y-70+Math.sin(q)*20;if(Math.sin(q)>0||true)cashStar(sx,sy,6+2*Math.sin(t*5+i),['#ffe27a','#bfe8ff','#ffffff'][i%3])}
- if(a==='hearts'&&(!cashFx.length||clock-cashFx.at(-1).t>.28))cashFx.push({k:'heart',x:x+(Math.random()-.5)*70,y:y-60-Math.random()*50,t:clock})
- if(a==='petals'&&(!cashFx.length||clock-cashFx.at(-1).t>.18))cashFx.push({k:'petal',x:x+(Math.random()-.5)*160,y:y-200,t:clock,s:Math.random()*6})
  cashFx=cashFx.filter(f=>{let u=(clock-f.t)/(f.k==='paw'?1.6:1.4);if(u>=1)return false;ctx.save();ctx.globalAlpha=1-u
-  if(f.k==='paw'){glow(f.x,f.y-4,26,'#ffe27a66');pawShape(f.x,f.y-4,11,'#ffe27a')}
+  if(f.k==='paw'){glow(f.x,f.y-4,38,'#ffe27aaa');pawShape(f.x,f.y-4,17,'#ffe27a')}
   else if(f.k==='heart')cashHeart(f.x+Math.sin(u*9)*8,f.y-u*90,7+u*4,'#ff8ab6')
   else{ctx.translate(f.x+Math.sin(u*6+f.s)*24,f.y+u*190);ctx.rotate(u*6+f.s);oval(0,0,6,3.4,'#ffc0d8',0,'#ff8ab6',1)}
   ctx.restore();return true})}
