@@ -2,12 +2,12 @@
 // 伺服器在 server/worker.js。副本裡的怪物、機關、首領由「主機」（通常是隊長）計算，
 // 其他人收主機每秒 10 次的狀態；隊員打怪的傷害送給主機結算；首領預警大家各自判定自己有沒有被打到。
 // 最後載入（在 game.js 之後），所以可以直接接手 game.js 的函式。
-const MP={ws:null,on:false,want:false,code:null,me:null,rk:null,leader:null,host:null,phase:'lobby',members:[],msg:'',peers:{},fx:[],list:[],tries:0,stT:0,snapT:0,infoT:0,lastMo:null,hurtTo:null,silent:false,rw:null,seed:0}
+const MP={ws:null,on:false,want:false,code:null,me:null,rk:null,leader:null,host:null,phase:'lobby',members:[],msg:'',peers:{},fx:[],list:[],tries:0,stT:0,snapT:0,infoT:0,lastMo:null,hurtTo:null,silent:false,rw:null,seed:0,inbox:BlueNet.inbox(),timer:null}
 const MPCOL=['#5ab4ff','#7ad86a','#ff8ad0','#c89aff']
 const mpCan=()=>!BS.offline&&!!BS.token&&!!BS.char
 const mpIn=()=>!!(dg&&dg.mp&&mapId===DG_ID)
 const mpPeerCol=id=>MPCOL[Math.max(0,MP.members.filter(m=>m.id!==MP.me).findIndex(m=>m.id===id))%4]
-function mpSend(o){if(MP.ws&&MP.ws.readyState===1)MP.ws.send(JSON.stringify(o))}
+function mpSend(o){return BlueNet.send(MP.ws,o)}
 function mpSaveSlot(v){try{if(v)localStorage.setItem('blue-party',JSON.stringify(v));else localStorage.removeItem('blue-party')}catch{}}
 // ---------- 連線 ----------
 // 野外也能組隊（設定裡可以關掉）
@@ -21,19 +21,21 @@ function mpJoin(code){code=String(code||'').toUpperCase().replace(/[^A-Z2-9]/g,'
  if(!mpPlaceOK()){MP.msg='要在主城（或開啟「野外也能組隊」）才能加入隊伍';display();return}
  mpConnect(code,false)}
 function mpConnect(code,create,rk){
- if(MP.ws){MP.want=false;try{MP.ws.close()}catch{}}
- MP.code=code;MP.want=true;MP.msg='連線中…';display()
- let ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/mp/party/'+code+(create?'?create=1':''));MP.ws=ws
- ws.onopen=()=>{MP.tries=0;ws.send(JSON.stringify({t:'hello',code,tok:BS.token,cid:String(BS.char),name:BS.charName||BS.user||'貓咪',job,lv:level,rk:rk||MP.rk}))}
- ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}mpOn(d)}
- ws.onclose=()=>{if(MP.ws!==ws)return;MP.on=false;if(MP.want&&MP.tries<20){MP.tries++;MP.msg='斷線了，重新連線中…（'+MP.tries+'）';setTimeout(()=>{if(MP.want&&MP.ws===ws)mpConnect(MP.code,false,MP.rk)},Math.min(8000,1000*MP.tries))}else if(MP.want){MP.msg='連不上伺服器，請稍後再試';MP.want=false}if(panel==='party')display()}}
-function mpLeave(){mpSend({t:'leave'});MP.want=false;try{MP.ws&&MP.ws.close()}catch{}MP.ws=null;MP.on=false;MP.code=null;MP.members=[];MP.phase='lobby';mpSaveSlot(null);mpDropPeers();if(dg&&dg.mp)dgLeave();display()}
+ clearTimeout(MP.timer);MP.timer=null
+ if(MP.code!==code){MP.rk=null;MP.tries=0}
+ if(MP.ws){let old=MP.ws;MP.ws=null;try{old.close()}catch{}}
+ MP.code=code;MP.want=true;MP.on=false;MP.msg='連線中…';MP.inbox=BlueNet.inbox();if(panel==='party')display()
+ const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/mp/party/'+code+(create?'?create=1':'')
+ const retry=()=>{if(!MP.want)return;MP.on=false;MP.msg='斷線了，重新連線中…（'+(++MP.tries)+'）';MP.timer=setTimeout(()=>{MP.timer=null;if(MP.want&&MP.code===code&&!MP.ws)mpConnect(code,create&&!MP.rk,MP.rk)},BlueNet.retry(MP.tries-1));if(panel==='party')display()}
+ try{MP.ws=BlueNet.connect(url,()=>({t:'hello',code,tok:BS.token,cid:String(BS.char),name:BS.charName||BS.user||'貓咪',job,lv:level,rk:rk||MP.rk}),(d,ws)=>{if(MP.ws!==ws||!MP.want)return;if(d.t==='welcome')MP.tries=0;mpOn(d)},ws=>{if(MP.ws!==ws)return;MP.ws=null;retry()})}catch{retry()}
+}
+function mpLeave(){mpSend({t:'leave'});MP.want=false;clearTimeout(MP.timer);MP.timer=null;try{MP.ws&&MP.ws.close()}catch{}MP.ws=null;MP.on=false;MP.code=null;MP.rk=null;MP.members=[];MP.phase='lobby';mpSaveSlot(null);mpDropPeers();if(dg&&dg.mp)dgLeave();display()}
 // ---------- 收訊息 ----------
 function mpOn(d){
  // 組隊遠征進行中：同步訊息交給大地圖
- if(exFrame&&window.EXL&&EXL.party&&['st','snap','ev','dmg','host','fx'].includes(d.t)){try{exFrame.contentWindow.netOn(d)}catch{}if(d.t==='host')MP.host=d.id;return}
- if(d.t==='welcome'){MP.on=true;MP.me=d.you;MP.rk=d.rk;MP.msg='';mpSaveSlot({code:MP.code,rk:d.rk,cid:String(BS.char)});mpInfo();if(d.reward)mpReward(d.reward)}
- else if(d.t==='party'){Object.assign(MP,{leader:d.leader,host:d.host,phase:d.phase,members:d.members,pick:d.pick||MP.pick});if(d.run)MP.seed=d.run.seed;for(const id in MP.peers)if(!MP.members.some(m=>m.id===id&&m.on))mpDropPeer(id);if(panel==='party')display()}
+ if(exFrame&&window.EXL&&EXL.party&&['st','states','moves','snap','ev','dmg','host','fx','gone'].includes(d.t)){BlueNet.deliver(exFrame,d,MP.inbox);if(d.t==='host')MP.host=d.id;return}
+ if(d.t==='welcome'){MP.on=true;MP.me=d.you;MP.rk=d.rk;MP.msg='';mpSaveSlot({code:MP.code,rk:d.rk,cid:String(BS.char)});mpInfo();if(exFrame&&window.EXL?.party)BlueNet.deliver(exFrame,{t:'welcome',me:d.you,peers:d.peers||[]},MP.inbox);if(d.reward)mpReward(d.reward)}
+ else if(d.t==='party'){Object.assign(MP,{leader:d.leader,host:d.host,phase:d.phase,members:d.members,pick:d.pick||MP.pick});if(d.run)MP.seed=d.run.seed;if(exFrame&&window.EXL?.party){BlueNet.deliver(exFrame,{t:'host',id:MP.host},MP.inbox)}for(const id in MP.peers)if(!MP.members.some(m=>m.id===id&&m.on))mpDropPeer(id);if(panel==='party')display()}
  else if(d.t==='host'){MP.host=d.id;if(dg&&dg.mp){let was=dg.host;dg.host=d.id===MP.me;if(dg.host&&!was)mpBecomeHost()}}
  else if(d.t==='start'&&d.kind==='ex'){MP.phase='run';MP.seed=d.seed;if(d.rejoin&&exFrame)return;openPanel('');exGo(d.d|0,null,null,{ch:d.ch|0,mods:d.mods||'',me:MP.me,host:MP.host,n:d.n|0});if(!exFrame){damage.push({x,y:y-170,n:'等級不夠，沒辦法跟隊伍出發',t:clock,c:'#ffb0b0'})}else{mpInfo();if(d.rejoin)damage.push({x,y:y-170,n:'回到隊伍的遠征！（遠征等級重新開始）',t:clock,c:'#bfe8ff'})}}
  else if(d.t==='start'){MP.phase='run';MP.seed=d.seed;if(!(dg&&dg.mp&&mapId===DG_ID)){dgEnter({mp:1,host:MP.host===MP.me,n:d.n});dg.seed=d.seed}mpInfo();damage.push({x,y:y-170,n:d.rejoin?'回到副本了！':'隊伍出發！星落聖殿',t:clock,c:'#fff4c8'})}
@@ -47,7 +49,9 @@ function mpOn(d){
  else if(d.t==='note'){MP.msg=d.msg;damage.push({x,y:y-170,n:d.msg,t:clock,c:'#bfe8ff'});if(panel==='party')display()}
  else if(d.t==='ended'){MP.phase='lobby';if(panel==='party')display()}
  else if(d.t==='err'){MP.msg=d.msg;if(!MP.on){MP.want=false;try{MP.ws.close()}catch{}MP.ws=null;mpSaveSlot(null)}display()}}
-function mpInfo(){mpSend({t:'info',job,lv:level,fc:dgSave.clears===0,dg:mpIn()||exFrame&&window.EXL&&EXL.party?1:0});MP.infoT=clock}
+function mpInfo(){mpSend({t:'info',job,lv:level,fc:dgSave.clears===0,dg:mpIn()||exFrame&&window.EXL&&EXL.party?1:0});MP.infoT=clock;MP.infoAt=BlueNet.now()}
+// Main 2D loop is stopped in the 3D town/field; keep party presence alive independently.
+setInterval(()=>{if(MP.on&&BlueNet.now()-(MP.infoAt||0)>2900)mpInfo()},3000)
 // 組隊遠征結束：回報不在大地圖了；隊長把隊伍帶回大廳
 function exPartyDone(){if(!MP.on)return;setTimeout(mpInfo,300)}
 // ---------- 主機：世界狀態 ----------
@@ -111,7 +115,7 @@ dgPlayers=()=>{let L=[[x,y,MP.me||'me']];if(mpIn())for(const id in MP.peers){let
 {const _upd=updDungeon;updDungeon=function(dt){_upd(dt);mpTick(dt)}}
 function mpTick(dt){
  if(!MP.on)return
- if(clock-MP.infoT>3)mpInfo()
+ if(BlueNet.now()-(MP.infoAt||0)>3000)mpInfo()
  if(!mpIn())return
  // 自己的位置與動作（每秒 15 次）
  if(clock-MP.stT>.066){MP.stT=clock;let mo=motion,o=heroOpt()

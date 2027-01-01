@@ -15,18 +15,25 @@ function hubPowNow(){let B=(68+level*4+flatAtk())*(1+stat('atk')/100)*Math.min(1
 function hubOpenFrame(){if(hubFrame)return
  let p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(p);let S=getComputedStyle(p),safe=[S.paddingTop,S.paddingRight,S.paddingBottom,S.paddingLeft];p.remove()
  window.EXL={pfx:(typeof dgSave!=='undefined'&&dgSave.fx)||'full',name:BS.charName||'貓咪',job:JOBS[job].n,sk:typeof isleSk==='function'?isleSk():[],shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,health:Math.max(1,Math.min(hp,maxHP())),pow:hubPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'town',isl:'',mods:'',party:null,me:String(BS.char),npcs:hubList().map(n=>({id:n.id,name:n.name,role:n.role,job:n.job,tag:n.tag,look:n.look}))}
- let f=document.createElement('iframe');f.src='isle.html?run&v=20270102-04';f.title='霓虹貓街';f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#120c22';f.onload=()=>f.contentWindow&&f.contentWindow.focus();document.body.append(f);hubFrame=f;document.getElementById('boot')?.remove()}
+ let f=document.createElement('iframe');f.src='isle.html?run&v=20270102-05';f.title='霓虹貓街';f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#120c22';f.onload=()=>{f.contentWindow?.focus();BlueNet.flush(f,HN.inbox)};document.body.append(f);hubFrame=f;document.getElementById('boot')?.remove()}
 function hubShow(){if(!HUB_ON)return;if(portrait)toggle();let enter=!hubOn();if(!hubFrame)hubOpenFrame();hubFrame.style.display='';hubConnect();hold={};try{let w=hubFrame.contentWindow;w.gameAudioActive?.(true);w.fieldPow?.(hubPowNow());if(enter)w.fieldSetHealth?.(Math.max(1,Math.min(hp,maxHP())));w.focus()}catch{}}
 function hubHide(){if(hubFrame){hubFrame.style.display='none';try{hubFrame.contentWindow.gameAudioActive?.(false)}catch{}}hubDisconnect();if(typeof hubLayer==='function')hubLayer()}
 // 主城連線：看得到其他在霓虹貓街的玩家（離開主城就斷線）
-const HN={ws:null,want:false,tries:0,timer:null}
-window.hubNet={send:o=>{if(HN.ws&&HN.ws.readyState===1)HN.ws.send(JSON.stringify(o))}}
-function hubConnect(){HN.want=true;if(HN.ws||BS.offline||!BS.token&&!BS.dev||HN.timer)return
- let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/mp/town?ch='+(window.SHOPS?SHOPS.ch:1))}catch{return}HN.ws=ws
- ws.onopen=()=>{HN.tries=0;ws.send(JSON.stringify({t:'hello',tok:BS.token,cid:String(BS.char),name:BS.charName||BS.user||'貓咪'}))}
- ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.t==='say'&&window.chatIn)chatIn({c:'area',from:d.from,nm:d.nm,x:d.x,ts:d.ts});if(d.t==='pm'){peerPm(d,'hub');return}if(d.t==='shop'){window.shopPing&&shopPing(d);return}try{hubFrame&&hubFrame.contentWindow.netOn&&hubFrame.contentWindow.netOn(d)}catch{}}
- ws.onclose=()=>{if(HN.ws!==ws)return;HN.ws=null;if(HN.want){let w=Math.min(30000,2000*2**HN.tries++);HN.timer=setTimeout(()=>{HN.timer=null;if(HN.want)hubConnect()},w)}}}
-function hubDisconnect(){HN.want=false;clearTimeout(HN.timer);HN.timer=null;let w=HN.ws;HN.ws=null;if(w)try{w.close()}catch{}}
+const HN={ws:null,want:false,tries:0,timer:null,inbox:BlueNet.inbox()}
+window.hubNet={send:o=>BlueNet.send(HN.ws,o),stats:()=>BlueNet.stats(HN.ws)}
+function hubConnect(){HN.want=true;if(HN.ws||BS.offline||!BS.token&&!BS.dev||HN.timer||!hubOn())return
+ const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/mp/town?ch='+(window.SHOPS?SHOPS.ch:1)
+ HN.inbox=BlueNet.inbox()
+ try{HN.ws=BlueNet.connect(url,()=>({t:'hello',tok:BS.token,cid:String(BS.char),name:BS.charName||BS.user||'貓咪'}),(d,ws)=>{
+  if(HN.ws!==ws||!HN.want)return
+  if(d.t==='welcome')HN.tries=0
+  if(d.t==='say'&&window.chatIn)chatIn({c:'area',from:d.from,nm:d.nm,x:d.x,ts:d.ts})
+  if(d.t==='pm'){peerPm(d,'hub');return}if(d.t==='shop'){window.shopPing&&shopPing(d);return}
+  if(d.t==='err'){try{hubFrame.contentWindow.townSay(d.msg,3,'#ffb0b0')}catch{};return}
+  BlueNet.deliver(hubFrame,d,HN.inbox)
+ },ws=>{if(HN.ws!==ws)return;HN.ws=null;if(HN.want&&hubOn())HN.timer=setTimeout(()=>{HN.timer=null;if(HN.want)hubConnect()},BlueNet.retry(HN.tries++))})}catch{HN.timer=setTimeout(()=>{HN.timer=null;if(HN.want)hubConnect()},BlueNet.retry(HN.tries++))}
+}
+function hubDisconnect(){HN.want=false;clearTimeout(HN.timer);HN.timer=null;let w=HN.ws;HN.ws=null;HN.inbox=BlueNet.inbox();if(w)try{w.close()}catch{}}
 // 2D 畫面跳出的提示文字，在 3D 主城裡也顯示
 setInterval(()=>{if(!hubOn())return;for(const o of damage)if(o&&!o._hub&&typeof o.n==='string'&&/[^\d\s+\-,.!！]/.test(o.n)&&clock-o.t<1){o._hub=1;try{hubFrame.contentWindow.townSay(o.n,2.6,o.c||'#fff')}catch{}}},200)
 // 主城裡跟 NPC 說話：照 2D 主城的規則打開面板（轉職要在那位師父的城，所以先把所在城換過去）

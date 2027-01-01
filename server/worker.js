@@ -27,7 +27,7 @@ export default {
   if(u.pathname==='/mp/where')return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch('https://lobby/where?cid='+encodeURIComponent(u.searchParams.get('cid')||''))
   let fm=u.pathname.match(/^\/mp\/field\/(\d{1,2})$/)
   if(fm&&FD.fields.some(f=>f.id===+fm[1])){if(req.headers.get('Upgrade')!=='websocket')return json({error:'需要 WebSocket'},426);return env.FIELD.get(env.FIELD.idFromName('field-'+fm[1])).fetch(req)}
-  if(u.pathname==='/mp/towns'){let L=await Promise.all([1,2,3,4,5].map(async c=>{try{let r=await env.TOWN.get(env.TOWN.idFromName('town-'+c)).fetch('https://town/n');return (await r.json()).n|0}catch{return 0}}));return json({ch:L,max:TOWN_MAX})}
+  if(u.pathname==='/mp/towns'){let L=await Promise.all([1,2,3,4,5].map(async c=>{try{let r=await env.TOWN.get(env.TOWN.idFromName('town-'+c)).fetch('https://town/n');return (await r.json()).n|0}catch{return 0}}));return json({ch:L,max:TOWN_MAX,net:2})}
   if(u.pathname==='/mp/town'){if(req.headers.get('Upgrade')!=='websocket')return json({error:'需要 WebSocket'},426);let ch=Math.max(1,Math.min(5,+u.searchParams.get('ch')||1));return env.TOWN.get(env.TOWN.idFromName('town-'+ch)).fetch(req)}
   let m=u.pathname.match(/^\/mp\/party\/([A-Z2-9]{5})$/)
   if(m){if(req.headers.get('Upgrade')!=='websocket')return json({error:'需要 WebSocket'},426);return env.PARTY.get(env.PARTY.idFromName(m[1])).fetch(req)}
@@ -35,21 +35,62 @@ export default {
 
 // ---------- 主城：大家的位置互相轉送（不存任何東西） ----------
 const TOWN_MAX=60
+// Modern clients accept a single latest-state batch instead of N separate WebSocket frames.
+// Small groups retain immediate relay; crowded areas coalesce at 20 Hz. Legacy clients stay compatible.
+const MOVE_BATCH_AT=9,MOVE_NEAR=2800,MOVE_FAR_MS=350
+const finite=(v,d=0)=>Number.isFinite(+v)?+v:d
+function movePeer(d){return {net:d.net===2?2:1,sid:Date.now().toString(36)+crypto.getRandomValues(new Uint32Array(1))[0].toString(36),seq:0,lookRev:0,lookKey:'',sent:new Map}}
+function moveState(me,d,now,field=false){
+ const o={t:'st',ts:finite(d.ts,now)||now,srv:now,seq:++me.seq,sid:me.sid,w:String(d.w||'').slice(0,10),x:finite(d.x),z:finite(d.z),y:finite(d.y),h:finite(d.h),hp:finite(d.hp),mh:finite(d.mh,1)||1,dead:field&&d.dead?1:0,da:d.da?1:0,lv:Math.max(1,Math.min(field?200:999,d.lv|0)),nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0,rd:String(d.rd||'').slice(0,16),pc:String(d.pc||'').slice(0,16)}
+ for(const k of ['vx','vz','roll','aid'])if(Number.isFinite(d[k]))o[k]=Math.max(-1000000000,Math.min(1000000000,d[k]))
+ if(d.o&&typeof d.o==='object'){let key=JSON.stringify(d.o);if(key.length<4000&&key!==me.lookKey){me.lookKey=key;me.o=d.o;me.lookRev++}}
+ me.x=o.x;me.z=o.z;me.dead=o.dead;me.lv=o.lv;me.gl=me.lv>=120?200:me.lv;me.pc=o.pc;me.pt=d.pt?1:0;me.st={...o,o:me.o};return o
+}
+function moveOut(q,me,now,near=true){
+ const prev=q.sent.get(me.id)
+ if(prev?.sid===me.sid&&prev.seq===me.seq)return null
+ if(!near&&prev?.sid===me.sid&&now-prev.at<MOVE_FAR_MS)return null
+ const {o,...data}=me.st,look=prev?.sid!==me.sid||prev?.look!==me.lookRev||now-(prev?.lookAt||0)>2500
+ q.sent.set(me.id,{sid:me.sid,seq:me.seq,look:me.lookRev,lookAt:look?now:prev.lookAt,at:now})
+ return {...data,from:me.id,...(look&&o?{o}:{})}
+}
+function compactMove(d){return [d.from,d.sid,d.seq,d.ts,d.x,d.z,d.y,d.h,d.vx??null,d.vz??null,d.hp,d.mh,d.dead,d.da,d.roll??null,d.aid??null,d.a,d.rd,d.pc,d.w,d.lv,d.nm,d.o??null]}
+function moveFlush(room){const now=Date.now(),list=[...room.m.values()]
+ if(list.length<MOVE_BATCH_AT){clearInterval(room.moveTimer);room.moveTimer=null}
+ for(const q of list){if(q.net!==2||q.ws.bufferedAmount>65536)continue
+  let states=[];for(const me of list){if(q===me||!me.st)continue
+   const near=(q.pc&&q.pc===me.pc)||Math.abs(q.x-me.x)<MOVE_NEAR&&Math.abs(q.z-me.z)<MOVE_NEAR
+   const d=moveOut(q,me,now,near||list.length<MOVE_BATCH_AT);if(d)states.push(d)}
+  if(states.length)send(q.ws,{t:'moves',s:states.map(compactMove)})
+ }}
+function moveRelay(room,me,d,now){
+ const crowded=room.m.size>=MOVE_BATCH_AT
+ if(crowded&&!room.moveTimer)room.moveTimer=setInterval(()=>moveFlush(room),50)
+ let legacy=null,withLook=me.o&&(me.lookRev!==me.legacyLook||now-(me.legacyLookAt||0)>2000)
+ for(const q of room.m.values()){
+  if(q===me||q.ws.bufferedAmount>65536)continue
+  if(q.net!==2){legacy??=JSON.stringify({...d,from:me.id,...(withLook?{o:me.o}:{})});try{q.ws.send(legacy)}catch{}}
+  else if(!crowded){const packet=moveOut(q,me,now);if(packet)send(q.ws,packet)}
+ }
+ if(me.o&&(me.lookRev!==me.legacyLook||now-(me.legacyLookAt||0)>2000)){me.legacyLook=me.lookRev;me.legacyLookAt=now}
+}
+function moveGone(room,id){for(const q of room.m.values())q.sent?.delete(id)}
 export class Town{
  constructor(state,env){this.state=state;this.env=env;this.m=new Map}
  async fetch(req){if(new URL(req.url).pathname==='/n')return json({n:this.m.size});const pair=new WebSocketPair(),[c,s]=Object.values(pair);s.accept();let me=null
-  s.addEventListener('message',async e=>{let d;try{d=JSON.parse(e.data)}catch{return}
-   try{if(!me){if(d.t!=='hello')return;if(this.m.size>=TOWN_MAX)throw new Error('這個分流人太多了，換一個分流試試');let a=await authChar(this.env,d),id=a.cid,old=this.m.get(id);if(old){try{old.ws.close()}catch{}}
-     me={id,ws:s,name:String(d.name||a.user).slice(0,16),st:null,t:0};this.m.set(id,me);send(s,{t:'welcome',me:id,peers:[...this.m.values()].filter(o=>o!==me&&o.st).map(o=>({...o.st,from:o.id}))});return}
-    if(d.t==='st'){let now=Date.now();if(now-me.t<35)return;me.t=now
-     let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:+d.x||0,z:+d.z||0,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:0,da:d.da?1:0,lv:Math.max(1,Math.min(999,d.lv|0)),nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0,rd:String(d.rd||'').slice(0,16),pc:String(d.pc||'').slice(0,16)}
-     if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
-     me.pt=d.pt?1:0;me.st={...o,o:me.o};let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
+  let authing=false
+  s.addEventListener('message',async e=>{let d;try{if(typeof e.data!=='string'||e.data.length>16384)return;d=JSON.parse(e.data)}catch{return}
+   try{if(!me){if(d.t!=='hello'||authing)return;authing=true;let a;try{a=await authChar(this.env,d)}finally{authing=false}if(s.readyState!==1)return;const id=a.cid,old=this.m.get(id);if(!old&&this.m.size>=TOWN_MAX)throw new Error('這個分流人太多了，換一個分流試試')
+     me={id,ws:s,name:String(d.name||a.user).slice(0,16),st:null,t:0,x:0,z:0,...movePeer(d)};this.m.set(id,me);if(old){try{old.ws.close()}catch{}}
+     send(s,{t:'welcome',me:id,net:2,peers:[...this.m.values()].filter(o=>o!==me&&o.st).map(o=>({...o.st,from:o.id}))});return}
+    if(this.m.get(me.id)!==me)return
+    if(d.t==='ping'){send(s,{t:'pong',c:d.c});return}
+    if(d.t==='st'){let now=Date.now();if(now-me.t<30)return;me.t=now;let o=moveState(me,d,now);moveRelay(this,me,o,now)}
     else if(d.t==='pm')relayPm(this.m,me,d)
     else if(d.t==='say')relaySay(this.m,me,d)
     else if(d.t==='shop'){let out=JSON.stringify({t:'shop',h:d.h|0,from:me.id});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}}
    catch(err){send(s,{t:'err',msg:String(err.message||err)})}})
-  const bye=()=>{if(me&&this.m.get(me.id)===me){this.m.delete(me.id);let out=JSON.stringify({t:'gone',id:me.id});for(const q of this.m.values())try{q.ws.send(out)}catch{}}}
+  const bye=()=>{if(me&&this.m.get(me.id)===me){this.m.delete(me.id);moveGone(this,me.id);let out=JSON.stringify({t:'gone',id:me.id});for(const q of this.m.values())try{q.ws.send(out)}catch{}}}
   s.addEventListener('close',bye);s.addEventListener('error',bye)
   return new Response(null,{status:101,webSocket:c})}}
 const send=(s,o)=>{try{s.send(JSON.stringify(o))}catch{}}
@@ -86,22 +127,22 @@ export class Field{
  constructor(state,env){this.state=state;this.env=env;this.m=new Map;this.mobs=[];this.nid=0;this.F=null;this.timer=null;this.bossAt=0;this.idle=0;this.event=null;this.eventAt=0;this.eventIndex=-1}
  async fetch(req){const u=new URL(req.url),id=+u.pathname.split('/').pop();if(!this.F){this.F=FD.fields.find(f=>f.id===id);this.init()}
   const pair=new WebSocketPair(),[c,s]=Object.values(pair);s.accept();let me=null
-  s.addEventListener('message',async e=>{let d;try{d=JSON.parse(e.data)}catch{return}
-   try{if(!me){if(d.t!=='hello')return;if(this.m.size>=FIELD_MAX)throw new Error('這座島人太多了，等一下再試');let a=await authChar(this.env,d),cid=a.cid,old=this.m.get(cid);if(old){try{old.ws.close()}catch{}}
-     me={id:cid,ws:s,name:String(d.name||a.user).slice(0,16),lv:Math.max(1,Math.min(200,d.lv|0)),x:this.F.start[0],z:this.F.start[1],dead:0,st:null,t:0,o:null};this.m.set(cid,me)
-     send(s,{t:'welcome',me:cid,peers:[...this.m.values()].filter(o=>o!==me&&o.st).map(o=>({...o.st,from:o.id,o:o.o}))});this.start();return}
-    if(d.t==='st'){let now=Date.now();if(now-me.t<35)return;me.t=now;me.x=+d.x||0;me.z=+d.z||0;me.dead=d.dead?1:0;me.lv=Math.max(1,Math.min(200,d.lv|0));me.gl=me.lv>=120?200:me.lv
-     let o={t:'st',ts:+d.ts||0,w:String(d.w||'').slice(0,10),x:me.x,z:me.z,y:+d.y||0,h:+d.h||0,hp:+d.hp||0,mh:+d.mh||1,dead:me.dead,da:d.da?1:0,lv:me.lv,nm:me.name,a:Array.isArray(d.a)?d.a.slice(0,5):0,rd:String(d.rd||'').slice(0,16),pc:String(d.pc||'').slice(0,16)}
-     if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)me.o=d.o
-     me.pt=d.pt?1:0;me.pc=String(d.pc||'').slice(0,16);me.st={...o,o:me.o};let out=JSON.stringify({...o,from:me.id,...(d.o?{o:me.o}:{})});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}
+  let authing=false
+  s.addEventListener('message',async e=>{let d;try{if(typeof e.data!=='string'||e.data.length>16384)return;d=JSON.parse(e.data)}catch{return}
+   try{if(!me){if(d.t!=='hello'||authing)return;authing=true;let a;try{a=await authChar(this.env,d)}finally{authing=false}if(s.readyState!==1)return;const cid=a.cid,old=this.m.get(cid);if(!old&&this.m.size>=FIELD_MAX)throw new Error('這座島人太多了，等一下再試')
+     me={id:cid,ws:s,name:String(d.name||a.user).slice(0,16),lv:Math.max(1,Math.min(200,d.lv|0)),x:this.F.start[0],z:this.F.start[1],dead:0,st:null,t:0,o:null,...movePeer(d)};this.m.set(cid,me);if(old){try{old.ws.close()}catch{}}
+     send(s,{t:'welcome',me:cid,net:2,peers:[...this.m.values()].filter(o=>o!==me&&o.st).map(o=>({...o.st,from:o.id}))});this.start();return}
+    if(this.m.get(me.id)!==me)return
+    if(d.t==='ping'){send(s,{t:'pong',c:d.c});return}
+    if(d.t==='st'){let now=Date.now();if(now-me.t<30)return;me.t=now;let o=moveState(me,d,now,true);moveRelay(this,me,o,now)}
     else if(d.t==='warp'){let a=this.F.portals.find(p=>p.k==='warp'&&p.id===d.id),b=a&&this.F.portals.find(p=>p.id===a.to);if(!b||me.dead||Date.now()<(me.warpAt||0)||Math.hypot(me.x-a.x,me.z-a.z)>240)return;me.warpAt=Date.now()+1800;me.x=b.x;me.z=b.z;send(s,{t:'ev',k:'warp',x:b.x,z:b.z,n:b.n});return}
     else if(d.t==='dmg'){let M=this.mobs.find(q=>q.i===d.i);if(!M||M.hp<=0)return;const ha=()=>{if(d.k&&M.hp>0)send(s,{t:'ha',i:M.i,hp:Math.ceil(M.hp)})};if(me.dead||this.safe(me.x,me.z)||M.at>Date.now()||Math.hypot(M.x-me.x,M.z-me.z)>1600)return ha()
      let n=Math.max(0,Math.min(+d.n||0,hitCap(me.gl||me.lv)*gapP(me.gl||me.lv,M.lv)));if(!n)return ha();M.hp-=n;M.by[me.id]=(M.by[me.id]||0)+n;{let out=JSON.stringify({t:'hd',i:M.i,n:Math.round(n),from:me.id});for(const q of this.m.values())if(q!==me&&Math.hypot(q.x-M.x,q.z-M.z)<1800)try{q.ws.send(out)}catch{}}if(M.st!=='chase'){M.st='chase';M.tg=me.id}if(M.hp<=0)this.kill(M);else ha()}
     else if(d.t==='pm')relayPm(this.m,me,d)
     else if(d.t==='say')relaySay(this.m,me,d)
-    else if(d.t==='fx'){let out=JSON.stringify({...d,from:me.id});for(const q of this.m.values())if(q!==me)try{q.ws.send(out)}catch{}}}
+    else if(d.t==='fx'){let out=JSON.stringify({...d,from:me.id});for(const q of this.m.values())if(q!==me&&((me.pc&&q.pc===me.pc)||Math.hypot(q.x-finite(d.x,me.x),q.z-finite(d.z,me.z))<2400))try{q.ws.send(out)}catch{}}}
    catch(err){send(s,{t:'err',msg:String(err.message||err)})}})
-  const bye=()=>{if(me&&this.m.get(me.id)===me){this.m.delete(me.id);let out=JSON.stringify({t:'gone',id:me.id});for(const q of this.m.values())try{q.ws.send(out)}catch{}}}
+  const bye=()=>{if(me&&this.m.get(me.id)===me){this.m.delete(me.id);moveGone(this,me.id);let out=JSON.stringify({t:'gone',id:me.id});for(const q of this.m.values())try{q.ws.send(out)}catch{}}}
   s.addEventListener('close',bye);s.addEventListener('error',bye)
   return new Response(null,{status:101,webSocket:c})}
  init(){this.mobs=[];this.F.nests.forEach((N,k)=>{for(let j=0;j<N.n;j++)this.spawn(k,0)});this.bossAt=Date.now()+60000;this.event=null;this.eventAt=Date.now()+90000;this.eventIndex=-1}
@@ -123,9 +164,9 @@ export class Field{
   this.all({t:'ev',k:'kill',i:M.i,mt:M.t,lv:M.lv,boss:M.boss?1:0,elite:M.elite?1:0,event:M.event||null,x:Math.round(M.x),z:Math.round(M.z),by,xp:[...xp],loot});this.mobs=this.mobs.filter(q=>q!==M)
   if(M.boss){this.bossAt=Date.now()+600000;this.all({t:'ev',k:'say',m:'打倒 '+M.name+'！10 分鐘後會再出現',c:'#ffe27a'})}else if(M.event){if(this.event&&--this.event.left<=0)this.finishEvent(Date.now(),true)}else this.spawn(M.k,this.F.nests[M.k].respawn||6000+Math.random()*4000)}
  all(o){let out=JSON.stringify(o);for(const q of this.m.values())try{q.ws.send(out)}catch{}}
- start(){if(this.timer)return;this.last=Date.now();this.timer=setInterval(()=>this.tick(),100)}
+ start(){if(this.timer)return;this.last=Date.now();this.timer=setInterval(()=>this.tick(),50)}
  tick(){let now=Date.now(),dt=Math.min(.25,(now-this.last)/1000);this.last=now
-  if(!this.m.size){if(++this.idle>600){clearInterval(this.timer);this.timer=null;this.idle=0;this.init()}return}this.idle=0
+  if(!this.m.size){if(++this.idle>1200){clearInterval(this.timer);this.timer=null;this.idle=0;this.init()}return}this.idle=0
   if(!this.mobs.some(q=>q.boss)&&now>this.bossAt)this.spawnBoss()
   if(this.event&&now>=this.event.end)this.finishEvent(now,false);else if(!this.event&&this.F.events?.length&&now>=this.eventAt)this.startEvent(now)
   let P=[...this.m.values()].filter(p=>!p.dead&&!this.safe(p.x,p.z))
@@ -140,10 +181,12 @@ export class Field{
    else{for(const q of P)if(Math.hypot(q.x-M.x,q.z-M.z)<(M.boss?500:340)){M.st='chase';M.tg=q.id;break}
     if(M.st==='idle'){if(now>M.wt){M.wt=now+2000+Math.random()*4000;let N=M.boss||M.event?{x:M.hx,z:M.hz,r:M.event?M.range:200}:this.F.nests[M.k],a=Math.random()*Math.PI*2,r=Math.random()*N.r;M.tx=N.x+Math.cos(a)*r;M.tz=N.z+Math.sin(a)*r}
      let dx=M.tx-M.x,dz=M.tz-M.z,d=Math.hypot(dx,dz);if(d>10){M.h=Math.atan2(dx,dz);let v=M.sp*.4*dt;M.x+=dx/d*Math.min(v,d);M.z+=dz/d*Math.min(v,d)}}}}
+  // AI 20 Hz; 10 Hz nearby snapshots stay bandwidth-bounded.
+  if(now-(this.snapAt||0)<96)return;this.snapAt=now
   // 每位玩家只收附近的怪
   for(const p of this.m.values()){let L=[];for(const M of this.mobs){if(M.at>now||Math.abs(M.x-p.x)>2400||Math.abs(M.z-p.z)>2000)continue
     L.push([M.i,M.t,Math.round(M.x),Math.round(M.z),Math.round(M.h*100),Math.round(M.hp),M.max,(M.boss?1:0)|(M.elite?2:0),M.boss||M.elite?M.name:0,0,0,Math.round((M.s||1)*100),M.lv,M.swing&&now-M.swing<400?1:0])}
-   try{p.ws.send(JSON.stringify({t:'snap',m:L,...(this.F.events?{fieldEvent:this.event}: {})}))}catch{}}}}
+   try{if(!(p.ws.bufferedAmount>65536))p.ws.send(JSON.stringify({t:'snap',ts:now,m:L,...(this.F.events?{fieldEvent:this.event}: {})}))}catch{}}}}
 
 // ---------- 大廳：可加入的隊伍清單 ----------
 export class Lobby{
@@ -211,19 +254,19 @@ export class Party{
  async fetch(req){
   const u=new URL(req.url),pair=new WebSocketPair(),[c,s]=Object.values(pair);s.accept()
   const create=u.searchParams.get('create')==='1'
-  let me=null
-  s.addEventListener('message',async e=>{let d;try{d=JSON.parse(e.data)}catch{return}
-   try{if(!me){if(d.t==='hello')me=await this.hello(s,d,create);return}await this.onMsg(me,d)}catch(err){this.send(s,{t:'err',msg:String(err.message||err)})}})
-  const bye=()=>{if(me)this.offline(me)}
+  let me=null,authing=false
+  s.addEventListener('message',async e=>{let d;try{if(typeof e.data!=='string'||e.data.length>240000)return;d=JSON.parse(e.data)}catch{return}
+   try{if(!me){if(d.t==='hello'&&!authing){authing=true;try{me=await this.hello(s,d,create)}finally{authing=false}}return}if(this.m.get(me)?.ws!==s)return;await this.onMsg(me,d)}catch(err){this.send(s,{t:'err',msg:String(err.message||err)})}})
+  const bye=()=>{if(me)this.offline(me,s)}
   s.addEventListener('close',bye);s.addEventListener('error',bye)
   return new Response(null,{status:101,webSocket:c})}
  send(s,o){try{s.send(JSON.stringify(o))}catch{}}
  to(id,o){let M=this.m.get(id);if(M&&M.ws)this.send(M.ws,o)}
- all(o,except){for(const [id,M] of this.m)if(id!==except&&M.ws)this.send(M.ws,o)}
+ all(o,except){let raw=JSON.stringify(o);for(const [id,M] of this.m)if(id!==except&&M.ws)try{M.ws.send(raw)}catch{}}
  view(){return {t:'party',code:this.code,leader:this.leader,host:this.host,phase:this.phase,diff:this.diff,pick:this.pick,run:this.run?{seed:this.run.seed,n:this.run.n,kind:this.run.kind}:null,
   members:[...this.m.values()].map(M=>({id:M.id,name:M.name,job:M.job,lv:M.lv,ready:M.ready,on:!!M.ws,dg:!!M.inDg}))}}
  sync(){this.all(this.view());this.lobby()}
- async lobby(gone){try{let L=this.env.LOBBY.get(this.env.LOBBY.idFromName('main'));let lead=this.m.get(this.leader)
+ async lobby(gone){this.lastLobbyAt=Date.now();try{let L=this.env.LOBBY.get(this.env.LOBBY.idFromName('main'));let lead=this.m.get(this.leader)
   await L.fetch('https://lobby/up',{method:'POST',body:JSON.stringify({code:this.code,gone:gone||!this.m.size,state:this.phase,n:this.m.size,leader:lead?lead.name:'',lv:lead?lead.lv:0,dungeon:this.pick.kind==='ex'?'貓咪大遠征':'星落聖殿'})})}catch{}}
  // 驗證帳號：用 Supabase 的登入憑證確認角色屬於這個帳號（開發模式略過）
  async auth(d){
@@ -236,8 +279,8 @@ export class Party{
  async hello(s,d,create){
   if(!this.code)this.code=d.code
   await this.load()
-  let a=await this.auth(d),id=a.cid,M=this.m.get(id)
-  if(M){if(M.rk!==d.rk&&M.ws)throw new Error('這個角色已經在隊伍裡');if(M.ws&&M.ws!==s){try{M.ws.close()}catch{}}M.ws=s;M.left=0}
+  let a=await this.auth(d),id=a.cid,M=this.m.get(id);if(s.readyState!==1)return null
+  if(M){if(M.rk!==d.rk&&M.ws)throw new Error('這個角色已經在隊伍裡');let old=M.ws;M.ws=s;M.left=0;if(old&&old!==s){try{old.close()}catch{}}}
   else{
    if(!this.created&&!create)throw new Error('找不到這個隊伍代碼')
    if(this.phase!=='lobby')throw new Error('隊伍已經在副本裡，不能中途加入')
@@ -245,8 +288,9 @@ export class Party{
    this.created=true
    M={id,name:String(d.name||a.user).slice(0,16),job:String(d.job||'novice').slice(0,20),lv:Math.max(1,Math.min(120,d.lv|0)),ready:false,ws:s,rk:code()+code(),left:0}
    this.m.set(id,M);if(!this.leader)this.leader=id}
+  Object.assign(M,movePeer(d));M.st=null;M.moveAt=0
   this.pickHost();this.save()
-  this.send(s,{t:'welcome',you:id,rk:M.rk,reward:this.run&&this.run.rewards&&this.run.rewards[id]||null})
+  this.send(s,{t:'welcome',you:id,rk:M.rk,peers:[...this.m.values()].filter(o=>o!==M&&o.ws&&o.st).map(o=>({...o.st,from:o.id})),reward:this.run&&this.run.rewards&&this.run.rewards[id]||null})
   this.sync()
   // 副本進行中重新連線：請主機補一份完整狀態
   if(this.phase==='run'){this.send(s,{t:'start',seed:this.run.seed,diff:this.diff,n:this.run.n,rejoin:1,kind:this.run.kind,ch:this.run.ch,d:this.run.d,mods:this.run.mods});if(this.host&&this.host!==id)this.to(this.host,{t:'need',from:id})}
@@ -257,7 +301,7 @@ export class Party{
   if(this.phase==='run'&&this.run&&this.run.kind==='ex'&&ok(this.m.get(this.host)))return
   let h=ok(L)?this.leader:([...this.m.values()].find(ok)||[...this.m.values()].find(M=>M.ws)||{}).id||null
   if(h!==this.host){this.host=h;this.all({t:'host',id:h})}}
- offline(id){let M=this.m.get(id);if(!M)return;M.ws=null;M.left=Date.now();this.sync()
+ offline(id,ws){let M=this.m.get(id);if(!M||M.ws!==ws)return;M.ws=null;M.st=null;this.all({t:'gone',id},id);M.left=Date.now();this.sync()
   if(this.timer)return
   this.timer=setInterval(()=>this.sweep(),2000)}
  sweep(){let now=Date.now(),changed=false
@@ -271,7 +315,7 @@ export class Party{
   if(changed)this.save()
   if(!this.m.size){this.phase='lobby';this.run=null;this.created=false;this.lobby(true)}}
  // 隊伍成員存起來：伺服器重開或所有人都下線，隔天上線還是同一隊（只有按「離開隊伍」才會退出）
- async load(){if(this.loaded)return;this.loaded=true;try{let p=await this.state.storage.get('p');if(p&&p.members&&!this.m.size){for(const o of p.members)this.m.set(o.id,{...o,ready:false,ws:null,left:Date.now()-GRACE_RUN-1});this.leader=p.leader||(p.members[0]||{}).id||null;this.created=this.m.size>0}}catch{}}
+ async load(){if(this.loadPromise)return this.loadPromise;this.loadPromise=(async()=>{try{let p=await this.state.storage.get('p');if(p&&p.members&&!this.m.size){for(const o of p.members)this.m.set(o.id,{...o,ready:false,ws:null,left:Date.now()-GRACE_RUN-1});this.leader=p.leader||(p.members[0]||{}).id||null;this.created=this.m.size>0}}catch{}})();return this.loadPromise}
  save(gone){try{this.env.LOBBY.get(this.env.LOBBY.idFromName('main')).fetch('https://lobby/mem',{method:'POST',body:JSON.stringify({code:this.code,ids:[...this.m.keys()],gone:gone||[]})})}catch{}try{if(!this.m.size)this.state.storage.delete('p');else this.state.storage.put('p',{leader:this.leader,members:[...this.m.values()].map(M=>({id:M.id,name:M.name,job:M.job,lv:M.lv,rk:M.rk}))})}catch{}}
  async onMsg(id,d){let M=this.m.get(id);if(!M)return
   switch(d.t){
@@ -279,10 +323,10 @@ export class Party{
    case 'ready':if(this.phase==='lobby'){M.ready=!!d.v;this.sync()}break
    // 隊長選目的地：星落聖殿或貓咪大遠征（章節、難度）
    case 'pick':if(id===this.leader&&this.phase==='lobby'){let ex=d.kind==='ex',ch=Math.max(0,Math.min(4,d.ch|0)),dd=Math.max(0,Math.min(2,d.d|0));this.pick={kind:ex?'ex':'dg',ch,d:dd};this.sync()}break
-   case 'info':M.job=String(d.job||M.job).slice(0,20);M.lv=Math.max(1,Math.min(120,d.lv|0));M.fc=!!d.fc;let w=!!d.dg;if(w!==M.inDg){M.inDg=w;this.pickHost()}
+   case 'info':{let oldJob=M.job,oldLv=M.lv,oldIn=M.inDg,oldPhase=this.phase;M.job=String(d.job||M.job).slice(0,20);M.lv=Math.max(1,Math.min(120,d.lv|0));M.fc=!!d.fc;let w=!!d.dg;if(w!==M.inDg){M.inDg=w;this.pickHost()}
     // 大遠征：所有人都離開大地圖，隊伍就回到大廳
     if(this.phase==='run'&&this.run&&this.run.kind==='ex'&&Date.now()-this.run.t>5000&&![...this.m.values()].some(o=>o.ws&&o.inDg)){this.phase='lobby';this.run=null;for(const o of this.m.values())o.ready=false;this.all({t:'ended'})}
-    this.sync();break
+    if(oldJob!==M.job||oldLv!==M.lv||oldIn!==M.inDg||oldPhase!==this.phase)this.sync();else if(this.phase==='lobby'&&Date.now()-(this.lastLobbyAt||0)>30000)this.lobby();break}
    // 隊長在遠征隊長那裡選好難度：問每個隊員要不要參加，大家同意（ready）後隊長那邊自動出發
    case 'ask':if(id===this.leader&&this.phase==='lobby'){let ch=Math.max(0,Math.min(4,d.ch|0)),dd=Math.max(0,Math.min(2,d.d|0));this.pick={kind:'ex',ch,d:dd};for(const o of this.m.values())o.ready=o.id===this.leader;this.all({t:'ask',ch,d:dd,from:M.name});this.sync()}break
    case 'deny':if(this.phase==='lobby'){M.ready=false;this.all({t:'deny',name:M.name});this.sync()}break
@@ -294,7 +338,7 @@ export class Party{
     let mods=ex?String(d.mods||'').split(',').filter(k=>MODK.includes(k)).slice(0,3).join():''
     this.phase='run';this.diff=0;this.run={seed:Math.floor(rnd()*1e9),n:[...this.m.values()].filter(o=>o.ws).length,members:[...this.m.keys()],cleared:false,elites:0,rewards:{},t:Date.now(),kind:P.kind,ch:P.ch,d:P.d,mods}
     this.all({t:'start',seed:this.run.seed,diff:this.diff,n:this.run.n,kind:P.kind,ch:P.ch,d:P.d,mods});this.sync()}break
-   case 'leave':this.m.delete(id);try{M.ws&&M.ws.close()}catch{}
+   case 'leave':this.m.delete(id);this.all({t:'gone',id});try{M.ws&&M.ws.close()}catch{}
     if(id===this.leader){let nx=[...this.m.values()].find(o=>o.ws)||[...this.m.values()][0];this.leader=nx?nx.id:null;if(nx)this.all({t:'note',msg:M.name+' 離開了，'+nx.name+' 成為新隊長'})}
     else this.all({t:'note',msg:M.name+' 離開了隊伍'})
     if(!this.m.size){this.phase='lobby';this.run=null;this.created=false}
@@ -307,11 +351,16 @@ export class Party{
     if(id!==this.host)return
     if(d.t==='ev'&&d.k==='clear'){if(this.run&&this.run.kind!=='ex')this.clear(d);return}
     if(d.to){this.to(d.to,d);return}
-    this.all(d,id);break
+    this.all(d.t==='snap'?{...d,ts:finite(d.ts,Date.now())||Date.now()}:d,id);break
    // 隊員打怪的傷害交給主機結算
    case 'dmg':if(this.host&&id!==this.host)this.to(this.host,{...d,from:id});break
    // 玩家自己的位置、動作、技能特效：轉給其他人
-   case 'st':case 'fx':case 'sw':this.all({...d,from:id},id);break
+   case 'st':{
+    let now=Date.now();if(now-(M.moveAt||0)<30)break;M.moveAt=now
+    let o={...d,from:id,ts:finite(d.ts,now)||now,srv:now,sid:M.sid,seq:++M.seq}
+    if(d.o&&typeof d.o==='object'&&JSON.stringify(d.o).length<4000)M.o=d.o
+    M.st={...o,o:M.o};for(const q of this.m.values())if(q!==M&&q.ws&&!(q.ws.bufferedAmount>65536))this.send(q.ws,o);break}
+   case 'fx':case 'sw':this.all({...d,from:id},id);break
    case 'ping':this.send(M.ws,{t:'pong',c:d.c});break}}
  // 首領倒下：伺服器替每位參加的玩家各自擲獎勵（一場只算一次）
  clear(d){let R=this.run;if(!R||R.cleared)return;R.cleared=true;R.elites=Math.max(0,Math.min(10,d.elites|0))

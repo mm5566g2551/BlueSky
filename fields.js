@@ -3,8 +3,8 @@
 // 在 hub.js 之後載入。
 const FIELD_ORDER=[8,0,9,1,10,11,12,13,14,15,16,17,18,19,20,21,31,32,33,34,35,36,37,38]
 let fieldFrame=null,fieldId=null,fieldSaveT=0
-const FN={ws:null,want:false,tries:0,timer:null}
-window.fieldNet={send:o=>{if(FN.ws&&FN.ws.readyState===1)FN.ws.send(JSON.stringify(o))}}
+const FN={ws:null,want:false,tries:0,timer:null,inbox:BlueNet.inbox()}
+window.fieldNet={send:o=>BlueNet.send(FN.ws,o),stats:()=>BlueNet.stats(FN.ws)}
 const fieldIn=()=>!!fieldFrame
 // 玩家在野外的戰鬥數值：照 2D 的攻擊、血量、暴擊、防禦
 // 低等級時傷害打折：Lv.1 打同等怪大約 4 下，Lv.25 以後照原本公式（不然新手一刀秒殺）
@@ -21,15 +21,23 @@ function fieldGo(id){if(!maps[id]||!FIELD_ORDER.includes(id)||exFrame)return
  let sk=isleSk()
  window.EXL={pfx:(typeof dgSave!=='undefined'&&dgSave.fx)||'full',name:BS.charName||'貓咪',job:JOBS[job].n,sk,shoot:isShooter()?heroWK():'',opt:JSON.parse(JSON.stringify(heroOpt())),col:'',borrow:false,level,gl:fieldGapLv(),health:Math.max(1,Math.min(hp,maxHP())),pow:fieldPowNow(),diff:{n:'',hp:1,dmg:1},safe,vol:muted?0:gameVolume/100,d:0,ch:1,mode:'field',field:id,isl:'',mods:'',party:null,me:String(BS.char),dr:Math.max(.3,1-Math.min(70,stat('def')||0)/100)}
  fieldId=id;mapId=id
- let f=document.createElement('iframe');f.src='isle.html?run&v=20270102-04';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow&&f.contentWindow.focus();setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
+ let f=document.createElement('iframe');f.src='isle.html?run&v=20270102-05';f.title=maps[id].name;f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9000;background:#000';f.onload=()=>{f.contentWindow?.focus();BlueNet.flush(f,FN.inbox);setTimeout(fieldUiNow,1500)};document.body.append(f);fieldFrame=f
  fieldConnect()}
 function fieldClose(keep){let f=fieldFrame;if(!f)return;try{let h=f.contentWindow.fieldHealth?.();if(h&&!h.dead&&h.hp>0)hp=Math.min(maxHP(),h.hp)}catch{};try{f.contentWindow.exBye&&f.contentWindow.exBye()}catch{}f.remove();fieldFrame=null;fieldDisconnect();save();if(!keep){window.focus();loadMap(TOWNS.includes(lastTown)?lastTown:7)}}
-function fieldConnect(){FN.want=true;if(FN.ws||BS.offline||!BS.token||FN.timer)return
- let id=fieldId,ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/mp/field/'+id)}catch{return}FN.ws=ws
- ws.onopen=()=>{FN.tries=0;ws.send(JSON.stringify({t:'hello',tok:BS.token,cid:String(BS.char),name:BS.charName||BS.user||'貓咪',lv:level}))}
- ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.t==='say'&&window.chatIn)chatIn({c:'area',from:d.from,nm:d.nm,x:d.x,ts:d.ts});if(d.t==='pm'){typeof peerPm==='function'&&peerPm(d,'field');return}if(d.t==='err'){try{fieldFrame.contentWindow.townSay(d.msg,3,'#ffb0b0')}catch{}return}try{fieldFrame&&fieldFrame.contentWindow.netOn&&fieldFrame.contentWindow.netOn(d)}catch{}}
- ws.onclose=()=>{if(FN.ws!==ws)return;FN.ws=null;if(FN.want&&fieldId===id){let w=Math.min(30000,2000*2**FN.tries++);FN.timer=setTimeout(()=>{FN.timer=null;if(FN.want)fieldConnect()},w)}}}
-function fieldDisconnect(){FN.want=false;clearTimeout(FN.timer);FN.timer=null;let w=FN.ws;FN.ws=null;if(w)try{w.close()}catch{}}
+function fieldConnect(){FN.want=true;if(FN.ws||BS.offline||!BS.token||FN.timer||!fieldFrame)return
+ const id=fieldId,url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/mp/field/'+id
+ FN.inbox=BlueNet.inbox()
+ const retry=()=>{if(FN.want&&fieldFrame&&fieldId===id)FN.timer=setTimeout(()=>{FN.timer=null;if(FN.want)fieldConnect()},BlueNet.retry(FN.tries++))}
+ try{FN.ws=BlueNet.connect(url,()=>({t:'hello',tok:BS.token,cid:String(BS.char),name:BS.charName||BS.user||'貓咪',lv:level}),(d,ws)=>{
+  if(FN.ws!==ws||!FN.want||fieldId!==id)return
+  if(d.t==='welcome')FN.tries=0
+  if(d.t==='say'&&window.chatIn)chatIn({c:'area',from:d.from,nm:d.nm,x:d.x,ts:d.ts})
+  if(d.t==='pm'){typeof peerPm==='function'&&peerPm(d,'field');return}
+  if(d.t==='err'){try{fieldFrame.contentWindow.townSay(d.msg,3,'#ffb0b0')}catch{};return}
+  BlueNet.deliver(fieldFrame,d,FN.inbox)
+ },ws=>{if(FN.ws!==ws)return;FN.ws=null;retry()})}catch{retry()}
+}
+function fieldDisconnect(){FN.want=false;clearTimeout(FN.timer);FN.timer=null;let w=FN.ws;FN.ws=null;FN.inbox=BlueNet.inbox();if(w)try{w.close()}catch{}}
 // 打倒怪物（伺服器說你有出手）：經驗、金幣、掉寶照 2D
 window.fieldKill=d=>{if(!fieldFrame||!kinds[d.t])return;let lv=Math.max(1,Math.min(130,d.lv|0)),S=mobStat(d.t,lv,!!d.boss),lv0=level;petAwardKill(lv,!!d.boss,!!d.elite)
  // 野外經驗：同等級的怪大約 40～250 隻升一級（等級越高越多）；怪比你低很多經驗會變少，王給 25 倍
