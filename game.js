@@ -256,7 +256,12 @@ function combat(dt){
  if(ink)dir=ink.cx>=x?1:-1
  if(!spell&&jumps&&down('B')&&!plunge){startPlunge();sfx('swing');return false}
  if(!spell)combo=jumps?-1:clock<chainUntil?(combo+1)%4:0
- let kind=spell?5+casts%2:jumps?4:combo;sfx(spell?'spell':'swing')
+ let kind=spell?5+casts%2:jumps?4:combo
+ if(!spell)sfx('swing')
+ else if(!muted&&gameVolume>0&&ac&&gameGain){
+  const id=aslot>=0?aslots[aslot]:active
+  try{if(ink||typeof C2_SPEC==='undefined'||!window.blueCastSound?.(ac,gameGain,id,C2_SPEC[id],JOBS[job]?.tier))sfx('spell')}catch{sfx('spell')}
+ }
  cd=aslot>=0?.34:spell?stats().delay:[.23,.25,.20,.37,.29][kind]
  motion={kind,ink,len:cd*(ink?.fast ? .92 : 1.16),start:clock,from:lastPose,hit:false,slot:aslot}
  chainUntil=clock+cd+.45;trail=[]

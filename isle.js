@@ -900,10 +900,15 @@ function startG(k,s,byMouse){
  let d=s.d,sp=c2Spec(s),mode=sp?.[1],p=beginSkillCD(k,s)
  let A={k:'G',s,t0:clock,len:p.len,at:p.at,free:clock+p.free}
  P.h=aim(sp?(C2_MELEE.has(mode)?480:720):d.t==='proj'||d.t==='beam'||d.t==='chain'?720:d.t==='dash'?520:460,byMouse)
- P.act=A;sfx(d.t==='dash'?'dash':'swing')
+ P.act=A;if(!sp||!window.blueCastSound)sfx(d.t==='dash'?'dash':'swing')
 }
-function castG(s){if(c2Cast(s))return;const d=s.d,c=s.col,m0=s.mul,more=BL0('multi'),y0=P.y,cast=new Map
- window.roSkill&&roSkill(d)
+function castG(s){
+ const spec=c2Spec(s)
+ if(spec&&!s.fake&&!s.echo&&!mute&&sfxVolume>0&&sceneAudioActive&&ac){
+  try{if(!window.blueCastSound?.(ac,isleSoundOut(),s.i,spec,s.d.tier))window.roSkill?.(s.d)}catch{}
+ }
+ if(c2Cast(s))return;const d=s.d,c=s.col,m0=s.mul,more=BL0('multi'),y0=P.y,cast=new Map
+ if(!spec)window.roSkill?.(d)
  lit(P.x,P.z,c,700,.3)
  if(d.t==='proj'){let n=(d.n||1)+(more?(d.ring?4:d.n>1?more*2:more):0),a0=P.h
   for(let i=0;i<n;i++){let a=d.ring?i*TAU/n:a0+(i-(n-1)/2)*(d.sp||.12)*1.15,go=()=>gShot({x:P.x+sin(a)*34,z:P.z+cos(a)*34,y:y0,a,v:(d.v||820)*.95,life:(d.life||1.15)*.95,pierce:d.pierce||0,boom:d.boom||0,home:d.home,ret:d.ret,sz:(d.sz||1),c,mul:m0,s,cast});d.seq?setT(i*.09,go):go()}}
@@ -919,7 +924,7 @@ function castG(s){if(c2Cast(s))return;const d=s.d,c=s.col,m0=s.mul,more=BL0('mul
  else if(d.t==='chain'){let n=(d.n||5)+more*3,seen=new Set,fx0=P.x,fz0=P.z,cur=nearestLos(480,P.h,1.1)||nearestLos(200,P.h,1.6);if(!cur)bolt(P.x,P.z,P.x+sin(P.h)*420,P.z+cos(P.h)*420,c,.35,9,P.y+50)
   while(cur&&n-->0){seen.add(cur);bolt(fx0,fz0,cur.x,cur.z,c,.38,10,gy(fx0,fz0)+50);gHit(cur,m0,s,{k:60,nc:1});impact(cur.x,52,cur.z,c,62);fx0=cur.x;fz0=cur.z;let nx=null,nd=420;for(const q of mobs)if(inRange(q,gy(fx0,fz0))&&!seen.has(q)){let e=hypot(q.x-fx0,q.z-fz0);if(e<nd){nd=e;nx=q}}cur=nx}sfx('hit')}
  else if(d.t==='summon'){if(!s.fake)for(const p of gPet.filter(p=>!p.s.fake&&(p.s===s||Number.isInteger(s.i)&&p.s.i===s.i)))p.end=0;let n=Math.min(8,(d.n||1)+more);for(let i=0;i<n;i++){let g=new T.Group,col=d.dark?'#4a3a6a':c;Cat.ball(g,col,0,0,0,15,14,15,0);Cat.ball(g,col,0,18,4,12,11,11,0);for(const q of [-1,1])Cat.add(g,new T.ConeGeometry(5,10,4),col,q*7,30,4,0);Cat.ball(g,'#ffffff',-4,20,14,2.4,2.4,2,0);Cat.ball(g,'#ffffff',4,20,14,2.4,2.4,2,0);Cat.bake(g);solid(g);scene.add(g);let h=gMesh('s',c,1,.55);h.scale.setScalar(26)
-   gPet.push({ms:[g,h],g,h,i,n,end:clock+(d.dur||8)*1.1,next:clock+.3+i*.15,rate:(d.rate||.5)*1.1,s,mul:m0*.7,boom:d.boom||0,x:P.x,z:P.z})}if(!s.fake){let own=gPet.filter(p=>!p.s.fake&&p.end>clock);for(const p of own.slice(0,Math.max(0,own.length-8)))p.end=0};sfx('heal')}
+   gPet.push({ms:[g,h],g,h,i,n,end:clock+(d.dur||8)*1.1,next:clock+.3+i*.15,rate:(d.rate||.5)*1.1,s,mul:m0*.7,boom:d.boom||0,x:P.x,z:P.z})}if(!s.fake){let own=gPet.filter(p=>!p.s.fake&&p.end>clock);for(const p of own.slice(0,Math.max(0,own.length-8)))p.end=0};if(!spec)sfx('heal')}
  else if(d.t==='field'){let [x,z]=d.self?[P.x,P.z]:fwd((d.fwd||220)*1.1),r=d.r*1.05,ms=[gTint('c',dk(c),.32,2),gMesh('c',c,.45,.5,3),gMesh('r',c,1.2,.95,3)];for(const m of ms){m.rotation.x=-PI/2;m.position.set(x,gy(x,z)+2.5,z);m.scale.setScalar(r)}
   gZone.push({ms,x,z,r,end:clock+(d.dur||3),next:clock,tick:d.tick||.4,pull:d.pull,s,mul:m0*.55,c});if(gZone.length>6)gZone[0].end=0;sfx('door')}
  else if(d.t==='beam'){let L=d.len*.9,w=(d.h||70)*1.15,[tx,tz]=[P.x+sin(P.h)*L,P.z+cos(P.h)*L],ux=sin(P.h),uz=cos(P.h)
