@@ -7,7 +7,7 @@ const GAME_JS=['vendor/three.min.js','ui.js','keys.js','world.js','talents.js','
 const menuScripts=new Map()
 function menuLoadScript(path){
  if(menuScripts.has(path))return menuScripts.get(path)
- let promise=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=path+(['combat-spec.js','dmode.js','hero3d.js','catkit.js','cash-shop.js','hero.js','rpg.js','union.js','chat.js','jobs.js','talents.js','assassin.js','game.js','music.js','bgm2.js','gm.js','move.js','skills2.js','fields.js','hub.js','expedition.js','cashui.js','cos3d.js'].includes(path)?'?v=20270102-02':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('無法載入 '+path))};document.body.appendChild(s)})
+ let promise=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=path+(['combat-spec.js','dmode.js','hero3d.js','catkit.js','cash-shop.js','hero.js','rpg.js','union.js','chat.js','jobs.js','talents.js','assassin.js','game.js','music.js','bgm2.js','gm.js','move.js','skills2.js','fields.js','hub.js','expedition.js','cashui.js','cos3d.js'].includes(path)?'?v=20270102-03':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('無法載入 '+path))};document.body.appendChild(s)})
  menuScripts.set(path,promise);promise.catch(()=>{if(menuScripts.get(path)===promise)menuScripts.delete(path)});return promise
 }
 let selectionStop=null,selectionEpoch=0
@@ -337,25 +337,89 @@ if(document.readyState==='loading')addEventListener('DOMContentLoaded',boot);els
 
 // ---------- 登入、註冊、選角色畫面的音樂：30 秒一段，無縫重複（用 Web Audio 的 loop，不會有空檔） ----------
 // 登入與遊戲共用同一個 AudioContext。Safari 的使用者啟用必須在手指放開時同步 resume。
-const BLUE_AUDIO={ctx:null}
-window.blueAudioWake=function(){
+const BLUE_AUDIO={ctx:null,resuming:null,everRan:false,foreground:!document.hidden,failedAt:0,stalled:false,retry:[],generation:0}
+window.blueAudioContext=()=>BLUE_AUDIO.ctx
+window.blueAudioVisible=()=>BLUE_AUDIO.foreground&&!document.hidden
+window.blueAudioWake=function(gesture=false){
+ if(!window.blueAudioVisible())return BLUE_AUDIO.ctx
  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
- try{let C=BLUE_AUDIO.ctx;if(!C||C.state==='closed')C=BLUE_AUDIO.ctx=new (window.AudioContext||window.webkitAudioContext)()
-  if(C.state!=='running'){C.resume().catch(()=>{});try{let b=C.createBuffer(1,1,C.sampleRate),src=C.createBufferSource();src.buffer=b;src.connect(C.destination);src.start();src.onended=()=>src.disconnect()}catch{}}
+ try{
+  let C=BLUE_AUDIO.ctx,now=performance.now()
+  // Safari 有時停在 interrupted/suspended，或顯示 running 但時鐘不走。
+  // 只在已成功播放過、回到前景仍無法恢復且玩家再次觸碰時重建。
+  if(C&&gesture&&BLUE_AUDIO.everRan&&(BLUE_AUDIO.stalled||(C.state!=='running'&&BLUE_AUDIO.failedAt&&now-BLUE_AUDIO.failedAt>1200))){
+   try{C.close().catch(()=>{})}catch{}C=null
+  }
+  if(!C||C.state==='closed'){
+   C=BLUE_AUDIO.ctx=new (window.AudioContext||window.webkitAudioContext)()
+   BLUE_AUDIO.resuming=null;BLUE_AUDIO.failedAt=0;BLUE_AUDIO.stalled=false
+   C.addEventListener('statechange',()=>{
+    if(C!==BLUE_AUDIO.ctx)return
+    if(C.state==='running'){BLUE_AUDIO.everRan=true;BLUE_AUDIO.failedAt=0}
+    else if(!document.hidden&&!BLUE_AUDIO.failedAt)BLUE_AUDIO.failedAt=performance.now()
+   })
+   window.dispatchEvent(new Event('blueaudiocontextchange'))
+  }
+  if(C.state==='running'){BLUE_AUDIO.everRan=true;BLUE_AUDIO.failedAt=0}
+  else{
+   if(!BLUE_AUDIO.failedAt)BLUE_AUDIO.failedAt=now||1
+   // 使用者手勢必須同步呼叫 resume，不能等待前次無手勢的 promise。
+   if(gesture||BLUE_AUDIO.resuming!==C){
+    BLUE_AUDIO.resuming=C
+    C.resume().then(()=>{if(C===BLUE_AUDIO.ctx&&C.state==='running'){BLUE_AUDIO.everRan=true;BLUE_AUDIO.failedAt=0}}).catch(()=>{}).finally(()=>{if(BLUE_AUDIO.resuming===C)BLUE_AUDIO.resuming=null})
+    try{let b=C.createBuffer(1,1,C.sampleRate),src=C.createBufferSource();src.buffer=b;src.connect(C.destination);src.start();src.onended=()=>src.disconnect()}catch{}
+   }
+  }
   return C
  }catch{return null}
 }
+function blueAudioBackground(){
+ if(!BLUE_AUDIO.foreground)return
+ BLUE_AUDIO.foreground=false;BLUE_AUDIO.generation++;BLUE_AUDIO.retry.forEach(clearTimeout);BLUE_AUDIO.retry=[]
+ BLUE_AUDIO.resuming=null;BLUE_AUDIO.failedAt=0;BLUE_AUDIO.stalled=false
+ window.dispatchEvent(new Event('blueaudiobackground'))
+ // 不主動 suspend：由 Safari 管理背景音訊的中斷，避免回前景時永久停住。
+}
+function blueAudioForeground(){
+ if(document.hidden)return
+ const returning=!BLUE_AUDIO.foreground;BLUE_AUDIO.foreground=true
+ if(returning){
+  BLUE_AUDIO.resuming=null
+  window.dispatchEvent(new Event('blueaudioforeground'))
+ }
+ const C=window.blueAudioWake()
+ if(!returning)return
+ const gen=++BLUE_AUDIO.generation,initial=C?.currentTime
+ for(const delay of [150,500,1500,3000]){
+  BLUE_AUDIO.retry.push(setTimeout(()=>{
+   if(document.hidden||gen!==BLUE_AUDIO.generation)return
+   let c=window.blueAudioWake()
+   if(delay>=1500&&c===C&&c?.state==='running'&&BLUE_AUDIO.everRan)BLUE_AUDIO.stalled=c.currentTime<=initial+.01
+  },delay))
+ }
+}
 const LOGIN_BGM={src:null,gain:null,buf:null,on:false,epoch:0}
-async function loginBgmStart(){if(LOGIN_BGM.on||!document.getElementById('login')||document.getElementById('boot'))return;try{if(localStorage.getItem('blue-bgm')==='off')return}catch{}
+async function loginBgmStart(){if(document.hidden||LOGIN_BGM.on||!document.getElementById('login')||document.getElementById('boot'))return;try{if(localStorage.getItem('blue-bgm')==='off')return}catch{}
  let C=window.blueAudioWake();if(!C)return;LOGIN_BGM.on=true;let epoch=++LOGIN_BGM.epoch
  try{if(!LOGIN_BGM.buf){let r=await fetch('assets/music/login.mp3');if(!r.ok)throw Error('login music');LOGIN_BGM.buf=await C.decodeAudioData(await r.arrayBuffer())}
-  if(epoch!==LOGIN_BGM.epoch||!document.getElementById('login')||document.getElementById('boot'))return
+  if(epoch!==LOGIN_BGM.epoch||C!==BLUE_AUDIO.ctx||document.hidden||!document.getElementById('login')||document.getElementById('boot'))return
   let b=LOGIN_BGM.buf,d=b.getChannelData(0),s=0,e=d.length-1;while(s<d.length&&Math.abs(d[s])<.002)s++;while(e>s&&Math.abs(d[e])<.002)e--
   let g=C.createGain(),lv=1;try{let v=localStorage.getItem('blue-bgm-vol');if(v!=null&&Number.isFinite(+v))lv=Math.max(0,Math.min(100,+v))/100}catch{}
   g.gain.setValueAtTime(0,C.currentTime);g.gain.linearRampToValueAtTime(.55*lv,C.currentTime+.8);g.connect(C.destination)
   let src=C.createBufferSource();src.buffer=b;src.loop=true;src.loopStart=s/b.sampleRate;src.loopEnd=(e+1)/b.sampleRate;src.connect(g);src.start(0,s/b.sampleRate);src.onended=()=>{try{src.disconnect();g.disconnect()}catch{}}
   LOGIN_BGM.src=src;LOGIN_BGM.gain=g
  }catch(e){if(epoch===LOGIN_BGM.epoch)LOGIN_BGM.on=false}}
-function loginBgmStop(){LOGIN_BGM.epoch++;LOGIN_BGM.on=false;let C=BLUE_AUDIO.ctx,g=LOGIN_BGM.gain,src=LOGIN_BGM.src;LOGIN_BGM.src=null;LOGIN_BGM.gain=null;LOGIN_BGM.buf=null;if(!C||!g||!src)return;try{g.gain.cancelScheduledValues(C.currentTime);g.gain.setValueAtTime(g.gain.value,C.currentTime);g.gain.linearRampToValueAtTime(0,C.currentTime+.4);src.stop(C.currentTime+.45)}catch{}}
-for(const ev of ['pointerup','touchend','click','keydown'])addEventListener(ev,()=>{if(document.getElementById('login')){window.blueAudioWake();if(!LOGIN_BGM.on)loginBgmStart()}}, {capture:true,passive:true})
-document.addEventListener('visibilitychange',()=>{let C=BLUE_AUDIO.ctx;if(!C||!document.getElementById('login'))return;if(document.hidden)C.suspend().catch(()=>{});else window.blueAudioWake()})
+function loginBgmStop(immediate=false){LOGIN_BGM.epoch++;LOGIN_BGM.on=false;let C=BLUE_AUDIO.ctx,g=LOGIN_BGM.gain,src=LOGIN_BGM.src;LOGIN_BGM.src=null;LOGIN_BGM.gain=null;if(!immediate)LOGIN_BGM.buf=null;if(!C||!g||!src)return;try{if(immediate){src.onended=null;src.stop();src.disconnect();g.disconnect();return}g.gain.cancelScheduledValues(C.currentTime);g.gain.setValueAtTime(g.gain.value,C.currentTime);g.gain.linearRampToValueAtTime(0,C.currentTime+.4);src.stop(C.currentTime+.45)}catch{}}
+function loginAudioRecover(){if(document.hidden||!document.getElementById('login'))return;loginBgmStart()}
+for(const ev of ['pointerup','touchend','click','keydown'])addEventListener(ev,e=>{
+ if(document.hidden)return
+ window.blueAudioWake(e.isTrusted);loginAudioRecover()
+}, {capture:true,passive:true})
+document.addEventListener('visibilitychange',()=>document.hidden?blueAudioBackground():blueAudioForeground())
+window.addEventListener('pagehide',blueAudioBackground)
+window.addEventListener('pageshow',blueAudioForeground)
+window.addEventListener('focus',blueAudioForeground)
+window.addEventListener('blueaudiobackground',()=>loginBgmStop(true))
+window.addEventListener('blueaudioforeground',loginAudioRecover)
+window.addEventListener('blueaudiocontextchange',()=>{if(LOGIN_BGM.on){loginBgmStop(true);queueMicrotask(loginAudioRecover)}})
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loginAudioRecover,{once:true});else loginAudioRecover()

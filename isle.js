@@ -1900,8 +1900,8 @@ function minimap(t){if(t-mT<.1&&t>mT)return;mT=t;mg.drawImage(WORLD.map,0,0);con
  if(NET){let now=netNow();for(const q of Object.values(NET.peers))if(now-q.rt<=6000&&q.s)dot(q.x,q.z,8)}dot(P.x,P.z,11)}
 // ---------- 音效（簡單合成） ----------
 let ac=null,mute=false,noise=null,sfxVolume=1,sfxGain=null,sfxGainCtx=null,sharedAudio=false,sceneAudioActive=true
-function isleAudioWake(){
- try{if(parent!==window&&typeof parent.gameAudioUnlock==='function'){let C=parent.gameAudioUnlock();if(C){ac=C;sharedAudio=true;return C}}}catch{}
+function isleAudioWake(gesture=false){
+ try{if(parent!==window&&typeof parent.gameAudioUnlock==='function'){let C=parent.gameAudioUnlock(gesture);if(C){ac=C;sharedAudio=true;return C}}}catch{}
  try{if(!ac||ac.state==='closed'){ac=new (window.AudioContext||window.webkitAudioContext)();sharedAudio=false}if(ac.state!=='running')ac.resume().catch(()=>{});return ac}catch{return null}
 }
 // Touch skills are accepted on pointerdown, before the previous unlock listener.
@@ -1922,8 +1922,8 @@ function flushSkillSound(){
  try{if(window.blueCastSound?.(ac,isleSoundOut(),p.s.i,p.spec,p.s.d.tier))return}catch(e){console.warn('Skill cast audio fallback',e)}
  try{window.roSkill?.(p.s.d)}catch{}
 }
-function unlockSceneAudio(){
- const c=isleAudioWake()
+function unlockSceneAudio(e){
+ const c=isleAudioWake(!!e?.isTrusted)
  if(!c)return
  if(c.state==='running')flushSkillSound()
  else c.resume().then(flushSkillSound).catch(()=>{})
@@ -1932,6 +1932,7 @@ for(const ev of ['pointerdown','pointerup','touchend','click','keydown'])documen
 // Also cover presses beginning while the context is resuming.
 
 window.addEventListener('pageshow',()=>{if(!document.hidden)isleAudioWake()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)isleAudioWake()})
 window.gameAudioActive=v=>{sceneAudioActive=!!v;if(!v)pendingSkillSound=null;if(ac&&sfxGain){let g=sfxGain.gain;g.cancelScheduledValues(ac.currentTime);g.setValueAtTime(sceneAudioActive&&!mute?sfxVolume:0,ac.currentTime)}}
 
 // 島嶼共用主頁 AudioContext，各場景的音效仍經過獨立增益，離開時只斷開自己的增益。
