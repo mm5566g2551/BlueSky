@@ -56,6 +56,7 @@ async function logout(){await cloudFlush();try{if(BS.token)await rpc('bs_logout'
 // ---------- 畫面 ----------
 const LCSS=`#login{--cream:#fff5df;--teal:#09575b;--ink:#243e3b;--gold:#bd9454;--muted:#775b3c;--sz:clamp(12px,1.25vw,20px);position:fixed;inset:0;z-index:50;overflow:auto;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));font:700 var(--sz)/1.4 "Noto Sans TC","PingFang TC",system-ui,sans-serif;color:var(--ink);background:#90cbe3 url("assets/menu-login.webp") center/cover fixed;isolation:isolate;display:grid;place-items:center}
 #login[data-screen=select],#login[data-screen=create]{background-image:url("assets/menu-village.webp")}
+#login{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 #login *{touch-action:manipulation;box-sizing:border-box}
 #login input{user-select:text;-webkit-user-select:text;touch-action:auto}
 #login button{font:inherit;cursor:pointer;transition:filter .15s,transform .15s,box-shadow .15s}

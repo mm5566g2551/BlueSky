@@ -6,7 +6,7 @@
 :root{--u:16px;--paper:#fff7ea;--card:#fffdf8;--card2:#fff0dc;--edge:#8a5640;--ink:#4a2e28;--mute:#8a6656;--or:#f08a3a;--pink:#ff8fa3;--line:#ecc9a4;
  --r0:#b8a090;--r1:#4a9ae8;--r2:#e8a800;--r3:#f0702a;--r4:#b0641e;--f:"Zen Maru Gothic","Noto Sans TC","PingFang TC",system-ui,sans-serif}
 *{margin:0;box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-y}
 body{position:fixed;inset:0;background:#f8dcc0 radial-gradient(#f3cda8 14%,transparent 15%) 0 0/44px 44px}
 main{position:absolute;left:50%;top:50%;translate:-50% -50%;overflow:hidden;overflow:clip;font-family:var(--f);color:var(--ink);background:#ffe8cc}
 canvas,main>img{position:absolute;width:100%;height:100%;inset:0}main>img{object-fit:cover}
@@ -355,6 +355,6 @@ body.vport .tal-branches{grid-template-columns:1fr}body.vport #menu .tal-rank{mi
 </style></head><body>
 <main><img src="assets/valley.png" alt=""><canvas id=land width=1600 height=900></canvas><canvas id=actors></canvas><canvas id=ui width=1600 height=900></canvas>
 <button id="bar" aria-label="技能連結"></button><div id="menu" hidden></div></main>
-<script src="cast-audio.js?v=20270101-03"></script><script src="login.js?v=20270101-03"></script>
+<script src="cast-audio.js?v=20270101-03"></script><script src="login.js?v=20270102-01"></script>
 </body></html>
 
