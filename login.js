@@ -7,7 +7,7 @@ const GAME_JS=['vendor/three.min.js','ui.js','keys.js','world.js','talents.js','
 const menuScripts=new Map()
 function menuLoadScript(path){
  if(menuScripts.has(path))return menuScripts.get(path)
- let promise=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=path+(['combat-spec.js','dmode.js','hero3d.js','catkit.js','cash-shop.js','hero.js','rpg.js','union.js','chat.js','jobs.js','talents.js','assassin.js','game.js','music.js','bgm2.js','gm.js','move.js','skills2.js','fields.js','hub.js','expedition.js','cashui.js','cos3d.js'].includes(path)?'?v=20270101-03':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('無法載入 '+path))};document.body.appendChild(s)})
+ let promise=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=path+(['combat-spec.js','dmode.js','hero3d.js','catkit.js','cash-shop.js','hero.js','rpg.js','union.js','chat.js','jobs.js','talents.js','assassin.js','game.js','music.js','bgm2.js','gm.js','move.js','skills2.js','fields.js','hub.js','expedition.js','cashui.js','cos3d.js'].includes(path)?'?v=20270102-02':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('無法載入 '+path))};document.body.appendChild(s)})
  menuScripts.set(path,promise);promise.catch(()=>{if(menuScripts.get(path)===promise)menuScripts.delete(path)});return promise
 }
 let selectionStop=null,selectionEpoch=0
@@ -29,13 +29,21 @@ const LS={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,
 
 // ---------- 雲端存檔 ----------
 let cloudDirty=false,cloudT=0,cloudBusy=false
-function cloudSave(){if(BS.offline||!BS.token)return;LS.set('blue-saved-at',Date.now());cloudDirty=true;if(!cloudT)cloudT=setTimeout(cloudFlush,12000)}
+// The character tracks only its uncommitted net change to the shared account wallet.
+let wallet=null
+function walletSync(r){
+ if(!wallet||!Number.isSafeInteger(r?.wallet_balance)||!Number.isSafeInteger(r?.wallet_net))return
+ wallet.balance=r.wallet_balance;wallet.ack=r.wallet_net
+}
+function walletReload(message){LS.del('blue-saved-at');alert(message);location.reload()}
+function cloudSave(){if(BS.offline||!BS.token)return;LS.set('blue-saved-at',Date.now());cloudDirty=true;if(wallet&&wallet.net!==wallet.ack){clearTimeout(cloudT);cloudT=setTimeout(cloudFlush,600)}else if(!cloudT)cloudT=setTimeout(cloudFlush,12000)}
 let stashDirty=false
 function stashSave(){LS.set('blue-stash',JSON.stringify(BS.stash));if(BS.offline||!BS.token)return;stashDirty=true;cloudDirty=true;clearTimeout(cloudT);cloudT=setTimeout(cloudFlush,3000)}
 async function cloudFlush(keep){
- clearTimeout(cloudT);cloudT=0;if(!cloudDirty||!BS.token||!BS.char||cloudBusy&&!keep)return
+ if(cloudBusy){if(keep){const end=Date.now()+10000;while(cloudBusy&&Date.now()<end)await new Promise(r=>setTimeout(r,80));if(cloudBusy)return false}else{clearTimeout(cloudT);cloudT=setTimeout(cloudFlush,1000);return}}
+ clearTimeout(cloudT);cloudT=0;if(!cloudDirty||!BS.token||!BS.char)return
  cloudDirty=false;cloudBusy=true
- try{let d=JSON.parse(LS.get('blue-save')||'null'),l=JSON.parse(LS.get('blue-links')||'null'),r=await rpc('bs_char_save',{p_token:BS.token,p_id:BS.char,p_data:d,p_links:l},keep);if(r&&r.error==='stale'){cloudBusy=false;alert('這個角色在別的地方完成了交易，要重新讀取最新存檔。');location.reload();return}if(r&&r.error)cloudDirty=true
+ try{let d=JSON.parse(LS.get('blue-save')||'null'),l=JSON.parse(LS.get('blue-links')||'null'),r=await rpc('bs_char_save',{p_token:BS.token,p_id:BS.char,p_data:d,p_links:l},keep);if(r&&['stale','wallet_conflict'].includes(r.error)){cloudBusy=false;walletReload('角色或帳號點數已在其他地方更新，重新讀取最新存檔。');return}if(r&&r.error)cloudDirty=true;else{const prior=wallet?.balance;walletSync(r);if(prior!==wallet?.balance&&typeof modal!=='undefined'&&modal&&panel==='cash')display()}
   if(stashDirty){stashDirty=false;let q=await rpc('bs_stash_save',{p_token:BS.token,p_stash:BS.stash},keep);if(q&&q.error)stashDirty=cloudDirty=true}}
  catch{cloudDirty=true}
  cloudBusy=false;if(cloudDirty&&!cloudT)cloudT=setTimeout(cloudFlush,20000)}
@@ -58,7 +66,7 @@ const LCSS=`#login{--cream:#fff5df;--teal:#09575b;--ink:#243e3b;--gold:#bd9454;-
 #login[data-screen=select],#login[data-screen=create]{background-image:url("assets/menu-village.webp")}
 #login{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 #login *{touch-action:manipulation;box-sizing:border-box}
-#login input{user-select:text;-webkit-user-select:text;touch-action:auto}
+#login input{user-select:text;-webkit-user-select:text;touch-action:manipulation;font-size:16px}
 #login button{font:inherit;cursor:pointer;transition:filter .15s,transform .15s,box-shadow .15s}
 #login button:hover:not(:disabled){filter:brightness(1.07)}
 #login button:active:not(:disabled){transform:translateY(2px)}
@@ -251,11 +259,19 @@ async function delChar(){if(!delSure){delSure=true;drawSelect('刪除後這個�
  delSure=false;try{let r=await rpc('bs_char_delete',{p_token:BS.token,p_id:selId});selId=null;await refreshChars();drawSelect(r.error||'角色已刪除')}catch{drawSelect('連不上伺服器')}}
 async function refreshChars(){let r=await rpc('bs_chars_list',{p_token:BS.token});if(r.error)throw new Error(r.error);BS.user=r.username;BS.ukey=r.username.toLowerCase();BS.gm=!!r.gm;BS.chars=r.chars||[];BS.stash=Array.isArray(r.stash)?r.stash:[];return r}
 async function playChar(id){busy(true,'讀取中…')
- try{let r=await rpc('bs_char_load',{p_token:BS.token,p_id:id});if(r.error){drawSelect(r.error);return}
+ try{let r=await rpc('bs_wallet_load',{p_token:BS.token,p_id:id});if(r.error){drawSelect(r.error);return}
   BS.char=id;BS.charName=r.display_name||BS.chars.find(c=>c.id===id)?.display_name||'';let key=BS.ukey+':'+id,owner=LS.get('blue-owner'),local=LS.get('blue-save'),localAt=+LS.get('blue-saved-at')||0,cloudAt=r.updated_at?Date.parse(r.updated_at):0
   let keepLocal=local&&owner===key&&localAt>cloudAt+5000
+  let pending=0
+  if(keepLocal){let lc;try{lc=JSON.parse(local)?.cash}catch{}
+   if(lc?.walletSession&&lc.walletSession===r.previous_session&&Number.isSafeInteger(lc.walletNet)&&lc.walletSeq>=r.previous_seq)pending=lc.walletNet-r.previous_net
+   else if(!lc?.walletSession&&!r.previous_session)pending=(Number(lc?.pts)||0)-(Number(r.data?.cash?.pts)||0)
+   else keepLocal=false
+  }
+  wallet={session:r.wallet_session,balance:r.wallet_balance,ack:0,net:pending,seq:0}
+  if(wallet.balance+pending<0){keepLocal=false;wallet.net=0}
   if(!keepLocal){if(r.data){LS.set('blue-save',JSON.stringify(r.data));if(r.links)LS.set('blue-links',JSON.stringify(r.links));else LS.del('blue-links')}else{LS.del('blue-save');LS.del('blue-links')}}
-  LS.set('blue-owner',key);LS.set('blue-stash',JSON.stringify(BS.stash));if(keepLocal){cloudDirty=true;cloudFlush()}
+  LS.set('blue-owner',key);LS.set('blue-stash',JSON.stringify(BS.stash));if(keepLocal){cloudDirty=true}
   start()}catch{lmode='offline';draw('連不上伺服器，請檢查網路')}}
 function draw(msg='',ok=false){
  screen('login');document.querySelector('.lnav').disabled=false

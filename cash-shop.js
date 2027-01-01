@@ -152,7 +152,10 @@ const CASH_EARN={gift:1000,login:100,level:10,boss:8,rift:15,play:15,playEvery:6
 const cashItem=id=>CASH_ITEMS.find(p=>p.id===id)
 let cash=cashNew(),cashCat='推薦',cashSelected='starhood',cashConfirm=false,cashMessage='',cashTry=null,cashFx=[],cashPet=null,cashInited=false,cashT=0,cashHudH=0
 function cashNew(){return {pts:0,owned:[],on:{},items:{},buffs:{},pets:{},petDust:0,petProgress:0,bagLv:0,day:'',dayEarn:0,gift:0,play:0,lastLv:0}}
-function cashSave(){return cash}
+function cashSave(){
+ if(!wallet)return cash
+ return {...cash,walletSession:wallet.session,walletNet:wallet.net,walletSeq:++wallet.seq}
+}
 function cashLoad(v){
  let c=cashNew()
  if(v&&typeof v==='object'){
@@ -163,7 +166,9 @@ function cashLoad(v){
   c.bagLv=Math.max(0,Math.min(4,v.bagLv|0));c.day=String(v.day||'');c.dayEarn=v.dayEarn|0;c.gift=v.gift?1:0;c.play=+v.play||0;c.lastLv=v.lastLv|0}
  else{// 以前小舖測試版買過的東西搬過來
   try{let a=JSON.parse(localStorage.getItem('blue-demo-shop-v1:'+(BS.ukey||'offline'))||'null');if(a&&Array.isArray(a.owned))c.owned=a.owned.filter(id=>cashItem(id)&&cashItem(id).slot)}catch{}}
- petLoad(c,v);cash=c;BAG_MAX=24+cash.bagLv*8}
+ petLoad(c,v);
+ if(wallet)Object.defineProperty(c,'pts',{enumerable:true,configurable:true,get(){return Math.max(0,wallet.balance+wallet.net-wallet.ack)},set(n){if(Number.isSafeInteger(n)&&n>=0)wallet.net+=n-c.pts}})
+ cash=c;BAG_MAX=24+cash.bagLv*8}
 // ---------- 賺點數 ----------
 function cashToday(){let d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function cashEarn(n,why,capped=true){

@@ -22,7 +22,7 @@ cashHTML=function(){
  const item=cashItem(cashSelected)||CASH_ITEMS[0],shop=CASH_ITEMS.filter(p=>!p.gacha&&!p.ex)
  const cats=[...CASH_CATS.filter(c=>c!=='我的物品'),'我的物品','儲值']
  let list=cashCat==='推薦'?['halo','cloudcape','kitten','cloudmount','stardust','dye_pink','xp2','catpack','crown','starcape'].map(cashItem).filter(Boolean):cashCat==='我的物品'?CASH_ITEMS.filter(cashOwns):cashCat==='扭蛋'?CASH_ITEMS.filter(p=>p.gacha):shop.filter(p=>p.cat===cashCat)
- let grid=cashCat==='扭蛋'?cashGachaHTML():cashCat==='儲值'?'<div class="c2packs">'+CASH_PACKS.map(k=>'<div class="c2pack">'+(k.tag?'<em>'+k.tag+'</em>':'')+'<span class="c2art"><i>💎</i></span><b>🐾 '+k.pts.toLocaleString()+'</b><small>貓掌點</small><button class="cta" data-cash-pay="'+k.id+'">NT$ '+k.price+'</button></div>').join('')+'</div><p class="c2hint">儲值功能準備中，開放後就能在這裡購買貓掌點。貓掌點也可以每天在遊戲裡賺。</p>':list.length?'<div class="c2grid">'+list.map(p=>cashCard(p,p.id===item.id)).join('')+'</div>':'<p class="cash-empty">'+(cashCat==='我的物品'?'還沒有買任何東西，先逛逛吧！':'這一區還沒有商品。')+'</p>'
+ let grid=cashCat==='扭蛋'?cashGachaHTML():cashCat==='儲值'?'<div class="c2packs">'+CASH_PACKS.map(k=>'<div class="c2pack">'+(k.tag?'<em>'+k.tag+'</em>':'')+'<span class="c2art"><i>💎</i></span><b>🐾 '+k.pts.toLocaleString()+'</b><small>貓掌點・帳號共用</small><button class="cta" data-cash-pay="'+k.id+'">NT$ '+k.price+'</button></div>').join('')+'</div><p class="c2hint">儲值功能準備中，開放後就能在這裡購買貓掌點。貓掌點也可以每天在遊戲裡賺。</p>':list.length?'<div class="c2grid">'+list.map(p=>cashCard(p,p.id===item.id)).join('')+'</div>':'<p class="cash-empty">'+(cashCat==='我的物品'?'還沒有買任何東西，先逛逛吧！':'這一區還沒有商品。')+'</p>'
  // 商品說明與按鈕
  let act='',own=item.slot&&cash.owned.includes(item.id),wear=item.slot&&cash.on[item.slot]===item.id,canFit=item.slot&&CASH_FIT_SLOTS.includes(item.slot)
  if(item.slot)act=(canFit?'<button class="ghost" data-cash-fit>'+(cashFit[item.slot]===item.id?'脫下試穿':'👗 試穿')+'</button>':'')+(own?(wear?'<button class="ghost" data-cash-off>卸下</button>':'<button class="cta" data-cash-on>穿上</button>'):item.gacha?'<button class="ghost" disabled>只能從扭蛋獲得</button>':'<button class="cta" data-cash-buy '+(cash.pts<item.price?'disabled':'')+'>'+(cashConfirm===true?'確認購買':'購買 🐾 '+item.price)+'</button>')
@@ -36,7 +36,7 @@ cashHTML=function(){
  let room='<section class="c2room"><div class="c2rh"><b>👗 試衣間</b><small>點商品就能直接試穿，可以同時試好幾件</small></div><div class="stage c2stage"><img class=pt src="'+(R3?portraitURL():'')+'" alt="角色預覽"><small class=rothint>⟲ 拖曳 360° 旋轉</small></div><div class="c2slots">'+slots+'</div>'
   +(Object.keys(cashFit).length?'<div class="c2cart">'+(cart.length?'<span>試穿中有 <b>'+cart.length+'</b> 件還沒買　合計 🐾 <b>'+total+'</b></span><button class="cta" data-cash-buyall '+(cash.pts<total?'disabled':'')+'>'+(cashConfirm==='all'?'確認全部購買':'全部買下')+'</button>':'<span>試穿的都已經擁有了</span>')+'<button class="ghost" data-cash-clearfit>全部脫下</button></div>':'')+'</section>'
  let left=CASH_EARN.dayCap-(cash.day===cashToday()?cash.dayEarn:0)
- let head='<div class="c2head"><div class="c2bal"><span>🐾</span><b>'+cash.pts.toLocaleString()+'</b><small>貓掌點</small></div><button class="c2top" data-cash-cat="儲值">💎 儲值</button><small class="c2earn">每天在遊戲裡也能賺（今天還能賺 '+left+'）</small></div>'
+ let head='<div class="c2head"><div class="c2bal"><span>🐾</span><b>'+cash.pts.toLocaleString()+'</b><small>貓掌點・帳號共用</small></div><button class="c2top" data-cash-cat="儲值">💎 儲值</button><small class="c2earn">每天在遊戲裡也能賺（今天還能賺 '+left+'）</small></div>'
  let tabs='<nav class="c2tabs">'+cats.map(c=>'<button class="'+(cashCat===c?'on':'')+'" data-cash-cat="'+c+'"><i>'+(CASH_ICON[c]||'•')+'</i>'+c+'</button>').join('')+'</nav>'
  let body='<div class="c2">'+room+'<section class="c2main">'+head+tabs+'<div class="c2scroll">'+(item.slot==='pet'&&PET_PROFILES[item.id]&&(cashCat==='寵物'||cashCat==='我的物品'||cashCat==='推薦')?petPanel(item):'')+grid+'</div>'+detail+(cashMessage?'<p class="c2msg" role="status">'+esc(cashMessage)+'</p>':'')+'</section></div>'
  return win('貓咪商城','',body,'')}
@@ -196,8 +196,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`)
 
 // ---------- GM 贈送的貓掌點：伺服器上有待領的就加進來並馬上存檔 ----------
-async function cashClaim(){if(BS.offline||!BS.token||!BS.char||typeof cash==='undefined'||typeof rpc!=='function')return
- try{let r=await rpc('bs_grant_claim',{p_token:BS.token,p_id:BS.char});if(r&&r.pts>0){cash.pts+=r.pts;try{damage.push({x,y:y-150,n:'收到贈送 🐾 '+r.pts,t:clock,c:'#ffe27a'})}catch(e){}try{let f=(typeof fieldFrame!=='undefined'&&fieldFrame)||(typeof hubFrame!=='undefined'&&hubFrame);f&&f.contentWindow.townSay&&f.contentWindow.townSay('收到贈送的貓掌點 '+r.pts+' 點！',4,'#ffe27a')}catch(e){}save();if(modal)display()}}catch(e){}}
+async function cashClaim(){if(BS.offline||!BS.token||!BS.char||!wallet||cloudBusy)return
+ cloudBusy=true
+ try{let r=await rpc('bs_wallet_status',{p_token:BS.token,p_id:BS.char,p_session:wallet.session});if(r?.error==='stale'){walletReload('帳號已在其他裝置登入，重新讀取存檔。');return}walletSync(r);if(r?.pts>0){try{let f=(typeof fieldFrame!=='undefined'&&fieldFrame)||(typeof hubFrame!=='undefined'&&hubFrame);f?.contentWindow.townSay?.('收到贈送的貓掌點 '+r.pts+' 點！',4,'#ffe27a')}catch(e){}}if(modal&&panel==='cash')display()}catch(e){}finally{cloudBusy=false}}
 setTimeout(cashClaim,4000);setInterval(cashClaim,45000)
 
 // ---------- 扭蛋機動畫：轉把手 → 扭蛋翻滾 → 從出口滾出 → 放大裂開 → 獎品亮相 ----------
