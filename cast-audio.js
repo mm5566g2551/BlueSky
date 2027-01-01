@@ -16,12 +16,13 @@
  window.blueCastSound=(ctx,out,id,spec,tier=1)=>{
   const voice=voices[spec?.[0]]
   if(!voice||!ctx||!out||ctx.state!=='running'&&!ctx.startRendering)return false
-  const t=ctx.currentTime
-  if(t-(last.get(out)??-1)<.065)return true
-  last.set(out,t)
+  const now=ctx.currentTime,t=now+.012
+  if(now-(last.get(out)??-1)<.065)return true
+  last.set(out,now)
   const [kind,base]=voice,mode=spec[1],f=base*(.94+.012*((id*7)%11))
   const strong=tier>=4||id>=141
-  const amp=strong?.102:.088
+  // Keep casts perceptible over weapon strikes, including small phone speakers.
+  const amp=strong?.36:.32
   // A single reusable noise buffer per AudioContext. No gameplay RNG consumption.
   function source(){
    let buf=buffers.get(ctx)
@@ -83,6 +84,9 @@
    case 'bone':for(const dt of [0,.046,.114]){ring(f*(1+dt*4),.065,.61,dt);air(1900,850,.047,1.65,dt)}break
    case 'curse':glide(f,f*.41,.3,.7);layer(.016,f*1.04,f*.65,.3,.64);air(610,1600,.215,1.46);break
   }
+  // A quiet midrange body for low voices and very short airy gestures.
+  if(base<400)layer(.018,base*3.2,base*1.8,.16,.34,'triangle',.018)
+  else if(['wind','flight','hiss','string','clock','gear','razor'].includes(kind))layer(.018,base*1.35,base*.82,.13,.3,'triangle',.012)
   if(/^(double|combo|chain|volley|barrage|fan|chainpunch|scatter|burstshot)$/.test(mode)){
    for(const dt of [.064,.126])air(f*3.5,f,.068,1.48,dt)
   }else if(/^(guard|heal|blessing|sanctuary|summon|anchor|rewind|recall)$/.test(mode)){

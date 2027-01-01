@@ -900,13 +900,11 @@ function startG(k,s,byMouse){
  let d=s.d,sp=c2Spec(s),mode=sp?.[1],p=beginSkillCD(k,s)
  let A={k:'G',s,t0:clock,len:p.len,at:p.at,free:clock+p.free}
  P.h=aim(sp?(C2_MELEE.has(mode)?480:720):d.t==='proj'||d.t==='beam'||d.t==='chain'?720:d.t==='dash'?520:460,byMouse)
- P.act=A;if(!sp||!window.blueCastSound)sfx(d.t==='dash'?'dash':'swing')
+ P.act=A;if(!sp)sfx(d.t==='dash'?'dash':'swing')
 }
 function castG(s){
  const spec=c2Spec(s)
- if(spec&&!s.fake&&!s.echo&&!mute&&sfxVolume>0&&sceneAudioActive&&ac){
-  try{if(!window.blueCastSound?.(ac,isleSoundOut(),s.i,spec,s.d.tier))window.roSkill?.(s.d)}catch{}
- }
+ if(spec&&!s.fake&&!s.echo)playSkillCast(s,spec)
  if(c2Cast(s))return;const d=s.d,c=s.col,m0=s.mul,more=BL0('multi'),y0=P.y,cast=new Map
  if(!spec)window.roSkill?.(d)
  lit(P.x,P.z,c,700,.3)
@@ -1906,14 +1904,40 @@ function isleAudioWake(){
  try{if(parent!==window&&typeof parent.gameAudioUnlock==='function'){let C=parent.gameAudioUnlock();if(C){ac=C;sharedAudio=true;return C}}}catch{}
  try{if(!ac||ac.state==='closed'){ac=new (window.AudioContext||window.webkitAudioContext)();sharedAudio=false}if(ac.state!=='running')ac.resume().catch(()=>{});return ac}catch{return null}
 }
-for(const ev of ['pointerup','touchend','click','keydown'])document.addEventListener(ev,isleAudioWake,{capture:true,passive:true})
+// Touch skills are accepted on pointerdown, before the previous unlock listener.
+let pendingSkillSound=null
+function playSkillCast(s,spec){
+ if(mute||sfxVolume===0||!sceneAudioActive)return
+ const sound={s,spec,until:performance.now()+450}
+ pendingSkillSound=sound
+ flushSkillSound()
+ if(pendingSkillSound){const c=isleAudioWake();if(c&&c.state!=='running')c.resume().then(flushSkillSound).catch(()=>{});else flushSkillSound()}
+}
+function flushSkillSound(){
+ const p=pendingSkillSound
+ if(!p)return
+ if(performance.now()>p.until||mute||sfxVolume===0||!sceneAudioActive||!running){pendingSkillSound=null;return}
+ if(!ac||ac.state!=='running')return
+ pendingSkillSound=null
+ try{if(window.blueCastSound?.(ac,isleSoundOut(),p.s.i,p.spec,p.s.d.tier))return}catch(e){console.warn('Skill cast audio fallback',e)}
+ try{window.roSkill?.(p.s.d)}catch{}
+}
+function unlockSceneAudio(){
+ const c=isleAudioWake()
+ if(!c)return
+ if(c.state==='running')flushSkillSound()
+ else c.resume().then(flushSkillSound).catch(()=>{})
+}
+for(const ev of ['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(ev,unlockSceneAudio,{capture:true,passive:true})
+// Also cover presses beginning while the context is resuming.
+
 window.addEventListener('pageshow',()=>{if(!document.hidden)isleAudioWake()})
-window.gameAudioActive=v=>{sceneAudioActive=!!v;if(ac&&sfxGain){let g=sfxGain.gain;g.cancelScheduledValues(ac.currentTime);g.setValueAtTime(sceneAudioActive&&!mute?sfxVolume:0,ac.currentTime)}}
+window.gameAudioActive=v=>{sceneAudioActive=!!v;if(!v)pendingSkillSound=null;if(ac&&sfxGain){let g=sfxGain.gain;g.cancelScheduledValues(ac.currentTime);g.setValueAtTime(sceneAudioActive&&!mute?sfxVolume:0,ac.currentTime)}}
 
 // 島嶼共用主頁 AudioContext，各場景的音效仍經過獨立增益，離開時只斷開自己的增益。
 function isleSoundOut(){if(!sfxGain||sfxGainCtx!==ac){sfxGainCtx=ac;sfxGain=ac.createGain();sfxGain.gain.value=mute||!sceneAudioActive?0:sfxVolume;sfxGain.connect(ac.destination)}return sfxGain}
 window.gameSoundSet=state=>{
- if(!state)return;let vol=Number(state.volume);if(Number.isFinite(vol))sfxVolume=Math.max(0,Math.min(1,vol));mute=!!state.muted
+ if(!state)return;let vol=Number(state.volume);if(Number.isFinite(vol))sfxVolume=Math.max(0,Math.min(1,vol));mute=!!state.muted;if(mute||sfxVolume===0)pendingSkillSound=null
  if(ac&&sfxGain&&sfxGainCtx===ac){let g=sfxGain.gain,t=ac.currentTime;g.cancelScheduledValues(t);if(mute||sfxVolume===0||!sceneAudioActive)g.setValueAtTime(0,t);else g.setTargetAtTime(sfxVolume,t,.035)}
  $('snd').textContent=mute?'音效 關':sfxVolume===0?'音效 0%':'音效 開'
 }
